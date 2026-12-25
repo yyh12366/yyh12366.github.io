@@ -1,0 +1,276 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FileGuard · Python 文件安全自检 | Python File Safety Check</title>
+<meta name="description" content="离线评估 Python 文件批处理的安全准备度，实时评分、一键复制检查模板、导出 Markdown。Offline readiness checks for Python file operations.">
+<style>
+:root{color-scheme:dark;--bg:#101310;--panel:#191e19;--line:#333d33;--ink:#edf3e9;--muted:#aebbac;--lime:#c6f878}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(ellipse at 78% 0%,#233024 0%,transparent 48%),var(--bg);color:var(--ink);font:15px/1.55 system-ui,sans-serif}
+.shell{width:min(1120px,calc(100% - 48px));margin:auto}
+header,footer,.bar,.actions,.row,.scale{display:flex;align-items:center;justify-content:space-between;gap:12px}
+header{padding:24px 0;border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:11px;font-weight:750;letter-spacing:.03em}
+.mark{display:grid;place-items:center;width:34px;height:34px;border:1px solid #526b37;border-radius:9px;background:#283720;color:var(--lime);font-family:monospace}
+button,select{font:inherit;color:inherit;background:#202820;border:1px solid #465346;border-radius:8px;min-height:42px;padding:8px 12px}
+button{cursor:pointer;font-weight:650}
+button:hover,select:hover{border-color:var(--lime)}
+:focus-visible{outline:2px solid var(--lime);outline-offset:3px}
+.hero{padding:54px 0 34px}
+.kicker,.scale,.weight{color:var(--lime);font:12px/1.5 ui-monospace,monospace;letter-spacing:.08em}
+h1,h2,p{margin:0}
+h1{font-size:clamp(34px,6vw,64px);line-height:1.12;letter-spacing:-.055em;margin:12px 0 16px}
+h2{font-size:19px}
+.hero p,.hint,.row small,.scale,footer{color:var(--muted)}
+.grid{display:grid;grid-template-columns:1.45fr 1fr;gap:20px;align-items:start}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:24px}
+.hint{font-size:13px;margin:7px 0 0}
+.row{border-top:1px solid var(--line);padding:14px 0}
+.row:first-child{margin-top:18px}
+.row:last-child{padding-bottom:0}
+.row strong,.row small{display:block}
+.row small{font-size:13px;margin-top:3px}
+.row select{flex:0 0 auto}
+.score{color:var(--lime);font:700 68px/1 ui-monospace,monospace;letter-spacing:-.08em;margin:20px 0 12px}
+.score small{font-size:19px;letter-spacing:0;color:var(--muted)}
+progress{display:block;width:100%;height:8px;border:0;border-radius:9px;overflow:hidden;background:#333d33;accent-color:var(--lime)}
+progress::-webkit-progress-bar{background:#333d33}
+progress::-webkit-progress-value{background:var(--lime)}
+progress::-moz-progress-bar{background:var(--lime)}
+.scale{margin-top:8px}
+.result{border-top:1px solid var(--line);margin-top:20px;padding-top:16px}
+.actions{justify-content:flex-start;flex-wrap:wrap;margin-top:20px}
+.primary{background:var(--lime);color:#18200d;border-color:var(--lime)}
+.primary:hover{background:#d7ffa0}
+#feedback{min-height:1.55em;color:var(--lime)}
+#manual{width:100%;min-height:140px;margin-top:12px;background:#101310;color:var(--ink)}
+footer{border-top:1px solid var(--line);margin-top:34px;padding:17px 0 28px;font-size:13px}
+@media(max-width:760px){.grid{grid-template-columns:1fr}.hero{padding-top:34px}}
+@media(max-width:420px){.shell{width:calc(100% - 28px)}.panel{padding:16px}.row select{max-width:46%}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/how-i-made-257ca1/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="FileGuard · Python 文件安全自检 | Python File Safety Check">
+<meta property="og:description" content="离线评估 Python 文件批处理的安全准备度，实时评分、一键复制检查模板、导出 Markdown。Offline readiness checks for Python file operations.">
+<meta property="og:url" content="https://yyh12366.github.io/tools/how-i-made-257ca1/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="FileGuard · Python 文件安全自检 | Python File Safety Check">
+<meta name="twitter:description" content="离线评估 Python 文件批处理的安全准备度，实时评分、一键复制检查模板、导出 Markdown。Offline readiness checks for Python file operations.">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<div class="shell">
+<header>
+<div class="brand"><span class="mark" aria-hidden="true">&gt;_</span> FileGuard</div>
+<button id="language" type="button" lang="en">English</button>
+</header>
+<main>
+<section class="hero" aria-labelledby="title">
+<div class="kicker" data-copy="kicker">PYTHON / 文件操作</div>
+<h1 id="title" data-copy="title">Python 文件安全自检</h1>
+<p data-copy="intro">在批量移动、覆盖或删除文件前，检查脚本能否限制影响范围并恢复数据。</p>
+</section>
+<div class="grid">
+<section class="panel" aria-labelledby="checksTitle">
+<div class="bar"><h2 id="checksTitle" data-copy="checks">运行前检查</h2><button id="reset" type="button" data-copy="reset">重置</button></div>
+<p class="hint" data-copy="formula">已验证得全分，部分完成得一半，未验证得 0 分。</p>
+<div id="checks"></div>
+</section>
+<section class="panel" aria-labelledby="resultTitle">
+<h2 id="resultTitle" data-copy="result">安全准备度</h2>
+<div class="score"><span id="score">0</span><small> / 100</small></div>
+<progress id="progress" value="0" max="100" aria-labelledby="resultTitle"></progress>
+<div class="scale" aria-hidden="true"><span>0</span><span>50</span><span>100</span></div>
+<div class="result" aria-live="polite">
+<strong id="remaining"></strong>
+<p class="hint" id="next"></p>
+</div>
+<div class="actions">
+<button type="button" class="primary" id="copy" data-copy="copy">复制检查模板</button>
+<button type="button" id="export" data-copy="export">导出 Markdown</button>
+</div>
+<p class="hint" id="feedback" role="status"></p>
+<textarea id="manual" readonly hidden aria-label="检查模板"></textarea>
+</section>
+</div>
+</main>
+<footer><span data-copy="privacy">离线运行 · 不读取文件 · 不保存输入</span><span data-copy="scope">评分仅反映所选检查状态</span></footer>
+</div>
+<script>
+'use strict';
+const checks = [
+  {weight:30, zh:['备份与恢复','用独立备份实际恢复过测试文件。'], en:['Backup and restore','Restore test files from a separate backup.']},
+  {weight:20, zh:['预演模式','预览实际会受影响的文件及操作。'], en:['Dry run','Preview the files and actions the script would affect.']},
+  {weight:20, zh:['范围限制','验证操作只在指定目录内生效，包括符号链接场景。'], en:['Scope limits','Verify that operations stay inside the intended directory, including with symlinks.']},
+  {weight:20, zh:['失败处理','用测试数据模拟中断，验证能停止并处理已完成的修改。'], en:['Failure handling','Simulate an interruption with test data and verify that you can stop and handle completed changes.']},
+  {weight:10, zh:['操作记录','确认记录能核对变更与错误，并避免写入敏感内容。'], en:['Audit log','Verify that the log tracks changes and errors without recording sensitive content.']}
+];
+const copy = {
+  zh:{kicker:'PYTHON / 文件操作',title:'Python 文件安全自检',intro:'在批量移动、覆盖或删除文件前，检查脚本能否限制影响范围并恢复数据。',checks:'运行前检查',reset:'重置',formula:'已验证得全分，部分完成得一半，未验证得 0 分。',result:'安全准备度',copy:'复制检查模板',export:'导出 Markdown',privacy:'离线运行 · 不读取文件 · 不保存输入',scope:'评分仅反映所选检查状态',states:['未验证','部分完成','已验证'],remaining:(count,score)=>`得分 ${score}/100 · ${count} 项待验证`,next:name=>`优先验证：${name}`,complete:'所列检查均已验证。',template:'Python 文件操作检查模板',report:'Python 文件安全自检报告',copied:'已复制检查模板。',manual:'请手动复制下方已选中的模板。',download:'已发起 Markdown 下载。',resetDone:'已重置检查状态。'},
+  en:{kicker:'PYTHON / FILE OPERATIONS',title:'Python File Safety Check',intro:'Check your script’s guardrails and recovery plan before moving, overwriting, or deleting files in bulk.',checks:'Preflight checks',reset:'Reset',formula:'Verified earns full points, partial earns half, and unverified earns zero.',result:'Readiness score',copy:'Copy checklist',export:'Export Markdown',privacy:'Offline · No file access · No saved inputs',scope:'Score reflects your selections',states:['Unverified','Partial','Verified'],remaining:(count,score)=>`Score ${score}/100 · ${count} checks pending`,next:name=>`Verify first: ${name}`,complete:'All listed checks are verified.',template:'Python file operations checklist',report:'Python file safety report',copied:'Checklist copied.',manual:'Copy the selected checklist below.',download:'Markdown download started.',resetDone:'Check states reset.'}
+};
+const get = id => document.getElementById(id);
+let lang = navigator.language.toLowerCase().startsWith('zh') ? 'zh' : 'en';
+const states = checks.map(()=>0);
+const rows = checks.map((check,index)=>{
+  const row = document.createElement('div');
+  row.className = 'row';
+  const label = document.createElement('label');
+  const name = document.createElement('strong');
+  const detail = document.createElement('small');
+  detail.id = 'detail-' + index;
+  label.append(name,detail);
+  const select = document.createElement('select');
+  select.id = 'check-' + index;
+  select.setAttribute('aria-describedby',detail.id);
+  label.htmlFor = select.id;
+  select.addEventListener('change',()=>{
+    states[index] = Number(select.value);
+    clearFeedback();
+    update();
+  });
+  row.append(label,select);
+  get('checks').append(row);
+  return {name,detail,select};
+});
+
+function score(){
+  return checks.reduce((total,check,index)=>total + check.weight * states[index] / 2,0);
+}
+function update(){
+  const strings = copy[lang];
+  const total = score();
+  const pending = states.filter(state=>state!==2).length;
+  const first = states.findIndex(state=>state!==2);
+  get('score').textContent = total;
+  get('progress').value = total;
+  get('remaining').textContent = strings.remaining(pending,total);
+  get('next').textContent = first < 0 ? strings.complete : strings.next(checks[first][lang][0]);
+}
+function clearFeedback(){
+  get('feedback').textContent = '';
+  get('manual').hidden = true;
+  get('manual').value = '';
+}
+function translate(){
+  const strings = copy[lang];
+  document.documentElement.lang = lang === 'zh' ? 'zh-CN' : 'en';
+  get('language').textContent = lang === 'zh' ? 'English' : '简体中文';
+  get('language').lang = lang === 'zh' ? 'en' : 'zh-CN';
+  get('manual').setAttribute('aria-label',strings.template);
+  document.querySelectorAll('[data-copy]').forEach(element=>{
+    element.textContent = strings[element.dataset.copy];
+  });
+  rows.forEach(({name,detail,select},index)=>{
+    const check = checks[index];
+    name.textContent = check[lang][0] + ' · ' + check.weight + '%';
+    detail.textContent = check[lang][1];
+    select.replaceChildren(...strings.states.map((state,value)=>new Option(state,String(value))));
+    select.value = states[index];
+  });
+  clearFeedback();
+  update();
+}
+function markdown(report){
+  const strings = copy[lang];
+  const lines = ['# ' + (report ? strings.report : strings.template),''];
+  if(report){
+    lines.push(strings.remaining(states.filter(state=>state!==2).length,score()),'',strings.scope,'');
+  }
+  checks.forEach((check,index)=>{
+    const [name,detail] = check[lang];
+    const checked = report && states[index] === 2 ? 'x' : ' ';
+    const status = report ? ' · ' + strings.states[states[index]] : '';
+    lines.push(`- [${checked}] ${name} (${check.weight}%)${status} — ${detail}`);
+  });
+  return lines.join('\n') + '\n';
+}
+get('language').addEventListener('click',()=>{
+  lang = lang === 'zh' ? 'en' : 'zh';
+  translate();
+});
+get('reset').addEventListener('click',()=>{
+  states.fill(0);
+  rows.forEach(({select})=>{select.value = '0';});
+  clearFeedback();
+  update();
+  get('feedback').textContent = copy[lang].resetDone;
+});
+get('copy').addEventListener('click',async ()=>{
+  clearFeedback();
+  const template = markdown(false);
+  try {
+    await navigator.clipboard.writeText(template);
+    get('feedback').textContent = copy[lang].copied;
+  } catch {
+    const manual = get('manual');
+    manual.hidden = false;
+    manual.value = template;
+    manual.focus();
+    manual.select();
+    let copied = false;
+    try { copied = document.execCommand('copy'); } catch {}
+    if (copied) {
+      manual.hidden = true;
+      get('copy').focus();
+    }
+    get('feedback').textContent = copied ? copy[lang].copied : copy[lang].manual;
+  }
+});
+get('export').addEventListener('click',()=>{
+  clearFeedback();
+  const url = URL.createObjectURL(new Blob([markdown(true)],{type:'text/markdown;charset=utf-8'}));
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = 'python-file-safety-report.md';
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),30000);
+  get('feedback').textContent = copy[lang].download;
+});
+translate();
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/local-llm-vram-calculator/"><span class="ghub-tag">Tools</span><span>本地大模型显存计算器：量化与上下文估算</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/mysql-explain-index-check/"><span class="ghub-tag">Tools</span><span>MySQL EXPLAIN 索引自检与慢查询练习台</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/reward-verifier-calculator/"><span class="ghub-tag">Tools</span><span>验证器误放与正奖励污染计算器</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>
