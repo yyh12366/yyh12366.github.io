@@ -1,0 +1,270 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>搜索报告总数与页面明细对账器</title>
+<meta name="description" content="离线对比搜索报告总点击、总曝光与页面明细合计，实时计算点击率和差额，按统计口径与明细完整性推荐下一项核查。">
+<style>
+:root{color-scheme:light;--ink:#1e302a;--muted:#4e625a;--line:#d6e0d7;--green:#215745;--paper:#fffdf7;--wash:#edf3eb}
+*{box-sizing:border-box}
+body{margin:0;background:#f3f2e9;color:var(--ink);font:1rem/1.55 system-ui,sans-serif}
+main{max-width:1120px;margin:auto;padding:clamp(16px,4vw,52px)}
+header{background:#18392e;color:#fffdf1;border-radius:24px;padding:clamp(24px,5vw,54px);display:grid;gap:16px;justify-items:start}
+h1,h2,p{margin:0}
+h1{font-size:clamp(1.8rem,4.6vw,3.25rem);line-height:1.16;letter-spacing:-.04em;max-width:16em}
+h2{font-size:1.16rem}
+header p{color:#d9e9dd;max-width:44em}
+button,input{font:inherit}
+button{cursor:pointer;border:1px solid var(--green);border-radius:9px;padding:.55rem .85rem;background:var(--green);color:white;font-weight:650}
+header button{background:#e4efcf;color:#1c3c2f;border-color:#e4efcf}
+button:hover{filter:brightness(.93)}
+:focus-visible{outline:3px solid #a05219;outline-offset:3px}
+.workspace{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;margin-top:16px;align-items:start}
+.stack{display:grid;gap:16px;min-width:0}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:18px;padding:clamp(16px,3vw,26px)}
+fieldset{margin:16px 0 0;min-width:0;border:1px solid var(--line);border-radius:12px;padding:10px 12px 14px}
+legend{font-weight:650;padding:0 6px}
+.fields,.metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.field{display:grid;gap:4px;color:var(--muted);font-size:.9rem}
+.field input{width:100%;min-width:0;background:white;color:var(--ink);border:1px solid #9bab9f;border-radius:8px;padding:.5rem;font-variant-numeric:tabular-nums}
+.field input[aria-invalid=true]{border-color:#a03c27}
+.help,.feedback{color:var(--muted);font-size:.88rem;margin-top:8px}
+.metrics{margin-top:12px}
+.metric{background:var(--wash);border-radius:10px;padding:11px;min-width:0}
+.metric span{display:block;color:var(--muted);font-size:.85rem}
+.metric output{display:block;color:var(--green);font-size:clamp(1.05rem,2.3vw,1.5rem);font-weight:750;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.switches{display:grid;margin-top:8px}
+.switch{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:9px 0;min-height:44px;cursor:pointer}
+.switch+.switch{border-top:1px solid var(--line)}
+.switch input{appearance:none;margin:0;flex:none;background:#68766f;width:42px;height:24px;border-radius:14px;position:relative;cursor:pointer}
+.switch input:checked{background:var(--green)}
+.switch input::before{content:"";position:absolute;width:16px;height:16px;left:4px;top:4px;border-radius:50%;background:white}
+.switch input:checked::before{left:22px}
+.next{background:#e4efcf;border-radius:12px;padding:12px;margin:.7rem 0;overflow-wrap:anywhere}
+.copy{margin-top:12px}
+textarea{display:block;width:100%;margin-top:8px;min-height:9rem;font:inherit}
+[hidden]{display:none!important}
+footer{color:var(--muted);font-size:.85rem;margin-top:16px}
+@media(max-width:720px){.workspace{grid-template-columns:1fr}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/search-report-total-reconciliation/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="搜索报告总数与页面明细对账器">
+<meta property="og:description" content="离线对比搜索报告总点击、总曝光与页面明细合计，实时计算点击率和差额，按统计口径与明细完整性推荐下一项核查。">
+<meta property="og:url" content="https://yyh12366.github.io/tools/search-report-total-reconciliation/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="搜索报告总数与页面明细对账器">
+<meta name="twitter:description" content="离线对比搜索报告总点击、总曝光与页面明细合计，实时计算点击率和差额，按统计口径与明细完整性推荐下一项核查。">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<main>
+<header>
+<h1>搜索报告总数与页面明细对账器</h1>
+<p>比较搜索报告与页面明细的点击率及差额，定位下一项需要核查的条件。</p>
+<button id="example" type="button">载入虚构示例</button>
+</header>
+<div class="workspace">
+<div class="stack">
+<section class="card" aria-labelledby="input-title">
+<h2 id="input-title">录入汇总</h2>
+<p class="help" id="input-help">请输入非负整数，留空表示未填写。</p>
+<fieldset>
+<legend>搜索报告总数</legend>
+<div class="fields">
+<label class="field">总点击<input id="report-clicks" type="text" inputmode="numeric" maxlength="30" autocomplete="off" aria-describedby="input-help" placeholder="0"></label>
+<label class="field">总曝光<input id="report-impressions" type="text" inputmode="numeric" maxlength="30" autocomplete="off" aria-describedby="input-help" placeholder="0"></label>
+</div>
+</fieldset>
+<fieldset>
+<legend>页面明细合计</legend>
+<div class="fields">
+<label class="field">点击合计<input id="page-clicks" type="text" inputmode="numeric" maxlength="30" autocomplete="off" aria-describedby="input-help" placeholder="0"></label>
+<label class="field">曝光合计<input id="page-impressions" type="text" inputmode="numeric" maxlength="30" autocomplete="off" aria-describedby="input-help" placeholder="0"></label>
+</div>
+</fieldset>
+<p id="input-error" class="feedback" role="status" hidden>请将标记的输入改为最多 30 位的非负整数。</p>
+</section>
+<section class="card" aria-labelledby="check-title">
+<h2 id="check-title">核查条件</h2>
+<p class="help">确认后开启。关闭表示未确认或不满足。</p>
+<div class="switches">
+<label class="switch">日期范围一致<input id="dates" type="checkbox" role="switch"></label>
+<label class="switch">筛选条件一致<input id="filters" type="checkbox" role="switch"></label>
+<label class="switch">聚合层级一致<input id="aggregation" type="checkbox" role="switch"></label>
+<label class="switch">页面明细完整<input id="complete" type="checkbox" role="switch"></label>
+<label class="switch">源报告含查询维度<input id="queries" type="checkbox" role="switch"></label>
+</div>
+</section>
+</div>
+<div class="stack">
+<section class="card" aria-labelledby="result-title">
+<h2 id="result-title">实时对账</h2>
+<div class="metrics">
+<div class="metric"><span>报告点击率</span><output id="report-ctr" for="report-clicks report-impressions">—</output></div>
+<div class="metric"><span>页面明细点击率</span><output id="page-ctr" for="page-clicks page-impressions">—</output></div>
+<div class="metric"><span>点击差额</span><output id="click-gap" for="report-clicks page-clicks">—</output></div>
+<div class="metric"><span>曝光差额</span><output id="impression-gap" for="report-impressions page-impressions">—</output></div>
+</div>
+<p class="help">点击率＝点击 ÷ 曝光。差额＝报告总数 − 页面明细合计。</p>
+</section>
+<section class="card" aria-labelledby="next-title">
+<h2 id="next-title">下一项核查</h2>
+<p class="next" id="next" role="status"></p>
+<p class="help" id="query-note"></p>
+<button class="copy" id="copy" type="button">复制核查摘要</button>
+<p class="feedback" id="copy-status" role="status"></p>
+<textarea id="manual-copy" aria-label="核查摘要" readonly hidden></textarea>
+</section>
+</div>
+</div>
+<footer>仅在当前页面计算汇总数字，不收集、上传或持久化数据。</footer>
+</main>
+<script>
+'use strict';
+const get = id => document.getElementById(id);
+const fields = ['report-clicks', 'report-impressions', 'page-clicks', 'page-impressions'].map(get);
+const checks = ['dates', 'filters', 'aggregation', 'complete', 'queries'].map(get);
+const formatter = new Intl.NumberFormat('zh-CN');
+const format = value => formatter.format(value);
+let summary = '';
+
+function read(field) {
+  const value = field.value.trim();
+  const invalid = value !== '' && !/^[0-9]{1,30}$/.test(value);
+  field.setAttribute('aria-invalid', String(invalid));
+  return value === '' || invalid ? null : BigInt(value);
+}
+
+function rate(clicks, impressions) {
+  if (impressions === 0n) return '不可计算（零曝光）';
+  if (clicks === null || impressions === null) return '—';
+  const rounded = (clicks * 10000n + impressions / 2n) / impressions;
+  return format(rounded / 100n) + '.' + String(rounded % 100n).padStart(2, '0') + '%';
+}
+
+function difference(report, detail) {
+  if (report === null || detail === null) return '—';
+  const gap = report - detail;
+  return (gap > 0n ? '+' : '') + format(gap);
+}
+
+function nextCheck(values, invalid) {
+  const [clicks, impressions, pageClicks, pageImpressions] = values;
+  if (invalid) return '修正标记的数字，再继续对账。';
+  if (values.includes(null)) return '补齐四项汇总数字。';
+  if (!checks[0].checked) return '先核对日期起止、时区及数据更新时间。';
+  if (!checks[1].checked) return '核对搜索类型、地区、设备等筛选条件。';
+  if (!checks[2].checked) return '核对报告总数与页面明细采用的聚合层级及去重规则。';
+  if (!checks[3].checked) return '核查导出行数上限、分页及遗漏页面。';
+  if (impressions === 0n || pageImpressions === 0n) return '核查零曝光是否符合数据源记录，再解读点击率。';
+  if (clicks !== pageClicks || impressions !== pageImpressions) return '复核总数与明细的计数规则及数据更新批次，定位剩余差额。';
+  return '点击与曝光差额均为零，当前汇总已对齐。';
+}
+
+function render() {
+  const values = fields.map(read);
+  const [clicks, impressions, pageClicks, pageImpressions] = values;
+  const invalid = fields.some(field => field.getAttribute('aria-invalid') === 'true');
+  get('input-error').hidden = !invalid;
+  const results = [rate(clicks, impressions), rate(pageClicks, pageImpressions),
+    difference(clicks, pageClicks), difference(impressions, pageImpressions)];
+  ['report-ctr', 'page-ctr', 'click-gap', 'impression-gap'].forEach((id, index) => {
+    get(id).textContent = results[index];
+  });
+  const next = nextCheck(values, invalid);
+  const query = checks[4].checked
+    ? '可回到源报告按查询维度核查。'
+    : '缺少已确认的查询维度，无法从汇总值还原查询词。';
+  get('next').textContent = next;
+  get('query-note').textContent = query;
+  const counts = values.map(value => value === null ? '—' : format(value));
+  const conditions = ['日期', '筛选条件', '聚合层级', '明细完整性', '查询维度'];
+  const statuses = checks.map((check, index) => conditions[index] + ' ' +
+    (check.checked ? '已确认' : '未确认或不满足'));
+  summary = [
+    '搜索报告对账摘要',
+    '搜索报告：点击 ' + counts[0] + '，曝光 ' + counts[1] + '，点击率 ' + results[0],
+    '页面明细：点击 ' + counts[2] + '，曝光 ' + counts[3] + '，点击率 ' + results[1],
+    '差额（报告 − 明细）：点击 ' + results[2] + '，曝光 ' + results[3],
+    '核查状态：' + statuses.join('；'),
+    '下一项核查：' + next,
+    query
+  ].join('\n');
+  get('copy-status').textContent = '';
+  get('manual-copy').hidden = true;
+}
+
+fields.forEach(field => field.addEventListener('input', render));
+checks.forEach(check => check.addEventListener('change', render));
+get('example').addEventListener('click', () => {
+  const example = ['1240', '40000', '1180', '38000'];
+  fields.forEach((field, index) => { field.value = example[index]; });
+  checks.forEach((check, index) => { check.checked = index < 3; });
+  render();
+});
+get('copy').addEventListener('click', async () => {
+  const manual = get('manual-copy');
+  const status = get('copy-status');
+  const snapshot = summary;
+  try {
+    await navigator.clipboard.writeText(snapshot);
+  } catch {
+    if (snapshot !== summary) return;
+    manual.value = snapshot;
+    manual.hidden = false;
+    manual.select();
+    try {
+      if (!document.execCommand('copy')) throw new Error();
+    } catch {
+      status.textContent = '请手动复制已选中的摘要。';
+      return;
+    }
+  }
+  manual.hidden = true;
+  if (snapshot === summary) status.textContent = '已复制核查摘要。';
+});
+render();
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/css-clamp-calculator/"><span class="ghub-tag">Tools</span><span>CSS clamp() 计算器：响应式字号与间距</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/pull-request-review-checklist/"><span class="ghub-tag">Tools</span><span>PR 代码审查清单生成器：按改动类型生成</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/property-test-case-generator/"><span class="ghub-tag">Tools</span><span>属性测试用例生成器：边界值、随机种子与复现</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>
