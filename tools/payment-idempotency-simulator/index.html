@@ -1,0 +1,262 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>支付幂等模拟器｜重试与重复扣款自检</title>
+<meta name="description" content="离线模拟支付重复提交、并发请求、扣款后超时和关单后回调，对照幂等保护前后的订单、扣款与返回结果，生成上线自检清单。">
+<style>
+:root{color-scheme:light;--ink:#19252b;--muted:#526368;--line:#d8e0dc;--paper:#f4f6f2;--green:#c8f47b;--dark:#142522}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.6 system-ui,sans-serif}button,input,textarea{font:inherit}button{cursor:pointer}button:disabled{cursor:default;opacity:.45}button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid #497d38;outline-offset:3px}h1,h2,h3,p{margin:0}h2{font-size:20px}small{color:var(--muted)}.wrap{max-width:1180px;margin:auto;padding-inline:28px}.hero{background:var(--dark);color:#f8fbf4;overflow:hidden;position:relative}.hero .wrap{position:relative;z-index:1;padding-block:21px 47px}.top{display:flex;justify-content:space-between;gap:12px;border-bottom:1px solid #ffffff29;padding-bottom:16px;color:#c2d3c8;font-size:13px}.top strong{color:var(--green)}h1{font-size:clamp(33px,6.2vw,73px);line-height:1.12;letter-spacing:-.055em;margin:29px 0 14px}.hero p{color:#d0ddd5;max-width:540px}.diagram{position:absolute;right:5%;bottom:34px;width:29%;height:110px;background:repeating-linear-gradient(0deg,#cfebd716 0 1px,transparent 1px 22px),repeating-linear-gradient(90deg,#cfebd716 0 1px,transparent 1px 24px);pointer-events:none}.diagram::after{content:"";position:absolute;inset:11% 1%;background:var(--green);clip-path:polygon(0 70%,21% 70%,33% 27%,45% 78%,58% 58%,68% 58%,80% 15%,100% 15%,100% 18%,81% 18%,69% 61%,59% 61%,44% 83%,33% 32%,22% 73%,0 73%)}main{padding-block:25px 36px}.layout{display:grid;grid-template-columns:minmax(245px,.92fr) minmax(0,2.1fr);gap:18px;align-items:start}.card{border:1px solid var(--line);border-radius:18px;background:white;padding:21px}.stack{display:grid;gap:9px;margin:12px 0 19px}.scene{display:flex;align-items:center;gap:9px;text-align:left;padding:10px 11px;border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:9px}.scene[aria-pressed=true]{background:#e9f6d9;border-color:#86a969;font-weight:700}.scene span{font:12px ui-monospace,monospace;color:#526368}.switch{display:flex;gap:9px;padding:9px 0;border-bottom:1px solid #e9eeea;align-items:flex-start}.switch small{display:block}.switch input,.check input{margin-top:6px;accent-color:#3d692d}.actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:15px}.btn{border:1px solid var(--line);background:white;border-radius:8px;padding:8px 12px;color:var(--ink);font-weight:650}.primary{background:var(--green);border-color:#98be5b}.headline{display:flex;justify-content:space-between;gap:8px;align-items:center}.step{font:12px ui-monospace,monospace;color:var(--muted);white-space:nowrap}.description{margin-top:5px;color:var(--muted)}.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:15px 0}.stat{background:#f1f5ef;border-radius:10px;padding:10px;overflow-wrap:anywhere}.stat small{display:block}.stat strong{font-size:clamp(14px,2vw,20px)}.terminal{background:var(--dark);border-radius:12px;padding:15px;color:#edf7ec}.terminal h3{font-size:14px;color:var(--green)}.terminal ol{margin:8px 0 0;padding:0;list-style:none}.terminal li{display:grid;grid-template-columns:26px 1fr;gap:7px;border-top:1px solid #ffffff21;padding:8px 0;font-size:13px}.terminal li span:first-child{color:#a7c0ac;font:12px/1.8 ui-monospace,monospace}.terminal p{margin-top:7px;color:#c2d3c8;font-size:13px}.comparison{margin-top:15px}.comparison h3{font-size:15px}.comparison p{margin-top:4px;font-size:13px;color:var(--muted)}details summary{cursor:pointer;font-size:14px;margin-top:7px}details ol{font-size:13px;padding-left:24px}.checklist{margin-top:18px}.checks{display:grid;grid-template-columns:1fr 1fr;gap:6px 20px;margin-top:10px}.check{display:flex;align-items:flex-start;gap:7px}.export{display:block;width:100%;margin-top:10px;padding:10px;border:1px solid var(--line);border-radius:8px;resize:vertical}.export[hidden]{display:none}#copy-status{align-self:center;color:var(--muted);font-size:13px}footer{padding-top:17px;color:var(--muted);font-size:13px}@media(max-width:760px){.layout{grid-template-columns:1fr}.diagram{display:none}}@media(max-width:480px){.wrap{padding-inline:13px}.card{padding:14px}.checks{grid-template-columns:1fr}.hero .wrap{padding-bottom:30px}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/payment-idempotency-simulator/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="支付幂等模拟器｜重试与重复扣款自检">
+<meta property="og:description" content="离线模拟支付重复提交、并发请求、扣款后超时和关单后回调，对照幂等保护前后的订单、扣款与返回结果，生成上线自检清单。">
+<meta property="og:url" content="https://yyh12366.github.io/tools/payment-idempotency-simulator/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="支付幂等模拟器｜重试与重复扣款自检">
+<meta name="twitter:description" content="离线模拟支付重复提交、并发请求、扣款后超时和关单后回调，对照幂等保护前后的订单、扣款与返回结果，生成上线自检清单。">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<header class="hero"><div class="diagram" aria-hidden="true"></div><div class="wrap">
+<div class="top"><strong>支付工程 / 上线自检</strong><span>● 离线模拟</span></div>
+<h1>支付幂等模拟器</h1>
+<p>重放支付链路中的四种常见故障，逐步核对订单状态、扣款次数和请求返回。</p>
+</div></header>
+<main class="wrap">
+<div class="layout">
+<section class="card" aria-labelledby="setup-title">
+<h2 id="setup-title">配置场景</h2>
+<div class="stack" id="scenes"></div>
+<h3>保护选项</h3>
+<label class="switch"><input id="reuse" type="checkbox" checked><span>复用幂等键<small>同一支付意图使用同一键</small></span></label>
+<label class="switch"><input id="atomic" type="checkbox" checked><span>原子去重<small>并发请求原子占用同一键</small></span></label>
+<label class="switch"><input id="callback" type="checkbox" checked><span>回调去重<small>按事件 ID 仅处理一次</small></span></label>
+<div class="actions"><button type="button" class="btn primary" id="run">触发场景</button><button type="button" class="btn" id="reset">重置</button></div>
+</section>
+<section class="card" aria-labelledby="trace-title">
+<div class="headline"><h2 id="trace-title">执行轨迹</h2><span class="step" id="step"></span></div>
+<p class="description" id="description"></p>
+<div class="stats" role="status"><div class="stat"><small>订单状态</small><strong id="order"></strong></div><div class="stat"><small>模拟扣款次数</small><strong id="charges"></strong></div><div class="stat"><small>最近请求返回</small><strong id="response"></strong></div></div>
+<div class="terminal"><h3>事件日志</h3><p id="empty">点击「触发场景」查看第一步。</p><ol id="log"></ol></div>
+<div class="actions"><button type="button" class="btn" id="back">上一步</button><button type="button" class="btn primary" id="next">下一步</button></div>
+<div class="comparison"><h3>保护前后对照</h3><p id="summary"></p><details><summary>展开两条完整轨迹</summary><div id="reference"></div></details></div>
+</section>
+</div>
+<section class="card checklist" aria-labelledby="check-title">
+<h2 id="check-title">上线自检清单</h2><p class="description">勾选需要纳入清单的检查项。</p>
+<div class="checks" id="checks"></div>
+<div class="actions"><button type="button" class="btn primary" id="generate">生成清单</button><button type="button" class="btn" id="copy" disabled>复制清单</button><span id="copy-status" role="status"></span></div>
+<textarea id="export" class="export" aria-label="生成的上线自检清单" rows="6" readonly hidden></textarea>
+</section>
+<footer>演示订单 SIM-1042 · ¥ 49.00 · 数据均为虚构 · 无真实支付、上传或持久化</footer>
+</main>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const scenarios = [
+  ['重复提交','同一支付意图提交两次，对照固定键和每次生成新键的结果。'],
+  ['并发请求','请求 A、B 在首次扣款完成前到达，对照原子占用与分离查写。'],
+  ['扣款后响应超时','首次扣款成功，但客户端未收到结果，随后发起重试。'],
+  ['关单后收到回调','渠道扣款先发生，订单随后本地关闭，同一成功事件到达两次。']
+];
+const initial = {order:'待支付', charges:0, response:'—', callbacks:0};
+function build(scene, {reuse, atomic, callback}) {
+  const events = [];
+  let state = {...initial};
+  function add(message, changes = {}) {
+    state = {...state, ...changes};
+    events.push({...state, message});
+  }
+  function charge(message, response = '200 已支付') {
+    add(message, {order:'已支付', charges:state.charges + 1, response});
+  }
+  if (scene === 3) {
+    add('渠道成功扣款，成功通知尚未送达商户。', {charges:1});
+    add('本地等待到期，订单关闭。', {order:'已关闭'});
+    add('收到成功事件 EVT-01。保留关单状态，登记一次对账处理。', {callbacks:1, response:'200 已确认'});
+    if (callback) {
+      add('再次收到 EVT-01，跳过对账登记。', {response:'200 重复事件'});
+    } else {
+      add('再次收到 EVT-01，重复登记对账处理。', {callbacks:2, response:'200 已确认'});
+    }
+    return events;
+  }
+  const secondKey = reuse ? 'KEY-A' : 'KEY-B';
+  if (scene === 1) {
+    add(atomic ? '请求 A 原子占用 KEY-A。' : '请求 A 查询 KEY-A，未命中，尚未写入。');
+    if (reuse && atomic) {
+      add('请求 B 命中正在处理的 KEY-A，先返回处理中。', {response:'409 处理中'});
+      charge('请求 A 成功扣款，保存支付结果。');
+      add('请求 B 稍后以 KEY-A 查询，返回已保存的结果。', {response:'200 已支付'});
+    } else {
+      add(atomic ? '请求 B 原子占用不同的 KEY-B。' : '请求 B 查询 ' + secondKey + '，同样未命中。');
+      charge('请求 A 成功扣款，保存支付结果。');
+      charge('请求 B 已通过去重检查，再次发起扣款。');
+    }
+    return events;
+  }
+  add('请求 A 提交支付，使用 KEY-A。');
+  if (scene === 2) {
+    charge('渠道扣款成功，服务端保存结果，但客户端等待超时。', '客户端超时');
+  } else {
+    charge('请求 A 成功扣款，保存支付结果。');
+  }
+  add('请求 B ' + (scene === 2 ? '重试' : '重复提交') + '，使用 ' + secondKey + '。', {response:'等待返回'});
+  if (reuse) {
+    add('命中已保存的支付结果，直接返回。', {response:'200 已支付'});
+  } else {
+    charge('新键未命中已保存的结果，再次发起扣款。');
+  }
+  return events;
+}
+const flags = ['reuse', 'atomic', 'callback'];
+const all = enabled => Object.fromEntries(flags.map(flag => [flag, enabled]));
+let selected = 0;
+let cursor = 0;
+let trace = [];
+function listEvent(event, index) {
+  const li = document.createElement('li');
+  const number = document.createElement('span');
+  number.textContent = String(index + 1).padStart(2, '0');
+  const line = document.createElement('span');
+  line.textContent = event.message + (event.response === '—' ? '' : ' · ' + event.response);
+  li.append(number, line);
+  return li;
+}
+function render() {
+  const state = trace[cursor - 1] || initial;
+  $('step').textContent = 'STEP ' + cursor + ' / ' + trace.length;
+  $('order').textContent = state.order;
+  $('charges').textContent = state.charges + ' 次';
+  $('response').textContent = state.response;
+  $('empty').hidden = cursor > 0;
+  $('log').replaceChildren(...trace.slice(0, cursor).map(listEvent));
+  $('back').disabled = cursor === 0;
+  $('next').disabled = cursor === 0 || cursor === trace.length;
+  $('reset').disabled = cursor === 0;
+}
+function configure() {
+  cursor = 0;
+  trace = build(selected, Object.fromEntries(flags.map(flag => [flag, $(flag).checked])));
+  $('description').textContent = scenarios[selected][1];
+  [...$('scenes').children].forEach((button, index) => button.setAttribute('aria-pressed', String(index === selected)));
+  const reference = $('reference');
+  reference.replaceChildren();
+  const summaries = [false, true].map(enabled => {
+    const events = build(selected, all(enabled));
+    const label = enabled ? '全部开启' : '全部关闭';
+    const heading = document.createElement('strong');
+    heading.textContent = label;
+    const list = document.createElement('ol');
+    events.forEach(event => {
+      const li = document.createElement('li');
+      li.textContent = event.message + ' · ' + event.order + ' · 扣款 ' + event.charges + ' 次 · ' + event.response;
+      list.append(li);
+    });
+    reference.append(heading, list);
+    const end = events.at(-1);
+    return label + '：扣款 ' + end.charges + ' 次' + (selected === 3 ? '，对账登记 ' + end.callbacks + ' 次' : '');
+  });
+  $('summary').textContent = summaries.join(' ｜ ');
+  render();
+}
+scenarios.forEach(([name], index) => {
+  const button = document.createElement('button');
+  const number = document.createElement('span');
+  number.textContent = String(index + 1).padStart(2, '0');
+  button.type = 'button';
+  button.className = 'scene';
+  button.append(number, name);
+  button.addEventListener('click', () => { selected = index; configure(); });
+  $('scenes').append(button);
+});
+flags.forEach(flag => $(flag).addEventListener('change', configure));
+$('run').onclick = () => { cursor = 1; render(); };
+$('reset').onclick = () => { cursor = 0; render(); };
+$('back').onclick = () => { cursor -= 1; render(); };
+$('next').onclick = () => { cursor += 1; render(); };
+const checks = [
+  '同一支付意图跨提交和重试复用同一幂等键',
+  '用唯一约束或等效原子操作占用幂等键',
+  '记录处理状态与结果，并回放已完成请求',
+  '扣款后超时先查询原交易，再决定后续操作',
+  '按渠道事件 ID 去重并防止重复副作用',
+  '关单后成功回调进入对账，按业务规则处理'
+];
+checks.forEach(item => {
+  const label = document.createElement('label');
+  const input = document.createElement('input');
+  input.type = 'checkbox';
+  input.addEventListener('change', () => {
+    $('export').hidden = true;
+    $('copy').disabled = true;
+    $('copy-status').textContent = '';
+  });
+  label.className = 'check';
+  label.append(input, item);
+  $('checks').append(label);
+});
+$('generate').onclick = () => {
+  const items = [...$('checks').querySelectorAll('input')].flatMap((input, index) => input.checked ? ['- [ ] ' + checks[index]] : []);
+  $('export').hidden = items.length === 0;
+  $('copy').disabled = items.length === 0;
+  $('export').value = ['支付幂等上线自检清单', ...items].join('\n');
+  $('copy-status').textContent = items.length ? '已生成 ' + items.length + ' 项' : '请至少勾选一项。';
+};
+$('copy').onclick = async () => {
+  try {
+    await navigator.clipboard.writeText($('export').value);
+    $('copy-status').textContent = '已复制。';
+  } catch {
+    $('export').focus();
+    $('export').select();
+    const copied = document.execCommand && document.execCommand('copy');
+    $('copy-status').textContent = copied ? '已复制。' : '已选中文本，请手动复制。';
+  }
+};
+configure();
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/reward-verifier-calculator/"><span class="ghub-tag">Tools</span><span>验证器误放与正奖励污染计算器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/http-404-triage/"><span class="ghub-tag">Tools</span><span>网站404处置决策台</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/url-publish-preview/"><span class="ghub-tag">Tools</span><span>网址编码与发布预检工具</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>

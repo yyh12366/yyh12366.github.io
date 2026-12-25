@@ -1,0 +1,223 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VPS 三网高峰延迟与丢包对比器</title>
+<meta name="description" content="离线比较电信、联通、移动的 VPS 高峰与非高峰探测结果，计算丢包率、丢包率百分点变化和往返延迟中位数差，支持虚构示例与复制对比表。">
+<style>
+:root{color-scheme:dark;--bg:#101519;--panel:#182126;--line:#324248;--text:#edf5f1;--muted:#a7bcb7;--accent:#a8f0cc;--error:#ffb5a6;font-family:system-ui,sans-serif}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top right,#233b34,transparent 55%),var(--bg);color:var(--text);line-height:1.55}main{width:min(1120px,calc(100% - 32px));margin:0 auto;padding:clamp(24px,6vw,72px) 0 48px}header{padding-bottom:25px;border-bottom:1px solid var(--line)}h1,h2,p{margin:0}h1{font-size:clamp(1.85rem,5vw,3.65rem);line-height:1.14;letter-spacing:-.04em;margin:12px 0}h2{font-size:1.22rem}.tag{color:var(--accent);font-size:.82rem;letter-spacing:.13em}.muted,small{color:var(--muted)}.actions{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:20px}button{font:inherit;font-weight:650;border:1px solid var(--line);border-radius:9px;background:var(--panel);color:var(--text);padding:8px 14px;min-height:44px;cursor:pointer}button.primary{background:var(--accent);color:#11271d;border-color:transparent}button:disabled{opacity:.55;cursor:default}button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,.scroll:focus-visible{outline:2px solid var(--accent);outline-offset:2px}.cards{display:grid;gap:12px;margin-top:14px}.card{min-width:0;background:var(--panel);border:1px solid var(--line);border-radius:15px;padding:16px}.fields{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:10px}.periods{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:12px}fieldset{min-width:0;margin:0;padding:0 10px 10px;border:1px solid var(--line);border-radius:9px}legend{color:var(--accent);padding:0 5px;font-size:.9rem}label{min-width:0;font-size:.82rem;color:var(--muted)}input,select,textarea{display:block;width:100%;font:inherit;color:var(--text);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:7px;margin-top:4px;min-height:40px}input[aria-invalid=true]{border-color:var(--error)}.error{color:var(--error);display:block;margin-top:4px}.error:empty{display:none}section{margin-top:25px}.scroll{overflow:auto;margin-top:12px;border:1px solid var(--line);border-radius:12px}table{border-collapse:collapse;width:100%;min-width:710px;text-align:left;font-variant-numeric:tabular-nums}th,td{padding:10px 12px;border-bottom:1px solid var(--line);overflow-wrap:anywhere}th{background:var(--panel);color:var(--accent);font-size:.83rem}tr:last-child td{border-bottom:0}.note{margin-top:12px;color:var(--muted);font-size:.91rem}textarea{margin-top:10px;min-height:100px}[hidden]{display:none!important}@media(max-width:700px){.periods{grid-template-columns:1fr}}@media(max-width:375px){.card{padding:10px}.fields{gap:6px}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/vps-peak-hour-ping-comparison/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="VPS 三网高峰延迟与丢包对比器">
+<meta property="og:description" content="离线比较电信、联通、移动的 VPS 高峰与非高峰探测结果，计算丢包率、丢包率百分点变化和往返延迟中位数差，支持虚构示例与复制对比表。">
+<meta property="og:url" content="https://yyh12366.github.io/tools/vps-peak-hour-ping-comparison/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="VPS 三网高峰延迟与丢包对比器">
+<meta name="twitter:description" content="离线比较电信、联通、移动的 VPS 高峰与非高峰探测结果，计算丢包率、丢包率百分点变化和往返延迟中位数差，支持虚构示例与复制对比表。">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<main>
+<header>
+<p class="tag">VPS · 三网探测</p>
+<h1>高峰延迟与丢包对比器</h1>
+<p class="muted">对比同一探测线路在两个时段的表现。仅填虚构别名，无需真实 IP，数据只在当前页面内存中处理。</p>
+<div class="actions"><button type="button" id="example" class="primary" aria-pressed="false">切换到虚构示例</button><span id="mode" class="muted" role="status"></span></div>
+</header>
+<section aria-labelledby="input-title">
+<h2 id="input-title">探测记录</h2>
+<div class="cards" id="cards"></div>
+</section>
+<section aria-labelledby="result-title">
+<h2 id="result-title">时段对比</h2>
+<p class="note">变化值＝高峰 − 非高峰。延迟指往返延迟中位数，正值表示高峰更高。</p>
+<div class="scroll" role="region" aria-label="时段对比表，可横向滚动" tabindex="0">
+<table aria-label="三网时段对比结果">
+<thead><tr><th scope="col">服务器别名</th><th scope="col">运营商</th><th scope="col">目标别名</th><th scope="col">高峰丢包率</th><th scope="col">非高峰丢包率</th><th scope="col">丢包变化</th><th scope="col">高峰延迟</th><th scope="col">非高峰延迟</th><th scope="col">延迟差</th></tr></thead>
+<tbody id="results"></tbody>
+</table>
+</div>
+<p class="note">请核对两时段的探测间隔是否一致，并检查目标是否限制 ICMP。全丢包时没有有效的往返延迟样本。</p>
+<div class="actions"><button type="button" class="primary" id="copy">复制对比表</button><span id="copy-status" role="status"></span></div>
+<textarea id="fallback" aria-label="手动复制对比表" readonly hidden></textarea>
+</section>
+</main>
+<script>
+'use strict';
+const carriers = ['电信', '联通', '移动'];
+const periods = ['高峰', '非高峰'];
+const rows = carriers.map((carrier, i) => {
+  const card = document.createElement('article');
+  card.className = 'card';
+  card.innerHTML = `<h3 style="margin:0;font-size:1rem">线路 ${i + 1}</h3>
+    <div class="fields">
+      <label>服务器别名<input maxlength="32" autocomplete="off"></label>
+      <label>运营商<select>${carriers.map(name => `<option>${name}</option>`).join('')}</select></label>
+      <label>目标别名<input maxlength="32" autocomplete="off"></label>
+    </div>
+    <div class="periods">${periods.map((name, p) => `<fieldset><legend>${name}</legend><div class="fields">
+      <label>发包数<input type="number" min="1" step="1" inputmode="numeric" aria-describedby="error-${i}-${p}"></label>
+      <label>收包数<input type="number" min="0" step="1" inputmode="numeric" aria-describedby="error-${i}-${p}"></label>
+      <label>延迟 (ms)<input type="number" min="0" step="any" inputmode="decimal" aria-describedby="error-${i}-${p}"></label>
+    </div><small class="error" id="error-${i}-${p}" aria-live="polite"></small></fieldset>`).join('')}</div>`;
+  document.querySelector('#cards').append(card);
+  const fields = [...card.querySelectorAll('input,select')];
+  fields[1].value = carrier;
+  return { fields, measurements: [...card.querySelectorAll('fieldset')] };
+});
+
+function readPeriod(fieldset) {
+  const [sent, received, delay] = fieldset.querySelectorAll('input');
+  const out = fieldset.querySelector('small');
+  const s = sent.valueAsNumber, r = received.valueAsNumber, d = delay.valueAsNumber;
+  const badSent = sent.validity.badInput || (sent.value !== '' && (!Number.isSafeInteger(s) || s < 1));
+  const badReceived = received.validity.badInput || (received.value !== '' && (!Number.isSafeInteger(r) || r < 0 || (!badSent && r > s)));
+  const validCounts = !badSent && !badReceived && Number.isFinite(s) && Number.isFinite(r);
+  const totalLoss = validCounts && r === 0;
+  delay.disabled = totalLoss;
+  const badDelay = !totalLoss && (delay.validity.badInput || (delay.value !== '' && (!Number.isFinite(d) || d < 0)));
+  [badSent, badReceived, badDelay].forEach((bad, i) => {
+    [sent, received, delay][i].setAttribute('aria-invalid', String(bad));
+  });
+  out.textContent = [
+    badSent && '发包数须为正整数。',
+    badReceived && '收包数须为非负整数，且不能超过发包数。',
+    badDelay && '延迟须为非负数。'
+  ].filter(Boolean).join(' ');
+  return {
+    loss: validCounts ? (s - r) / s * 100 : null,
+    delay: validCounts && !totalLoss && !badDelay && Number.isFinite(d) ? d : null,
+    totalLoss
+  };
+}
+
+const tbody = document.querySelector('#results');
+const fallback = document.querySelector('#fallback');
+const status = document.querySelector('#copy-status');
+const copy = document.querySelector('#copy');
+const example = document.querySelector('#example');
+const mode = document.querySelector('#mode');
+const number = new Intl.NumberFormat('zh-CN', {maximumFractionDigits:2, useGrouping:false});
+const format = (value, unit) => value === null ? '—' : number.format(value) + unit;
+function difference(peak, off, unit) {
+  if (peak === null || off === null) return '—';
+  const delta = peak - off;
+  const magnitude = number.format(Math.abs(delta));
+  return (magnitude === '0' ? '' : delta > 0 ? '+' : '−') + magnitude + unit;
+}
+
+function render() {
+  fallback.hidden = true;
+  fallback.value = '';
+  status.textContent = '';
+  tbody.replaceChildren();
+  let hasResult = false;
+  rows.forEach(({fields, measurements}) => {
+    const [peak, off] = measurements.map(readPeriod);
+    hasResult ||= peak.loss !== null || off.loss !== null;
+    const delay = result => result.totalLoss ? '不可用（全丢包）' : format(result.delay, ' ms');
+    const values = [
+      fields[0].value.trim() || '—', fields[1].value, fields[2].value.trim() || '—',
+      format(peak.loss, '%'), format(off.loss, '%'), difference(peak.loss, off.loss, ' 个百分点'),
+      delay(peak), delay(off), difference(peak.delay, off.delay, ' ms')
+    ];
+    const row = tbody.insertRow();
+    values.forEach(value => { row.insertCell().textContent = value; });
+  });
+  copy.disabled = !hasResult;
+}
+
+let saved = null;
+let sample = [
+  ['示例节点甲', '电信', '示例目标甲', 100, 96, 85.6, 100, 100, 38.2],
+  ['示例节点甲', '联通', '示例目标乙', 120, 117, 56.4, 120, 119, 45.1],
+  ['示例节点甲', '移动', '示例目标丙', 80, 0, '', 80, 79, 61]
+];
+const snapshot = () => rows.map(({fields}) => fields.map(field => field.value));
+function load(data) {
+  rows.forEach(({fields}, i) => fields.forEach((field, j) => { field.value = data[i][j]; }));
+}
+example.addEventListener('click', () => {
+  if (saved) {
+    sample = snapshot();
+    load(saved);
+    saved = null;
+  } else {
+    saved = snapshot();
+    load(sample);
+  }
+  example.textContent = saved ? '返回我的记录' : '切换到虚构示例';
+  example.setAttribute('aria-pressed', String(Boolean(saved)));
+  mode.textContent = saved ? '当前为虚构示例' : '已返回我的记录';
+  render();
+});
+document.querySelector('#cards').addEventListener('input', render);
+
+copy.addEventListener('click', async () => {
+  const data = [...document.querySelectorAll('table tr')].map(row =>
+    [...row.cells].map(cell => {
+      const value = cell.textContent.replace(/[\t\r\n]/g, ' ');
+      return /^[=+\-@]/.test(value) && (cell.cellIndex === 0 || cell.cellIndex === 2) ? "'" + value : value;
+    }).join('\t')
+  ).join('\n');
+  try {
+    await navigator.clipboard.writeText(data);
+    status.textContent = '已复制对比表';
+    fallback.hidden = true;
+  } catch {
+    fallback.value = data;
+    fallback.hidden = false;
+    fallback.select();
+    let copied = false;
+    try { copied = document.execCommand('copy'); } catch {}
+    fallback.hidden = copied;
+    status.textContent = copied ? '已复制对比表' : '请复制下方已选中的表格文本';
+    if (copied) copy.focus();
+  }
+});
+render();
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/csv-export-example/"><span class="ghub-tag">Tools</span><span>原生 JavaScript CSV 导出案例</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/local-llm-vram-calculator/"><span class="ghub-tag">Tools</span><span>本地大模型显存计算器：量化与上下文估算</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/mysql-explain-index-check/"><span class="ghub-tag">Tools</span><span>MySQL EXPLAIN 索引自检与慢查询练习台</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>
