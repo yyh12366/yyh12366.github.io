@@ -1,0 +1,299 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>代码审查盲测台｜独立复审多发现了什么</title>
+<meta name="description" content="用内置虚构改动演练双轮独立代码审查，锁定后揭示、去重并核验发现，统计复审新增的已证实问题和各轮误报。">
+<style>
+:root{color-scheme:light;--ink:#17312a;--muted:#4d675e;--paper:#f3f4ec;--line:#dbe2d5;--green:#164a37;--lime:#daf29d;--white:#fff;--mono:ui-monospace,monospace}*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.65 system-ui,sans-serif}main,footer{width:min(1136px,calc(100% - 40px));margin:auto}header{background:#153b30;color:white;padding:25px 0 45px;background-image:radial-gradient(ellipse at 94% 100%,#2c5940,transparent 62%)}.hero{width:min(1136px,calc(100% - 40px));margin:auto}.brand{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-bottom:24px;border-bottom:1px solid #648477}.brand strong{letter-spacing:.1em}.badge{font-size:.78rem;border:1px solid #799589;border-radius:30px;padding:4px 12px;white-space:nowrap;color:#edf8de}h1,h2,h3,p{margin:0}h1{font-size:clamp(2rem,5.2vw,4rem);line-height:1.15;letter-spacing:-.05em;margin:32px 0 14px}header p{color:#d8e8df}.metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:26px}.metric{border-radius:14px;padding:15px 19px;color:var(--ink);background:#e9eee3}.metric:first-child{background:var(--lime)}.metric span{display:block;font-size:.85rem}.metric strong{font:700 clamp(1.7rem,4vw,2.6rem)/1.2 var(--mono)}.layout{display:grid;grid-template-columns:minmax(0,.88fr) minmax(0,1.12fr);gap:20px;margin-top:24px;align-items:start}.card{background:var(--white);border:1px solid var(--line);border-radius:17px;padding:22px;box-shadow:0 3px 12px #19382b08}.stack{display:grid;gap:14px}.heading{display:flex;align-items:center;gap:10px;margin-bottom:12px}.step{display:grid;place-items:center;background:#e7eedf;color:#27503c;border-radius:8px;width:32px;height:32px;font:700 .82rem var(--mono);flex:none}h2{font-size:1.2rem}h3{font-size:1rem}.muted,small{color:var(--muted)}.case{padding:12px 14px;background:#eff3eb;border-radius:9px}pre{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;background:#1b332b;color:#f0f7e9;border-radius:10px;padding:14px;font: .83rem/1.6 var(--mono)}.checks{display:grid;gap:7px}label.check{display:flex;align-items:center;gap:8px}input[type=checkbox]{accent-color:var(--green);width:18px;height:18px;margin:0;flex:none}button,input,select{font:inherit}button{border:1px solid var(--green);background:var(--green);color:white;border-radius:8px;padding:8px 14px;cursor:pointer;font-weight:650}button.secondary{background:white;color:var(--green);border-color:#a8b9aa}button:disabled{opacity:.5;cursor:default}button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #729742;outline-offset:3px}.actions,.entry{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.entry input{min-width:0;flex:1;border:1px solid #9bad9e;border-radius:8px;padding:8px 10px}.tokens{display:flex;gap:6px;flex-wrap:wrap}.token{font:650 .85rem var(--mono);background:#eaf0e4;color:var(--ink);padding:6px 9px;border-radius:6px;display:inline-block}.token button{padding:0 3px;color:var(--green);background:transparent;border:0}.pair{display:grid;grid-template-columns:1fr 1fr;gap:10px}.report{background:#eff3eb;padding:12px;border-radius:9px;min-width:0}.report h3{margin-bottom:6px}.rows{display:grid;gap:7px}.row{display:grid;grid-template-columns:auto 1fr auto;gap:8px;align-items:center;border-top:1px solid var(--line);padding-top:8px}.row select{max-width:100%;background:#fff;border:1px solid #9bad9e;border-radius:7px;color:inherit;padding:5px}.notice{min-height:1.65em;font-size:.88rem;color:#375b47}.panel-separator{border:0;border-top:1px solid var(--line);margin:5px 0}.placeholder{background:#f2f4ef;border:1px dashed #b8c8b8;border-radius:9px;padding:14px}.locked{margin-left:auto;font-size:.78rem;color:var(--muted);white-space:nowrap}footer{padding:22px 0 32px;font-size:.85rem;color:var(--muted)}[hidden]{display:none!important}@media(max-width:760px){.layout{grid-template-columns:1fr}.metric{padding:10px 8px}.metric span{font-size:.75rem}.metrics{gap:7px}.card{padding:16px}main,footer,.hero{width:calc(100% - 28px)}}@media(max-width:370px){.row{grid-template-columns:auto 1fr}.row select{grid-column:1/-1}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/blind-code-review-audit/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="代码审查盲测台｜独立复审多发现了什么">
+<meta property="og:description" content="用内置虚构改动演练双轮独立代码审查，锁定后揭示、去重并核验发现，统计复审新增的已证实问题和各轮误报。">
+<meta property="og:url" content="https://yyh12366.github.io/tools/blind-code-review-audit/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="代码审查盲测台｜独立复审多发现了什么">
+<meta name="twitter:description" content="用内置虚构改动演练双轮独立代码审查，锁定后揭示、去重并核验发现，统计复审新增的已证实问题和各轮误报。">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<header><div class="hero">
+<div class="brand"><strong>代码审查盲测台</strong><span class="badge">离线 · 仅匿名编号</span></div>
+<h1>独立复审多发现了什么</h1>
+<p>同一份改动，两轮独立审查。报告锁定后再揭示，由核验结果决定增量。</p>
+<section class="metrics" aria-label="实时指标" aria-live="polite">
+<div class="metric"><span>复审新增已证实</span><strong id="added">—</strong></div>
+<div class="metric"><span>首轮误报</span><strong id="false-a">—</strong></div>
+<div class="metric"><span>复审误报</span><strong id="false-b">—</strong></div>
+</section>
+</div></header>
+<main class="layout">
+<section class="card stack" aria-labelledby="setup-title">
+<div class="heading"><span class="step">01</span><h2 id="setup-title">锁定审查条件</h2><span class="locked" id="setup-state">待确认</span></div>
+<div class="case"><h3>虚构案例 · 展示评分</h3><p class="muted">V1 将评分取整并显示为 x/5。约定缺失评分显示「暂无评分」，有效范围为 0–5，调用时允许省略选项。</p></div>
+<pre><code>function ratingLabel(score, options) {
+  const digits = options.digits ?? 0;
+  const rounded = Number(score).toFixed(digits);
+  return rounded + " / 5";
+}</code></pre>
+<p class="muted"><strong>审查提示</strong>　按约定检查异常输入和输出边界。两轮均可见上方改动与约定，首轮报告在揭示前隐藏。</p>
+<div class="checks">
+<label class="check"><input type="checkbox">确认代码版本 V1</label>
+<label class="check"><input type="checkbox">确认两轮使用相同审查提示</label>
+<label class="check"><input type="checkbox">确认两轮可见范围</label>
+</div>
+<div class="actions"><button id="start" type="button" disabled>锁定条件</button></div>
+</section>
+<section class="card stack" aria-label="报告登记与核验">
+<div>
+<div class="heading"><span class="step">02</span><h2>分别登记报告</h2><span class="locked" id="phase">等待条件锁定</span></div>
+<p class="placeholder muted" id="gate">确认左侧三个审查条件后，即可登记首轮报告。</p>
+<div class="stack" id="entry-panel" hidden>
+<p class="muted" id="entry-help">同一发现请使用同一编号。仅接受 F-001 至 F-999。</p>
+<form class="entry" id="entry" autocomplete="off">
+<input id="identifier" aria-label="匿名发现编号" aria-describedby="entry-help" placeholder="F-001" maxlength="5" spellcheck="false" autocapitalize="characters" required>
+<button type="submit" class="secondary">添加</button>
+</form>
+<div class="tokens" id="current"></div>
+<div class="actions"><button id="lock-round" type="button">锁定首轮</button><button id="sample" class="secondary" type="button">填入本轮示例</button></div>
+</div>
+</div>
+<hr class="panel-separator">
+<div class="stack">
+<div class="heading"><span class="step">03</span><h2>揭示与逐项核验</h2></div>
+<p class="placeholder muted" id="reveal-gate">两轮锁定后，即可并排揭示报告并按匿名编号合并。</p>
+<div class="actions" id="reveal-actions" hidden><button id="reveal" type="button">揭示并合并</button></div>
+<div class="stack" id="results" hidden>
+<div class="pair">
+<div class="report"><h3>首轮报告</h3><div class="tokens" id="report-a"></div></div>
+<div class="report"><h3>独立复审</h3><div class="tokens" id="report-b"></div></div>
+</div>
+<p class="muted">复审独有且已复现的编号计入新增。共有误报各计入所属轮次一次。</p>
+<div class="rows" id="rows"></div>
+<details><summary>查看虚构案例核验线索</summary><ul>
+<li>F-001：省略 options 时，读取 digits 会抛错。</li>
+<li>F-002：digits 为负数时，toFixed 会抛错。这取决于调用方是否限制选项，可先标为待核验。</li>
+<li>F-003：传入 null 且提供空选项时，输出 0 / 5。</li>
+<li>F-004：传入 6 且提供空选项时，输出 6 / 5。</li>
+<li>F-005：声称 digits 为 0 时无法取整。传入 2.4 与 { digits: 0 } 会得到 2 / 5，可标为误报。</li>
+</ul></details>
+<div class="actions"><button id="copy" type="button">复制脱敏结果</button></div>
+<textarea id="fallback" rows="8" readonly aria-label="可手动复制的脱敏结果" hidden></textarea>
+</div>
+</div>
+<div class="notice" id="notice" role="status"></div>
+<div class="actions"><button id="reset" class="secondary" type="button" hidden>开始新一轮</button></div>
+</section>
+</main>
+<footer>本页只处理匿名编号和核验状态。会话数据仅保存在当前页面内存中。</footer>
+<script>
+'use strict';
+const get = id => document.getElementById(id);
+const checks = [...document.querySelectorAll('.check input')];
+const reports = [new Set(), new Set()];
+const states = new Map();
+const stateLabels = { pending: '待核验', verified: '已复现', falseReport: '误报' };
+const samples = [['F-001', 'F-002', 'F-005'], ['F-001', 'F-003', 'F-004', 'F-005']];
+let round = 0;
+const notice = message => { get('notice').textContent = message; };
+checks.forEach(check => check.addEventListener('change', () => {
+  get('start').disabled = !checks.every(item => item.checked);
+}));
+get('start').onclick = () => {
+  if (!checks.every(item => item.checked)) return;
+  checks.forEach(check => { check.disabled = true; });
+  get('start').disabled = true;
+  get('setup-state').textContent = '已锁定';
+  get('gate').hidden = true;
+  get('entry-panel').hidden = false;
+  get('reset').hidden = false;
+  get('phase').textContent = '首轮登记中';
+  get('identifier').focus();
+};
+function token(id) {
+  const item = document.createElement('span');
+  item.className = 'token';
+  item.textContent = id;
+  return item;
+}
+function renderCurrent() {
+  get('current').replaceChildren(...[...reports[round]].sort().map(id => {
+    const item = token(id);
+    const remove = document.createElement('button');
+    remove.type = 'button';
+    remove.textContent = '×';
+    remove.setAttribute('aria-label', '移除 ' + id);
+    remove.onclick = () => {
+      reports[round].delete(id);
+      renderCurrent();
+      get('identifier').focus();
+    };
+    item.append(' ', remove);
+    return item;
+  }));
+}
+get('entry').onsubmit = event => {
+  event.preventDefault();
+  const input = get('identifier');
+  const id = input.value.trim().toUpperCase();
+  input.value = '';
+  if (!/^F-[0-9]{3}$/.test(id) || id === 'F-000') {
+    notice('请输入 F-001 至 F-999 范围内的匿名编号。');
+  } else if (reports[round].has(id)) {
+    notice('该编号已在本轮登记。');
+  } else {
+    reports[round].add(id);
+    renderCurrent();
+    notice('已添加编号。');
+  }
+  input.focus();
+};
+get('sample').onclick = () => {
+  samples[round].forEach(id => reports[round].add(id));
+  renderCurrent();
+  notice('已填入本轮虚构示例。');
+};
+get('lock-round').onclick = () => {
+  round += 1;
+  get('identifier').value = '';
+  get('current').replaceChildren();
+  notice('');
+  if (round === 1) {
+    get('phase').textContent = '复审登记中';
+    get('lock-round').textContent = '锁定复审';
+    get('identifier').focus();
+    return;
+  }
+  get('phase').textContent = '两轮已锁定';
+  get('entry-panel').hidden = true;
+  get('reveal-actions').hidden = false;
+  get('reveal').focus();
+};
+const source = id => reports[0].has(id)
+  ? (reports[1].has(id) ? '两轮共有' : '首轮独有')
+  : '复审独有';
+function counts() {
+  const result = { added: 0, first: 0, second: 0 };
+  for (const [id, state] of states) {
+    if (state === 'verified' && !reports[0].has(id)) result.added++;
+    if (state === 'falseReport') {
+      if (reports[0].has(id)) result.first++;
+      if (reports[1].has(id)) result.second++;
+    }
+  }
+  return result;
+}
+function showCounts() {
+  const { added, first, second } = counts();
+  get('added').textContent = added;
+  get('false-a').textContent = first;
+  get('false-b').textContent = second;
+  get('fallback').hidden = true;
+  get('fallback').value = '';
+}
+get('reveal').onclick = () => {
+  get('reveal-actions').hidden = true;
+  get('reveal-gate').hidden = true;
+  get('results').hidden = false;
+  reports.forEach((report, index) => {
+    const target = get(index === 0 ? 'report-a' : 'report-b');
+    target.replaceChildren(...[...report].sort().map(token));
+    if (!report.size) target.textContent = '无发现';
+  });
+  const ids = [...new Set([...reports[0], ...reports[1]])].sort();
+  for (const id of ids) {
+    states.set(id, 'pending');
+    const row = document.createElement('div');
+    row.className = 'row';
+    const origin = document.createElement('small');
+    origin.textContent = source(id);
+    const select = document.createElement('select');
+    select.setAttribute('aria-label', id + ' 核验状态');
+    for (const [value, label] of Object.entries(stateLabels)) {
+      select.add(new Option(label, value));
+    }
+    select.onchange = () => {
+      states.set(id, select.value);
+      showCounts();
+      notice('');
+    };
+    row.append(token(id), origin, select);
+    get('rows').append(row);
+  }
+  if (!ids.length) get('rows').textContent = '两轮均无发现。';
+  showCounts();
+  (get('rows').querySelector('select') || get('copy')).focus();
+};
+get('copy').onclick = async () => {
+  const { added, first, second } = counts();
+  const output = ['代码审查盲测 · 脱敏结果', '复审新增已证实：' + added,
+    '首轮误报：' + first, '复审误报：' + second,
+    ...[...states].map(([id, state]) => [id, source(id), stateLabels[state]].join('｜'))].join('\n');
+  try {
+    await navigator.clipboard.writeText(output);
+    notice('已复制脱敏结果。');
+  } catch {
+    const fallback = get('fallback');
+    fallback.value = output;
+    fallback.hidden = false;
+    fallback.focus();
+    fallback.select();
+    let copied = false;
+    try { copied = document.execCommand('copy'); } catch {}
+    notice(copied ? '已复制脱敏结果。' : '已选中脱敏结果，可使用系统复制命令。');
+    if (copied) {
+      fallback.hidden = true;
+      get('copy').focus();
+    }
+  }
+};
+get('reset').onclick = () => location.reload();
+window.addEventListener('pageshow', event => {
+  if (event.persisted) location.reload();
+});
+checks.forEach(check => { check.checked = false; });
+get('identifier').value = '';
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/search-topic-opportunity-planner/"><span class="ghub-tag">Tools</span><span>搜索选题机会计算器：从曝光和点击找方向</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/claude-vs-gemini-long-context/"><span class="ghub-tag">Tools</span><span>百万上下文长文档哪家模型最省钱</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/mcp-security-checklist/"><span class="ghub-tag">Tools</span><span>AI Coding Agent 安全自检清单</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>

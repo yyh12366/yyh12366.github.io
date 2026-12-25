@@ -1,0 +1,339 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>搜索选题机会计算器｜从曝光和点击找方向</title>
+<meta name="description" content="对比两个等长周期的匿名搜索曝光和点击，计算曝光变化与点击率差，筛出值得测试标题的主题并复制复查卡。无需联网，数据仅留在当前页面。">
+<style>
+:root{color-scheme:light;--ink:#172c28;--muted:#4c6259;--paper:#f6f5ee;--line:#d4ddd1;--green:#175242;--mint:#e7efe3;--orange:#f7dec0}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.6 system-ui,sans-serif}
+button,input,textarea{font:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid #b55a25;outline-offset:3px}
+.wrap{width:min(1120px,calc(100% - 40px));margin:auto}
+.hero{background:#153d32;color:#fff;padding:24px 0 42px;border-bottom:5px solid #e2ae75}
+.brand{font-size:.84rem;letter-spacing:.12em;color:#d5e8d5;display:flex;align-items:center;gap:10px}
+.brand::before{content:"";width:12px;height:12px;border-radius:50%;background:#f1bf89}
+.hero-grid{display:grid;grid-template-columns:1fr 260px;gap:40px;align-items:end;margin-top:26px}
+h1,h2,h3,p{margin:0}
+h1{font:700 clamp(2rem,5vw,3.8rem)/1.15 Georgia,"Songti SC","SimSun",serif;letter-spacing:-.04em}
+.hero p{margin-top:14px;color:#deebe2}
+.rule{border:1px solid #6e9180;border-radius:14px;padding:14px 18px}
+.rule strong{color:#ffd4a6}
+.rule span{display:block;font-size:.84rem;color:#deebe2}
+main{padding:28px 0 42px}
+.panel{background:#fffefa;border:1px solid var(--line);border-radius:18px;padding:clamp(14px,3vw,26px);margin-bottom:18px;box-shadow:0 5px 14px #173c3010}
+.heading,.actions,.report-head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+h2{font-size:1.3rem}
+small,.muted{color:var(--muted);font-size:.88rem}
+button{border:1px solid var(--line);border-radius:9px;background:white;color:var(--green);padding:7px 12px;font-weight:650}
+button[aria-pressed="true"],button.primary{background:var(--green);border-color:var(--green);color:white}
+.entry-head,.fields{display:grid;grid-template-columns:1.05fr 2fr 2fr auto;gap:12px;align-items:end}
+.entry-head{padding:14px 0 4px;color:var(--muted);font-size:.84rem;font-weight:700}
+.entry-head span:last-child{width:58px}
+fieldset{border:0;padding:0;margin:0;min-width:0}
+legend{padding:0;font-weight:700;font-size:.84rem}
+.period{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.fields legend,.id-label span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+label{display:block;min-width:0}
+.period label span{font-size:.78rem;color:var(--muted)}
+input:not([type=range]),textarea{width:100%;min-width:0;border:1px solid #a8baaf;background:white;color:var(--ink);border-radius:8px;padding:7px 9px}
+input[aria-invalid=true]{border-color:#9b3026;background:#fff3ef}
+.entry{border-bottom:1px solid var(--line);padding:5px 0 10px}
+.entry:has(.error:not(:empty)){padding-bottom:8px}
+.error{color:#90291f;font-size:.84rem}
+.error:not(:empty){margin-top:5px}
+#add{margin-top:12px}
+.threshold{display:grid;grid-template-columns:1fr minmax(180px,330px);gap:20px;align-items:center;background:var(--mint)}
+.threshold output{color:var(--green);font-weight:750;font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;accent-color:var(--green)}
+.scale{display:flex;justify-content:space-between}
+.report-head{margin-bottom:12px}
+#count{background:var(--mint);padding:3px 10px;border-radius:99px;font-size:.85rem}
+#results{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:12px}
+.result{border:1px solid var(--line);border-radius:12px;padding:14px;background:white}
+.result.opportunity{border-color:#7aa488;background:#f4f8ef}
+.badge{font-size:.78rem;background:var(--orange);border-radius:99px;padding:3px 8px;display:inline-block}
+.opportunity .badge{background:#d9ebd2}
+.metrics{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}
+.metrics div{border-top:1px solid var(--line);padding-top:6px}
+.metrics strong{display:block;font-size:1.12rem;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+details{margin-top:10px}
+summary{cursor:pointer;color:var(--green);font-weight:700}
+textarea{margin:8px 0 4px;resize:vertical;font-size:.86rem}
+footer{margin-top:16px}
+@media(max-width:660px){
+.hero-grid,.threshold{grid-template-columns:1fr;gap:12px}
+.hero{padding-bottom:24px}
+.entry-head{display:none}
+.fields{grid-template-columns:1fr 1fr;align-items:start;gap:8px}
+.id-label{grid-column:1/-1}
+.fields legend,.id-label span{position:static;width:auto;height:auto;clip-path:none}
+.id-label span{font-size:.84rem;font-weight:700}
+.entry{padding-top:10px}
+}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/search-topic-opportunity-planner/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="搜索选题机会计算器｜从曝光和点击找方向">
+<meta property="og:description" content="对比两个等长周期的匿名搜索曝光和点击，计算曝光变化与点击率差，筛出值得测试标题的主题并复制复查卡。无需联网，数据仅留在当前页面。">
+<meta property="og:url" content="https://yyh12366.github.io/tools/search-topic-opportunity-planner/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="搜索选题机会计算器｜从曝光和点击找方向">
+<meta name="twitter:description" content="对比两个等长周期的匿名搜索曝光和点击，计算曝光变化与点击率差，筛出值得测试标题的主题并复制复查卡。无需联网，数据仅留在当前页面。">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<header class="hero">
+<div class="wrap">
+<div class="brand">搜索内容运营 / 选题工具</div>
+<div class="hero-grid">
+<div><h1>搜索选题机会计算器</h1><p>从曝光和点击找方向。对比两个等长周期，找到已有搜索关注、值得试改标题的主题。</p></div>
+<div class="rule"><strong>曝光上升 · 点击率下降</strong><span>两个周期均达到最低曝光量时，进入标题测试名单。</span></div>
+</div>
+</div>
+</header>
+<main class="wrap">
+<section class="panel" aria-labelledby="input-title">
+<div class="heading"><h2 id="input-title">周期数据</h2><div class="actions" aria-label="数据模式">
+<button type="button" id="sample" aria-pressed="true">虚构示例</button>
+<button type="button" id="manual" aria-pressed="false">匿名录入</button>
+</div></div>
+<p class="muted" id="input-help">周期 A 为基准，周期 B 为近期。请使用相同口径与等长周期，主题编号仅填 1–8 位数字。</p>
+<div class="entry-head" aria-hidden="true"><span>匿名编号</span><span>周期 A · 基准</span><span>周期 B · 近期</span><span></span></div>
+<div id="entries" aria-describedby="input-help"></div>
+<button type="button" id="add">＋ 添加主题</button>
+</section>
+<section class="panel threshold">
+<div><h2><label for="minimum">每周期最低曝光量 <output id="minimum-value" for="minimum">100</output></label></h2><p class="muted">任一周期低于门槛时标为低样本。门槛用于初筛，无法判断统计显著性。</p></div>
+<div><input type="range" id="minimum" min="10" max="1000" step="10" value="100"><div class="scale muted" aria-hidden="true"><span>10</span><span>1,000</span></div></div>
+</section>
+<section class="panel" aria-labelledby="report-title">
+<div class="report-head"><h2 id="report-title">主题诊断</h2><label><input id="only" type="checkbox"> 仅显示待测试</label><span id="count" role="status"></span></div>
+<div id="results"></div>
+</section>
+<footer class="muted">页面仅处理匿名编号及汇总量。无需联网，刷新即清空手动录入。</footer>
+</main>
+<noscript><p class="wrap">请启用 JavaScript 以在本地运行计算器。</p></noscript>
+<script>
+"use strict";
+const get = id => document.getElementById(id);
+const entries = get("entries");
+const results = get("results");
+const keys = ["id", "a", "ac", "b", "bc"];
+const examples = [
+  ["101", "640", "48", "920", "49"],
+  ["102", "1200", "84", "1530", "86"],
+  ["103", "55", "5", "86", "6"],
+  ["104", "0", "0", "240", "12"],
+  ["105", "390", "21", "460", "37"]
+];
+const drafts = {sample: examples.map(row => [...row]), manual: [keys.map(() => "")]};
+let mode;
+let rowSerial = 0;
+const number = new Intl.NumberFormat("zh-CN");
+const percent = value => value === null ? "不可计算" : value.toFixed(2) + "%";
+function signed(value, suffix) {
+  if (value === null) return "不可计算";
+  const rounded = Number(value.toFixed(2));
+  return (rounded > 0 ? "+" : "") + rounded.toFixed(2) + suffix;
+}
+function inputField(key, label, serial) {
+  const limit = key === "id" ? ' maxlength="8"' : "";
+  return '<label' + (key === "id" ? ' class="id-label"' : "") +
+    '><span>' + label + '</span><input type="text" inputmode="numeric" autocomplete="off" spellcheck="false" data-key="' +
+    key + '" aria-describedby="error-' + serial + '"' + limit + '></label>';
+}
+function appendRow(values) {
+  const serial = ++rowSerial;
+  const row = document.createElement("div");
+  row.className = "entry";
+  row.innerHTML = '<div class="fields">' + inputField("id", "匿名编号", serial) +
+    '<fieldset><legend>周期 A · 基准</legend><div class="period">' +
+    inputField("a", "曝光", serial) + inputField("ac", "点击", serial) + '</div></fieldset>' +
+    '<fieldset><legend>周期 B · 近期</legend><div class="period">' +
+    inputField("b", "曝光", serial) + inputField("bc", "点击", serial) + '</div></fieldset>' +
+    '<button type="button">移除</button></div><p class="error" id="error-' + serial + '" aria-live="polite"></p>';
+  row.querySelectorAll("input").forEach((input, index) => { input.value = values[index]; });
+  row.querySelector("button").addEventListener("click", () => {
+    const neighbor = row.nextElementSibling || row.previousElementSibling;
+    row.remove();
+    (neighbor?.querySelector("input") || get("add")).focus();
+    render();
+  });
+  entries.append(row);
+  return row;
+}
+function readRows() {
+  return Array.from(entries.children, row => {
+    const inputs = Array.from(row.querySelectorAll("input"));
+    return {row, inputs, values: inputs.map(input => input.value.trim())};
+  });
+}
+function switchMode(next) {
+  if (mode === next) return;
+  if (mode) drafts[mode] = readRows().map(item => item.values);
+  mode = next;
+  get("sample").setAttribute("aria-pressed", String(mode === "sample"));
+  get("manual").setAttribute("aria-pressed", String(mode === "manual"));
+  entries.replaceChildren();
+  drafts[mode].forEach(appendRow);
+  render();
+}
+function validate(item, idCounts) {
+  const [id, ...raw] = item.values;
+  const counts = raw.map(value => /^\d+$/.test(value) && Number.isSafeInteger(Number(value)) ? Number(value) : null);
+  const messages = [
+    !/^\d{1,8}$/.test(id) ? "编号须为 1–8 位数字。" :
+      idCounts.get(id) > 1 ? "编号重复。" : ""
+  ];
+  const labels = ["A 曝光", "A 点击", "B 曝光", "B 点击"];
+  counts.forEach((count, i) => {
+    let message = "";
+    if (count === null) message = labels[i] + "须为非负整数且不超过 " + number.format(Number.MAX_SAFE_INTEGER) + "。";
+    else if (i % 2 && counts[i - 1] !== null && count > counts[i - 1]) message = labels[i] + "不能超过曝光。";
+    messages.push(message);
+  });
+  const empty = item.values.every(value => value === "");
+  item.inputs.forEach((input, i) => input.setAttribute("aria-invalid", String(!empty && Boolean(messages[i]))));
+  item.row.querySelector(".error").textContent = empty ? "" : messages.filter(Boolean).join(" ");
+  return {empty, invalid: messages.some(Boolean), id, counts};
+}
+function analyze({id, counts}, minimum) {
+  const [a, ac, b, bc] = counts;
+  const ctrA = a === 0 ? null : ac / a * 100;
+  const ctrB = b === 0 ? null : bc / b * 100;
+  const comparable = a > 0 && b > 0;
+  const crossDifference = comparable ? BigInt(bc) * BigInt(a) - BigInt(ac) * BigInt(b) : null;
+  const difference = comparable ? Number(crossDifference) / (a * b) * 100 : null;
+  const low = a < minimum || b < minimum;
+  return {
+    id, a, b, ctrA, ctrB, low, difference,
+    exposure: a === 0 ? null : (b - a) / a * 100,
+    opportunity: !low && b > a && crossDifference < 0n
+  };
+}
+function buildCard(data) {
+  const {id, a, b, ctrA, ctrB, low, difference, exposure, opportunity} = data;
+  const card = document.createElement("article");
+  card.className = opportunity ? "result opportunity" : "result";
+  const status = opportunity ? "待测试" : a === 0 || b === 0 ? "零曝光" : low ? "低样本" : "继续观察";
+  card.innerHTML = '<div class="heading"><h3>主题 ' + id + '</h3><span class="badge">' + status +
+    '</span></div><div class="metrics"><div><small>曝光变化</small><strong>' + signed(exposure, "%") +
+    '</strong></div><div><small>点击率差</small><strong>' + signed(difference, " 个百分点") +
+    '</strong></div></div><p class="muted">曝光 A ' + number.format(a) + ' → B ' + number.format(b) +
+    ' · 点击率 ' + percent(ctrA) + ' → ' + percent(ctrB) + '</p>';
+  const notes = [];
+  if (a === 0) notes.push("基准曝光为 0，无法计算曝光相对变化。");
+  if (a === 0 || b === 0) notes.push("有周期曝光为 0，无法比较点击率。");
+  if (low) notes.push("低样本：至少一个周期低于曝光门槛。");
+  if (notes.length) {
+    const note = document.createElement("p");
+    note.className = "muted";
+    note.textContent = notes.join(" ");
+    card.append(note);
+  }
+  if (opportunity) {
+    const details = document.createElement("details");
+    details.innerHTML = '<summary>查看选题卡</summary><textarea rows="6" readonly aria-label="选题卡内容"></textarea>' +
+      '<button type="button" class="primary">复制选题卡</button> <span class="muted" role="status"></span>';
+    const area = details.querySelector("textarea");
+    area.value = [
+      "标题测试｜匿名主题 " + id,
+      "触发信号：曝光 " + signed(exposure, "%") + "，点击率 " + signed(difference, " 个百分点") + "（B 对比 A）。",
+      "标题方向：把核心搜索意图前置，追加页面确实能兑现的具体结果或适用场景；本轮只测试标题。",
+      "下次复查：用下一个等长周期对比 B。关注点击率能否高于 " + percent(ctrB) +
+        "，同时记录曝光与点击量；两期均达到 " + get("minimum").value + " 次曝光后再判断是否继续测试。"
+    ].join("\n");
+    const button = details.querySelector("button");
+    const statusLine = details.querySelector('[role="status"]');
+    button.addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(area.value);
+        statusLine.textContent = "已复制";
+        return;
+      } catch {
+        area.focus();
+        area.select();
+      }
+      let copied = false;
+      try { copied = document.execCommand("copy"); } catch {}
+      if (copied) button.focus();
+      statusLine.textContent = copied ? "已复制" : "内容已选中，请手动复制。";
+    });
+    card.append(details);
+  }
+  return card;
+}
+function render() {
+  const rows = readRows();
+  const idCounts = new Map();
+  rows.forEach(({values: [id]}) => idCounts.set(id, (idCounts.get(id) || 0) + 1));
+  const minimum = Number(get("minimum").value);
+  get("minimum-value").value = number.format(minimum);
+  const checked = rows.map(row => validate(row, idCounts));
+  const valid = checked.filter(row => !row.empty && !row.invalid).map(row => analyze(row, minimum));
+  const opportunities = valid.filter(row => row.opportunity);
+  const invalid = checked.filter(row => !row.empty && row.invalid).length;
+  get("count").textContent = opportunities.length + " 个待测试 / " + valid.length + " 个有效" +
+    (invalid ? " · " + invalid + " 个待修正" : "");
+  const visible = get("only").checked ? opportunities : [...opportunities, ...valid.filter(row => !row.opportunity)];
+  results.replaceChildren(...visible.map(buildCard));
+  if (!visible.length) {
+    const empty = document.createElement("p");
+    empty.className = "muted";
+    empty.textContent = valid.length ? "当前门槛下没有待测试主题。" : "录入有效的两周期数据后，此处会显示主题诊断。";
+    results.append(empty);
+  }
+}
+entries.addEventListener("input", render);
+get("minimum").addEventListener("input", render);
+get("only").addEventListener("change", render);
+get("sample").addEventListener("click", () => switchMode("sample"));
+get("manual").addEventListener("click", () => switchMode("manual"));
+get("add").addEventListener("click", () => appendRow(keys.map(() => "")).querySelector("input").focus());
+switchMode("sample");
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/gear-role-comparison/"><span class="ghub-tag">Tools</span><span>游戏装备改版前后定位对比器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/video-bitrate-file-size/"><span class="ghub-tag">Tools</span><span>视频码率与文件大小计算器：按上传上限反推</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/message-queue-backlog-calculator/"><span class="ghub-tag">Tools</span><span>消息队列积压计算器：多久清完，要几个消费者</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>
