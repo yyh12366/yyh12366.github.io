@@ -1,0 +1,296 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#f3f6fc">
+<meta name="description" content="离线对比 CDN 切换前后的爬虫流量、缓存命中率与回源压力，核对实测偏差、429 和 5xx，并复制排查清单。">
+<title>CDN 切换后爬虫回源压力诊断器</title>
+<style>
+:root{font-family:system-ui,-apple-system,sans-serif;color:#182644;background:#f3f6fc;--blue:#2854df;--ink:#182644;--muted:#52617c;--line:#dce4f2;--pale:#edf2ff}
+*{box-sizing:border-box}body{margin:0}button,input{font:inherit}button{cursor:pointer}button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid #7595ff;outline-offset:2px}
+header{border-bottom:1px solid var(--line);background:#fff}.top,.wrap{max-width:1260px;margin:auto;padding-inline:32px}.top{min-height:65px;display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:.88rem;font-weight:700}.brand{display:flex;align-items:center;gap:10px}.mark{display:grid;place-items:center;width:34px;height:34px;background:var(--blue);color:white;border-radius:10px;font-size:19px}.privacy{color:var(--muted);font-size:.78rem}.privacy::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:#128164;margin-right:7px}
+.wrap{padding-bottom:42px}.hero{position:relative;overflow:hidden;border-radius:23px;margin:28px 0 20px;padding:32px 36px;background:linear-gradient(115deg,#152d70,#264cbd 78%,#315cd2);color:white}.hero::after{content:"";position:absolute;inset:0 0 0 54%;background:repeating-radial-gradient(ellipse at 100% 133%,transparent 0 27px,#ffffff23 28px 29px,transparent 30px 46px);pointer-events:none}.hero h1,.hero p,.hero .eyebrow{position:relative;z-index:1}.eyebrow{font-size:.72rem;font-weight:800;letter-spacing:.14em;color:#c9d8ff}h1{font-size:clamp(1.65rem,4vw,2.55rem);line-height:1.21;margin:9px 0 12px;letter-spacing:-.035em}.hero p{margin:0;color:#e4ebff;font-size:.93rem;line-height:1.7}
+.examples{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 19px}.examples strong{font-size:.82rem;margin-right:4px}.examples button,.quiet{border:1px solid var(--line);color:var(--ink);background:#fff;border-radius:8px;padding:7px 12px;font-size:.82rem;font-weight:650}.examples button[aria-pressed=true]{background:var(--pale);color:#2047c0;border-color:#b0c2ff}.quiet{margin-left:auto}.examples button:hover,.quiet:hover{border-color:var(--blue)}
+.layout{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:17px;align-items:start}.stack{display:grid;gap:17px;min-width:0}.card{min-width:0;background:white;border:1px solid var(--line);border-radius:16px;padding:19px 21px;box-shadow:0 3px 9px #18264406}h2{margin:0;font-size:1.08rem}h3{font-size:.89rem;margin:0}.hint,.foot{color:var(--muted);font-size:.78rem;line-height:1.65;margin:5px 0 13px}.periods{display:grid;grid-template-columns:1fr 1fr;gap:12px}fieldset{min-width:0;margin:0;padding:10px 12px 6px;border:1px solid var(--line);border-radius:11px}legend{padding:0 6px;font-size:.84rem;font-weight:800}legend::before{content:"";display:inline-block;width:8px;height:8px;margin-right:6px;border-radius:3px;background:#8293b5}fieldset+fieldset legend::before{background:var(--blue)}label{display:block;margin-bottom:8px;color:#334461;font-size:.77rem;font-weight:650}.opt{font-weight:400;color:var(--muted)}input{width:100%;display:block;margin-top:3px;border:1px solid #cfd9ec;border-radius:7px;background:#f8faff;padding:6px 8px;color:var(--ink);min-height:34px;font-variant-numeric:tabular-nums}input[aria-invalid=true]{border-color:#bc3f48;background:#fff3f3}
+.kicker{color:var(--muted);font-size:.77rem;margin-top:12px}.big{font-size:clamp(1.6rem,3.4vw,2.2rem);font-weight:800;letter-spacing:-.04em;overflow-wrap:anywhere;margin:1px 0 8px;color:var(--blue)}.barrow{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:8px;align-items:center;font-size:.75rem;margin:9px 0}.track{height:9px;background:#eaf0fa;border-radius:10px;overflow:hidden}.fill{height:100%;background:#8293b5;border-radius:10px}.barrow+.barrow .fill{background:var(--blue)}.barrow output{font-variant-numeric:tabular-nums;overflow-wrap:anywhere;max-width:105px}
+table{border-collapse:collapse;width:100%;table-layout:fixed;font-size:.79rem}th,td{text-align:right;padding:8px 3px;border-bottom:1px solid #e9eef7;overflow-wrap:anywhere}th:first-child{text-align:left;width:48%}tbody th{font-weight:550}thead th{color:var(--muted)}.actions{padding-left:1.25em;margin:12px 0;font-size:.83rem;line-height:1.65}.actions li+li{margin-top:6px}.missing{font-size:.78rem;line-height:1.6;color:var(--muted);overflow-wrap:anywhere}.copy{width:100%;background:var(--blue);color:white;border:0;border-radius:8px;padding:9px;font-size:.85rem;font-weight:750}.copy:hover{background:#2045bb}#copyStatus{display:block;color:var(--muted);font-size:.78rem;margin-top:6px}#fallback{width:100%;min-height:110px;margin-top:8px}summary{cursor:pointer;font-size:.83rem;font-weight:750}.method p{margin-bottom:0}.foot{margin:15px 0 0}
+@media(max-width:850px){.layout{grid-template-columns:1fr}}@media(max-width:530px){.top,.wrap{padding-inline:14px}.hero{margin-top:15px;padding:22px 17px;border-radius:15px}.card{padding:14px 11px}.periods{gap:7px}fieldset{padding-inline:7px}.quiet{margin-left:0}.opt{display:block}.top{font-size:.76rem}.privacy{font-size:.71rem}input{font-size:16px}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/crawler-origin-load/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="CDN 切换后爬虫回源压力诊断器">
+<meta property="og:description" content="离线对比 CDN 切换前后的爬虫流量、缓存命中率与回源压力，核对实测偏差、429 和 5xx，并复制排查清单。">
+<meta property="og:url" content="https://yyh12366.github.io/tools/crawler-origin-load/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="CDN 切换后爬虫回源压力诊断器">
+<meta name="twitter:description" content="离线对比 CDN 切换前后的爬虫流量、缓存命中率与回源压力，核对实测偏差、429 和 5xx，并复制排查清单。">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<header><div class="top"><span class="brand"><span class="mark" aria-hidden="true">↗</span> CDN 运维工具</span><span class="privacy">离线计算 · 仅聚合数字</span></div></header>
+<main class="wrap">
+<section class="hero"><div class="eyebrow">CDN 切换评估</div><h1>爬虫回源压力诊断器</h1><p>把切换前后换算到同一分钟，核对缓存表现、回源偏差与异常响应。</p></section>
+<div class="examples" aria-label="虚构样例"><strong>虚构样例</strong><button type="button" data-sample="fast" aria-pressed="false">提速</button><button type="button" data-sample="cold" aria-pressed="false">冷缓存</button><button type="button" data-sample="error" aria-pressed="false">源站异常</button><button type="button" class="quiet" id="clear">清空数据</button></div>
+<div class="layout">
+<div class="stack">
+<section class="card" aria-labelledby="inputTitle"><h2 id="inputTitle">两期统计</h2><p class="hint">填写同一统计范围的数据。空值视为缺失，0 是有效数值。</p><div class="periods" id="periods"></div><p class="foot" id="validation" role="status" hidden></p></section>
+<details class="card method"><summary>计算口径与提示规则</summary><p class="hint">估算未命中量 = 可缓存爬虫请求 ×（1 − 命中率）。每分钟指标使用各期自身的统计时长。回源偏差 = 实测 − 估算，相对偏差以估算值为基数。两期都有实测回源时按实测比较，否则统一按估算比较。429 和 5xx 占比应以同范围的可缓存爬虫请求为分母。异常检查按 5xx、429、缓存、实测偏差的顺序排列。任何异常提示都需要核对日志或配置。</p></details>
+</div>
+<div class="stack">
+<section class="card" aria-labelledby="resultTitle"><h2 id="resultTitle">回源压力对比</h2><div class="kicker" id="basis"></div><div class="big" id="change"></div><div class="barrow"><span>切换前</span><div class="track" aria-hidden="true"><div class="fill" id="preBar"></div></div><output id="preRate"></output></div><div class="barrow"><span>切换后</span><div class="track" aria-hidden="true"><div class="fill" id="postBar"></div></div><output id="postRate"></output></div>
+<table aria-label="切换前后指标"><thead><tr><th scope="col">指标</th><th scope="col">切换前</th><th scope="col">切换后</th></tr></thead><tbody id="metrics"></tbody></table></section>
+<section class="card" aria-labelledby="checkTitle"><h2 id="checkTitle">优先排查</h2><ol class="actions" id="actions"></ol><p class="missing" id="missing"></p><button type="button" class="copy" id="copy">复制排查清单</button><span id="copyStatus" role="status"></span><textarea id="fallback" aria-label="手动复制排查清单" readonly hidden></textarea></section>
+</div>
+</div>
+<noscript><p>请启用 JavaScript 后使用本地计算功能。</p></noscript>
+<footer class="foot">数据仅在当前页面内计算，刷新后重置为虚构样例。复制功能仅在点击时写入剪贴板。</footer>
+</main>
+<script>
+"use strict";
+const byId = id => document.getElementById(id);
+const fields = [
+  ["minutes", "统计时长（分钟）", "any", false],
+  ["requests", "可缓存爬虫请求数", "1", false],
+  ["hit", "缓存命中率（%）", "any", false, 100],
+  ["origin", "实测回源数", "1", true],
+  ["limited", "429 占比（%）", "any", true, 100],
+  ["errors", "5xx 占比（%）", "any", true, 100]
+];
+const periods = [["pre", "切换前"], ["post", "切换后"]];
+const samples = {
+  fast: [[60, 72000, 76, 17520, 0.30, 0.20], [45, 72000, 94, 4470, 0.12, 0.10]],
+  cold: [[60, 60000, 94, 3690, 0.10, 0.12], [20, 21400, 57, null, 0.13, 0.14]],
+  error: [[60, 66000, 88, 8040, 0.15, 0.20], [30, 33900, 86, 6780, 2.10, 4.80]]
+};
+const fmt = new Intl.NumberFormat("zh-CN", {maximumFractionDigits: 2});
+const show = (value, suffix = "") => {
+  if (value === null || !Number.isFinite(value)) return "—";
+  if ((value !== 0 && Math.abs(value) < 0.01) || Math.abs(value) >= 1e12) return value.toExponential(2) + suffix;
+  return fmt.format(value) + suffix;
+};
+const signed = (value, suffix = "") => value === null ? "—" : (value > 0 ? "+" : "") + show(value, suffix);
+const calc = (a, b, operation) => {
+  if (a === null || b === null) return null;
+  const value = operation(a, b);
+  return Number.isFinite(value) ? value : null;
+};
+const rate = (value, minutes) => calc(value, minutes, (a, b) => a / b);
+const relative = (value, base) => base > 0 ? calc(value, base, (a, b) => (a / b - 1) * 100) : null;
+const minus = (value, base) => calc(value, base, (a, b) => a - b);
+
+for (const [key, label] of periods) {
+  const group = document.createElement("fieldset");
+  const legend = document.createElement("legend");
+  legend.textContent = label;
+  group.append(legend);
+  for (const [name, caption, step, optional, max] of fields) {
+    const field = document.createElement("label");
+    field.textContent = caption;
+    if (optional) {
+      const note = document.createElement("span");
+      note.className = "opt";
+      note.textContent = " · 选填";
+      field.append(note);
+    }
+    const input = document.createElement("input");
+    input.id = key + "-" + name;
+    input.type = "number";
+    input.inputMode = step === "1" ? "numeric" : "decimal";
+    input.autocomplete = "off";
+    input.min = "0";
+    input.step = step;
+    if (max !== undefined) input.max = max;
+    if (!optional) input.required = true;
+    input.placeholder = "—";
+    input.setAttribute("aria-describedby", "validation");
+    field.append(input);
+    group.append(field);
+  }
+  byId("periods").append(group);
+}
+
+let checklist = "";
+function readPeriod(key, label, missing, invalid) {
+  const data = {};
+  const empty = [];
+  for (const [name, caption, step] of fields) {
+    const input = byId(key + "-" + name);
+    const value = input.valueAsNumber;
+    const bad = input.validity.badInput || (input.value !== "" &&
+      (!input.validity.valid || !Number.isFinite(value) ||
+      (step === "1" && !Number.isSafeInteger(value)) || (name === "minutes" && value <= 0)));
+    input.setAttribute("aria-invalid", String(bad));
+    if (bad) invalid.push(label + caption);
+    if (!bad && input.value === "") empty.push(caption);
+    data[name] = bad || input.value === "" ? null : value;
+  }
+  if (empty.length) missing.push(label + "：" + empty.join("、"));
+  data.traffic = rate(data.requests, data.minutes);
+  data.misses = calc(data.requests, data.hit, (requests, hit) => requests * ((100 - hit) / 100));
+  data.missRate = rate(data.misses, data.minutes);
+  data.originRate = rate(data.origin, data.minutes);
+  data.deviation = minus(data.origin, data.misses);
+  data.deviationPercent = relative(data.origin, data.misses);
+  return data;
+}
+function diagnose(pre, post) {
+  const actions = [];
+  const increased = (a, b, points) => b !== null && a !== null && b - a >= points - 1e-9;
+  if (increased(pre.errors, post.errors, 0.5) || (post.errors !== null && post.errors >= 1)) {
+    actions.push("核对源站错误日志与 CDN 状态码，区分源站 5xx 和边缘生成的 5xx。");
+  }
+  if (increased(pre.limited, post.limited, 0.5) || (post.limited !== null && post.limited >= 1)) {
+    actions.push("核对边缘限流规则、触发计数与 429 来源，确认切换后爬虫流量是否集中触发。");
+  }
+  if (increased(post.hit, pre.hit, 5) ||
+      (post.missRate !== null && pre.missRate !== null && post.missRate > pre.missRate * 1.2)) {
+    actions.push("核对缓存键、查询参数归一化、TTL 和预热覆盖，判断是否存在冷缓存或键碎片化。");
+  }
+  if ([pre, post].some(data => data.deviationPercent !== null && Math.abs(data.deviationPercent) >= 20 - 1e-9 ||
+      data.misses === 0 && data.origin > 0)) {
+    actions.push("核对实测与估算的统计口径，检查重试、重验证、绕过缓存和请求合并。");
+  }
+  if (!actions.length) {
+    if (pre.missRate === null || post.missRate === null) {
+      actions.push("补齐两期的统计时长、可缓存爬虫请求数和缓存命中率，再比较估算回源压力。");
+    } else if (pre.missRate > post.missRate) {
+      actions.push("估算未命中速率下降，继续观察命中率与实测回源；如需确认提速，补看延迟指标。");
+    } else {
+      actions.push("继续观察命中率、实测回源与状态码，并核对两期统计范围。");
+    }
+  }
+  return actions;
+}
+function render() {
+  const missing = [];
+  const invalid = [];
+  const pre = readPeriod(...periods[0], missing, invalid);
+  const post = readPeriod(...periods[1], missing, invalid);
+  const validation = byId("validation");
+  validation.hidden = !invalid.length;
+  validation.textContent = invalid.length ? "请修正：" + invalid.join("、") + "。时长须大于 0，计数须为非负安全整数，百分比须在 0–100 之间。" : "";
+  const measured = pre.originRate !== null && post.originRate !== null;
+  const rates = measured ? [pre.originRate, post.originRate] : [pre.missRate, post.missRate];
+  const change = relative(rates[1], rates[0]);
+  byId("basis").textContent = (measured ? "实测回源" : "估算未命中") + " · 次/分钟";
+  byId("change").textContent = change !== null ? signed(change, "%") :
+    rates[0] === 0 && rates[1] !== null ? (rates[1] === 0 ? "持平（均为 0）" : "从 0 增至 " + show(rates[1])) : "变化率 —";
+  const max = Math.max(0, ...rates);
+  periods.forEach(([key], index) => {
+    byId(key + "Rate").textContent = show(rates[index]);
+    byId(key + "Bar").style.width = (max > 0 && rates[index] !== null ? rates[index] / max * 100 : 0) + "%";
+  });
+  const rows = [
+    ["爬虫请求/分钟", "traffic"], ["估算未命中量", "misses"], ["估算未命中/分钟", "missRate"],
+    ["实测回源/分钟", "originRate"], ["回源偏差（次）", "deviation", "", true],
+    ["相对偏差", "deviationPercent", "%", true], ["429 占比", "limited", "%"], ["5xx 占比", "errors", "%"]
+  ];
+  byId("metrics").replaceChildren();
+  for (const [label, key, suffix, useSign] of rows) {
+    const row = document.createElement("tr");
+    const heading = document.createElement("th");
+    heading.scope = "row";
+    heading.textContent = label;
+    row.append(heading);
+    for (const data of [pre, post]) {
+      const cell = document.createElement("td");
+      cell.textContent = key === "deviationPercent" && data.misses === 0 && data.origin !== null ?
+        "基数为 0" : (useSign ? signed : show)(data[key], suffix);
+      row.append(cell);
+    }
+    byId("metrics").append(row);
+  }
+  const actions = diagnose(pre, post);
+  byId("actions").replaceChildren(...actions.map(action => {
+    const item = document.createElement("li");
+    item.textContent = action;
+    return item;
+  }));
+  byId("missing").textContent = missing.length ? "缺失指标 · " + missing.join("；") : "缺失指标 · 无";
+  checklist = ["CDN 切换回源排查清单", ...actions.map(action => "- [ ] " + action), byId("missing").textContent, validation.textContent].filter(Boolean).join("\n");
+  byId("copyStatus").textContent = "";
+  byId("fallback").hidden = true;
+}
+const sampleButtons = [...document.querySelectorAll("[data-sample]")];
+function loadSample(name) {
+  periods.forEach(([key], index) => {
+    fields.forEach(([field], position) => {
+      byId(key + "-" + field).value = samples[name]?.[index][position] ?? "";
+    });
+  });
+  sampleButtons.forEach(button => button.setAttribute("aria-pressed", String(button.dataset.sample === name)));
+  render();
+}
+sampleButtons.forEach(button => button.addEventListener("click", () => loadSample(button.dataset.sample)));
+byId("clear").addEventListener("click", () => loadSample(""));
+byId("periods").addEventListener("input", () => {
+  sampleButtons.forEach(button => button.setAttribute("aria-pressed", "false"));
+  render();
+});
+byId("copy").addEventListener("click", async () => {
+  try {
+    await navigator.clipboard.writeText(checklist);
+    byId("copyStatus").textContent = "已复制排查清单";
+  } catch {
+    const fallback = byId("fallback");
+    fallback.value = checklist;
+    fallback.hidden = false;
+    fallback.focus();
+    fallback.select();
+    try {
+      if (document.execCommand("copy")) {
+        byId("copy").focus();
+        fallback.hidden = true;
+        byId("copyStatus").textContent = "已复制排查清单";
+        return;
+      }
+    } catch {
+      // Keep the selected text available for manual copying.
+    }
+    byId("copyStatus").textContent = "清单已选中，可使用系统复制。";
+  }
+});
+loadSample("fast");
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/agent-session-latency-benchmark/"><span class="ghub-tag">Tools</span><span>多 Agent 会话延迟与工具调用对比台</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/annual-review-prompt-builder/"><span class="ghub-tag">Tools</span><span>年终工作总结提纲与AI提示词生成器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/wcag-contrast-checker/"><span class="ghub-tag">Tools</span><span>WCAG 网页配色对比度检测器</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>
