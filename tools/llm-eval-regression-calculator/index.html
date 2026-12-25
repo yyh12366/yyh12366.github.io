@@ -1,0 +1,300 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>大模型评测对比计算器｜通过率与回归项</title>
+<meta name="description" content="按任务类别录入同一批用例的四格计数，即时对比新旧模型通过率、百分点变化及回归数量。支持筛选、回归阈值与复制汇总，可离线使用。">
+<style>
+:root{color-scheme:light;--ink:#182a24;--dim:#50635a;--line:#dce6df;--paper:#f3f6f2;--green:#176747;--mint:#b8f1cf;--danger:#9e362f;--radius:18px}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.55 system-ui,"PingFang SC",sans-serif}
+button,input,select,textarea{font:inherit;color:inherit}
+button,select{cursor:pointer}
+:focus-visible{outline:3px solid #309c71;outline-offset:3px}
+[hidden]{display:none!important}
+.wrap{width:min(1120px,calc(100% - 56px));margin-inline:auto}
+header{border-bottom:1px solid var(--line)}
+.top{height:64px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.brand,.privacy{display:flex;align-items:center;gap:10px}
+.brand{font-weight:750}
+.mark{display:inline-grid;place-content:center;width:32px;height:32px;border-radius:9px;background:#194b39;color:#d8f8e4;font-size:20px}
+.privacy{color:var(--dim);font-size:13px}
+.dot{width:7px;height:7px;background:#278560;border-radius:50%;flex:none}
+main{padding-block:28px 0}
+.hero{position:relative;isolation:isolate;overflow:hidden;border-radius:24px;background:#143e31;color:#fff;padding:30px 36px 34px}
+.hero::after{content:"";position:absolute;z-index:-1;inset:0;background:repeating-radial-gradient(circle at 84% 130%,transparent 0 27px,#aae7c322 28px 29px,transparent 30px 46px);mask-image:linear-gradient(100deg,transparent 48%,#000 85%);pointer-events:none}
+.hero-tag{color:var(--mint);font-weight:700;font-size:12px;letter-spacing:.13em}
+h1{font-size:clamp(28px,4.5vw,48px);line-height:1.18;margin:10px 0 12px;letter-spacing:-.035em}
+.hero p{color:#d3e8dd;margin:0;max-width:45ch}
+.toolbar{display:flex;align-items:end;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:22px 0 14px}
+.controls,.actions{display:flex;align-items:end;gap:10px;flex-wrap:wrap}
+.field{display:grid;gap:5px;font-size:13px;font-weight:650}
+select,input,button{border:1px solid #cbdad0;border-radius:9px;background:#fff;min-height:42px;padding:8px 12px}
+select{min-width:140px}
+#threshold{width:130px}
+button{font-size:14px;font-weight:700}
+button:hover{background:#eaf2ec}
+.primary{background:#176747;border-color:#176747;color:#fff}
+.primary:hover{background:#10563a}
+.metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.metric,.panel{border:1px solid var(--line);background:white;border-radius:var(--radius)}
+.metric{padding:15px 17px;min-width:0}
+.metric span{display:block;font-size:13px;color:var(--dim)}
+.metric strong{display:block;margin:4px 0;font-size:clamp(23px,3vw,35px);letter-spacing:-.045em;font-variant-numeric:tabular-nums;overflow-wrap:anywhere;line-height:1.18}
+.metric small{color:var(--dim);overflow-wrap:anywhere}
+.metric.accent{background:#e4f5e9;border-color:#cfe8d7}
+.metric.alert{background:#fff2ef;border-color:#edc8bf}
+.up{color:var(--green)}
+.down,.alert strong{color:var(--danger)}
+.panel{margin-top:16px;overflow:hidden}
+.panel-head{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:15px 18px}
+h2{font-size:19px;margin:0}
+.panel-head p,footer{font-size:13px;color:var(--dim);margin:3px 0 0}
+table{width:100%;border-collapse:collapse;table-layout:fixed}
+th,td{padding:10px 10px;text-align:left;border-top:1px solid var(--line)}
+th:first-child,td:first-child{padding-left:18px}
+thead{background:#f4f8f5;color:#394f44}
+thead th{font-size:12px}
+tbody th{font-size:14px}
+td input{width:100%;font-variant-numeric:tabular-nums}
+input[aria-invalid=true]{border-color:var(--danger);background:#fff2ef}
+.mobile-label{display:none}
+#error{margin:10px 0;color:var(--danger)}
+#copy-status{margin:0;color:var(--green);font-size:13px}
+#copy-status:not(:empty){margin-block:10px}
+#manual{width:100%;min-height:145px;padding:12px;border:1px solid var(--line);border-radius:9px}
+footer{padding:15px 0 24px}
+@media(max-width:760px){.wrap{width:calc(100% - 28px)}.hero{padding:24px}.metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.panel-head{padding:14px}.panel table,.panel tbody{display:block}.panel thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}tbody tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 10px;padding:12px 14px;border-top:1px solid var(--line)}tbody th{grid-column:1/-1}tbody th:first-child,tbody td{border:0;padding:0}.mobile-label{display:block;margin-bottom:3px;color:var(--dim);font-size:12px}}
+@media(max-width:370px){.privacy{font-size:11px}.metric{padding:12px}.panel-head{align-items:start}.panel-head button{flex:none}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/llm-eval-regression-calculator/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="大模型评测对比计算器｜通过率与回归项">
+<meta property="og:description" content="按任务类别录入同一批用例的四格计数，即时对比新旧模型通过率、百分点变化及回归数量。支持筛选、回归阈值与复制汇总，可离线使用。">
+<meta property="og:url" content="https://yyh12366.github.io/tools/llm-eval-regression-calculator/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="大模型评测对比计算器｜通过率与回归项">
+<meta name="twitter:description" content="按任务类别录入同一批用例的四格计数，即时对比新旧模型通过率、百分点变化及回归数量。支持筛选、回归阈值与复制汇总，可离线使用。">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<header>
+  <div class="wrap top">
+    <span class="brand"><span class="mark" aria-hidden="true">▥</span> 模型评测工具</span>
+    <span class="privacy"><span class="dot" aria-hidden="true"></span> 离线可用 · 不保存数据</span>
+  </div>
+</header>
+<main class="wrap">
+  <section class="hero" aria-labelledby="title">
+    <span class="hero-tag">通过率 / 回归分析</span>
+    <h1 id="title">大模型评测对比计算器</h1>
+    <p>录入同一批用例在新旧模型上的结果，即时查看通过率变化与回归数量。</p>
+  </section>
+  <div class="toolbar">
+    <div class="controls">
+      <label class="field">任务类别<select id="filter"><option value="all">全部类别</option></select></label>
+      <label class="field">回归阈值（例）<input id="threshold" autocomplete="off" type="text" inputmode="numeric" value="5" aria-describedby="rules"></label>
+    </div>
+    <div class="actions">
+      <button type="button" id="example">载入虚构示例</button>
+      <button type="button" id="copy" class="primary">复制汇总</button>
+    </div>
+  </div>
+  <p id="error" role="alert" hidden>请输入 0 至 999,999,999 的整数，或留空按 0 计算。</p>
+  <section class="metrics" aria-label="当前筛选范围的评测汇总" aria-live="polite" aria-atomic="true">
+    <div class="metric"><span>旧版通过率</span><strong id="old-rate">—</strong><small id="old-count"></small></div>
+    <div class="metric"><span>新版通过率</span><strong id="new-rate">—</strong><small id="new-count"></small></div>
+    <div class="metric"><span>通过率变化</span><strong id="delta">—</strong><small>新版减旧版 · 百分点</small></div>
+    <div class="metric accent" id="reg-card"><span>回归用例数</span><strong id="regressions">—</strong><small id="threshold-status"></small></div>
+  </section>
+  <p id="copy-status" role="status"></p>
+  <textarea id="manual" readonly hidden aria-label="可手动复制的评测汇总"></textarea>
+  <section class="panel" aria-labelledby="counts-title">
+    <div class="panel-head">
+      <div><h2 id="counts-title">四格计数</h2><p>每条用例只计入一格，空白按 0 计算。</p></div>
+      <button type="button" id="clear">清空计数</button>
+    </div>
+    <table aria-label="按任务类别录入四格计数">
+      <thead><tr><th scope="col">任务类别</th><th scope="col">两版均通过</th><th scope="col">仅旧版通过</th><th scope="col">仅新版通过</th><th scope="col">两版均失败</th></tr></thead>
+      <tbody id="counts"></tbody>
+    </table>
+  </section>
+  <footer id="rules">仅旧版通过的用例计为回归。当前筛选范围的回归数超过阈值时提示，阈值留空按 0 处理。</footer>
+</main>
+<script>
+'use strict';
+const categories = ['问答与知识', '推理与数学', '代码生成', '指令遵循', '其他'];
+const states = ['两版均通过', '仅旧版通过', '仅新版通过', '两版均失败'];
+const example = [[42, 3, 8, 7], [31, 2, 9, 8], [27, 4, 5, 4], [35, 1, 7, 2], [0, 0, 0, 0]];
+const byId = id => document.getElementById(id);
+const filter = byId('filter');
+const threshold = byId('threshold');
+const counts = byId('counts');
+const copy = byId('copy');
+const manual = byId('manual');
+const copyStatus = byId('copy-status');
+const number = new Intl.NumberFormat('zh-CN');
+let summary = '';
+
+const rows = categories.map((category, index) => {
+  filter.add(new Option(category, String(index)));
+  const row = counts.insertRow();
+  const heading = document.createElement('th');
+  heading.scope = 'row';
+  heading.textContent = category;
+  row.append(heading);
+  const inputs = states.map(state => {
+    const cell = row.insertCell();
+    const label = document.createElement('span');
+    label.className = 'mobile-label';
+    label.textContent = state;
+    label.setAttribute('aria-hidden', 'true');
+    const input = document.createElement('input');
+    input.type = 'text';
+    input.inputMode = 'numeric';
+    input.autocomplete = 'off';
+    input.placeholder = '0';
+    input.setAttribute('aria-label', category + '，' + state);
+    cell.append(label, input);
+    return input;
+  });
+  return { row, inputs };
+});
+
+function readCount(input) {
+  const raw = input.value.trim();
+  const valid = /^\d*$/.test(raw) && Number(raw) <= 999999999;
+  input.setAttribute('aria-invalid', String(!valid));
+  return valid ? Number(raw) : NaN;
+}
+
+function update() {
+  copyStatus.textContent = '';
+  manual.value = '';
+  manual.hidden = true;
+  const totals = [0, 0, 0, 0];
+  const breaks = [];
+  rows.forEach(({ row, inputs }, index) => {
+    const values = inputs.map(readCount);
+    row.hidden = filter.value !== 'all' && filter.value !== String(index);
+    if (row.hidden) return;
+    values.forEach((value, column) => { totals[column] += value; });
+    breaks.push(categories[index] + '：' + values.map(value => number.format(value)).join(' / '));
+  });
+  const limit = readCount(threshold);
+  const valid = Number.isFinite(limit) && totals.every(Number.isFinite);
+  byId('error').hidden = valid;
+  copy.disabled = !valid;
+  const [both, oldOnly, newOnly, neither] = totals;
+  const total = both + oldOnly + newOnly + neither;
+  const oldPassed = both + oldOnly;
+  const newPassed = both + newOnly;
+  const oldRate = valid && total ? (100 * oldPassed / total).toFixed(2) + '%' : '—';
+  const newRate = valid && total ? (100 * newPassed / total).toFixed(2) + '%' : '—';
+  const change = 100 * (newOnly - oldOnly) / total;
+  const rounded = Number(change.toFixed(2));
+  const delta = valid && total ? (rounded > 0 ? '+' : '') + (rounded || 0).toFixed(2) : '—';
+  const exceeded = valid && oldOnly > limit;
+  const status = valid ? (exceeded ? '超过阈值' : '未超过阈值') + ' ' + number.format(limit) + ' 例' : '请检查输入';
+  byId('old-rate').textContent = oldRate;
+  byId('new-rate').textContent = newRate;
+  byId('old-count').textContent = valid ? number.format(oldPassed) + ' / ' + number.format(total) + ' 例通过' : '—';
+  byId('new-count').textContent = valid ? number.format(newPassed) + ' / ' + number.format(total) + ' 例通过' : '—';
+  byId('delta').textContent = delta;
+  byId('delta').className = valid && rounded ? (rounded > 0 ? 'up' : 'down') : '';
+  byId('regressions').textContent = valid ? number.format(oldOnly) : '—';
+  byId('reg-card').classList.toggle('alert', exceeded);
+  byId('threshold-status').textContent = status;
+  summary = valid ? [
+    '大模型评测对比汇总（' + filter.selectedOptions[0].textContent + '）',
+    '用例总数：' + number.format(total),
+    '旧版通过率：' + oldRate + '（' + number.format(oldPassed) + ' 例通过）',
+    '新版通过率：' + newRate + '（' + number.format(newPassed) + ' 例通过）',
+    '通过率变化：' + (total ? delta + ' 个百分点' : '—'),
+    '回归用例数：' + number.format(oldOnly) + '（' + status + '）',
+    '四格计数顺序：' + states.join(' / '),
+    ...breaks
+  ].join('\n') : '';
+}
+
+function fill(useExample) {
+  rows.forEach(({ inputs }, index) => {
+    inputs.forEach((input, column) => {
+      input.value = useExample ? String(example[index][column]) : '';
+    });
+  });
+  filter.value = 'all';
+  if (useExample) threshold.value = '5';
+  update();
+}
+
+counts.addEventListener('input', update);
+threshold.addEventListener('input', update);
+filter.addEventListener('change', update);
+byId('example').addEventListener('click', () => fill(true));
+byId('clear').addEventListener('click', () => fill(false));
+copy.addEventListener('click', async () => {
+  const snapshot = summary;
+  try {
+    await navigator.clipboard.writeText(snapshot);
+    copyStatus.textContent = '已复制汇总。';
+  } catch {
+    manual.value = snapshot;
+    manual.hidden = false;
+    manual.focus();
+    manual.select();
+    let copied = false;
+    try { copied = document.execCommand('copy'); } catch { /* Keep the selected text available. */ }
+    if (copied) {
+      manual.hidden = true;
+      copy.focus();
+      copyStatus.textContent = '已复制汇总。';
+    } else {
+      copyStatus.textContent = '请复制已选中的汇总文本。';
+    }
+  }
+});
+fill(true);
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/reward-verifier-calculator/"><span class="ghub-tag">Tools</span><span>验证器误放与正奖励污染计算器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/http-404-triage/"><span class="ghub-tag">Tools</span><span>网站404处置决策台</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/url-publish-preview/"><span class="ghub-tag">Tools</span><span>网址编码与发布预检工具</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>
