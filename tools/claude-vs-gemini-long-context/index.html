@@ -1,0 +1,234 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="交互比较 Claude、GPT、Gemini 和 DeepSeek 读取 10 万至 100 万 Token 的 API 费用与 Prompt Caching 成本。 Compare long-context API costs.">
+<title>百万上下文哪家最省钱？ | Long Context Cost Lab</title>
+<style>
+:root{color-scheme:light;--ink:#222037;--muted:#605b70;--bg:#f7f5ef;--paper:#fffefa;--line:#dfdbe2;--purple:#5236ab;--lav:#ece5ff;--green:#135c47}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,sans-serif}a{color:var(--purple);text-underline-offset:.22em}button,input{font:inherit}button{cursor:pointer}button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #7554df;outline-offset:4px}button{border:1px solid var(--line);border-radius:7px;background:var(--paper);padding:.48rem .78rem;color:var(--ink)}button[aria-pressed=true]{background:var(--ink);color:white;border-color:var(--ink)}.wrap{width:min(1120px,calc(100% - 36px));margin:auto}
+header{border-bottom:1px solid var(--line)}.nav{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:16px 0}.brand{font-weight:780;letter-spacing:-.02em}.brand span{color:var(--purple);margin-right:8px}.langs{display:flex;gap:4px;flex-shrink:0}.hero{padding:48px 0 30px}.eyebrow{color:var(--purple);font:700 .78rem/1.4 ui-monospace,monospace;letter-spacing:.09em;text-transform:uppercase}.hero h1{font:700 clamp(2.2rem,6.3vw,4.65rem)/1.1 Georgia,serif;letter-spacing:-.045em;margin:12px 0 14px;max-width:940px}.hero p{color:var(--muted);max-width:780px;margin:0}.workspace{display:grid;grid-template-columns:minmax(240px,1fr) minmax(0,2.3fr);gap:16px;align-items:start}.panel{background:var(--paper);border:1px solid var(--line);border-radius:15px;padding:clamp(16px,2.5vw,27px)}h2{font-size:1.28rem;margin:0 0 14px;letter-spacing:-.02em}h3{font-size:1rem;margin:0}.control{padding:17px 0;border-top:1px solid var(--line)}.control:last-of-type{padding-bottom:4px}.control label,.endpoints{display:flex;justify-content:space-between;align-items:center;gap:8px}.control label{font-size:.92rem;font-weight:650}.control output{white-space:nowrap;color:var(--purple);font-variant-numeric:tabular-nums}.control input{width:100%;margin:12px 0 2px;accent-color:var(--purple);cursor:pointer}.endpoints,.small{color:var(--muted);font-size:.82rem}.summary{background:var(--lav);border-radius:9px;padding:12px 14px;font-weight:650;margin-bottom:16px}.summary strong{color:var(--green)}.model{padding:12px 0;border-top:1px solid var(--line)}.model:last-child{padding-bottom:0}.model-head{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 10px;margin-bottom:6px}.model-head a{font-size:.79rem}.barrow{display:grid;grid-template-columns:minmax(66px,auto) minmax(24px,1fr) 5.4rem;gap:8px;align-items:center;font-size:.79rem;margin:4px 0;color:var(--muted)}.track{height:7px;background:#eeebf1;border-radius:5px;overflow:hidden}.fill{display:block;height:100%;background:#b5a6df;border-radius:5px}.cached .fill{background:var(--purple)}.amount{color:var(--ink);text-align:right;font-weight:700;font-variant-numeric:tabular-nums}.lower{margin:16px 0;display:grid;grid-template-columns:1fr 1fr;gap:16px}.lower p,.lower li{font-size:.91rem;color:var(--muted)}.lower ul{padding-left:1.2rem}.lower li+li{margin-top:8px}.draft{white-space:pre-wrap;overflow-wrap:anywhere;background:var(--bg);border-radius:8px;padding:14px;font:inherit;font-size:.91rem}.foot{border-top:1px solid var(--line);padding:16px 0 24px}.copy-status{margin-left:8px}.rates{margin-top:14px}.rates summary{cursor:pointer;color:var(--purple);font-weight:650}
+@media(max-width:730px){.workspace,.lower{grid-template-columns:1fr}.hero{padding-top:29px}.hero h1{letter-spacing:-.035em}.nav{padding:10px 0}}
+@media(prefers-reduced-motion:no-preference){.fill{transition:width .15s ease}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/claude-vs-gemini-long-context/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="百万上下文哪家最省钱？ | Long Context Cost Lab">
+<meta property="og:description" content="交互比较 Claude、GPT、Gemini 和 DeepSeek 读取 10 万至 100 万 Token 的 API 费用与 Prompt Caching 成本。 Compare long-context API costs.">
+<meta property="og:url" content="https://yyh12366.github.io/tools/claude-vs-gemini-long-context/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="百万上下文哪家最省钱？ | Long Context Cost Lab">
+<meta name="twitter:description" content="交互比较 Claude、GPT、Gemini 和 DeepSeek 读取 10 万至 100 万 Token 的 API 费用与 Prompt Caching 成本。 Compare long-context API costs.">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<header><div class="wrap nav">
+<div class="brand"><span aria-hidden="true">▦</span>Long Context Cost Lab</div>
+<div class="langs" role="group" aria-label="Language"><button id="zh" type="button" lang="zh-CN" aria-pressed="true">中文</button><button id="en" type="button" lang="en" aria-pressed="false">English</button></div>
+</div></header>
+<main class="wrap">
+<section class="hero" aria-labelledby="headline">
+<div class="eyebrow" data-text="kicker">API 费用计算器 · USD</div>
+<h1 id="headline" data-text="title">百万上下文哪家最省钱？</h1>
+<p data-text="intro">比较 Claude、GPT、Gemini 和 DeepSeek 读取 10 万到 100 万 Token 的 API 费用，看看复用同一文档能省多少。</p>
+</section>
+<noscript>请启用 JavaScript 使用计算器。 Enable JavaScript to use the calculator.</noscript>
+<div class="workspace">
+<section class="panel" aria-labelledby="scenario">
+<h2 id="scenario" data-text="scenario">设置读取场景</h2>
+<div class="control"><label for="tokens"><span data-text="tokens">文档 Token</span><output id="tokens-value" for="tokens">500,000</output></label>
+<input id="tokens" type="range" min="100000" max="1000000" step="1000" value="500000"><div class="endpoints" aria-hidden="true"><span>100k</span><span>1M</span></div></div>
+<div class="control"><label for="requests"><span data-text="requests">读取次数</span><output id="requests-value" for="requests">5</output></label>
+<input id="requests" type="range" min="1" max="30" value="5"><div class="endpoints" aria-hidden="true"><span>1</span><span>30</span></div></div>
+<div class="control"><label for="hits"><span data-text="hits">后续请求缓存命中率</span><output id="hits-value" for="hits">100%</output></label>
+<input id="hits" type="range" min="0" max="100" step="5" value="100"><div class="endpoints" aria-hidden="true"><span>0%</span><span>100%</span></div></div>
+<p class="small" data-text="budget">每次读取另计 1,000 个问句／指令 Token 与 1,000 个输出 Token。</p>
+</section>
+<section class="panel" aria-labelledby="compare">
+<h2 id="compare" data-text="compare">总费用对比</h2>
+<div id="summary" class="summary" role="status"></div>
+<div id="models"></div>
+<details class="rates"><summary data-text="rateTitle">费率与上下文上限</summary><ul id="rates" class="small"></ul></details>
+</section>
+</div>
+<div class="lower">
+<section class="panel">
+<h2 data-text="method">计算口径</h2>
+<p data-text="scope"></p>
+<ul><li data-text="formula"></li><li data-text="claude"></li><li data-text="gemini"></li><li data-text="limits"></li></ul>
+</section>
+<section class="panel">
+<h2 data-text="share">X 英文发布草稿</h2>
+<p class="draft" id="draft" lang="en">What does it cost to read a 100K–1M-token document with Claude, GPT, Gemini, or DeepSeek? Compare cold reads and prompt caching with an interactive calculator. Adjust document size, repeat reads, and cache hit rate. {{PAGE_URL}}</p>
+<button type="button" id="copy" data-text="copy">复制英文草稿</button><span id="copied" class="copy-status small" role="status"></span>
+</section>
+</div>
+<footer class="foot small" data-text="footer"></footer>
+</main>
+<script>
+'use strict';
+
+const translations = {
+  zh: {
+    kicker: 'API 费用计算器 · USD', title: '百万上下文哪家最省钱？',
+    intro: '比较 Claude、GPT、Gemini 和 DeepSeek 读取 10 万到 100 万 Token 的 API 费用，看看复用同一文档能省多少。',
+    scenario: '设置读取场景', tokens: '文档 Token', requests: '读取次数', hits: '后续请求缓存命中率',
+    budget: '每次读取另计 1,000 个问句／指令 Token 与 1,000 个输出 Token。',
+    compare: '总费用对比', cold: '全量重读', cached: '缓存复用', pricing: '官方计价', cheapest: '缓存方案最低价',
+    unavailable: '文档与预留 Token 超过上限。', noFit: '当前场景超出所有示例模型的容量。',
+    rateTitle: '费率与上下文上限', rateNames: '输入 / 命中 / 输出（美元 / 百万 Token）',
+    limitLabel: '上下文上限', inputLimit: '输入上限',
+    method: '计算口径', scope: '结构化对比示例。采用官方 API 标准按量文本费率、DeepSeek 峰时费率，排除税费、工具费、折扣及批处理。',
+    formula: '全量重读按每次完整输入与输出计费。缓存方案首读未命中，后续按命中率估算整份文档的复用次数，问句／指令和输出按原价计费。',
+    claude: 'Claude 首读与后续未命中均按 5 分钟缓存写入价计费（$3.75／百万 Token）。GPT、Gemini 和 DeepSeek 按自动／隐式缓存的命中与未命中价计费。',
+    gemini: 'Gemini 使用隐式缓存，免存储费。显式缓存另收存储费，本例未计入。Gemini 所示费率适用至 2026-12-31；实际命中受前缀匹配与服务端保留时间影响。',
+    limits: 'Claude、GPT 和 DeepSeek 按输入加预留输出检查上下文上限，Gemini 按输入上限检查。各模型分词不同，同一文档的实际 Token 数可能不同。',
+    share: 'X 英文发布草稿', copy: '复制英文草稿', copied: '已复制', manual: '已选中文字，可手动复制。',
+    footer: '价格快照 · 2026-12-23 · USD'
+  },
+  en: {
+    kicker: 'API cost calculator · USD', title: 'Who reads a million tokens for less?',
+    intro: 'Compare Claude, GPT, Gemini, and DeepSeek API costs for 100K–1M-token documents and see what changes when you reuse the same document.',
+    scenario: 'Set your workload', tokens: 'Document tokens', requests: 'Total reads', hits: 'Cache hit rate after first read',
+    budget: 'Each request adds 1,000 question or instruction tokens and 1,000 output tokens.',
+    compare: 'Total cost comparison', cold: 'All uncached', cached: 'Cache reuse', pricing: 'Official pricing', cheapest: 'Lowest with caching',
+    unavailable: 'Document and reserved tokens exceed the limit.', noFit: 'This workload exceeds every example model’s capacity.',
+    rateTitle: 'Rates & context limits', rateNames: 'Input / cache hit / output (USD per 1M tokens)',
+    limitLabel: 'context limit', inputLimit: 'input limit',
+    method: 'How costs are estimated', scope: 'Structured comparison example using standard metered text API pricing and DeepSeek peak rates. Taxes, tools, discounts, and batch pricing are excluded.',
+    formula: 'All-uncached pricing bills every input and output at standard rates. Cache reuse starts with a miss, then applies the hit rate to whole-document reuses. Questions, instructions, and outputs are billed at standard rates.',
+    claude: 'Claude uses the 5-minute cache-write rate ($3.75 per 1M tokens) on the first read and later misses. GPT, Gemini, and DeepSeek use automatic or implicit cache hit and miss rates.',
+    gemini: 'Gemini uses implicit caching with no storage charge. Explicit caching incurs storage fees and is outside this example. The displayed Gemini rates apply through Dec 31, 2026. Cache hits depend on prefix matches and server retention.',
+    limits: 'Claude, GPT, and DeepSeek limits include input and reserved output. Gemini is checked against its input limit. Tokenizers differ, so a document’s actual token count may vary by model.',
+    share: 'English X post draft', copy: 'Copy English draft', copied: 'Copied', manual: 'Text selected for manual copying.',
+    footer: 'Pricing snapshot · 2026-12-23 · USD'
+  }
+};
+
+const models = [
+  {name:'Claude Sonnet 4.6', input:3, write:3.75, hit:0.30, output:15, limit:1000000, url:'https://platform.claude.com/docs/en/about-claude/pricing'},
+  {name:'GPT-4.1', input:2, hit:0.50, output:8, limit:1047576, url:'https://developers.openai.com/api/docs/models/gpt-4.1'},
+  {name:'Gemini 3.8 Flash', input:0.75, hit:0.075, output:3.75, limit:1048576, inputOnly:true, url:'https://ai.google.dev/gemini-api/docs/pricing#gemini-3.8-flash'},
+  {name:'DeepSeek V4.1 Flash', input:0.30, hit:0.006, output:1.20, limit:1000000, url:'https://api-docs.deepseek.com/quick_start/pricing'}
+];
+
+let language = 'zh';
+const extraInput = 1000;
+const outputBudget = 1000;
+const byId = id => document.getElementById(id);
+const controls = ['tokens', 'requests', 'hits'].map(byId);
+const money = amount => '$' + amount.toFixed(4);
+
+function estimate(model, tokens, requests, hitRate) {
+  const required = tokens + extraInput + (model.inputOnly ? 0 : outputBudget);
+  if (required > model.limit) return null;
+  const hits = (requests - 1) * hitRate;
+  const misses = requests - hits;
+  const overhead = requests * (extraInput * model.input + outputBudget * model.output);
+  return {
+    cold: (tokens * requests * model.input + overhead) / 1000000,
+    cached: (tokens * (misses * (model.write ?? model.input) + hits * model.hit) + overhead) / 1000000
+  };
+}
+
+function render() {
+  const t = translations[language];
+  const [tokens, requests, hits] = controls.map(control => Number(control.value));
+  const number = new Intl.NumberFormat(language === 'zh' ? 'zh-CN' : 'en-US');
+  const values = [number.format(tokens), String(requests), hits + '%'];
+  controls.forEach((control, index) => {
+    byId(control.id + '-value').textContent = values[index];
+    control.setAttribute('aria-valuetext', values[index]);
+  });
+
+  const results = models.map(model => ({model, costs:estimate(model, tokens, requests, hits / 100)}));
+  const eligible = results.filter(result => result.costs);
+  const cheapest = eligible.reduce((best, result) => !best || result.costs.cached < best.costs.cached ? result : best, null);
+  const scale = Math.max(...eligible.flatMap(({costs}) => [costs.cold, costs.cached]), 0);
+  byId('summary').innerHTML = cheapest
+    ? `${t.cheapest} · ${cheapest.model.name} <strong>${money(cheapest.costs.cached)}</strong>`
+    : t.noFit;
+  byId('models').innerHTML = results.map(({model, costs}) => {
+    const rows = costs ? ['cold', 'cached'].map(key => `
+      <div class="barrow ${key}"><span>${t[key]}</span><span class="track" aria-hidden="true"><span class="fill" style="width:${100 * costs[key] / scale}%"></span></span><span class="amount">${money(costs[key])}</span></div>`).join('')
+      : `<div class="small">${t.unavailable}</div>`;
+    return `<article class="model"><div class="model-head"><h3>${model.name}</h3><a href="${model.url}">${t.pricing}</a></div>${rows}</article>`;
+  }).join('');
+  byId('rates').innerHTML = `<li>${t.rateNames}</li>` + models.map(model =>
+    `<li>${model.name} · $${model.input} / $${model.hit} / $${model.output} · ${t[model.inputOnly ? 'inputLimit' : 'limitLabel']} ${number.format(model.limit)}</li>`
+  ).join('');
+}
+
+function setLanguage(next) {
+  language = next;
+  document.documentElement.lang = next === 'zh' ? 'zh-CN' : 'en';
+  document.title = translations[next].title + ' | Long Context Cost Lab';
+  for (const element of document.querySelectorAll('[data-text]')) {
+    element.textContent = translations[next][element.dataset.text];
+  }
+  for (const id of ['zh', 'en']) byId(id).setAttribute('aria-pressed', String(id === next));
+  byId('copied').textContent = '';
+  render();
+}
+
+for (const control of controls) control.addEventListener('input', render);
+for (const id of ['zh', 'en']) byId(id).addEventListener('click', () => setLanguage(id));
+byId('copy').addEventListener('click', async () => {
+  const draft = byId('draft');
+  try {
+    await navigator.clipboard.writeText(draft.textContent);
+    byId('copied').textContent = translations[language].copied;
+  } catch {
+    const selection = window.getSelection();
+    const range = document.createRange();
+    range.selectNodeContents(draft);
+    selection.removeAllRanges();
+    selection.addRange(range);
+    byId('copied').textContent = translations[language].manual;
+  }
+});
+
+setLanguage('zh');
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/video-model-prompt-guide/"><span class="ghub-tag">Tools</span><span>AI 视频运镜词典（Seedance/Kling/Sora）</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/curl-to-fetch/"><span class="ghub-tag">Tools</span><span>cURL 转 Fetch 离线转换器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/container-query-compare/"><span class="ghub-tag">Tools</span><span>容器查询与媒体查询对比页</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>

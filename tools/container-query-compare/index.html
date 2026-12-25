@@ -1,0 +1,303 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Container Queries vs. Media Queries | The Breakpoint Lab</title>
+<meta name="description" content="Resize a card container and an independent iframe viewport to see when CSS container queries and media queries switch layouts. Includes copyable CSS.">
+<style>
+:root{color-scheme:light;--ink:#211f30;--muted:#575466;--line:#dedbe8;--purple:#5836c2;--orange:#a7401e;--paper:#f8f7fb}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.55 "Inter",system-ui,sans-serif}
+a{color:inherit;text-decoration:none}
+a:hover{text-decoration:underline}
+button,input{font:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid #7955ed;outline-offset:4px}
+.shell{width:min(1120px,calc(100% - 48px));margin-inline:auto}
+header{background:#fff;border-bottom:1px solid var(--line)}
+header .shell,footer .shell{display:flex;align-items:center;justify-content:space-between;gap:20px;min-height:66px}
+.brand{display:flex;gap:10px;align-items:center;font-size:.94rem;font-weight:750;letter-spacing:-.02em}
+.mark{display:grid;place-items:center;width:29px;height:29px;border-radius:8px;background:#6240d6;color:white;font:700 16px/1 monospace}
+nav{display:flex;gap:24px;font-size:.84rem;color:var(--muted)}
+.hero{padding:58px 0 30px}
+.kicker,.mono{font-family:"IBM Plex Mono",ui-monospace,monospace}
+.kicker{margin:0 0 12px;color:var(--purple);font-size:.74rem;font-weight:750;letter-spacing:.13em;text-transform:uppercase}
+h1,h2,h3,p{margin:0}
+h1{font-size:clamp(2.6rem,6vw,4.65rem);line-height:.98;letter-spacing:-.075em}
+h1 span{display:block;color:var(--purple)}
+.intro{max-width:60ch;margin-top:20px;color:var(--muted);font-size:1.04rem}
+.lab-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:0 0 12px}
+h2{font-size:clamp(1.35rem,3vw,1.85rem);letter-spacing:-.04em}
+.reset,.copy{border:1px solid var(--line);border-radius:8px;background:white;color:var(--ink);padding:6px 12px;font-size:.82rem;font-weight:650}
+.reset:hover,.copy:hover{background:#f0ebff}
+.panels,.examples,.snippets{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+.panel,.example,.snippet{min-width:0;background:white;border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.panel{--accent:var(--purple);--wash:#f0ebff}
+.panel.media{--accent:var(--orange);--wash:#fff1e9}
+.panel-top{padding:19px 20px 15px}
+.query{display:inline-block;border-radius:5px;padding:3px 7px;color:var(--accent);background:var(--wash);font-size:.72rem;font-weight:700}
+.panel h3{font-size:1.26rem;letter-spacing:-.025em;margin-top:5px}
+.panel p{font-size:.85rem;color:var(--muted)}
+.controls{padding:10px 20px 12px;border-top:1px solid var(--line)}
+.readout,.ticks,.state{display:flex;align-items:center;justify-content:space-between;gap:10px}
+label{font-size:.83rem;font-weight:700}
+output{color:var(--accent);font-weight:750;font-size:.83rem}
+input[type=range]{display:block;width:100%;margin:7px 0 4px;accent-color:var(--accent);cursor:ew-resize}
+.ticks{font-size:.69rem;color:var(--muted)}
+.track{display:grid;grid-template-columns:1fr 1fr 1fr}
+.track span:nth-child(2){text-align:center}
+.track span:last-child{text-align:right}
+.preview{padding:14px;background-color:var(--wash);background-image:radial-gradient(#81759852 .8px,transparent .8px);background-size:12px 12px;border-block:1px solid var(--line)}
+.stage{height:240px;position:relative;overflow:hidden}
+.measure{container:product / inline-size}
+#container-demo,#viewport-demo{position:absolute;top:0;left:0}
+#viewport-demo{height:100%;border:0;display:block}
+.state{padding:12px 20px;color:var(--muted);font-size:.74rem;flex-wrap:wrap}
+.state strong{color:var(--accent);background:var(--wash);padding:3px 8px;border-radius:100px}
+.section{margin-top:42px;scroll-margin-top:20px}
+.section>p{color:var(--muted);margin:3px 0 14px;font-size:.92rem}
+.example{padding:17px}
+.example h3,.snippet h3{font-size:1rem}
+.example p{font-size:.84rem;color:var(--muted);margin:3px 0 13px}
+.example .measure{padding:0}
+.sidebar{max-width:280px}
+.full-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,380px),1fr))}
+.snippet-head{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 14px}
+pre{margin:0;padding:16px;overflow:auto;background:#242034;color:#f4edff;font: .78rem/1.65 ui-monospace,monospace;min-height:234px}
+footer{margin-top:48px;border-top:1px solid var(--line);color:var(--muted);font-size:.8rem}
+@media(max-width:720px){.panels,.examples,.snippets{grid-template-columns:1fr}.hero{padding-top:40px}.shell{width:calc(100% - 28px)}nav{gap:12px}.panel-top,.controls,.state{padding-inline:14px}}
+@media(max-width:365px){header .shell{flex-wrap:wrap;gap:8px;padding-block:8px}}
+</style>
+<style id="product-style">
+.card{display:flex;flex-direction:column;width:100%;max-width:var(--visible-width,100%);border:1px solid #dcd8e6;border-radius:13px;overflow:hidden;background:#fff;color:#211f30;box-shadow:0 4px 12px #241a4210;font:14px/1.45 system-ui,sans-serif;box-sizing:border-box}
+.art{flex:none;position:relative;display:grid;place-items:center;min-height:112px;background:radial-gradient(ellipse at 50% 25%,#ffefd1,#ffd5a2 72%);overflow:hidden}
+.lamp{position:relative;width:110px;height:100px}
+.shade,.stem,.base,.shadow{position:absolute;display:block}
+.shade{z-index:2;top:12px;left:20px;width:70px;height:42px;border-radius:48px 48px 7px 7px;background:linear-gradient(105deg,#ab3819,#e36b34 37%,#ea8045 58%,#aa381c);box-shadow:inset 0 -5px #9d371d50}
+.stem{z-index:1;top:49px;left:51px;width:8px;height:35px;background:linear-gradient(90deg,#9c381b,#df7042 38%,#af441f)}
+.base{z-index:2;top:81px;left:30px;width:50px;height:8px;border-radius:50% 50% 30% 30%;background:linear-gradient(#e67540,#9c3119)}
+.shadow{top:82px;left:19px;width:81px;height:12px;background:#87442647;border-radius:50%;filter:blur(3px)}
+.card-copy{padding:12px 14px;min-width:0}
+.card .category{margin:0;color:#694c37;font:700 10px/1.35 ui-monospace,monospace;letter-spacing:.09em;text-transform:uppercase}
+.card h4{margin:3px 0;font-size:17px;line-height:1.2;letter-spacing:-.025em}
+.card .detail{margin:0;color:#575466;font-size:12px}
+.price{display:block;margin-top:5px;font-size:13px}
+@container product (min-width: 380px){
+  .card{flex-direction:row}
+  .card .art{width:38%}
+}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/container-query-compare/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="Container Queries vs. Media Queries | The Breakpoint Lab">
+<meta property="og:description" content="Resize a card container and an independent iframe viewport to see when CSS container queries and media queries switch layouts. Includes copyable CSS.">
+<meta property="og:url" content="https://yyh12366.github.io/tools/container-query-compare/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="Container Queries vs. Media Queries | The Breakpoint Lab">
+<meta name="twitter:description" content="Resize a card container and an independent iframe viewport to see when CSS container queries and media queries switch layouts. Includes copyable CSS.">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<header><div class="shell">
+  <a class="brand" href="#"><span class="mark" aria-hidden="true">↔</span> The Breakpoint Lab</a>
+  <nav aria-label="Page"><a href="#examples">Examples</a><a href="#code">Copy code</a></nav>
+</div></header>
+<main class="shell">
+  <section class="hero" aria-labelledby="title">
+    <p class="kicker">CSS layout lab</p>
+    <h1 id="title">Container queries <span>vs. media queries</span></h1>
+    <p class="intro">Same product card, same 380 px breakpoint. Resize the card’s container on the left and an iframe viewport on the right to see what makes each layout switch.</p>
+  </section>
+  <section aria-labelledby="lab-title">
+    <div class="lab-head"><h2 id="lab-title">Interactive comparison</h2><button class="reset" type="button" id="reset">Reset widths</button></div>
+    <div class="panels">
+      <article class="panel">
+        <div class="panel-top"><span class="query mono">@container</span><h3>Container query</h3><p>Measures the card’s parent container.</p></div>
+        <div class="controls">
+          <div class="readout"><label for="container-width">Container width</label><output class="mono" id="container-value" for="container-width">320 px</output></div>
+          <input id="container-width" type="range" min="240" max="520" value="320" aria-describedby="container-rule">
+          <div class="ticks track mono" aria-hidden="true"><span>240 px</span><span>380 px</span><span>520 px</span></div>
+        </div>
+        <div class="preview"><div class="stage" id="container-stage"><div class="measure" id="container-demo" style="width:320px"></div></div></div>
+        <div class="state mono"><span id="container-rule">Container ≥ 380 px</span><strong id="container-state">Stacked</strong></div>
+      </article>
+      <article class="panel media">
+        <div class="panel-top"><span class="query mono">@media</span><h3>Media query</h3><p>Measures the viewport inside the preview iframe.</p></div>
+        <div class="controls">
+          <div class="readout"><label for="viewport-width">Preview viewport width</label><output class="mono" id="viewport-value" for="viewport-width">460 px</output></div>
+          <input id="viewport-width" type="range" min="240" max="520" value="460" aria-describedby="viewport-rule">
+          <div class="ticks track mono" aria-hidden="true"><span>240 px</span><span>380 px</span><span>520 px</span></div>
+        </div>
+        <div class="preview"><div class="stage" id="viewport-stage"><iframe id="viewport-demo" title="Product card with a media query" style="width:460px"></iframe></div></div>
+        <div class="state mono"><span id="viewport-rule">Iframe viewport ≥ 380 px</span><strong id="viewport-state">Side by side</strong></div>
+      </article>
+    </div>
+    <noscript><p>Enable JavaScript to load the card previews and width controls.</p></noscript>
+  </section>
+  <section class="section" id="examples" aria-labelledby="examples-title">
+    <h2 id="examples-title">One card in two placements</h2>
+    <p>Both placements use the same container query. Resize the page to see the grid adapt.</p>
+    <div class="examples">
+      <article class="example"><h3>Sidebar</h3><p>A column capped at 280 px keeps the card stacked.</p><aside class="sidebar measure" data-card aria-label="Sidebar card preview"></aside></article>
+      <article class="example"><h3>Full-width grid</h3><p>The card goes side by side when its grid cell reaches 380 px.</p><div class="full-grid"><div class="measure" data-card></div></div></article>
+    </div>
+  </section>
+  <section class="section" id="code" aria-labelledby="code-title">
+    <h2 id="code-title">Copy the minimal code</h2>
+    <p>Each snippet includes the markup and CSS for its own standalone HTML demo.</p>
+    <div class="snippets">
+      <article class="snippet"><div class="snippet-head"><h3>Container query</h3><button class="copy" type="button" data-copy="container-code" aria-label="Copy container query code">Copy</button></div>
+        <pre><code id="container-code">&lt;style&gt;
+  .slot { container: product / inline-size; }
+  .card { display: grid; }
+  @container product (min-width: 380px) {
+    .card { grid-template-columns: 2fr 3fr; }
+  }
+&lt;/style&gt;
+&lt;div class="slot"&gt;
+  &lt;article class="card"&gt;
+    &lt;div&gt;Product image&lt;/div&gt;
+    &lt;div&gt;Arc Table Lamp&lt;/div&gt;
+  &lt;/article&gt;
+&lt;/div&gt;</code></pre>
+      </article>
+      <article class="snippet"><div class="snippet-head"><h3>Media query</h3><button class="copy" type="button" data-copy="media-code" aria-label="Copy media query code">Copy</button></div>
+        <pre><code id="media-code">&lt;meta name="viewport" content="width=device-width, initial-scale=1"&gt;
+&lt;style&gt;
+  .card { display: grid; }
+  @media (min-width: 380px) {
+    .card { grid-template-columns: 2fr 3fr; }
+  }
+&lt;/style&gt;
+&lt;article class="card"&gt;
+  &lt;div&gt;Product image&lt;/div&gt;
+  &lt;div&gt;Arc Table Lamp&lt;/div&gt;
+&lt;/article&gt;</code></pre>
+      </article>
+    </div>
+    <p id="copy-status" role="status"></p>
+  </section>
+</main>
+<footer><div class="shell"><span>The Breakpoint Lab</span><a href="#title">Back to top ↑</a></div></footer>
+<template id="product">
+  <div class="card">
+    <div class="art" aria-hidden="true"><div class="lamp"><i class="shadow"></i><i class="stem"></i><i class="base"></i><i class="shade"></i></div></div>
+    <div class="card-copy"><p class="category">Studio lighting</p><h4>Arc Table Lamp</h4><p class="detail">Warm light for a quiet corner.</p><strong class="price">$89</strong></div>
+  </div>
+</template>
+<script>
+const get = (id) => document.getElementById(id);
+const product = get('product');
+const container = get('container-demo');
+const frame = get('viewport-demo');
+const containerStage = get('container-stage');
+const viewportStage = get('viewport-stage');
+const containerWidth = get('container-width');
+const viewportWidth = get('viewport-width');
+
+for (const slot of [container, ...document.querySelectorAll('[data-card]')]) {
+  slot.append(product.content.cloneNode(true));
+}
+
+function updatePreviews() {
+  container.style.width = containerWidth.value + 'px';
+  frame.style.width = viewportWidth.value + 'px';
+  container.style.setProperty('--visible-width', containerStage.clientWidth + 'px');
+  get('container-value').value = containerWidth.value + ' px';
+  get('viewport-value').value = viewportWidth.value + ' px';
+
+  const direction = getComputedStyle(container.firstElementChild).flexDirection;
+  get('container-state').textContent = direction === 'row' ? 'Side by side' : 'Stacked';
+
+  const frameDocument = frame.contentDocument;
+  const card = frameDocument?.querySelector('.card');
+  if (card) {
+    frameDocument.documentElement.style.setProperty('--visible-width', viewportStage.clientWidth + 'px');
+    const direction = frame.contentWindow.getComputedStyle(card).flexDirection;
+    get('viewport-state').textContent = direction === 'row' ? 'Side by side' : 'Stacked';
+  }
+}
+
+frame.addEventListener('load', updatePreviews);
+frame.srcdoc = '<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Media query preview</title><style>'
+  + get('product-style').textContent
+  + 'html,body{margin:0;overflow:hidden}@media(min-width:380px){.card{flex-direction:row}.card .art{width:38%}}'
+  + '</style></head><body>' + product.innerHTML + '</body></html>';
+
+containerWidth.addEventListener('input', updatePreviews);
+viewportWidth.addEventListener('input', updatePreviews);
+get('reset').addEventListener('click', () => {
+  containerWidth.value = containerWidth.defaultValue;
+  viewportWidth.value = viewportWidth.defaultValue;
+  updatePreviews();
+});
+const observer = new ResizeObserver(updatePreviews);
+observer.observe(containerStage);
+observer.observe(viewportStage);
+updatePreviews();
+
+for (const button of document.querySelectorAll('[data-copy]')) {
+  button.addEventListener('click', async () => {
+    const code = get(button.dataset.copy);
+    const status = get('copy-status');
+    try {
+      await navigator.clipboard.writeText(code.textContent);
+      status.textContent = 'Code copied.';
+    } catch {
+      const selection = window.getSelection();
+      const range = document.createRange();
+      range.selectNodeContents(code);
+      selection.removeAllRanges();
+      selection.addRange(range);
+      if (document.execCommand('copy')) {
+        selection.removeAllRanges();
+        status.textContent = 'Code copied.';
+      } else {
+        status.textContent = 'Code selected. Press Ctrl+C or Command+C to copy.';
+      }
+    }
+  });
+}
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/mcp-security-checklist/"><span class="ghub-tag">Tools</span><span>AI Coding Agent 安全自检清单</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/video-model-prompt-guide/"><span class="ghub-tag">Tools</span><span>AI 视频运镜词典（Seedance/Kling/Sora）</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/curl-to-fetch/"><span class="ghub-tag">Tools</span><span>cURL 转 Fetch 离线转换器</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>
