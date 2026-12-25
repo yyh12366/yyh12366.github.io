@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>独立开发订阅盈亏平衡计算器｜双方案定价对比</title>
+<meta name="description" content="并排比较两组订阅定价，实时计算单用户贡献、回本付费人数和目标利润所需人数。免费离线使用，输入不采集、不保存。">
+<style>
+:root{color-scheme:light;--ink:#211734;--muted:#635970;--purple:#5832ac;--line:#e4dcec;--paper:#f8f5fc}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.55 system-ui,sans-serif}
+main,header,footer{width:min(1080px,calc(100% - 40px));margin-inline:auto}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-block:24px;font-size:13px;font-weight:650}
+.brand{display:flex;align-items:center;gap:10px}
+.mark{display:grid;place-items:center;width:30px;height:30px;border-radius:9px;background:#e8dcfb;color:var(--purple);font-size:19px}
+.privacy{color:var(--muted)}
+.hero{position:relative;isolation:isolate;overflow:hidden;padding:38px 42px;border-radius:24px;background:radial-gradient(ellipse at 97% 100%,#673aad,transparent 65%),#2d194b;color:white}
+.hero::after{content:"";position:absolute;z-index:-1;inset:0 0 0 50%;opacity:.26;background:repeating-radial-gradient(ellipse at 98% 110%,transparent 0 23px,#d4b5ff 24px 25px,transparent 26px 39px);mask-image:linear-gradient(90deg,transparent,black)}
+h1{margin:0;font-size:clamp(30px,5vw,51px);line-height:1.17;letter-spacing:-.045em}
+.hero p{margin:15px 0 23px;color:#eee1ff}
+button{font:inherit;font-weight:700;color:#37215a;background:#efe4ff;border:0;border-radius:9px;padding:9px 15px;cursor:pointer}
+button:hover{background:#fff}
+:focus-visible{outline:3px solid #a07ae9;outline-offset:3px}
+.toolbar{display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:26px 0 11px}
+h2,h3,p{margin:0}
+.toolbar h2{font-size:20px}
+.toolbar p,.note{color:var(--muted);font-size:13px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.card{--accent:#5832ac;--tint:#f4edff;min-width:0;background:white;border:1px solid var(--line);border-radius:18px;overflow:hidden;box-shadow:0 9px 24px #3b215008}
+.card:nth-child(2){--accent:#185e52;--tint:#eaf7f2}
+.card h3{display:flex;align-items:center;gap:10px;padding:16px 20px 0;font-size:17px}
+.badge{background:var(--tint);color:var(--accent);width:28px;height:28px;display:grid;place-items:center;border-radius:8px;font-size:14px}
+.fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;padding:15px 20px 18px}
+label{display:grid;gap:5px;font-weight:600;font-size:13px}
+.field{display:flex;align-items:center;border:1px solid var(--line);border-radius:8px;background:#fdfcfe;padding-right:10px;color:var(--muted)}
+.field:focus-within{border-color:var(--accent)}
+input{width:100%;min-width:0;border:0;background:transparent;color:var(--ink);font:inherit;font-size:16px;padding:7px 9px;font-variant-numeric:tabular-nums}
+input:focus-visible{outline-offset:0}
+input[aria-invalid=true]{background:#fff0ef}
+.results{padding:14px 20px 16px;background:var(--tint);color:var(--accent);border-top:1px solid var(--line)}
+dl{margin:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+dt{font-size:12px;font-weight:650}
+dd{margin:3px 0 0;font-size:22px;font-weight:750;line-height:1.15;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.status{font-size:12px;margin-top:9px;min-height:1.55em}
+.status.warning{color:#962e2b;font-weight:700}
+footer{padding-block:19px 28px}
+footer summary{cursor:pointer;font-weight:650;color:var(--purple)}
+footer p{margin-top:6px}
+@media(max-width:690px){.grid{grid-template-columns:1fr}.hero{padding:27px 22px}main,header,footer{width:calc(100% - 28px)}}
+@media(max-width:350px){.fields,.results{padding-inline:12px}dd{font-size:19px}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/indie-saas-break-even/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="独立开发订阅盈亏平衡计算器｜双方案定价对比">
+<meta property="og:description" content="并排比较两组订阅定价，实时计算单用户贡献、回本付费人数和目标利润所需人数。免费离线使用，输入不采集、不保存。">
+<meta property="og:url" content="https://yyh12366.github.io/tools/indie-saas-break-even/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="独立开发订阅盈亏平衡计算器｜双方案定价对比">
+<meta name="twitter:description" content="并排比较两组订阅定价，实时计算单用户贡献、回本付费人数和目标利润所需人数。免费离线使用，输入不采集、不保存。">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<header><span class="brand"><span class="mark" aria-hidden="true">↗</span>独立开发工具</span><span class="privacy">离线可用 · 输入不保存</span></header>
+<main>
+<section class="hero">
+<h1>订阅盈亏平衡计算器</h1>
+<p>比较两组定价，算清每位用户贡献多少，以及每月需要多少付费用户。</p>
+<button type="button" id="example">填入示例</button>
+</section>
+<section aria-labelledby="compare">
+<div class="toolbar"><h2 id="compare">定价方案对比</h2><p>金额统一以元计，每项最多两位小数</p></div>
+<div class="grid" id="plans"></div>
+<noscript><p>启用浏览器的 JavaScript 后即可离线计算。</p></noscript>
+</section>
+</main>
+<footer><details class="note"><summary>计算口径</summary>
+<p>单用户贡献 = 月订阅价 ×（1 − 支付费率）− 单用户月用量成本。</p>
+<p>贡献为正时，回本人数 = 固定月开销 ÷ 单用户贡献，目标人数 =（固定月开销 + 目标月利润）÷ 单用户贡献。人数均向上取整。</p>
+<p>支付费率按订阅金额的百分比计算。固定开销、用量成本与目标利润均按月填写。</p>
+</details></footer>
+<script>
+'use strict';
+const fields = [
+  ['月订阅价', '元'], ['支付费率', '%'], ['固定月开销', '元'],
+  ['单用户月用量成本', '元'], ['目标月利润', '元']
+];
+const examples = [['29', '3', '500', '4', '2000'], ['49', '3', '500', '8', '2000']];
+const integerFormat = new Intl.NumberFormat('zh-CN');
+const plans = [...'AB'].map((name) => {
+  const card = document.createElement('section');
+  card.className = 'card';
+  card.setAttribute('aria-labelledby', 'plan-' + name);
+  card.innerHTML = `
+    <h3 id="plan-${name}"><span class="badge" aria-hidden="true">${name}</span>方案 ${name}</h3>
+    <div class="fields">${fields.map(([label, unit]) => `
+      <label>${label}<span class="field"><input type="text" inputmode="decimal"
+        autocomplete="off" spellcheck="false" maxlength="12" aria-describedby="status-${name}"><span aria-hidden="true">${unit}</span></span></label>
+    `).join('')}</div>
+    <div class="results" aria-live="polite" aria-atomic="true">
+      <dl>
+        <div><dt>单用户贡献 · 元</dt><dd>—</dd></div>
+        <div><dt>回本人数 · 人</dt><dd>—</dd></div>
+        <div><dt>目标人数 · 人</dt><dd>—</dd></div>
+      </dl>
+      <p class="status" id="status-${name}"></p>
+    </div>`;
+  document.querySelector('#plans').append(card);
+  const plan = {
+    inputs: [...card.querySelectorAll('input')],
+    outputs: [...card.querySelectorAll('dd')],
+    status: card.querySelector('.status')
+  };
+  card.addEventListener('input', () => update(plan));
+  return plan;
+});
+
+function parse(value) {
+  const trimmed = value.trim();
+  if (!/^(?:\d+(?:\.\d{0,2})?|\.\d{1,2})$/.test(trimmed)) return null;
+  const [whole, fraction = ''] = trimmed.split('.');
+  return BigInt(whole || '0') * 100n + BigInt(fraction.padEnd(2, '0'));
+}
+
+function formatContribution(value) {
+  const absolute = value < 0n ? -value : value;
+  const fraction = String(absolute % 1000000n).padStart(6, '0').replace(/0+$/, '');
+  return (value < 0n ? '−' : '') + integerFormat.format(absolute / 1000000n) +
+    (fraction ? '.' + fraction : '');
+}
+
+function update({inputs, outputs, status}) {
+  const values = inputs.map((input, index) => {
+    const value = parse(input.value);
+    const valid = value !== null && (index !== 1 || value <= 10000n);
+    input.setAttribute('aria-invalid', String(!valid && input.value.trim() !== ''));
+    return valid ? value : null;
+  });
+  outputs.forEach(output => { output.textContent = '—'; });
+  status.classList.remove('warning');
+  if (values.includes(null)) {
+    status.textContent = '请填写全部项目。金额须为非负数，费率须在 0–100% 之间，最多两位小数。';
+    return;
+  }
+  const [price, rate, fixed, usage, target] = values;
+  // Inputs are hundredths. Multiplying by the rate denominator gives millionths of a yuan.
+  const contribution = price * (10000n - rate) - usage * 10000n;
+  outputs[0].textContent = formatContribution(contribution);
+  if (contribution <= 0n) {
+    status.classList.add('warning');
+    status.textContent = '单用户贡献 ≤ 0，无法靠新增订阅回本或提高利润。';
+    return;
+  }
+  const usersFor = amount => integerFormat.format((amount * 10000n + contribution - 1n) / contribution);
+  outputs[1].textContent = usersFor(fixed);
+  outputs[2].textContent = usersFor(fixed + target);
+  status.textContent = '按每月付费人数估算。';
+}
+
+function loadExamples() {
+  plans.forEach((plan, index) => {
+    plan.inputs.forEach((input, field) => { input.value = examples[index][field]; });
+    update(plan);
+  });
+}
+document.querySelector('#example').addEventListener('click', loadExamples);
+loadExamples();
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/react-request-race-simulator/"><span class="ghub-tag">Tools</span><span>React 请求竞态模拟器与旧响应排查表</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/claude-vs-gemini-long-context/"><span class="ghub-tag">Tools</span><span>百万上下文长文档哪家模型最省钱</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/mcp-security-checklist/"><span class="ghub-tag">Tools</span><span>AI Coding Agent 安全自检清单</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>
