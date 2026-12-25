@@ -1,0 +1,371 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="离线对比新会话与长会话的完整回复耗时与工具调用次数，逐次记录匿名数值，实时计算中位数和差值，一键复制复测汇总。">
+<title>多 Agent 会话延迟与工具调用对比台</title>
+<style>
+:root{color-scheme:dark;--bg:#10151e;--panel:#19212d;--field:#111824;--line:#334052;--text:#f0f4fa;--muted:#aebbd0;--mint:#77e5c4;--violet:#cbbcff;--warn:#ffc08d;font:16px/1.55 system-ui,sans-serif}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text)}
+main,footer{width:min(1100px,calc(100% - 48px));margin-inline:auto}
+header{padding:50px 0 28px;background:radial-gradient(ellipse at 85% 0%,#24374b,transparent 66%);border-bottom:1px solid var(--line)}
+.hero{width:min(1100px,calc(100% - 48px));margin:auto}
+h1,h2,p{margin:0}
+h1{font-size:clamp(1.95rem,4.5vw,3.5rem);line-height:1.12;letter-spacing:-.045em;max-width:18ch;margin:15px 0}
+h2{font-size:1.15rem}
+p,small{color:var(--muted)}
+.eyebrow,.tag{color:var(--mint);font-size:.8rem;font-weight:700;letter-spacing:.12em}
+.toolbar,.heading,.privacy,.actions{display:flex;align-items:center;flex-wrap:wrap;gap:10px}
+.toolbar{margin-top:22px}
+button,select,input{font:inherit}
+button{min-height:44px;border-radius:9px;border:1px solid var(--line);padding:8px 14px;background:#232e3e;color:var(--text);cursor:pointer;font-weight:650}
+button[aria-pressed=true]{border-color:var(--mint);color:var(--mint);background:#193731}
+button:hover{border-color:var(--mint)}
+button:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:2px solid var(--mint);outline-offset:3px}
+.primary{background:var(--mint);color:#10241e;border-color:var(--mint)}
+main{padding-block:22px;display:grid;gap:18px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:15px;padding:20px;min-width:0}
+.heading{justify-content:space-between;margin-bottom:10px}
+.checks{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:14px}
+.checks label{display:flex;gap:8px;align-items:center;padding:9px;background:var(--field);border-radius:8px;min-height:44px}
+input[type=checkbox]{width:18px;height:18px;accent-color:var(--mint);flex:none}
+.grid,.metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.group{border-top:3px solid var(--accent)}
+.group h2{color:var(--accent)}
+.rows{display:grid;gap:8px;margin:13px 0}
+.row,.column-labels{display:grid;grid-template-columns:2ch minmax(0,1.3fr) minmax(0,.85fr) 44px;align-items:start;gap:6px}
+.column-labels,.number{color:var(--muted);font-size:.82rem}
+.number{padding-top:10px;font-variant-numeric:tabular-nums}
+.duration{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px}
+input[data-field],select{width:100%;min-width:0;min-height:44px;padding:7px 6px;border-radius:8px;border:1px solid var(--line);background:var(--field);color:var(--text)}
+select{width:auto}
+input[aria-invalid=true],select[aria-invalid=true]{border-color:var(--warn)}
+.remove{padding:6px;font-size:1.15rem}
+.error{grid-column:2/-1;color:var(--warn);font-size:.8rem}
+.error:empty{display:none}
+.metric{background:var(--field);border-radius:10px;padding:14px}
+.metric h3{margin:0;font-size:.95rem}
+.delta{color:var(--mint);font-size:clamp(1.45rem,4vw,2.3rem);font-weight:750;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+dl{margin:8px 0 0}dl div{display:flex;justify-content:space-between;gap:10px;border-top:1px solid var(--line);padding:5px 0}
+dt{color:var(--muted);flex:none}dd{margin:0;text-align:right;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.notice{margin-top:10px;color:var(--warn)}
+footer{padding:0 0 25px;font-size:.85rem}
+textarea{width:100%;margin-top:10px;background:var(--field);color:var(--text);border:1px solid var(--line);padding:8px}
+@media(max-width:740px){.grid{grid-template-columns:1fr}.checks{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:450px){main,footer,.hero{width:calc(100% - 24px)}header{padding-top:28px}.panel{padding:13px}.metrics{grid-template-columns:1fr}.tag{letter-spacing:0}.column-labels{font-size:.76rem}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/agent-session-latency-benchmark/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="多 Agent 会话延迟与工具调用对比台">
+<meta property="og:description" content="离线对比新会话与长会话的完整回复耗时与工具调用次数，逐次记录匿名数值，实时计算中位数和差值，一键复制复测汇总。">
+<meta property="og:url" content="https://yyh12366.github.io/tools/agent-session-latency-benchmark/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="多 Agent 会话延迟与工具调用对比台">
+<meta name="twitter:description" content="离线对比新会话与长会话的完整回复耗时与工具调用次数，逐次记录匿名数值，实时计算中位数和差值，一键复制复测汇总。">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<header>
+  <div class="hero">
+    <span class="eyebrow">复测工作台 · A/B 对照</span>
+    <h1>多 Agent 会话延迟<br>与工具调用对比台</h1>
+    <p>逐次记录从发送到完整回复的耗时，以及该请求触发的工具调用次数。</p>
+    <div class="toolbar" role="group" aria-label="数据模式">
+      <button type="button" id="manual" aria-pressed="true">手动记录</button>
+      <button type="button" id="demo" aria-pressed="false">虚构示例</button>
+    </div>
+  </div>
+</header>
+<main>
+  <section class="panel" aria-labelledby="conditions">
+    <div class="heading"><h2 id="conditions">复测条件</h2><span class="tag" id="check-count"></span></div>
+    <p>确认两组使用相同条件后逐项勾选。</p>
+    <div class="checks" id="checks">
+      <label><input type="checkbox">模型一致</label>
+      <label><input type="checkbox">流程配置一致</label>
+      <label><input type="checkbox">工具权限一致</label>
+      <label><input type="checkbox">测试消息一致</label>
+    </div>
+  </section>
+  <div class="grid" id="groups"></div>
+  <section class="panel" aria-labelledby="summary">
+    <div class="heading"><h2 id="summary">中位数对比</h2><span class="tag">长会话 − 新会话</span></div>
+    <div class="metrics" id="metrics"></div>
+    <p class="notice" id="notice" role="status"></p>
+    <div class="actions"><button type="button" class="primary" id="copy">复制汇总</button><small id="copy-status" role="status"></small></div>
+    <textarea id="copy-fallback" aria-label="可手动复制的汇总" rows="7" readonly hidden></textarea>
+  </section>
+</main>
+<footer>本页仅在内存中处理匿名数值和勾选状态。刷新即清空手动记录。请勿输入对话或日志。</footer>
+
+<template id="group-template">
+  <section class="panel group">
+    <div class="heading"><h2></h2><span class="tag count"></span></div>
+    <div class="column-labels" aria-hidden="true"><span>#</span><span>完整回复耗时</span><span>调用次数</span></div>
+    <div class="rows"></div>
+    <button type="button" class="add">＋ 添加一条</button>
+  </section>
+</template>
+<template id="row-template">
+  <div class="row">
+    <span class="number" aria-hidden="true"></span>
+    <div class="duration">
+      <input type="text" inputmode="decimal" autocomplete="off" spellcheck="false" placeholder="0" data-field="duration">
+      <select data-field="unit"><option value="ms">毫秒</option><option value="s">秒</option></select>
+    </div>
+    <input type="text" inputmode="numeric" autocomplete="off" spellcheck="false" placeholder="0" data-field="calls">
+    <button type="button" class="remove">×</button>
+    <small class="error" aria-live="polite"></small>
+  </div>
+</template>
+<script>
+'use strict';
+
+const get = id => document.getElementById(id);
+const checks = [...get('checks').querySelectorAll('input')];
+const groupNames = ['新会话', '长会话'];
+const fieldNames = { duration: '耗时', unit: '耗时单位', calls: '工具调用次数' };
+const minimum = 3;
+const blankRow = () => ({ duration: '', unit: 'ms', calls: '' });
+const manual = { checks: checks.map(() => false), groups: [[blankRow()], [blankRow()]] };
+
+function makeDemo() {
+  return {
+    checks: checks.map(() => true),
+    groups: [
+      [['1250', 'ms', '1'], ['1.42', 's', '2'], ['1160', 'ms', '1'], ['1380', 'ms', '0']],
+      [['1800', 'ms', '2'], ['2.12', 's', '3'], ['1940', 'ms', '2'], ['2.26', 's', '4']]
+    ].map(group => group.map(([duration, unit, calls]) => ({ duration, unit, calls })))
+  };
+}
+
+let demo = makeDemo();
+let mode = 'manual';
+let summaryText = '';
+const active = () => mode === 'manual' ? manual : demo;
+
+function validate(row) {
+  const duration = row.duration.trim();
+  const calls = row.calls.trim();
+  const errors = {};
+  if (row.unit !== 'ms' && row.unit !== 's') errors.unit = '请选择毫秒或秒';
+  if (duration) {
+    const pattern = row.unit === 's' ? /^\d{1,12}(?:\.\d{1,3})?$/ : /^\d{1,12}$/;
+    if (!pattern.test(duration)) {
+      errors.duration = row.unit === 's' ? '秒须为非负数，整数部分最多 12 位，小数最多 3 位' : '毫秒须为最多 12 位的非负整数';
+    }
+  }
+  if (calls && !/^\d{1,12}$/.test(calls)) errors.calls = '调用次数须为最多 12 位的非负整数';
+  if (duration || calls) {
+    if (!duration) errors.duration = '请填写耗时';
+    if (!calls) errors.calls = '请填写调用次数';
+  }
+  if (!duration || !calls || Object.keys(errors).length) return { errors };
+  const [whole, fraction = ''] = duration.split('.');
+  const ms = row.unit === 's' ? BigInt(whole) * 1000n + BigInt(fraction.padEnd(3, '0')) : BigInt(whole);
+  return { errors, values: [ms, BigInt(calls)] };
+}
+
+// Store medians in half units so even-sized samples remain exact.
+function doubledMedian(values) {
+  if (!values.length) return null;
+  const sorted = [...values].sort((a, b) => a < b ? -1 : Number(a > b));
+  const middle = Math.floor(sorted.length / 2);
+  return sorted[middle] + sorted[Math.floor((sorted.length - 1) / 2)];
+}
+
+function format(value, unit, signed = false) {
+  if (value === null) return '—';
+  const magnitude = value < 0n ? -value : value;
+  const sign = value < 0n ? '−' : signed && value > 0n ? '+' : '';
+  return sign + String(magnitude / 2n) + (magnitude % 2n ? '.5' : '') + ' ' + unit;
+}
+
+function renderGroups() {
+  const container = get('groups');
+  container.replaceChildren();
+  active().groups.forEach((group, groupIndex) => {
+    const panel = get('group-template').content.firstElementChild.cloneNode(true);
+    panel.style.setProperty('--accent', groupIndex === 0 ? 'var(--mint)' : 'var(--violet)');
+    panel.querySelector('h2').textContent = groupNames[groupIndex];
+    const rows = panel.querySelector('.rows');
+    group.forEach((row, index) => {
+      const element = get('row-template').content.firstElementChild.cloneNode(true);
+      const label = groupNames[groupIndex] + '第 ' + (index + 1) + ' 条';
+      const errorId = 'error-' + groupIndex + '-' + index;
+      element.querySelector('.error').id = errorId;
+      element.querySelector('.number').textContent = index + 1;
+      element.querySelectorAll('[data-field]').forEach(input => {
+        const field = input.dataset.field;
+        input.value = row[field];
+        input.setAttribute('aria-label', label + fieldNames[field]);
+        input.setAttribute('aria-describedby', errorId);
+        input.addEventListener('input', () => {
+          row[field] = input.value;
+          update();
+        });
+      });
+      const remove = element.querySelector('.remove');
+      remove.disabled = group.length === 1;
+      remove.setAttribute('aria-label', '删除' + label);
+      remove.addEventListener('click', () => {
+        group.splice(index, 1);
+        renderGroups();
+        update();
+        const remaining = container.children[groupIndex].querySelectorAll('[data-field="duration"]');
+        remaining[Math.min(index, remaining.length - 1)].focus();
+      });
+      rows.append(element);
+    });
+    panel.querySelector('.add').addEventListener('click', () => {
+      group.push(blankRow());
+      renderGroups();
+      update();
+      container.children[groupIndex].querySelector('.row:last-child input').focus();
+    });
+    container.append(panel);
+  });
+}
+
+function update() {
+  get('copy-status').textContent = '';
+  get('copy-fallback').hidden = true;
+  const state = active();
+  const confirmed = state.checks.filter(Boolean).length;
+  get('check-count').textContent = confirmed + ' / ' + checks.length + ' 已确认';
+  const samples = state.groups.map((group, groupIndex) => {
+    const panel = get('groups').children[groupIndex];
+    const rows = panel.querySelectorAll('.row');
+    const values = group.map((row, index) => {
+      const result = validate(row);
+      rows[index].querySelectorAll('[data-field]').forEach(input => {
+        input.setAttribute('aria-invalid', String(Boolean(result.errors[input.dataset.field])));
+      });
+      const error = rows[index].querySelector('.error');
+      const message = Object.values(result.errors).join('；');
+      if (error.textContent !== message) error.textContent = message;
+      return result.values;
+    }).filter(Boolean);
+    panel.querySelector('.count').textContent = values.length + ' 条有效' + (values.length < minimum ? ' · 样本不足' : '');
+    return values;
+  });
+
+  const metrics = get('metrics');
+  metrics.replaceChildren();
+  const metricLines = ['完整回复耗时', '工具调用次数'].map((name, metric) => {
+    const unit = metric === 0 ? 'ms' : '次';
+    const [fresh, long] = samples.map(group => doubledMedian(group.map(pair => pair[metric])));
+    const difference = fresh === null || long === null ? null : long - fresh;
+    const values = [format(fresh, unit), format(long, unit), format(difference, unit, true)];
+    const card = document.createElement('article');
+    card.className = 'metric';
+    card.innerHTML = '<h3></h3><p class="delta"></p><dl><div><dt>新会话</dt><dd></dd></div><div><dt>长会话</dt><dd></dd></div></dl>';
+    card.querySelector('h3').textContent = name;
+    card.querySelector('.delta').textContent = values[2];
+    card.querySelectorAll('dd').forEach((label, index) => { label.textContent = values[index]; });
+    metrics.append(card);
+    return name + '中位数：新会话 ' + values[0] + '，长会话 ' + values[1] + '，差值 ' + values[2];
+  });
+
+  const notices = [];
+  if (samples.some(group => group.length < minimum)) notices.push('样本不足：每组建议至少 3 条有效记录。');
+  if (confirmed < checks.length) notices.push('复测条件尚未全部确认。');
+  get('notice').textContent = notices.join(' ');
+  get('notice').hidden = !notices.length;
+  summaryText = [
+    '多 Agent 会话延迟与工具调用复测 · ' + (mode === 'demo' ? '虚构示例' : '手动记录'),
+    '复测条件：' + checks.map((box, index) => box.parentElement.textContent.trim() + '（' + (state.checks[index] ? '已确认' : '未确认') + '）').join('、'),
+    '有效记录：' + samples.map((group, index) => groupNames[index] + ' ' + group.length + ' 条').join('，'),
+    '差值方向：长会话 − 新会话',
+    ...metricLines,
+    ...notices
+  ].join('\n');
+}
+
+function switchMode(next) {
+  mode = next;
+  get('manual').setAttribute('aria-pressed', String(mode === 'manual'));
+  get('demo').setAttribute('aria-pressed', String(mode === 'demo'));
+  checks.forEach((box, index) => { box.checked = active().checks[index]; });
+  renderGroups();
+  update();
+}
+
+checks.forEach((box, index) => {
+  box.addEventListener('change', () => {
+    active().checks[index] = box.checked;
+    update();
+  });
+});
+get('manual').addEventListener('click', () => switchMode('manual'));
+get('demo').addEventListener('click', () => {
+  if (mode !== 'demo') demo = makeDemo();
+  switchMode('demo');
+});
+get('copy').addEventListener('click', async () => {
+  const snapshot = summaryText;
+  const fallback = get('copy-fallback');
+  try {
+    await navigator.clipboard.writeText(snapshot);
+  } catch {
+    if (snapshot !== summaryText) return;
+    fallback.value = snapshot;
+    fallback.hidden = false;
+    fallback.select();
+    let copied = false;
+    try { copied = document.execCommand('copy'); } catch {}
+    if (!copied) {
+      get('copy-status').textContent = '浏览器限制自动复制，请复制下方选中的文本。';
+      return;
+    }
+    fallback.hidden = true;
+    get('copy').focus();
+  }
+  if (snapshot === summaryText) get('copy-status').textContent = '汇总已复制。';
+});
+switchMode('manual');
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/local-llm-vram-calculator/"><span class="ghub-tag">Tools</span><span>本地大模型显存计算器：量化与上下文估算</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/mysql-explain-index-check/"><span class="ghub-tag">Tools</span><span>MySQL EXPLAIN 索引自检与慢查询练习台</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/reward-verifier-calculator/"><span class="ghub-tag">Tools</span><span>验证器误放与正奖励污染计算器</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>
