@@ -1,0 +1,319 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="离线估算与核验验证器误放率及正奖励中的错答占比。使用四格汇总数字，对照分母并复制结果。">
+<title>验证器误放与正奖励污染计算器</title>
+<style>
+:root{color-scheme:dark;--bg:#101616;--panel:#182222;--line:#344443;--ink:#eef4ee;--muted:#afc0ba;--mint:#aef3c7;--amber:#ffd29c;font:16px/1.6 system-ui,sans-serif}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(ellipse at 12% 0%,#213531,transparent 55%),var(--bg);color:var(--ink)}
+main{width:min(1120px,calc(100% - 32px));margin:auto;padding:48px 0 28px}
+header{border-top:1px solid var(--line);padding:24px 0 28px}
+h1,h2,p{margin:0}
+h1{font-size:clamp(1.85rem,5.2vw,3.65rem);line-height:1.13;letter-spacing:-.045em;max-width:18em;text-wrap:balance}
+header p{margin-top:14px;color:var(--muted)}
+nav{display:flex;gap:8px;margin-bottom:18px}
+button,input,select,textarea{font:inherit;color:inherit}
+button,select,input[type=number],textarea{border:1px solid var(--line);background:#111a1a;border-radius:8px;padding:8px 12px}
+button,select{cursor:pointer}
+button[aria-pressed=true],#copy{background:var(--mint);color:#15251b;border-color:transparent;font-weight:700}
+:focus-visible{outline:2px solid var(--mint);outline-offset:3px}
+.workspace{display:grid;grid-template-columns:minmax(0,.82fr) minmax(0,1.18fr);gap:16px}
+section{min-width:0;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:clamp(16px,3vw,28px)}
+h2{font-size:1.2rem}
+.hint,footer,small,th{color:var(--muted)}
+.hint{margin:6px 0 18px;font-size:.9rem}
+.controls{display:grid;gap:15px}
+.field{display:grid;grid-template-columns:minmax(0,1fr) minmax(100px,140px);align-items:center;gap:7px 10px}
+input[type=number]{width:100%;text-align:right;font-variant-numeric:tabular-nums}
+input[type=range]{grid-column:1/-1;width:100%;margin:0;accent-color:var(--mint)}
+.examples{display:flex;align-items:center;flex-wrap:wrap;gap:10px;margin-top:22px}
+.metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:14px 0 20px}
+.metric{padding:12px;background:#111b1a;border-radius:10px;border:1px solid var(--line)}
+.metric strong{display:block;font-size:clamp(1.25rem,3.8vw,2.2rem);line-height:1.25;color:var(--mint);overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.metric:nth-child(2) strong{color:var(--amber)}
+.metric small{display:block;overflow-wrap:anywhere;margin-top:4px}
+table{width:100%;border-collapse:collapse;table-layout:fixed;font-variant-numeric:tabular-nums}
+th,td{padding:9px 5px;border-bottom:1px solid var(--line);text-align:right;overflow-wrap:anywhere}
+th:first-child{text-align:left}
+thead th:nth-child(2){color:var(--mint)}
+.copybar{display:flex;gap:12px;align-items:center;margin-top:18px;flex-wrap:wrap}
+#manual{width:100%;margin-top:10px}
+footer{margin-top:16px;font-size:.86rem}
+[hidden]{display:none!important}
+@media(max-width:740px){main{padding-top:22px}.workspace{grid-template-columns:1fr}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/reward-verifier-calculator/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="验证器误放与正奖励污染计算器">
+<meta property="og:description" content="离线估算与核验验证器误放率及正奖励中的错答占比。使用四格汇总数字，对照分母并复制结果。">
+<meta property="og:url" content="https://yyh12366.github.io/tools/reward-verifier-calculator/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="验证器误放与正奖励污染计算器">
+<meta name="twitter:description" content="离线估算与核验验证器误放率及正奖励中的错答占比。使用四格汇总数字，对照分母并复制结果。">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<main>
+<header>
+<h1>验证器误放与正奖励污染计算器</h1>
+<p>对照两种分母，区分错答被放行的概率与正奖励中错答的比例。</p>
+</header>
+<nav aria-label="计算模式">
+<button type="button" id="estimate" aria-pressed="true">估算模式</button>
+<button type="button" id="audit" aria-pressed="false">核验模式</button>
+</nav>
+<div class="workspace">
+<section aria-labelledby="input-title">
+<h2 id="input-title">估算参数</h2>
+<p class="hint" id="input-hint"></p>
+<div class="controls" id="estimate-fields"></div>
+<div class="controls" id="audit-fields" hidden></div>
+<div class="examples">
+<label for="example">合成示例</label>
+<select id="example">
+<option value="baseline">常规混合</option>
+<option value="strict">严格放行</option>
+<option value="noWrong">没有错答</option>
+<option value="noPass">全部拒绝</option>
+<option value="custom" disabled>自定义</option>
+</select>
+</div>
+</section>
+<section aria-labelledby="result-title">
+<h2 id="result-title">估算结果</h2>
+<div class="metrics">
+<div class="metric"><span>错答误放率</span><strong id="false-rate"></strong><small id="false-formula"></small></div>
+<div class="metric"><span>正奖励中错答占比</span><strong id="pollution"></strong><small id="pollution-formula"></small></div>
+</div>
+<table aria-label="答案判定与验证器结果">
+<thead><tr><th scope="col">答案判定</th><th scope="col">放行</th><th scope="col">拒绝</th></tr></thead>
+<tbody>
+<tr><th scope="row">答对</th><td id="correct-pass"></td><td id="correct-reject"></td></tr>
+<tr><th scope="row">答错</th><td id="wrong-pass"></td><td id="wrong-reject"></td></tr>
+<tr><th scope="row">正奖励总数</th><td id="positive"></td><td>—</td></tr>
+</tbody>
+</table>
+<div class="copybar"><button type="button" id="copy">复制汇总</button><small id="status" role="status"></small></div>
+<textarea id="manual" aria-label="手动复制汇总" readonly hidden rows="6"></textarea>
+</section>
+</div>
+<footer>每次放行计为一条正奖励。页面仅在本次打开期间处理汇总数字，不采集、上传或保存输入。</footer>
+<noscript>请启用浏览器 JavaScript 以使用计算器。</noscript>
+</main>
+<script>
+'use strict';
+const byId = id => document.getElementById(id);
+const examples = {
+  baseline: [[1000, 70, 90, 10], [630, 70, 30, 270]],
+  strict: [[2000, 60, 75, 2], [900, 300, 16, 784]],
+  noWrong: [[100, 100, 90, 10], [90, 10, 0, 0]],
+  noPass: [[100, 60, 0, 0], [0, 60, 0, 40]]
+};
+const limits = [1e9, 100, 100, 100];
+const estimateLabels = ['样本量', '模型答对率（%）', '正确答案放行率（%）', '错误答案误放率（%）'];
+const auditLabels = ['答对 · 放行', '答对 · 拒绝', '答错 · 放行', '答错 · 拒绝'];
+const picked = ['baseline', 'baseline'];
+let mode = 0;
+let summary = '';
+const format = new Intl.NumberFormat('zh-CN', {maximumFractionDigits: 4});
+const display = n => n > 0 && n < 0.0001 ? n.toExponential(2) : format.format(n);
+
+function fields(container, labels, estimate) {
+  return labels.map((label, index) => {
+    const row = document.createElement('div');
+    row.className = 'field';
+    const caption = document.createElement('label');
+    const number = document.createElement('input');
+    caption.textContent = label;
+    number.id = container + '-' + index;
+    caption.htmlFor = number.id;
+    number.type = 'number';
+    number.min = '0';
+    number.max = estimate ? limits[index] : 1e9;
+    number.step = estimate && index > 0 ? 'any' : '1';
+    number.required = true;
+    number.autocomplete = 'off';
+    number.inputMode = number.step === '1' ? 'numeric' : 'decimal';
+    row.append(caption, number);
+
+    let slider;
+    if (estimate) {
+      slider = document.createElement('input');
+      slider.type = 'range';
+      slider.min = '0';
+      slider.max = index === 0 ? 10000 : 100;
+      slider.step = index === 0 ? '1' : 'any';
+      slider.setAttribute('aria-label', label + '滑块');
+      row.append(slider);
+      slider.addEventListener('input', () => {
+        number.value = slider.value;
+        edited();
+      });
+    }
+    function syncSlider() {
+      if (!slider || !number.validity.valid) return;
+      if (index === 0) slider.max = Math.max(10000, number.valueAsNumber);
+      slider.value = number.value;
+    }
+    number.addEventListener('input', () => {
+      syncSlider();
+      edited();
+    });
+    byId(container).append(row);
+    return {number, syncSlider};
+  });
+}
+const inputs = [
+  fields('estimate-fields', estimateLabels, true),
+  fields('audit-fields', auditLabels, false)
+];
+
+function edited() {
+  picked[mode] = 'custom';
+  byId('example').value = 'custom';
+  render();
+}
+function applyExample(key, target) {
+  picked[target] = key;
+  inputs[target].forEach(({number, syncSlider}, index) => {
+    number.value = examples[key][target][index];
+    syncSlider();
+  });
+}
+function switchMode(target) {
+  mode = target;
+  byId('estimate').setAttribute('aria-pressed', mode === 0);
+  byId('audit').setAttribute('aria-pressed', mode === 1);
+  byId('estimate-fields').hidden = mode !== 0;
+  byId('audit-fields').hidden = mode !== 1;
+  byId('input-title').textContent = mode ? '独立判定后的四格计数' : '估算参数';
+  byId('input-hint').textContent = mode
+    ? '以独立判定区分答对和答错，再按验证器结果填写四个非负整数。'
+    : '输入样本总数和三个百分比。表中为期望计数，可以出现小数。';
+  byId('result-title').textContent = mode ? '核验结果' : '估算结果';
+  byId('example').value = picked[mode];
+  render();
+}
+const resultIds = ['correct-pass', 'correct-reject', 'wrong-pass', 'wrong-reject', 'positive',
+  'false-rate', 'pollution', 'false-formula', 'pollution-formula'];
+
+function render() {
+  byId('manual').hidden = true;
+  byId('manual').value = '';
+  byId('status').textContent = '';
+  const numbers = inputs[mode].map(field => field.number);
+  const invalid = numbers.some(input => !input.validity.valid || !Number.isFinite(input.valueAsNumber));
+  byId('copy').disabled = invalid;
+  if (invalid) {
+    summary = '';
+    resultIds.forEach(id => { byId(id).textContent = '—'; });
+    byId('status').textContent = '请补全输入。计数须为 0 至 10 亿的整数，百分比须在 0 至 100 之间。';
+    return;
+  }
+  const values = numbers.map(input => input.valueAsNumber);
+  let cells = values;
+  if (mode === 0) {
+    const [sample, accuracy, correctRate, wrongRate] = values;
+    const correct = sample * (accuracy / 100);
+    const wrong = sample * ((100 - accuracy) / 100);
+    cells = [correct * (correctRate / 100), correct * ((100 - correctRate) / 100),
+      wrong * (wrongRate / 100), wrong * ((100 - wrongRate) / 100)];
+  }
+  const [correctPass, correctReject, wrongPass, wrongReject] = cells;
+  const positive = correctPass + wrongPass;
+  const wrongTotal = wrongPass + wrongReject;
+  [...cells, positive].forEach((value, index) => {
+    byId(resultIds[index]).textContent = display(value);
+  });
+  const ratio = denominator => denominator === 0 ? '无法计算' : display(wrongPass / denominator * 100) + '%';
+  const formula = (label, denominator) =>
+    '错答放行 ÷ ' + label + ' = ' + display(wrongPass) + ' ÷ ' + display(denominator);
+  const falseFormula = formula('全部错答', wrongTotal);
+  const pollutionFormula = formula('全部放行', positive);
+  byId('false-rate').textContent = ratio(wrongTotal);
+  byId('pollution').textContent = ratio(positive);
+  byId('false-formula').textContent = falseFormula;
+  byId('pollution-formula').textContent = pollutionFormula;
+  summary = [
+    '验证器误放与正奖励污染计算器｜' + (mode ? '核验模式' : '估算模式'),
+    ...(mode ? [] : [estimateLabels.map((label, i) => label + ' ' + display(values[i])).join('，')]),
+    (mode ? '四格计数' : '四格期望计数') + '｜答对放行 ' + display(correctPass) + '，答对拒绝 ' + display(correctReject)
+      + '，答错放行 ' + display(wrongPass) + '，答错拒绝 ' + display(wrongReject),
+    '正奖励总数 ' + display(positive),
+    '错答误放率 ' + ratio(wrongTotal) + '（' + falseFormula + '）',
+    '正奖励中错答占比 ' + ratio(positive) + '（' + pollutionFormula + '）'
+  ].join('\n');
+}
+byId('estimate').addEventListener('click', () => switchMode(0));
+byId('audit').addEventListener('click', () => switchMode(1));
+byId('example').addEventListener('change', event => {
+  applyExample(event.target.value, mode);
+  render();
+});
+byId('copy').addEventListener('click', async () => {
+  const snapshot = summary;
+  try {
+    await navigator.clipboard.writeText(snapshot);
+    if (snapshot === summary) byId('status').textContent = '已复制汇总';
+  } catch {
+    if (snapshot !== summary) return;
+    const manual = byId('manual');
+    manual.value = snapshot;
+    manual.hidden = false;
+    manual.focus();
+    manual.select();
+    let copied = false;
+    try { copied = document.execCommand('copy'); } catch {}
+    manual.hidden = copied;
+    if (copied) byId('copy').focus();
+    byId('status').textContent = copied ? '已复制汇总' : '浏览器限制了剪贴板访问，请手动复制已选中的文本。';
+  }
+});
+applyExample('baseline', 0);
+applyExample('baseline', 1);
+switchMode(0);
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/container-query-compare/"><span class="ghub-tag">Tools</span><span>容器查询与媒体查询对比页</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/csv-export-example/"><span class="ghub-tag">Tools</span><span>原生 JavaScript CSV 导出案例</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/local-llm-vram-calculator/"><span class="ghub-tag">Tools</span><span>本地大模型显存计算器：量化与上下文估算</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>

@@ -1,0 +1,296 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>网站 404 处置决策台｜HTTP 状态码复核工具</title>
+<meta name="description" content="根据实测 HTTP 状态码、恢复计划、替代页和访问来源，判断恢复原页、永久重定向、保留 404 或返回 410，并复制复核清单。">
+<style>
+:root{color-scheme:dark;--bg:#101019;--panel:#181824;--line:#343347;--ink:#f4f2ff;--muted:#b5b2c9;--accent:#c9b6ff}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(ellipse at 78% 0%,#29213e 0,transparent 48%),var(--bg);color:var(--ink);font:15px/1.6 system-ui,sans-serif}
+button,select{font:inherit}
+button{cursor:pointer}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:4px}
+.wrap{width:min(1100px,calc(100% - 64px));margin:auto}
+header{border-bottom:1px solid var(--line)}
+.bar{height:66px;display:flex;align-items:center;justify-content:space-between;gap:10px}
+.brand{display:flex;align-items:center;gap:12px;font-weight:750}
+.mark{display:grid;place-items:center;width:34px;height:34px;border-radius:10px;background:#c9b6ff;color:#231a39;font:800 18px monospace}
+.privacy{color:var(--muted);font-size:13px}
+.privacy::before{content:"";display:inline-block;width:7px;height:7px;border-radius:100%;background:#a2e4ba;margin-right:8px}
+.hero{position:relative;padding:44px 0 29px;overflow:hidden}
+.hero::after{content:"404";position:absolute;right:0;top:-42px;font:800 245px/1.1 monospace;letter-spacing:-.12em;color:transparent;-webkit-text-stroke:1px #49405f;pointer-events:none;z-index:-1}
+.hero{isolation:isolate}
+h1{margin:0;font-size:clamp(29px,5vw,53px);letter-spacing:-.045em;line-height:1.22}
+.hero p{color:var(--muted);margin:13px 0 0}
+.examples{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:22px}
+.examples strong{font-size:13px;margin-right:8px}
+.examples button{background:#1a1927;color:var(--muted);border:1px solid var(--line);border-radius:7px;padding:6px 11px;font-size:13px}
+.examples button:hover,.examples button[aria-pressed=true]{color:var(--ink);border-color:#987bd5;background:#34284d}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:18px;align-items:start}
+.panel{border:1px solid var(--line);border-radius:16px;background:var(--panel);padding:24px;min-width:0}
+h2{font-size:19px;margin:0 0 15px}
+label[for=code],legend{font-weight:650}
+select{width:100%;margin:7px 0 14px;padding:9px 12px;border:1px solid #514965;border-radius:8px;background:#211d30;color:var(--ink)}
+fieldset{border:0;padding:0;margin:0 0 12px;min-width:0}
+fieldset:last-child{margin-bottom:0}
+legend{padding:0;margin-bottom:4px}
+.checks label{display:flex;gap:9px;align-items:baseline;padding:4px 0;color:var(--muted);cursor:pointer}
+input{accent-color:#bd9eff;flex:none}
+.result{border-color:#645381;background:linear-gradient(145deg,#262038,#191824 59%)}
+.badge{display:inline-block;color:#e2d4ff;background:#3a2e53;border-radius:7px;padding:3px 9px;font:700 13px/1.6 monospace}
+h3{font-size:27px;line-height:1.25;margin:10px 0 8px}
+#reason{color:var(--muted);margin:0 0 14px}
+hr{border:0;border-top:1px solid var(--line);margin:18px 0}
+.list-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.list-head h2{margin:0}
+#copy{background:var(--accent);color:#241b36;border:0;border-radius:8px;padding:8px 12px;font-weight:750;white-space:nowrap}
+#copy:hover{background:#e0d2ff}
+ol{margin:12px 0 0;padding-left:23px;color:var(--muted)}
+li{padding:3px 0}
+li::marker{color:var(--accent);font-weight:700}
+#feedback{color:#ddceff;margin:8px 0 0}
+#feedback:empty{display:none}
+textarea{width:100%;min-height:150px;margin-top:8px;background:var(--bg);color:var(--ink);border:1px solid var(--accent);padding:8px}
+footer{margin:23px 0 32px;color:var(--muted);font-size:13px}
+@media(max-width:720px){.wrap{width:calc(100% - 32px)}.grid{grid-template-columns:1fr}.hero{padding-top:33px}.hero::after{font-size:165px;top:-5px}.panel{padding:18px}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/http-404-triage/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="网站 404 处置决策台｜HTTP 状态码复核工具">
+<meta property="og:description" content="根据实测 HTTP 状态码、恢复计划、替代页和访问来源，判断恢复原页、永久重定向、保留 404 或返回 410，并复制复核清单。">
+<meta property="og:url" content="https://yyh12366.github.io/tools/http-404-triage/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="网站 404 处置决策台｜HTTP 状态码复核工具">
+<meta name="twitter:description" content="根据实测 HTTP 状态码、恢复计划、替代页和访问来源，判断恢复原页、永久重定向、保留 404 或返回 410，并复制复核清单。">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<header><div class="wrap bar"><span class="brand"><span class="mark" aria-hidden="true">↳</span> HTTP 处置工具</span><span class="privacy">离线 · 不留存</span></div></header>
+<main class="wrap">
+<section class="hero">
+<h1>网站 404 处置决策台</h1>
+<p>输入实测状态和页面情况，实时生成处置建议与上线复核清单。</p>
+</section>
+<div class="examples" aria-label="预设案例">
+<strong>试用案例</strong>
+<button type="button" data-case="restore" aria-pressed="false">误删恢复</button>
+<button type="button" data-case="redirect" aria-pressed="false">迁移跳转</button>
+<button type="button" data-case="missing" aria-pressed="false">保留 404</button>
+<button type="button" data-case="gone" aria-pressed="false">永久下线</button>
+<button type="button" data-case="limit" aria-pressed="false">限流</button>
+<button type="button" data-case="fault" aria-pressed="false">服务故障</button>
+</div>
+<div class="grid">
+<form class="panel" autocomplete="off">
+<h2>实测与页面情况</h2>
+<label for="code">HTTP 状态码</label>
+<select id="code" autocomplete="off">
+<option value="404" selected>404 · 未找到</option><option value="410">410 · 已移除</option>
+<option value="429">429 · 请求过多</option>
+<option value="500">500 · 服务器内部错误</option><option value="501">501 · 未实现</option>
+<option value="502">502 · 网关错误</option><option value="503">503 · 服务不可用</option>
+<option value="504">504 · 网关超时</option><option value="5xx">其他 5xx · 服务端错误</option>
+<option value="200">200 · 请求成功</option><option value="301">301 · 永久重定向</option>
+<option value="308">308 · 永久重定向</option><option value="302">302 · 临时重定向</option>
+<option value="307">307 · 临时重定向</option><option value="403">403 · 禁止访问</option><option value="other">其他状态码</option>
+</select>
+<fieldset class="checks"><legend>页面去向</legend>
+<label><input type="checkbox" id="deleted">页面误删</label>
+<label><input type="checkbox" id="restore">计划恢复原页</label>
+<label><input type="checkbox" id="replacement">有满足同一访问意图的替代页</label>
+<label><input type="checkbox" id="permanent">已确认永久下线</label>
+</fieldset>
+<fieldset class="checks"><legend>仍有访问来源</legend>
+<label><input type="checkbox" id="internal">站内入口</label>
+<label><input type="checkbox" id="external">外链</label>
+<label><input type="checkbox" id="conversion">转化流量</label>
+</fieldset>
+</form>
+<section class="panel result" aria-labelledby="result-label">
+<h2 id="result-label">处置建议</h2>
+<div aria-live="polite"><span class="badge" id="badge"></span><h3 id="action"></h3><p id="reason"></p></div>
+<hr>
+<div class="list-head"><h2>复核清单</h2><button type="button" id="copy">复制清单</button></div>
+<ol id="checklist"></ol>
+<p id="feedback" role="status"></p>
+<textarea id="manual" aria-label="可手动复制的复核清单" readonly hidden></textarea>
+</section>
+</div>
+<footer>页面只接收状态和勾选项。请在自己的复核记录中补填实际跳转目标与入口。</footer>
+<noscript>请启用浏览器 JavaScript 运行决策台。</noscript>
+</main>
+<script>
+'use strict';
+const byId = id => document.getElementById(id);
+const fields = [...document.querySelectorAll('input[type=checkbox]')];
+const presets = {
+  restore: ['404', 'deleted', 'internal', 'conversion'],
+  redirect: ['404', 'replacement', 'internal', 'external'],
+  missing: ['404', 'internal'],
+  gone: ['410', 'permanent', 'external'],
+  limit: ['429', 'conversion'],
+  fault: ['503', 'internal', 'conversion']
+};
+
+function decide(code, flags) {
+  if (code === '429') return {
+    badge: '429', action: '排查限流',
+    reason: '请求触发了限流。先核对触发规则、请求频率和受影响范围，并检查 Retry-After。',
+    status: '在允许的频率下复测，记录 429 是否消失；若返回 Retry-After，按其指示等待。',
+    target: '记录现有跳转（如有），限流处置期间保持页面路由。'
+  };
+  if (code.startsWith('5')) return {
+    badge: code.toUpperCase(), action: '排查服务故障',
+    reason: '先检查应用与网关日志、依赖健康状态和近期变更，定位故障后再复测原地址。',
+    status: '修复后验证原地址及受影响入口恢复预期响应。',
+    target: '记录现有跳转（如有），核查故障是否发生在目标页。'
+  };
+  if (code !== '404' && code !== '410') return {
+    badge: code === 'other' ? '其他状态' : code, action: '先核实当前响应',
+    reason: '检查原地址的实际响应、最终页面内容与访问意图，再按复测结果判断是否需要处置。',
+    status: '记录准确状态码；若页面显示不存在却返回 200，核查软 404。',
+    target: '如有跳转，记录最终目标并检查响应和跳转链。'
+  };
+  if (flags.deleted || flags.restore) return {
+    badge: '目标 200', action: '恢复原页',
+    reason: flags.permanent
+      ? '恢复计划或误删标记与永久下线存在冲突。先核对下线决定，确认恢复后在原地址上线。'
+      : '该页面误删或计划恢复。优先在原地址恢复有效内容。',
+    status: '恢复后请求原地址，确认返回 200 且正文及关键功能可用。',
+    target: '无需新增跳转，验证原地址直接打开恢复后的页面。'
+  };
+  if (flags.replacement) return {
+    badge: '目标 301 / 308', action: '逐条永久重定向',
+    reason: '将每个旧地址映射到满足同一访问意图的替代页，并更新站内入口。',
+    status: '确认旧地址返回 301 或 308，且最终目标返回 200。',
+    target: '逐条补填旧地址 → 替代页，核对一跳到达且无循环。'
+  };
+  if (flags.permanent) return {
+    badge: '目标 410', action: '返回 410',
+    reason: '已明确永久下线，且没有满足同一访问意图的替代页。',
+    status: '确认原地址实际返回 410，自定义提示页也应保留该状态码。',
+    target: '无需设置跳转，原地址直接返回 410。'
+  };
+  return {
+    badge: '目标 404', action: '保留 404',
+    reason: '没有恢复计划或同意图替代页，且尚未确认永久下线。',
+    status: '确认原地址实际返回 404，自定义提示页也应保留该状态码。',
+    target: '无需设置跳转，可在错误页提供导航入口。'
+  };
+}
+
+let copyText = '';
+let revision = 0;
+function render() {
+  const code = byId('code').value;
+  const flags = Object.fromEntries(fields.map(field => [field.id, field.checked]));
+  const result = decide(code, flags);
+  const cleanup = code === '404' || code === '410';
+  const entries = [
+    '状态码：实测 ' + (code === 'other' ? '其他（待补填）' : code) + '。' + result.status,
+    '跳转目标：' + result.target,
+    flags.internal
+      ? '站内入口：已勾选。' + (cleanup ? '逐条记录入口，恢复后验证、迁移后直链目标，或下线后移除失效入口。' : '列出受影响入口，处置后逐条复测。')
+      : '站内入口：未勾选。复查导航、正文链接及站点地图。'
+  ];
+  if (flags.external) entries.push('外链：核对主要来源及落地响应，必要时协调更新目标。');
+  if (flags.conversion) entries.push('转化流量：复测关键入口到转化完成的完整路径。');
+  for (const id of ['badge', 'action', 'reason']) byId(id).textContent = result[id];
+  byId('checklist').replaceChildren(...entries.map(entry => {
+    const item = document.createElement('li');
+    item.textContent = entry;
+    return item;
+  }));
+  copyText = '网站 404 处置复核清单\n建议：' + result.action + '\n' +
+    entries.map((entry, index) => (index + 1) + '. ' + entry).join('\n');
+  revision++;
+  byId('manual').hidden = true;
+  byId('manual').value = '';
+  byId('feedback').textContent = '';
+}
+
+const caseButtons = [...document.querySelectorAll('[data-case]')];
+function selectCase(active) {
+  for (const button of caseButtons) button.setAttribute('aria-pressed', String(button === active));
+}
+for (const button of caseButtons) button.addEventListener('click', () => {
+  const [code, ...enabled] = presets[button.dataset.case];
+  byId('code').value = code;
+  for (const field of fields) field.checked = enabled.includes(field.id);
+  selectCase(button);
+  render();
+});
+document.querySelector('form').addEventListener('change', () => {
+  selectCase(null);
+  render();
+});
+
+byId('copy').addEventListener('click', async () => {
+  const current = revision;
+  const snapshot = copyText;
+  const manual = byId('manual');
+  let copied = false;
+  try {
+    await navigator.clipboard.writeText(snapshot);
+    copied = true;
+  } catch {
+    if (current !== revision) return;
+    manual.value = snapshot;
+    manual.hidden = false;
+    manual.select();
+    try { copied = document.execCommand('copy'); } catch { copied = false; }
+  }
+  if (current !== revision) return;
+  manual.hidden = copied;
+  if (copied) {
+    manual.value = '';
+    byId('copy').focus();
+  }
+  byId('feedback').textContent = copied ? '复核清单已复制。' : '请复制下方已选中的清单。';
+});
+
+render();
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/csv-export-example/"><span class="ghub-tag">Tools</span><span>原生 JavaScript CSV 导出案例</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/local-llm-vram-calculator/"><span class="ghub-tag">Tools</span><span>本地大模型显存计算器：量化与上下文估算</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/mysql-explain-index-check/"><span class="ghub-tag">Tools</span><span>MySQL EXPLAIN 索引自检与慢查询练习台</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>
