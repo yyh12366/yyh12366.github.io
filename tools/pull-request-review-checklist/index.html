@@ -1,0 +1,272 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
+<meta name="description" content="按界面、公共接口、数据库迁移和依赖升级生成 PR 代码审查清单，分阶段逐项核对并复制 Markdown。内置分页接口与数据库迁移示例，离线可用。">
+<title>PR 代码审查清单生成器 · Review Kit</title>
+<style>
+:root{color-scheme:dark;--bg:#101018;--panel:#181822;--stroke:#303040;--fg:#f3f1fa;--muted:#aaa8bf;--accent:#c3afff;--accent-bg:#2c2445;--radius:16px;font-family:system-ui,-apple-system,"Microsoft YaHei",sans-serif}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);line-height:1.55}button,input,textarea{font:inherit}button{cursor:pointer}button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.shell{width:min(1120px,calc(100% - 48px));margin:auto}.top{border-bottom:1px solid var(--stroke)}.top .shell{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:66px}.brand{display:flex;align-items:center;gap:11px;font-weight:750;letter-spacing:.02em}.logo{width:32px;height:32px;display:grid;place-items:center;border:1px solid #5b4886;border-radius:9px;background:var(--accent-bg);color:var(--accent);font:750 17px ui-monospace,monospace}.offline{font-size:12px;color:var(--muted);display:flex;align-items:center;gap:8px}.offline::before{content:"";width:7px;height:7px;border-radius:50%;background:#8bdcba}
+.hero{padding:52px 0 34px;background:radial-gradient(ellipse at 76% 4%,#231a36 0%,transparent 58%)}h1,h2,h3,p{margin:0}h1{font-size:clamp(28px,5vw,48px);letter-spacing:-.045em;line-height:1.15}.hero p{color:var(--muted);margin-top:14px;font-size:15px}
+.layout{display:grid;grid-template-columns:282px minmax(0,1fr);gap:22px;align-items:start;padding-bottom:46px}.panel{background:var(--panel);border:1px solid var(--stroke);border-radius:var(--radius)}.controls{padding:19px}.controls h2,.output h2{font-size:18px}.hint,.row small,.empty,.status{color:var(--muted);font-size:13px}.hint{margin:4px 0 16px}
+.types{display:grid;gap:8px}.type{display:flex;align-items:center;gap:10px;border:1px solid var(--stroke);border-radius:10px;padding:10px;cursor:pointer}.type:hover,.item:hover{background:#202030}.type:has(input:checked){background:var(--accent-bg);border-color:#675394}.type span,.item span{min-width:0}input[type=checkbox]{width:17px;height:17px;margin:0;flex:none;accent-color:var(--accent);cursor:pointer}.type strong{display:block;font-size:14px}.type small{display:block;font-size:12px;color:var(--muted);margin-top:1px}.examples{border-top:1px solid var(--stroke);margin-top:18px;padding-top:16px}.examples h3{font-size:13px;margin-bottom:8px}.example{display:flex;justify-content:space-between;align-items:center;text-align:left;width:100%;border:0;background:transparent;color:var(--accent);padding:7px 0;font-size:13px}.example:hover,.example[aria-pressed=true]{text-decoration:underline}
+.output{padding:22px}.row{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px}.copy{border:1px solid transparent;border-radius:9px;background:var(--accent);color:#211734;padding:8px 13px;font-size:13px;font-weight:750}.copy:hover{background:#d8caff}.copy:disabled{opacity:.5;cursor:default}.progressBox{margin:16px 0 19px;padding:12px 14px;background:#13131d;border:1px solid var(--stroke);border-radius:11px}.progressBox .row{font-size:13px}.progressBox strong{color:var(--accent);font-variant-numeric:tabular-nums}progress{display:block;width:100%;height:7px;margin-top:9px;border:0;border-radius:12px;overflow:hidden;background:#323045;appearance:none}progress::-webkit-progress-bar{background:#323045}progress::-webkit-progress-value{background:var(--accent);border-radius:12px}progress::-moz-progress-bar{background:var(--accent);border-radius:12px}.stages{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.stage{border:1px solid var(--stroke);border-radius:12px;overflow:hidden}.stage h3{padding:11px 12px;background:#222131;font-size:14px}.group{padding:9px 10px}.group+.group{border-top:1px solid var(--stroke)}.group h4{font-size:12px;color:var(--accent);margin:0 3px 4px}.item{display:flex;align-items:flex-start;gap:8px;padding:6px 3px;font-size:13px;border-radius:6px;cursor:pointer}.item input{margin-top:2px}.item:has(input:checked) span{color:var(--muted);text-decoration:line-through}.status:empty{display:none}.status{margin-top:12px}.fallback{width:100%;margin-top:8px;min-height:130px;background:var(--bg);border:1px solid var(--stroke);border-radius:8px;padding:8px;color:var(--fg)}.empty{padding:18px 0}footer{border-top:1px solid var(--stroke);padding:16px 0 24px;color:var(--muted);font-size:12px}
+@media(max-width:820px){.layout{grid-template-columns:225px minmax(0,1fr)}.stages{grid-template-columns:1fr}}
+@media(max-width:620px){.shell{width:calc(100% - 28px)}.top .shell{min-height:54px}.hero{padding:30px 0 22px}.layout{grid-template-columns:1fr;gap:14px;padding-bottom:26px}.types{grid-template-columns:repeat(2,minmax(0,1fr))}.output,.controls{padding:14px}}
+@media(max-width:355px){.types{grid-template-columns:1fr}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/pull-request-review-checklist/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="PR 代码审查清单生成器 · Review Kit">
+<meta property="og:description" content="按界面、公共接口、数据库迁移和依赖升级生成 PR 代码审查清单，分阶段逐项核对并复制 Markdown。内置分页接口与数据库迁移示例，离线可用。">
+<meta property="og:url" content="https://yyh12366.github.io/tools/pull-request-review-checklist/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="PR 代码审查清单生成器 · Review Kit">
+<meta name="twitter:description" content="按界面、公共接口、数据库迁移和依赖升级生成 PR 代码审查清单，分阶段逐项核对并复制 Markdown。内置分页接口与数据库迁移示例，离线可用。">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<header class="top"><div class="shell"><div class="brand"><span class="logo" aria-hidden="true">✓</span>Review Kit</div><span class="offline">可离线使用</span></div></header>
+<section class="hero"><div class="shell"><h1>PR 代码审查清单生成器</h1><p>按改动类型生成清单，从提交前自查到合并前确认。</p></div></section>
+<main class="shell layout">
+  <section class="panel controls" aria-labelledby="type-title">
+    <h2 id="type-title">改动类型</h2>
+    <p class="hint">可多选，清单随选择更新。</p>
+    <div class="types" id="types"></div>
+    <div class="examples"><h3>载入示例</h3>
+      <button class="example" type="button" data-example="pagination">分页接口改动<span aria-hidden="true">↗</span></button>
+      <button class="example" type="button" data-example="migration">数据库迁移<span aria-hidden="true">↗</span></button>
+    </div>
+  </section>
+  <section class="panel output" aria-labelledby="output-title">
+    <div class="row"><div><h2 id="output-title">审查清单</h2><small id="scope"></small></div><button class="copy" id="copy" type="button">复制 Markdown</button></div>
+    <div class="progressBox"><div class="row"><span id="progress-label">完成进度</span><strong id="count" aria-live="polite"></strong></div><progress id="progress" aria-labelledby="progress-label" max="1" value="0"></progress></div>
+    <div id="checklist"></div>
+    <p class="status" id="status" role="status"></p>
+    <textarea class="fallback" id="fallback" aria-label="可手动复制的 Markdown" readonly hidden></textarea>
+    <noscript><p class="empty">请启用 JavaScript 以生成清单。</p></noscript>
+  </section>
+</main>
+<footer><div class="shell">仅使用预设选项 · 勾选状态仅保留在当前页面</div></footer>
+<script>
+"use strict";
+const categories = {
+  ui: {name:"界面", hint:"交互与无障碍", checks:[
+    ["验证加载、空数据、错误和成功状态。","检查键盘操作、焦点顺序和控件名称。","在窄屏和宽屏检查布局与溢出。"],
+    ["回归受影响的页面、导航和关键用户流程。","确认旧数据仍能正确展示，并记录回退版本或关闭开关。"]
+  ]},
+  api: {name:"公共接口", hint:"契约与兼容性", checks:[
+    ["核对请求、响应、状态码与错误结构，更新接口文档。","用旧客户端请求验证默认值、字段兼容性和权限边界。","覆盖非法参数、空结果和关键边界。"],
+    ["运行契约测试与调用方回归，确认发布顺序。","记录回滚步骤，确认恢复旧版本后调用方仍可正常使用。"]
+  ]},
+  db: {name:"数据库迁移", hint:"数据与发布顺序", checks:[
+    ["确认新旧应用版本都兼容过渡期的表结构。","用代表性数据验证迁移、重复执行与失败恢复。","评估锁表、长事务、批处理和索引代价。"],
+    ["验证备份可恢复，明确回滚或前滚条件及数据恢复步骤。","核对迁移、应用发布与清理的先后顺序。","验证迁移前后行数、关键约束和读写回归。"]
+  ]},
+  deps: {name:"依赖升级", hint:"版本与构建", checks:[
+    ["阅读版本说明，确认运行环境、传递依赖与破坏性变更。","核对锁文件与许可证，用干净环境重建。"],
+    ["运行依赖影响范围内的回归测试和构建。","确认旧版本及锁文件可恢复，记录回退步骤。"]
+  ]}
+};
+const examples = {
+  pagination: {name:"分页接口改动", type:"api", checks:[
+    ["旧请求省略分页参数时，核对默认行为与响应结构。","验证第一页、末页、空页与非法游标，检查排序稳定性。"],
+    ["用旧客户端和新客户端回归翻页流程，核对重复或遗漏记录。","演练退回旧接口版本，确认已发放游标的处理方式。"]
+  ]},
+  migration: {name:"数据库迁移", type:"db", checks:[
+    ["以新增可空列为例，验证旧版本仍可读写并测试分批回填。","验证回填中断后从检查点重试，抽查新列与源数据一致性。"],
+    ["确认回填完成后再启用新读路径，核对数据缺失率与读写回归。","演练切回旧读路径，记录何时可删除旧列及如何恢复数据。"]
+  ]}
+};
+const stages = ["提交前","合并前"];
+const selected = new Set(["api"]);
+const completed = new Set();
+let activeExample = null;
+const get = id => document.getElementById(id);
+const make = (tag, className, value) => {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (value) node.textContent = value;
+  return node;
+};
+function selectedGroups() {
+  const groups = Object.entries(categories).filter(([id]) => selected.has(id));
+  if (activeExample) groups.push([activeExample, examples[activeExample]]);
+  return groups;
+}
+const itemId = (id, stage, index) => id + "-" + stage + "-" + index;
+function updateProgress() {
+  let total = 0;
+  let done = 0;
+  for (const [id, group] of selectedGroups()) {
+    group.checks.forEach((items, stage) => items.forEach((_, index) => {
+      total++;
+      if (completed.has(itemId(id, stage, index))) done++;
+    }));
+  }
+  get("count").textContent = done + " / " + total + " 项 · " + (total ? Math.round(done / total * 100) : 0) + "%";
+  get("progress").max = total || 1;
+  get("progress").value = done;
+}
+function clearCopy() {
+  get("status").textContent = "";
+  get("fallback").hidden = true;
+  get("fallback").value = "";
+}
+function render() {
+  clearCopy();
+  for (const input of get("types").querySelectorAll("input")) input.checked = selected.has(input.value);
+  for (const button of document.querySelectorAll("[data-example]")) {
+    button.setAttribute("aria-pressed", String(button.dataset.example === activeExample));
+  }
+  get("scope").textContent = activeExample ? "示例 · " + examples[activeExample].name : "已选 " + selected.size + " 种改动类型";
+  get("copy").disabled = selected.size === 0;
+  updateProgress();
+  const target = get("checklist");
+  if (!selected.size) {
+    target.replaceChildren(make("p", "empty", "选择至少一种改动类型，或载入一个示例。"));
+    return;
+  }
+  const grid = make("div", "stages");
+  const groups = selectedGroups();
+  stages.forEach((stageName, stage) => {
+    const section = make("section", "stage");
+    section.append(make("h3", "", stageName));
+    for (const [id, group] of groups) {
+      const block = make("div", "group");
+      block.append(make("h4", "", examples[id] ? "示例 · " + group.name : group.name));
+      group.checks[stage].forEach((name, index) => {
+        const key = itemId(id, stage, index);
+        const label = make("label", "item");
+        const input = make("input");
+        input.type = "checkbox";
+        input.checked = completed.has(key);
+        input.addEventListener("change", () => {
+          if (input.checked) completed.add(key);
+          else completed.delete(key);
+          clearCopy();
+          updateProgress();
+        });
+        label.append(input, make("span", "", name));
+        block.append(label);
+      });
+      section.append(block);
+    }
+    grid.append(section);
+  });
+  target.replaceChildren(grid);
+}
+function markdown() {
+  const lines = ["# PR 代码审查清单", ""];
+  stages.forEach((name, stage) => {
+    lines.push("## " + name, "");
+    for (const [id, group] of selectedGroups()) {
+      lines.push("### " + (examples[id] ? "示例 · " : "") + group.name, "");
+      group.checks[stage].forEach((item, index) => {
+        const mark = completed.has(itemId(id, stage, index)) ? "x" : " ";
+        lines.push("- [" + mark + "] " + item);
+      });
+      lines.push("");
+    }
+  });
+  return lines.join("\n");
+}
+for (const [id, category] of Object.entries(categories)) {
+  const label = make("label", "type");
+  const input = make("input");
+  const description = make("span");
+  input.type = "checkbox";
+  input.value = id;
+  input.addEventListener("change", () => {
+    if (input.checked) selected.add(id);
+    else {
+      selected.delete(id);
+      if (activeExample && examples[activeExample].type === id) activeExample = null;
+    }
+    render();
+  });
+  description.append(make("strong", "", category.name), make("small", "", category.hint));
+  label.append(input, description);
+  get("types").append(label);
+}
+for (const button of document.querySelectorAll("[data-example]")) {
+  button.addEventListener("click", () => {
+    const id = button.dataset.example;
+    if (activeExample === id) activeExample = null;
+    else {
+      activeExample = id;
+      selected.clear();
+      selected.add(examples[id].type);
+      completed.clear();
+    }
+    render();
+  });
+}
+get("copy").addEventListener("click", async () => {
+  const value = markdown();
+  const fallback = get("fallback");
+  clearCopy();
+  try {
+    await navigator.clipboard.writeText(value);
+    get("status").textContent = "已复制 Markdown。";
+  } catch {
+    if (value !== markdown()) return;
+    fallback.hidden = false;
+    fallback.value = value;
+    fallback.focus();
+    fallback.select();
+    if (document.execCommand?.("copy")) {
+      clearCopy();
+      get("copy").focus();
+      get("status").textContent = "已复制 Markdown。";
+    } else {
+      get("status").textContent = "Markdown 已选中，可使用系统复制功能。";
+    }
+  }
+});
+render();
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/mcp-security-checklist/"><span class="ghub-tag">Tools</span><span>AI Coding Agent 安全自检清单</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/video-model-prompt-guide/"><span class="ghub-tag">Tools</span><span>AI 视频运镜词典（Seedance/Kling/Sora）</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/curl-to-fetch/"><span class="ghub-tag">Tools</span><span>cURL 转 Fetch 离线转换器</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>
