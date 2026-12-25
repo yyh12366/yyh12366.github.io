@@ -1,0 +1,236 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>视频码率与文件大小计算器｜按上传上限反推视频码率</title>
+<meta name="description" content="输入视频时长、视频与音频码率及封装预留，实时估算文件大小，或按上传上限反推视频码率预算。支持 Mbps、kbps、MB、MiB 与三组导出设置并排比较，离线可用。">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; form-action 'none'; base-uri 'none'">
+<style>
+:root{color-scheme:dark;--bg:#0b1517;--panel:#122225;--line:#304548;--ink:#eef7f3;--muted:#a8bfba;--mint:#aaf5cf;--dark:#102820;--warn:#ffcc99;font-family:system-ui,-apple-system,sans-serif}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 78% 0%,#193934 0%,transparent 40%),var(--bg);color:var(--ink);line-height:1.6}main,header,footer{width:min(1120px,calc(100% - 40px));margin:auto}header{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:22px 0;border-bottom:1px solid var(--line);color:var(--muted);font-size:.85rem}.brand{font-weight:750;color:var(--ink);display:flex;align-items:center;gap:10px}.mark{display:inline-grid;place-items:center;background:var(--mint);color:var(--dark);border-radius:8px;width:30px;height:30px}.hero{padding:44px 0 28px}.hero h1{font-size:clamp(1.9rem,5.3vw,3.7rem);line-height:1.13;letter-spacing:-.045em;margin:0 0 14px}.hero p,p{margin:0;color:var(--muted)}.samples,.switch{display:flex;gap:8px;flex-wrap:wrap}.samples{margin-top:20px}button,select,input{font:inherit}button,select{cursor:pointer}button{border:1px solid var(--line);border-radius:9px;background:#182e30;color:var(--ink);padding:7px 13px;font-size:.86rem}button:hover{border-color:var(--mint)}button[aria-pressed="true"]{background:var(--mint);color:var(--dark);border-color:var(--mint);font-weight:750}:focus-visible{outline:2px solid var(--mint);outline-offset:3px}.calculator{display:grid;grid-template-columns:1.35fr 1fr;border:1px solid var(--line);border-radius:20px;overflow:hidden;background:var(--panel)}.entry,.result{padding:clamp(18px,3.5vw,34px)}.result{background:linear-gradient(155deg,#b9f6d8,#84dcb8);color:var(--dark);display:flex;flex-direction:column;justify-content:center;min-height:250px}.result p{color:#234b3d}.result .value{font-weight:790;font-size:clamp(2rem,5vw,4rem);letter-spacing:-.055em;line-height:1.12;margin:10px 0 16px;overflow-wrap:anywhere}.result .value small{font-size:.42em;letter-spacing:normal;white-space:nowrap}.fields{display:grid;grid-template-columns:1fr 1fr;gap:13px 15px;margin-top:20px}.field{display:grid;gap:5px;min-width:0;color:var(--muted);font-size:.83rem}.control{display:flex;border:1px solid var(--line);border-radius:8px;background:#0d1c1e;align-items:center;min-width:0}.control:focus-within{border-color:var(--mint)}input,select{color:var(--ink);border:0;background:transparent;min-width:0}input{width:100%;padding:8px 10px;font-variant-numeric:tabular-nums}select,.suffix{border-left:1px solid var(--line);padding:6px 7px;flex:none}select option{background:var(--panel)}[hidden]{display:none!important}section.compare{margin-top:31px}.sectionhead{display:flex;align-items:end;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:14px}h2{margin:0;font-size:1.35rem}.sectionhead p,.details{font-size:.86rem}.cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:15px}.card h3{margin:0 0 8px;font-size:.95rem}.card .fields{gap:7px;margin:10px 0;grid-template-columns:repeat(3,minmax(0,1fr))}.card input{padding:6px}.card .value{display:block;color:var(--mint);font-size:1.42rem;font-weight:750;overflow-wrap:anywhere}.status{font-size:.8rem;color:var(--muted)}.status.over{color:var(--warn)}meter{width:100%;height:8px;display:block;margin:8px 0 4px;accent-color:var(--mint)}meter::-webkit-meter-bar{background:#263e3d;border:0}meter::-webkit-meter-optimum-value{background:#8ee5bb}.over-meter::-webkit-meter-optimum-value{background:#ffcc99}.details{margin:22px 0 30px;border-top:1px solid var(--line);padding-top:14px}summary{cursor:pointer;color:var(--ink)}.details p{margin-top:8px}footer{border-top:1px solid var(--line);padding:13px 0 24px;color:var(--muted);font-size:.8rem}@media(max-width:740px){.calculator,.cards{grid-template-columns:1fr}.result{min-height:175px}.hero{padding-top:31px}}@media(max-width:360px){main,header,footer{width:calc(100% - 24px)}.fields{grid-template-columns:1fr}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/video-bitrate-file-size/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="视频码率与文件大小计算器｜按上传上限反推视频码率">
+<meta property="og:description" content="输入视频时长、视频与音频码率及封装预留，实时估算文件大小，或按上传上限反推视频码率预算。支持 Mbps、kbps、MB、MiB 与三组导出设置并排比较，离线可用。">
+<meta property="og:url" content="https://yyh12366.github.io/tools/video-bitrate-file-size/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="视频码率与文件大小计算器｜按上传上限反推视频码率">
+<meta name="twitter:description" content="输入视频时长、视频与音频码率及封装预留，实时估算文件大小，或按上传上限反推视频码率预算。支持 Mbps、kbps、MB、MiB 与三组导出设置并排比较，离线可用。">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<header><div class="brand"><span class="mark" aria-hidden="true">▸</span>视频导出工具</div><span>离线可用 · 无需上传</span></header>
+<main>
+<div class="hero">
+<h1>视频码率与文件大小</h1>
+<p>估算导出体积，或根据上传大小上限反推视频码率。</p>
+<div class="samples"><button type="button" data-example="delivery">试用剪辑交付示例</button><button type="button" data-example="web">试用网页上传示例</button></div>
+</div>
+<section class="calculator" aria-label="双向计算器">
+<div class="entry">
+<div class="switch" role="group" aria-label="计算方向"><button type="button" id="forward" aria-pressed="true">估算文件大小</button><button type="button" id="reverse" aria-pressed="false">反推视频码率</button></div>
+<div class="fields">
+<label class="field"><span>视频时长</span><span class="control"><input id="duration" type="number" min="0" step="any" inputmode="decimal" value="5"><select id="timeUnit" aria-label="时长单位"><option value="60">分钟</option><option value="1">秒</option><option value="3600">小时</option></select></span></label>
+<label class="field" id="videoField"><span>视频码率</span><span class="control"><input id="video" type="number" min="0" step="any" inputmode="decimal" value="8"><span class="suffix rate-label">Mbps</span></span></label>
+<label class="field"><span>音频码率</span><span class="control"><input id="audio" type="number" min="0" step="any" inputmode="decimal" value="0.192"><span class="suffix rate-label">Mbps</span></span></label>
+<label class="field"><span>封装预留</span><span class="control"><input id="reserve" type="number" min="0" step="any" inputmode="decimal" value="3"><span class="suffix">%</span></span></label>
+<label class="field"><span>上传上限</span><span class="control"><input id="cap" type="number" min="0" step="any" inputmode="decimal" value="350"><span class="suffix size-label">MB</span></span></label>
+<label class="field"><span>码率单位</span><span class="control"><select id="rateUnit" style="width:100%;border:0"><option>Mbps</option><option>kbps</option></select></span></label>
+<label class="field"><span>大小单位</span><span class="control"><select id="sizeUnit" style="width:100%;border:0"><option>MB</option><option>MiB</option></select></span></label>
+</div>
+</div>
+<div class="result" aria-live="polite" aria-atomic="true"><p id="resultLabel">预计文件大小</p><div class="value"><span id="result">—</span> <small id="resultUnit"></small></div><p id="resultHint"></p></div>
+</section>
+<section class="compare" aria-labelledby="compareTitle">
+<div class="sectionhead"><h2 id="compareTitle">三组导出设置</h2><p>共用视频时长与上传上限，数值可直接修改。</p></div>
+<div class="cards" id="cards"></div>
+</section>
+<details class="details"><summary>计算公式与单位换算</summary><p>估算字节数 = 时长（秒）×（视频 + 音频码率，bit/s）÷ 8 ×（1 + 预留比例）。反推视频码率 = 上传上限（字节）× 8 ÷ 时长（秒）÷（1 + 预留比例）− 音频码率。</p><p>1 Mbps = 1,000 kbps。1 MB = 1,000,000 字节，1 MiB = 1,048,576 字节。可变码率请填平均码率，交付前以导出后的实际大小为准。</p></details>
+</main>
+<footer>仅在当前页面处理数字，无数据采集或持久化。</footer>
+<noscript><p>请启用 JavaScript 以使用计算器。</p></noscript>
+<script>
+'use strict';
+const byId = id => document.getElementById(id);
+const rateFactors = { Mbps: 1e6, kbps: 1e3 };
+const sizeFactors = { MB: 1e6, MiB: 1048576 };
+const examples = {
+  delivery: { duration: 5, video: 8, audio: 0.192, reserve: 3, cap: 350, rates: [5, 8, 12], reverse: false },
+  web: { duration: 3, video: 4, audio: 0.128, reserve: 5, cap: 100, rates: [3, 4, 5], reverse: true }
+};
+const cards = ['A', 'B', 'C'].map(name => {
+  const card = document.createElement('article');
+  card.className = 'card';
+  card.innerHTML = `<h3>方案 ${name}</h3><div class="fields">
+  <label class="field"><span>视频 <span class="rate-label"></span></span><span class="control"><input data-key="video" aria-label="方案 ${name} 视频码率" type="number" min="0" step="any" inputmode="decimal"></span></label>
+  <label class="field"><span>音频 <span class="rate-label"></span></span><span class="control"><input data-key="audio" aria-label="方案 ${name} 音频码率" type="number" min="0" step="any" inputmode="decimal"></span></label>
+  <label class="field"><span>预留 %</span><span class="control"><input data-key="reserve" aria-label="方案 ${name} 封装预留百分比" type="number" min="0" step="any" inputmode="decimal"></span></label>
+  </div><output class="value"></output><meter min="0" max="1" aria-label="方案 ${name} 已用上传上限比例"></meter><p class="status"></p>`;
+  byId('cards').append(card);
+  return {
+    video: card.querySelector('[data-key="video"]'), audio: card.querySelector('[data-key="audio"]'),
+    reserve: card.querySelector('[data-key="reserve"]'), output: card.querySelector('output'),
+    meter: card.querySelector('meter'), status: card.querySelector('.status')
+  };
+});
+let reverse = false;
+let rateUnit = 'Mbps';
+let sizeUnit = 'MB';
+let timeFactor = 60;
+const number = input => input.validity.valid && input.value !== '' ? input.valueAsNumber : NaN;
+const format = value => {
+  if (!Number.isFinite(value)) return '—';
+  if (value !== 0 && (Math.abs(value) < 0.001 || Math.abs(value) >= 1e9)) return value.toExponential(3);
+  return new Intl.NumberFormat('zh-CN', { maximumFractionDigits: 3 }).format(value);
+};
+const estimate = (seconds, video, audio, reserve) =>
+  (video + audio) * (seconds / 8) * (1 + reserve / 100);
+const budget = (bytes, seconds, audio, reserve) =>
+  (bytes / (1 + reserve / 100)) / (seconds / 8) - audio;
+
+function render() {
+  const seconds = number(byId('duration')) * timeFactor;
+  const rateFactor = rateFactors[rateUnit];
+  const sizeFactor = sizeFactors[sizeUnit];
+  const cap = number(byId('cap')) * sizeFactor;
+  const audio = number(byId('audio')) * rateFactor;
+  const reserve = number(byId('reserve'));
+  const video = number(byId('video')) * rateFactor;
+  byId('forward').setAttribute('aria-pressed', String(!reverse));
+  byId('reverse').setAttribute('aria-pressed', String(reverse));
+  byId('videoField').hidden = reverse;
+  document.querySelectorAll('.rate-label').forEach(label => { label.textContent = rateUnit; });
+  document.querySelectorAll('.size-label').forEach(label => { label.textContent = sizeUnit; });
+  byId('resultLabel').textContent = reverse ? '可用视频码率上限' : '预计文件大小';
+  const validDuration = Number.isFinite(seconds) && seconds > 0;
+  const rawBudget = budget(cap, seconds, audio, reserve);
+  const bytes = estimate(seconds, video, audio, reserve);
+  let value = NaN;
+  let hint = '请输入有效数值，时长须大于 0。';
+  if (validDuration && reverse && [cap, audio, reserve].every(Number.isFinite)) {
+    if (Number.isFinite(rawBudget)) {
+      if (rawBudget < 0) {
+        hint = '仅音频和封装预留已超出上限，请提高上限或降低音频码率。';
+      } else {
+        value = Math.floor(rawBudget / 1000) * 1000 / rateFactor;
+        hint = value === 0 ? '预算不足 1 kbps，无法给视频分配至少 1 kbps。' : '已向下取整到 1 kbps，可用作导出时的平均视频码率。';
+      }
+    } else {
+      hint = '数值超出计算范围。';
+    }
+  } else if (validDuration && !reverse && [video, audio, reserve].every(Number.isFinite)) {
+    if (Number.isFinite(bytes)) {
+      value = bytes / sizeFactor;
+      hint = Number.isFinite(cap) ? (bytes > cap ? '预计超过上传上限。' : '预计在上传上限内。') : '可填写上传上限查看是否超限。';
+    } else {
+      hint = '数值超出计算范围。';
+    }
+  }
+  byId('result').textContent = format(value);
+  byId('resultUnit').textContent = Number.isFinite(value) ? (reverse ? rateUnit : sizeUnit) : '';
+  byId('resultHint').textContent = hint;
+  for (const card of cards) {
+    const total = validDuration ? estimate(seconds, number(card.video) * rateFactor, number(card.audio) * rateFactor, number(card.reserve)) : NaN;
+    const valid = Number.isFinite(total);
+    const hasCap = Number.isFinite(cap);
+    const over = valid && hasCap && total > cap;
+    card.output.textContent = valid ? format(total / sizeFactor) + ' ' + sizeUnit : '—';
+    card.meter.hidden = !valid || !hasCap || cap === 0;
+    card.meter.value = valid && cap > 0 ? Math.min(1, total / cap) : 0;
+    card.meter.classList.toggle('over-meter', over);
+    card.status.classList.toggle('over', over);
+    card.status.textContent = !valid ? '请检查时长与方案参数' : !hasCap ? '填写上传上限后可比较余量' :
+      (over ? '超出 ' : '剩余 ') + format(Math.abs(total - cap) / sizeFactor) + ' ' + sizeUnit;
+  }
+}
+
+function convert(inputs, factor) {
+  for (const input of inputs) {
+    const current = number(input);
+    if (!Number.isFinite(current)) continue;
+    const converted = current * factor;
+    input.value = Number.isFinite(converted) ? String(Number(converted.toPrecision(15))) : '';
+  }
+}
+byId('rateUnit').addEventListener('change', event => {
+  const next = event.target.value;
+  convert([byId('video'), byId('audio'), ...cards.flatMap(card => [card.video, card.audio])], rateFactors[rateUnit] / rateFactors[next]);
+  rateUnit = next;
+  render();
+});
+byId('sizeUnit').addEventListener('change', event => {
+  const next = event.target.value;
+  convert([byId('cap')], sizeFactors[sizeUnit] / sizeFactors[next]);
+  sizeUnit = next;
+  render();
+});
+byId('timeUnit').addEventListener('change', event => {
+  const next = Number(event.target.value);
+  convert([byId('duration')], timeFactor / next);
+  timeFactor = next;
+  render();
+});
+function loadExample(example) {
+  byId('timeUnit').value = timeFactor = 60;
+  byId('rateUnit').value = rateUnit = 'Mbps';
+  byId('sizeUnit').value = sizeUnit = 'MB';
+  for (const key of ['duration', 'video', 'audio', 'reserve', 'cap']) byId(key).value = example[key];
+  cards.forEach((card, index) => {
+    card.video.value = example.rates[index];
+    card.audio.value = example.audio;
+    card.reserve.value = example.reserve;
+  });
+  reverse = example.reverse;
+  render();
+}
+document.querySelectorAll('[data-example]').forEach(button => {
+  button.addEventListener('click', () => loadExample(examples[button.dataset.example]));
+});
+byId('forward').addEventListener('click', () => { reverse = false; render(); });
+byId('reverse').addEventListener('click', () => { reverse = true; render(); });
+document.addEventListener('input', event => { if (event.target.matches('input')) render(); });
+loadExample(examples.delivery);
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/wcag-contrast-checker/"><span class="ghub-tag">Tools</span><span>WCAG 网页配色对比度检测器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/function-call-schema-validator/"><span class="ghub-tag">Tools</span><span>AI Function Call 参数校验器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/business-rule-code-map/"><span class="ghub-tag">Tools</span><span>业务规则与代码入口双向索引生成器</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>
