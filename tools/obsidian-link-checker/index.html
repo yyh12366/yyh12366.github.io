@@ -1,0 +1,465 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Obsidian 双链检查器｜断链、重名与孤立笔记</title>
+<meta name="description" content="离线检查虚构 Obsidian 笔记的双链、别名和 Markdown 相对链接，定位断链、重名歧义、缺失标题与孤立笔记。">
+<style>
+:root{color-scheme:light;--paper:#f5f6ef;--white:#fff;--ink:#172c27;--muted:#51665f;--line:#dce5dd;--green:#205a48;--mint:#dbf4e5;--radius:17px}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.55 system-ui,-apple-system,sans-serif}
+button,input,select,textarea{font:inherit;color:inherit}
+button,select{cursor:pointer}
+button,select,input,textarea{border:1px solid var(--line);border-radius:9px;background:white}
+button{padding:8px 12px;font-weight:650}
+button:hover{border-color:var(--green);background:#edf8f1}
+:focus-visible{outline:3px solid #549d80;outline-offset:2px}
+.wrap{width:min(1180px,calc(100% - 48px));margin:auto}
+header{background:var(--white);border-bottom:1px solid var(--line)}
+.brand{height:66px;display:flex;align-items:center;justify-content:space-between;gap:12px;font-weight:760}
+.brandmark{display:flex;align-items:center;gap:10px}
+.mark{display:grid;place-items:center;width:34px;height:34px;background:var(--green);color:white;border-radius:10px;font:bold 20px ui-monospace,monospace}
+.local{color:var(--green);background:var(--mint);border-radius:99px;padding:4px 11px;font-size:12px;white-space:nowrap}
+main{padding:28px 0 20px}
+.hero{position:relative;overflow:hidden;isolation:isolate;background:#173b32;color:white;border-radius:22px;padding:34px 36px}
+.hero p{color:#d1e9df;margin:8px 0 0;max-width:34em}
+h1{font-size:clamp(27px,4vw,45px);letter-spacing:-.045em;line-height:1.2;margin:0}
+.hero-graphic{position:absolute;z-index:-1;right:28px;top:50%;transform:translateY(-50%) rotate(-12deg);font:bold clamp(82px,15vw,175px)/1 ui-monospace,monospace;letter-spacing:-.19em;color:#417564;opacity:.63;user-select:none}
+.toolbar{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin:20px 0 14px}
+.toolbar label{font-weight:700}
+select{padding:8px 30px 8px 10px;max-width:100%}
+.push{margin-left:auto}
+.primary{background:var(--green);border-color:var(--green);color:white}
+.primary:hover{background:#174636}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.12fr);gap:16px;align-items:start}
+.panel{background:white;border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;box-shadow:0 4px 14px #173b3208}
+.panelhead{padding:17px 18px 13px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:8px;align-items:center}
+h2{font-size:17px;margin:0}
+.small{font-size:13px;color:var(--muted)}
+.tabs,.filters{display:flex;flex-wrap:wrap;gap:6px;padding:12px 14px;border-bottom:1px solid var(--line)}
+.tabs button,.filters button{font-size:12px;padding:5px 8px;overflow-wrap:anywhere;max-width:100%}
+button[aria-pressed=true]{background:var(--mint);color:#154d39;border-color:#a6d1bc}
+form{display:grid;gap:10px;padding:14px}
+form label{display:grid;gap:4px;font-weight:680;font-size:13px}
+input,textarea{width:100%;padding:8px 9px;font:13px/1.55 ui-monospace,Consolas,monospace}
+textarea{resize:vertical;min-height:175px}
+.remove{justify-self:start;color:#8c392e;font-size:12px}
+.list{padding:10px 14px;display:grid;gap:7px;max-height:338px;overflow:auto}
+.issue{text-align:left;display:grid;grid-template-columns:auto minmax(0,1fr);align-items:start;gap:8px;font-size:13px}
+.issue span{overflow-wrap:anywhere}
+.issue small{display:block;font-weight:400;color:var(--muted)}
+.badge{border-radius:5px;background:#f5edde;color:#72501b;padding:1px 5px;font-size:11px;white-space:nowrap}
+[data-kind=broken] .badge{background:#f9e6e1;color:#813b30}
+[data-kind=orphan] .badge{background:#e9eff3;color:#3f5768}
+.detail{background:#f3f8f4;margin:4px 14px 14px;border-radius:12px;padding:12px;overflow-wrap:anywhere;font-size:13px}
+.detail h3{margin:0 0 6px;font-size:14px}
+.detail p{margin:5px 0}
+.detail ul{padding-left:19px;margin:5px 0}
+.fix{display:flex;align-items:center;gap:8px;margin-top:6px}
+.fix input{min-width:0}
+.fix button{white-space:nowrap;padding:6px 8px}
+footer{margin:18px 0 4px;color:var(--muted);font-size:13px}
+[hidden]{display:none!important}
+@media(max-width:740px){.wrap{width:calc(100% - 26px)}main{padding-top:14px}.grid{grid-template-columns:1fr}.hero{padding:25px 18px}.hero-graphic{right:15px;opacity:.36}.brand{height:54px}.push{margin-left:0}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/obsidian-link-checker/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="Obsidian 双链检查器｜断链、重名与孤立笔记">
+<meta property="og:description" content="离线检查虚构 Obsidian 笔记的双链、别名和 Markdown 相对链接，定位断链、重名歧义、缺失标题与孤立笔记。">
+<meta property="og:url" content="https://yyh12366.github.io/tools/obsidian-link-checker/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="Obsidian 双链检查器｜断链、重名与孤立笔记">
+<meta name="twitter:description" content="离线检查虚构 Obsidian 笔记的双链、别名和 Markdown 相对链接，定位断链、重名歧义、缺失标题与孤立笔记。">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<header><div class="wrap brand"><div class="brandmark"><span class="mark" aria-hidden="true">↔</span>双链检查器</div><span class="local">● 离线运行</span></div></header>
+<main class="wrap">
+<section class="hero"><h1>Obsidian 双链检查器</h1><p>编辑虚构笔记，即时定位断链、重名歧义、缺失标题与孤立笔记。</p><div class="hero-graphic" aria-hidden="true">[[↗]]</div></section>
+<div class="toolbar">
+<label for="sample">示例库</label><select id="sample"><option value="station">雾灯观测站</option><option value="market">浮岛集市</option><option value="blank" disabled>空白工作区</option></select>
+<button type="button" id="reload">载入示例</button><button type="button" id="clear" class="push">一键清空</button>
+</div>
+<div class="grid">
+<section class="panel" aria-labelledby="editor-title">
+<div class="panelhead"><h2 id="editor-title">笔记编辑</h2><button type="button" class="primary" id="add">＋ 新建笔记</button></div>
+<div class="tabs" id="notes" role="group" aria-label="切换笔记"></div>
+<form id="editor" autocomplete="off">
+<label>文件名或库内路径<input id="filename" placeholder="例如 观测/记录.md" spellcheck="false"></label>
+<label>附加标题锚点 <span class="small">每行一个，正文中的 Markdown 标题会自动识别</span><textarea id="anchors" rows="2" style="min-height:55px" placeholder="巡检清单" spellcheck="false"></textarea></label>
+<label>Markdown 片段<textarea id="body" rows="8" placeholder="[[记录#巡检清单|巡检]]" spellcheck="false"></textarea></label>
+<button type="button" class="remove" id="remove">删除当前笔记</button>
+</form>
+<p class="small" id="empty-editor" style="padding:0 14px" hidden>新建一条虚构笔记，或载入示例。</p>
+</section>
+<section class="panel" aria-labelledby="results-title">
+<div class="panelhead"><h2 id="results-title">检查结果</h2><span class="small" id="summary" role="status"></span></div>
+<div class="filters" id="filters" role="group" aria-label="筛选问题"></div>
+<div class="list" id="issues"></div>
+<div id="detail" class="detail" hidden></div>
+</section>
+</div>
+<footer>请仅使用虚构内容。工具无需读取本地笔记库，输入仅保留在当前页面内存中。</footer>
+</main>
+<script>
+'use strict';
+const samples = {
+  station: [
+    ['值班台.md', '', '# 交接\n\n- [[巡检手册|今日巡检]]\n- [[潮汐表]]\n- [记录中的校准章节](观测/记录.md#校准步骤)\n- [[观测/记录#设备状态|设备状态]]\n- [[通行证]]'],
+    ['北塔/潮汐表.md', '', '# 北塔潮汐\n\n[[值班台]]'],
+    ['南塔/潮汐表.md', '', '# 南塔潮汐'],
+    ['巡检手册.md', '工具清点', '# 巡检手册\n\n[查看观测记录](观测/记录.md)'],
+    ['观测/记录.md', '', '# 观测记录\n\n## 设备状态\n\n[返回值班台](../值班台.md)'],
+    ['旧灯泡目录.md', '', '# 旧灯泡目录']
+  ],
+  market: [
+    ['集市/导览.md', '', '# 浮岛集市\n\n[[风铃摊|听风铃]]\n\n[营业时间](./风铃摊.md#营业时间)\n\n[[云梯]]\n\n[[票据]]'],
+    ['集市/风铃摊.md', '', '# 风铃摊\n\n## 营业安排\n\n[[导览]]'],
+    ['仓库/票据.md', '', '# 仓库票据'],
+    ['账房/票据.md', '', '# 账房票据'],
+    ['休市手记.md', '', '# 休市手记']
+  ]
+};
+const kinds = {all:'全部', broken:'断链', ambiguous:'重名歧义', heading:'缺失标题', orphan:'孤立笔记'};
+const $ = id => document.getElementById(id);
+let notes = [];
+let active = null;
+let nextId = 0;
+let filter = 'all';
+let selected = '';
+let results = [];
+
+function decode(value) {
+  try { return decodeURIComponent(value); } catch { return value; }
+}
+function path(value, base = '') {
+  const parts = [];
+  for (const piece of (value.startsWith('/') ? value : base + value).split('/')) {
+    if (piece === '..') {
+      if (!parts.length) return '';
+      parts.pop();
+    } else if (piece && piece !== '.') parts.push(piece);
+  }
+  return parts.join('/').replace(/\.md$/i, '').normalize('NFC');
+}
+function headingKey(value) {
+  return value.trim().normalize('NFC').toLowerCase();
+}
+function slug(value) {
+  return headingKey(value).replace(/[^\p{L}\p{N}\p{M}\s_-]/gu, '').replace(/\s/g, '-');
+}
+function mask(value) {
+  return value.replace(/[^\r\n]/g, ' ');
+}
+function stripCode(value) {
+  return value.replace(/^( {0,3})(`{3,}|~{3,})[^\n]*\n[\s\S]*?(?:^ {0,3}\2[`~]*[ \t]*\r?$|(?![\s\S]))|<!--[\s\S]*?(?:-->|$)/gm, mask);
+}
+function headings(note) {
+  const found = note.anchors.split(/\r?\n/);
+  const body = stripCode(note.body);
+  for (const match of body.matchAll(/^ {0,3}#{1,6}[ \t]+([^\r\n]+?)(?:[ \t]+#+)?[ \t]*\r?$/gm)) found.push(match[1]);
+  for (const match of body.matchAll(/^ {0,3}(\S[^\r\n]*)\r?\n {0,3}(?:=+|-+)[ \t]*\r?$/gm)) found.push(match[1]);
+  return [...new Set(found.map(value => value.trim().replace(/^#\s*/, '')).filter(Boolean))];
+}
+function references(body) {
+  const markdown = stripCode(body).replace(/(`+)([^`\n]+)\1/g, mask);
+  const links = /(!?)\[\[([^\]\r\n]+)\]\]|(!?)\[([^\]\r\n]*)\]\(\s*(<[^>\r\n]+>|(?:\\.|[^\s()\\]|\([^()\r\n]*\))+)(?:[ \t]+(?:"[^"]*"|'[^']*'|\([^)]*\)))?\s*\)/g;
+  return [...markdown.matchAll(links)].flatMap(match => {
+    const prefix = body.slice(0, match.index);
+    if ((prefix.match(/\\+$/)?.[0].length || 0) % 2) return [];
+    const wiki = match[2] !== undefined;
+    const [target, alias] = wiki ? match[2].split(/(?<!\\)\|/, 2) : [match[5].replace(/^<|>$/g, ''), match[4]];
+    if (/^(?:[a-z][a-z\d+.-]*:|\/\/)/i.test(target.trim())) return [];
+    const separator = target.indexOf('#');
+    const file = separator < 0 ? target : target.slice(0, separator);
+    const hash = separator < 0 ? '' : target.slice(separator + 1);
+    if (!wiki && /\.[^./]+$/.test(decode(file)) && !/\.md$/i.test(decode(file))) return [];
+    const unescape = value => decode(value.trim().replace(/\\([()[\] #|])/g, '$1'));
+    return [{
+      wiki, embed: !!(match[1] || match[3]), alias, file: unescape(file), hash: unescape(hash),
+      line: prefix.split('\n').length, col: match.index - prefix.lastIndexOf('\n'),
+      raw: body.slice(match.index, match.index + match[0].length), index: match.index
+    }];
+  });
+}
+function resolve(source, ref, library) {
+  if (!ref.file) return [source];
+  const folder = source.path.slice(0, source.path.lastIndexOf('/') + 1);
+  if (!ref.wiki || /^\.{1,2}\//.test(ref.file)) {
+    const target = path(ref.file, folder);
+    return library.filter(note => target && note.path === target);
+  }
+  const target = path(ref.file);
+  if (!target) return [];
+  if (ref.file.includes('/')) return library.filter(note => note.path === target);
+  return library.filter(note => note.path.split('/').at(-1) === target);
+}
+function analyze(input) {
+  const library = input.map(note => ({...note, path:path(note.name.trim()), headings:headings(note)})).filter(note => note.path);
+  const incoming = new Set();
+  const found = [];
+  for (const source of library) {
+    const duplicates = library.filter(note => note.path === source.path);
+    if (duplicates.length > 1) found.push({kind:'ambiguous', source, candidates:duplicates, id:'name-' + source.id});
+    for (const ref of references(source.body)) {
+      const candidates = resolve(source, ref, library);
+      const [target] = candidates;
+      let kind;
+      if (!target) kind = 'broken';
+      else if (candidates.length > 1) kind = 'ambiguous';
+      else {
+        if (target !== source) incoming.add(target.id);
+        if (ref.hash && !target.headings.some(h => headingKey(h) === headingKey(ref.hash) || (!ref.wiki && slug(h) === headingKey(ref.hash)))) kind = 'heading';
+      }
+      if (kind) found.push({kind, source, ref, candidates, id:source.id + '-' + ref.index});
+    }
+  }
+  for (const source of library) {
+    if (!incoming.has(source.id)) found.push({kind:'orphan', source, candidates:[], id:'orphan-' + source.id});
+  }
+  return {found, library};
+}
+function encodeLinkPart(value) {
+  return encodeURIComponent(value).replace(/[()]/g, char => char === '(' ? '%28' : '%29');
+}
+function wikiTarget(note) {
+  return '/' + note.path.split('/').map(encodeLinkPart).join('/') + '.md';
+}
+function fixes(issue, library) {
+  const {ref, source, candidates, kind} = issue;
+  if (!ref) {
+    if (kind !== 'orphan' || library.filter(note => note.path === source.path).length !== 1) return [];
+    return ['[[' + wikiTarget(source) + ']]'];
+  }
+  let choices = candidates;
+  if (kind === 'broken') {
+    const basename = path(ref.file).split('/').at(-1)?.toLowerCase();
+    const similar = library.filter(note => note.path.split('/').at(-1).toLowerCase() === basename);
+    choices = (similar.length ? similar : library).slice(0, 4);
+  }
+  return [...new Set(choices.flatMap(note => {
+    if (library.filter(other => other.path === note.path).length !== 1) return [];
+    const anchor = note.headings.find(h => headingKey(h) === headingKey(ref.hash) || (!ref.wiki && slug(h) === headingKey(ref.hash)));
+    const options = kind === 'heading' ? [...note.headings.slice(0, 4), ''] : [anchor || ''];
+    return options.map(heading => {
+      const embed = ref.embed ? '!' : '';
+      const hash = heading ? '#' + encodeURIComponent(heading) : '';
+      if (ref.wiki) return embed + '[[' + wikiTarget(note) + hash + (ref.alias ? '|' + ref.alias : '') + ']]';
+      const folder = source.path.split('/').slice(0, -1);
+      const target = note.path.split('/');
+      while (folder.length && target.length > 1 && folder[0] === target[0]) {
+        folder.shift();
+        target.shift();
+      }
+      const relative = '../'.repeat(folder.length) + target.map(encodeLinkPart).join('/') + '.md';
+      return embed + '[' + (ref.alias || '') + '](' + relative + hash + ')';
+    });
+  }))];
+}
+function element(tag, content, className = '') {
+  const node = document.createElement(tag);
+  if (content !== undefined) node.textContent = content;
+  if (className) node.className = className;
+  return node;
+}
+function button(label, run, pressed) {
+  const node = element('button', label);
+  node.type = 'button';
+  node.onclick = run;
+  if (pressed !== undefined) node.setAttribute('aria-pressed', pressed);
+  return node;
+}
+function renderTabs() {
+  const tabs = $('notes');
+  tabs.replaceChildren(...notes.map((note, index) => button(note.name.trim() || '未命名 ' + (index + 1), () => {
+    active = note.id;
+    renderEditor();
+    tabs.querySelector('[aria-pressed=true]')?.focus();
+  }, note.id === active)));
+  tabs.hidden = !notes.length;
+}
+function renderEditor() {
+  renderTabs();
+  const note = notes.find(item => item.id === active);
+  $('editor').hidden = !note;
+  $('empty-editor').hidden = !!note;
+  $('filename').value = note?.name || '';
+  $('anchors').value = note?.anchors || '';
+  $('body').value = note?.body || '';
+}
+function locationText(issue) {
+  return issue.source.name.trim() + (issue.ref ? ' · 第 ' + issue.ref.line + ' 行，第 ' + issue.ref.col + ' 列' : '');
+}
+function showDetail(issue, library) {
+  const detail = $('detail');
+  detail.replaceChildren();
+  detail.hidden = !issue;
+  if (!issue) return;
+  detail.append(element('h3', kinds[issue.kind] + '详情'), element('p', locationText(issue)));
+  if (issue.ref) detail.append(element('code', issue.ref.raw));
+  if (!issue.ref && issue.kind === 'orphan') detail.append(element('p', '没有其他笔记指向此文件。可从另一篇笔记添加引用。'));
+  if (!issue.ref && issue.kind === 'ambiguous') detail.append(element('p', '多个文件使用同一路径。请重命名其中的文件，再更新引用。'));
+  if (issue.ref && issue.candidates.length) {
+    detail.append(element('p', '候选目标'));
+    const list = element('ul');
+    for (const note of issue.candidates) {
+      const anchors = issue.kind === 'heading' && note.headings.length ? ' · 可用标题 ' + note.headings.join('、') : '';
+      list.append(element('li', note.name.trim() + anchors));
+    }
+    detail.append(list);
+  } else if (issue.ref) {
+    detail.append(element('p', '未找到目标，可检查拼写、添加同名笔记或使用下方链接指向已有笔记。'));
+  }
+  if (issue.ref) detail.append(button('跳到引用', () => {
+    active = issue.source.id;
+    renderEditor();
+    $('body').focus();
+    $('body').setSelectionRange(issue.ref.index, issue.ref.index + issue.ref.raw.length);
+  }));
+  const suggestions = fixes(issue, library);
+  if (!suggestions.length) return;
+  detail.append(element('p', issue.kind === 'broken' ? '指向已有笔记的写法' : '可复制的写法'));
+  const status = element('div', '', 'small');
+  status.setAttribute('role', 'status');
+  for (const suggestion of suggestions) {
+    const row = element('div', undefined, 'fix');
+    const input = element('input');
+    input.value = suggestion;
+    input.readOnly = true;
+    input.setAttribute('aria-label', '链接写法');
+    input.onclick = () => input.select();
+    row.append(input, button('复制', async () => {
+      try {
+        if (navigator.clipboard?.writeText) await navigator.clipboard.writeText(suggestion);
+        else {
+          input.select();
+          if (!document.execCommand('copy')) throw new Error();
+        }
+        status.textContent = '已复制';
+      } catch {
+        input.focus();
+        input.select();
+        status.textContent = '已选中链接，可手动复制';
+      }
+    }));
+    detail.append(row);
+  }
+  detail.append(status);
+}
+function renderResults() {
+  const {found, library} = analyze(notes);
+  results = found;
+  const counts = {all:results.length, broken:0, ambiguous:0, heading:0, orphan:0};
+  for (const issue of results) counts[issue.kind]++;
+  $('summary').textContent = library.length + ' 篇笔记 · ' + results.length + ' 项问题';
+  const filters = $('filters');
+  filters.replaceChildren(...Object.entries(kinds).map(([key, label]) => button(label + ' ' + counts[key], () => {
+    filter = key;
+    selected = '';
+    renderResults();
+    filters.querySelector('[aria-pressed=true]')?.focus();
+  }, filter === key)));
+  const visible = results.filter(issue => filter === 'all' || issue.kind === filter);
+  if (!visible.some(issue => issue.id === selected)) selected = visible[0]?.id || '';
+  const list = $('issues');
+  list.replaceChildren(...visible.map(issue => {
+    const row = button(undefined, () => {
+      selected = issue.id;
+      for (const child of list.children) child.setAttribute('aria-pressed', child === row);
+      showDetail(issue, library);
+    }, issue.id === selected);
+    row.className = 'issue';
+    row.dataset.kind = issue.kind;
+    const label = element('span', issue.ref?.raw || issue.source.name.trim());
+    if (issue.ref) label.append(element('small', locationText(issue)));
+    row.append(element('span', kinds[issue.kind], 'badge'), label);
+    return row;
+  }));
+  if (!visible.length) list.append(element('p', '当前筛选没有问题。', 'small'));
+  showDetail(visible.find(issue => issue.id === selected), library);
+}
+function reset(name) {
+  notes = (samples[name] || []).map(([filename, anchors, body]) => ({id:++nextId, name:filename, anchors, body}));
+  active = notes[0]?.id ?? null;
+  selected = '';
+  filter = 'all';
+  $('sample').value = name;
+  renderEditor();
+  renderResults();
+}
+let lastSample = 'station';
+$('sample').onchange = () => reset(lastSample = $('sample').value);
+$('reload').onclick = () => reset(lastSample);
+$('clear').onclick = () => reset('blank');
+$('add').onclick = () => {
+  let number = 1;
+  while (notes.some(note => path(note.name.trim()) === '虚构笔记 ' + number)) number++;
+  active = ++nextId;
+  notes.push({id:active, name:'虚构笔记 ' + number + '.md', anchors:'', body:''});
+  renderEditor();
+  renderResults();
+  $('filename').focus();
+  $('filename').select();
+};
+$('remove').onclick = () => {
+  const index = notes.findIndex(note => note.id === active);
+  notes.splice(index, 1);
+  active = notes[Math.min(index, notes.length - 1)]?.id ?? null;
+  renderEditor();
+  renderResults();
+  (document.querySelector('#notes [aria-pressed=true]') || $('add')).focus();
+};
+$('editor').onsubmit = event => event.preventDefault();
+for (const [id, property] of [['filename', 'name'], ['anchors', 'anchors'], ['body', 'body']]) {
+  $(id).oninput = event => {
+    const note = notes.find(item => item.id === active);
+    if (!note) return;
+    note[property] = event.target.value;
+    if (property === 'name') renderTabs();
+    renderResults();
+  };
+}
+reset('station');
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/bun-compile-target-picker/"><span class="ghub-tag">Tools</span><span>Bun 单文件打包目标选择器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/react-request-race-simulator/"><span class="ghub-tag">Tools</span><span>React 请求竞态模拟器与旧响应排查表</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/indie-saas-break-even/"><span class="ghub-tag">Tools</span><span>独立开发订阅盈亏平衡计算器</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>

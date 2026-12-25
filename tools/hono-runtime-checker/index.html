@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="离线自检 Hono 在 Node.js、Bun 与 Cloudflare Workers 的部署兼容性，并排比较文件写入、环境变量、长连接和后台任务，生成部署前核对清单。">
+<title>Hono 部署兼容性自检 · Node.js、Bun 与 Cloudflare Workers</title>
+<style>
+:root{color-scheme:light;--ink:#172923;--mute:#50645b;--line:#dce7e0;--green:#145740;--mint:#ddf5e9;--paper:#f5f8f6;font:16px/1.6 "PingFang SC",system-ui,sans-serif}*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink)}button,select,textarea{font:inherit;color:inherit}button,select,label{cursor:pointer}button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible,summary:focus-visible{outline:3px solid #258867;outline-offset:3px}[hidden]{display:none!important}.wrap{width:min(1120px,calc(100% - 48px));margin:auto}header{background:#fff;border-bottom:1px solid var(--line)}.bar{min-height:64px;display:flex;align-items:center;justify-content:space-between;gap:12px}.brand{font-weight:780;display:flex;align-items:center;gap:10px}.mark{background:var(--green);color:#fff;border-radius:9px;padding:1px 7px;font:700 16px/28px monospace}.local,.eyebrow{font-size:.78rem;font-weight:750;letter-spacing:.08em}.local{color:var(--green);background:var(--mint);border-radius:50px;padding:4px 11px}.hero{position:relative;overflow:hidden;isolation:isolate;background:#103c30;color:#fff;margin:30px 0 24px;border-radius:24px;padding:34px 38px}.hero::after{content:"";position:absolute;z-index:-1;width:350px;height:350px;right:-50px;top:-80px;border-radius:50%;background:repeating-radial-gradient(circle,#83e7ba44 0 1px,transparent 2px 19px);mask-image:linear-gradient(90deg,transparent,#000)}.eyebrow{color:#a1edc9;font-family:ui-monospace,monospace}h1{margin:8px 0;font-size:clamp(1.8rem,4.5vw,3.2rem);line-height:1.2;letter-spacing:-.04em}p{margin:0}.hero p{max-width:34rem;color:#d3e8df}.work{display:grid;grid-template-columns:275px minmax(0,1fr);gap:20px;align-items:start}.panel{background:#fff;border:1px solid var(--line);border-radius:18px;padding:20px}.controls{display:grid;gap:18px}.controls h2,.section h2{font-size:1.15rem;margin:0}.field{display:grid;gap:6px;font-size:.87rem;font-weight:700}select,textarea{width:100%;background:#f8faf9;border:1px solid #b9ccc1;border-radius:9px;padding:8px 10px}.toggle{display:flex;align-items:center;gap:8px;font-size:.9rem}.toggle input,.choice input{accent-color:var(--green);width:17px;height:17px;margin:0;flex:none}fieldset{border:0;border-top:1px solid var(--line);margin:0;padding:0;min-width:0}legend{padding:0 8px 0 0;font-size:.86rem;font-weight:750}.choice{display:flex;align-items:center;gap:9px;padding:8px 10px;margin-top:6px;background:#f5f8f6;border-radius:8px;font-size:.9rem}.choice:has(input:checked){background:#e7f4ed;color:#134a37}.hint,footer{color:var(--mute);font-size:.82rem}.content{display:grid;gap:16px;min-width:0}.section-head{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:12px}.results{display:grid;gap:10px}.result{border:1px solid var(--line);border-radius:12px;overflow:hidden}.result h3{margin:0;padding:8px 12px;font-size:.95rem;background:#f1f6f3;border-bottom:1px solid var(--line)}.cells{display:grid;grid-template-columns:minmax(0,1fr)}.cells.compare{grid-template-columns:repeat(2,minmax(0,1fr))}.cell{padding:11px 12px;overflow-wrap:anywhere}.cell+.cell{border-left:1px solid var(--line)}.cell h4{margin:0 0 5px;font-size:.83rem}.cell p{font-size:.84rem;margin-top:6px}.tag{display:inline-block;border-radius:30px;padding:1px 8px;font-size:.72rem;font-weight:750;background:#e4f4eb;color:#145740}.tag.check{background:#fff0d3;color:#704509}.source{color:var(--mute);font-size:.73rem!important}button{background:var(--green);color:#fff;border:0;border-radius:9px;padding:7px 12px;font-size:.85rem;font-weight:700}button:hover{background:#0d4532}textarea{resize:vertical;min-height:135px;font-size:.82rem;cursor:text}.feedback{min-height:1.6em;margin-top:4px}footer{padding:20px 0 30px}@media(max-width:780px){.work{grid-template-columns:1fr}.controls fieldset{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 8px}}@media(max-width:480px){.wrap{width:calc(100% - 24px)}.hero{margin-top:16px;padding:24px 16px;border-radius:16px}.panel{padding:12px}.cell{padding:8px}.cell h4{line-height:1.35}.local{font-size:.68rem}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/hono-runtime-checker/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="Hono 部署兼容性自检 · Node.js、Bun 与 Cloudflare Workers">
+<meta property="og:description" content="离线自检 Hono 在 Node.js、Bun 与 Cloudflare Workers 的部署兼容性，并排比较文件写入、环境变量、长连接和后台任务，生成部署前核对清单。">
+<meta property="og:url" content="https://yyh12366.github.io/tools/hono-runtime-checker/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="Hono 部署兼容性自检 · Node.js、Bun 与 Cloudflare Workers">
+<meta name="twitter:description" content="离线自检 Hono 在 Node.js、Bun 与 Cloudflare Workers 的部署兼容性，并排比较文件写入、环境变量、长连接和后台任务，生成部署前核对清单。">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<header><div class="wrap bar"><div class="brand"><span class="mark" aria-hidden="true">&gt;_</span> Hono 部署自检</div><span class="local">● 离线可用</span></div></header>
+<main class="wrap">
+<section class="hero"><div class="eyebrow">HONO / RUNTIME CHECK</div><h1>Hono 部署兼容性自检</h1><p>选择运行时和应用需求，确认部署条件、平台差异与上线前要实测的行为。</p></section>
+<div class="work">
+<section class="panel controls" aria-labelledby="settings">
+<h2 id="settings">部署目标</h2>
+<label class="field">运行时 A<select id="primary"><option value="node">Node.js</option><option value="bun">Bun</option><option value="workers">Cloudflare Workers</option><option value="unknown">其他 / 版本未覆盖</option></select></label>
+<label class="toggle"><input id="compare" type="checkbox" aria-controls="secondary-field"> 开启并排比较</label>
+<label class="field" id="secondary-field" hidden>运行时 B<select id="secondary"><option value="node">Node.js</option><option value="bun">Bun</option><option value="workers" selected>Cloudflare Workers</option><option value="unknown">其他 / 版本未覆盖</option></select></label>
+<fieldset><legend>应用需求</legend>
+<label class="choice"><input type="checkbox" name="need" value="fs" checked> 文件写入</label>
+<label class="choice"><input type="checkbox" name="need" value="env" checked> 环境变量</label>
+<label class="choice"><input type="checkbox" name="need" value="conn" checked> 长连接</label>
+<label class="choice"><input type="checkbox" name="need" value="job" checked> 后台任务</label>
+</fieldset>
+<p class="hint">只在页面内处理勾选项，无需上传源码、配置或密钥。</p>
+</section>
+<div class="content">
+<section class="panel section" aria-labelledby="results-title"><div class="section-head"><h2 id="results-title">兼容性结果</h2><span class="hint" id="scope" aria-live="polite"></span></div><div class="results" id="results"></div></section>
+<section class="panel section" aria-labelledby="checklist-title"><div class="section-head"><h2 id="checklist-title">部署前核对清单</h2><button type="button" id="copy">复制清单</button></div><textarea id="checklist" aria-labelledby="checklist-title" readonly spellcheck="false"></textarea><p class="hint feedback" id="feedback" role="status"></p></section>
+</div>
+</div>
+<footer>规则以 Hono 4.x 为基线。版本、托管限制或功能超出条目范围时，标记为待核实。</footer>
+</main>
+<script>
+'use strict';
+const runtimes = {
+  node: ['Node.js', 'Hono 4.x · Node.js 22/24 · @hono/node-server'],
+  bun: ['Bun', 'Hono 4.x · Bun 1.x'],
+  workers: ['Cloudflare Workers', 'Hono 4.x · Workers（按兼容日期与标志）'],
+  unknown: ['其他 / 版本未覆盖', '待核实 · 核对运行时版本与 Hono 适配器']
+};
+const needs = {fs:'文件写入', env:'环境变量', conn:'长连接（SSE / WebSocket）', job:'后台任务'};
+const rules = {
+  node: {
+    fs: ['有条件可用','通过 node:fs 写入进程有权限的路径。容器重建后的保留行为取决于挂载和托管方案。','验证挂载权限、磁盘配额和重启后的数据保留。','Node.js API · File system'],
+    env: ['有条件可用','通过 process.env 读取部署进程注入的变量。各环境需分别配置。','验证变量存在、缺失时的启动行为及日志脱敏。','Node.js API · Environment Variables'],
+    conn: ['有条件可用','SSE 可使用 Hono 流式响应。WebSocket 需要在 Node 服务接入升级处理，并验证代理支持。','实测 SSE 是否被缓冲、WebSocket 升级、代理超时与断线重连。','Hono · Node.js / Streaming / WebSocket Helper'],
+    job: ['有条件可用','定时器与异步任务依赖进程存活。需要可靠交付时，使用持久队列或外部调度。','模拟进程退出和滚动重启，验证任务重试与幂等。','Node.js API · Timers / Process']
+  },
+  bun: {
+    fs: ['有条件可用','可用 Bun.write 或 node:fs 写入可写路径，持久性由部署卷决定。','验证目标 Bun 小版本、路径权限和重启后的数据保留。','Bun Docs · File I/O'],
+    env: ['有条件可用','可用 Bun.env 或 process.env 读取变量。Bun 也会自动加载受支持的 .env 文件。','验证生产变量来源、覆盖次序和缺失变量处理。','Bun Docs · Environment Variables'],
+    conn: ['有条件可用','SSE 使用流式响应。WebSocket 通过 Bun 服务端升级处理，Hono 提供 Bun WebSocket helper。','在目标 Bun 小版本和生产代理上实测升级、缓冲及断线重连。','Bun Docs · WebSockets；Hono · Streaming / WebSocket Helper'],
+    job: ['有条件可用','进程内定时器与异步任务依赖 Bun 进程存活，可靠任务需要持久队列或外部调度。','测试进程退出、任务超时与重复交付。','Bun Docs · Node.js Compatibility；Node.js API · Timers']
+  },
+  workers: {
+    fs: ['仅支持临时写入','启用 nodejs_compat 后，兼容日期自 2025-09-01 起默认启用 node:fs，较早日期可检查 enable_nodejs_fs。/tmp 随请求隔离，持久化可考虑 R2 等绑定。','核对实际兼容日期和标志，实测临时文件行为与持久存储绑定。','Cloudflare Workers · Node.js file system / Compatibility flags'],
+    env: ['有条件可用','使用 Hono c.env 读取环境变量和 Secret 绑定。启用 nodejs_compat 时，兼容日期自 2025-04-01 起默认填充 process.env，仍需核对覆盖标志。','逐环境核对绑定名称、存在性和预览与生产的差异。','Cloudflare Workers · Environment variables / Secrets；Hono · Cloudflare Workers'],
+    conn: ['有条件可用','SSE 可通过流式响应返回。入站 WebSocket 可用 WebSocketPair。跨实例会话状态可评估 Durable Objects。','实测边缘代理与客户端重连，确认空闲策略、状态存放与所选方案限制。','Cloudflare Workers · Streams / WebSockets / Limits；Hono · WebSocket Helper'],
+    job: ['有条件可用','使用 c.executionCtx.waitUntil 延续短任务，HTTP 请求结束或客户端断开后最多延续 30 秒。需重试或定时执行时评估 Queues 或 Cron Triggers。','核对 waitUntil 时限、队列重试策略与定时触发配置。','Cloudflare Workers · Context / Limits / Cron Triggers；Cloudflare Queues · Delivery guarantees']
+  }
+};
+const get = id => document.getElementById(id);
+const primary = get('primary'), secondary = get('secondary'), compare = get('compare');
+const checklist = get('checklist'), feedback = get('feedback');
+const needInputs = [...document.querySelectorAll('[name="need"]')];
+const unresolved = ['待核实','当前规则未覆盖此运行时、版本或部署条件。','确认 Hono 版本、适配器和托管平台限制，再在目标环境实测。','Hono · Getting Started；目标运行时与托管平台官方文档'];
+
+function append(parent, tag, value, className) {
+  const element = document.createElement(tag);
+  element.textContent = value;
+  if (className) element.className = className;
+  parent.append(element);
+  return element;
+}
+
+function render() {
+  get('secondary-field').hidden = !compare.checked;
+  for (const option of secondary.options) option.disabled = option.value === primary.value;
+  if (secondary.value === primary.value) secondary.value = [...secondary.options].find(option => !option.disabled).value;
+  const targets = compare.checked ? [primary.value, secondary.value] : [primary.value];
+  const selected = needInputs.filter(input => input.checked).map(input => input.value);
+  get('scope').textContent = `${targets.length} 个运行时 · ${selected.length} 项需求`;
+  const results = get('results');
+  results.replaceChildren();
+  feedback.textContent = '';
+  const lines = ['Hono 部署前核对清单', ...targets.map((key, i) => `${i === 0 ? 'A' : 'B'} · ${runtimes[key][0]} · ${runtimes[key][1]}`)];
+  if (!selected.length) {
+    append(results, 'p', '勾选应用需求后查看兼容性结果。', 'hint');
+    lines.push('', '尚未勾选应用需求。');
+  }
+  for (const need of selected) {
+    const card = append(results, 'article', '', 'result');
+    append(card, 'h3', needs[need]);
+    const cells = append(card, 'div', '', compare.checked ? 'cells compare' : 'cells');
+    lines.push('', needs[need]);
+    targets.forEach((key, i) => {
+      const [status, detail, check, docs] = rules[key]?.[need] ?? unresolved;
+      const [name, version] = runtimes[key];
+      const cell = append(cells, 'div', '', 'cell');
+      append(cell, 'h4', compare.checked ? `${i === 0 ? 'A' : 'B'} · ${name}` : name);
+      append(cell, 'span', status, status === '有条件可用' ? 'tag' : 'tag check');
+      append(cell, 'p', detail);
+      append(cell, 'p', `待验证 · ${check}`);
+      append(cell, 'p', `适用 · ${version}`, 'source');
+      append(cell, 'p', `文档 · ${docs}`, 'source');
+      lines.push(`- [ ] ${name}｜${status}｜${check}`, `  条件：${detail}`, `  适用：${version}`, `  文档：${docs}`);
+    });
+  }
+  checklist.value = lines.join('\n');
+}
+
+get('copy').addEventListener('click', async () => {
+  try {
+    await navigator.clipboard.writeText(checklist.value);
+    feedback.textContent = '已复制部署前核对清单。';
+  } catch {
+    checklist.focus();
+    checklist.select();
+    checklist.setSelectionRange(0, checklist.value.length);
+    let copied = false;
+    try { copied = document.execCommand('copy'); } catch { /* Use manual selection. */ }
+    feedback.textContent = copied ? '已复制部署前核对清单。' : '已选中清单，请使用系统复制命令。';
+  }
+});
+for (const control of [primary, secondary, compare, ...needInputs]) control.addEventListener('change', render);
+render();
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/url-publish-preview/"><span class="ghub-tag">Tools</span><span>网址编码与发布预检工具</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/agent-session-latency-benchmark/"><span class="ghub-tag">Tools</span><span>多 Agent 会话延迟与工具调用对比台</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/annual-review-prompt-builder/"><span class="ghub-tag">Tools</span><span>年终工作总结提纲与AI提示词生成器</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>
