@@ -1,0 +1,348 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="在浏览器离线对照 JSON Schema 和 AI Function Call 调用参数，逐项定位必填、类型、枚举和多余字段问题，复制修正后的虚构示例。">
+<title>AI Function Call 参数校验器｜离线开发工具</title>
+<style>
+:root{color-scheme:light;--paper:#f4f3ee;--ink:#192624;--muted:#53635e;--line:#d8ded7;--green:#bdf1a5;--dark:#142720;--mono:ui-monospace,SFMono-Regular,Consolas,monospace}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.6 system-ui,sans-serif}button,textarea{font:inherit}button{cursor:pointer}button:focus-visible,textarea:focus-visible{outline:3px solid #367351;outline-offset:3px}[hidden]{display:none!important}
+header{border-bottom:1px solid var(--line)}.shell{width:min(1120px,calc(100% - 48px));margin:auto}.top{display:flex;align-items:center;justify-content:space-between;min-height:64px;gap:12px}.brand{font:700 13px var(--mono);letter-spacing:.1em;display:flex;align-items:center;gap:10px}.mark{display:grid;place-items:center;background:var(--dark);color:var(--green);width:32px;height:32px;border-radius:8px;letter-spacing:0}.local{font:600 12px var(--mono);color:#335740;white-space:nowrap}.local::before{content:"";display:inline-block;width:7px;height:7px;border-radius:100%;background:#438656;margin-right:8px}
+.hero{position:relative;overflow:hidden;background:var(--dark);color:#f5f7f1;border-radius:22px;margin-top:30px;padding:38px 42px}.hero-content{position:relative;z-index:1}.eyebrow{color:var(--green);font:600 12px var(--mono);letter-spacing:.16em}h1{font-size:clamp(30px,5vw,58px);line-height:1.13;letter-spacing:-.045em;margin:15px 0}h1 span{display:block}.hero p{margin:0;color:#c5d4cb}.motif{position:absolute;right:0;top:0;width:38%;height:100%;display:grid;place-items:center;color:var(--green);background-image:radial-gradient(#52705c 1px,transparent 1px);background-size:18px 18px;mask-image:linear-gradient(to right,transparent,#000 28%);font:clamp(60px,11vw,150px)/1 var(--mono)}.motif span{transform:rotate(-12deg);opacity:.75}
+.toolbar,.actions,.section-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.toolbar{margin:24px 0 14px}.choices{display:flex;flex-wrap:wrap;gap:4px;padding:4px;background:#e7eae3;border-radius:10px}.choice,.subtle,.primary{border:1px solid transparent;border-radius:8px;padding:8px 13px;font-weight:650}.choice{background:transparent;color:#43554c}.choice[aria-pressed=true]{background:#fff;color:var(--dark);border-color:var(--line)}.subtle{background:#fff;border-color:var(--line);color:var(--ink)}.primary{background:var(--dark);color:var(--green);padding-inline:22px}.subtle:hover,.choice:hover{border-color:#83958a}.primary:hover{background:#2c4939}.fn{font:13px var(--mono);color:var(--muted);overflow-wrap:anywhere}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}.editor,.report{border:1px solid var(--line);background:#fff;border-radius:14px;overflow:hidden;min-width:0}.editor label{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:13px 16px;font-weight:700;border-bottom:1px solid var(--line)}.editor label span{font:12px var(--mono);color:var(--muted)}textarea{display:block;width:100%;height:285px;resize:vertical;border:0;border-radius:0;padding:15px 16px;background:#fbfcfa;color:#213d32;font:13px/1.65 var(--mono);tab-size:2}textarea:focus-visible{outline-offset:-3px}.actions{justify-content:flex-end;margin:13px 0 18px}#copy-status{margin-right:auto;color:var(--muted);font-size:13px}.report{padding:17px 20px}.section-head h2{margin:0;font-size:18px}.badge{background:#e4eee5;color:#28513a;border-radius:20px;padding:3px 11px;font-size:13px;font-weight:700}.badge.error{background:#fce7df;color:#87351d}.badge.warning{background:#fff0cd;color:#6d4c00}.issues{list-style:none;padding:0;margin:12px 0 0}.issues:empty{display:none}.issues li{display:grid;grid-template-columns:minmax(85px,auto) minmax(0,1fr);gap:8px 14px;padding:8px 0;border-top:1px solid #edf0eb}.issues strong{color:#87351d}.issues code{font:13px var(--mono);overflow-wrap:anywhere}.issues p{margin:2px 0 0;color:var(--muted);overflow-wrap:anywhere}.unsupported h3{font-size:15px;color:#6d4c00;margin:16px 0 0}.unsupported strong{color:#6d4c00}footer{margin:18px 0 26px;color:var(--muted);font-size:13px}details{margin-bottom:8px}summary{cursor:pointer;font-weight:650}details p{margin:5px 0}
+@media(max-width:650px){.shell{width:calc(100% - 28px)}.hero{margin-top:16px;padding:25px 20px}.hero p{max-width:250px}.motif{width:44%;opacity:.4}.grid{grid-template-columns:1fr}textarea{height:225px}.toolbar{margin-top:16px}.actions{justify-content:flex-start}.report{padding-inline:14px}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/function-call-schema-validator/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="AI Function Call 参数校验器｜离线开发工具">
+<meta property="og:description" content="在浏览器离线对照 JSON Schema 和 AI Function Call 调用参数，逐项定位必填、类型、枚举和多余字段问题，复制修正后的虚构示例。">
+<meta property="og:url" content="https://yyh12366.github.io/tools/function-call-schema-validator/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="AI Function Call 参数校验器｜离线开发工具">
+<meta name="twitter:description" content="在浏览器离线对照 JSON Schema 和 AI Function Call 调用参数，逐项定位必填、类型、枚举和多余字段问题，复制修正后的虚构示例。">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<header><div class="shell top"><div class="brand"><span class="mark" aria-hidden="true">{ }</span> /tools/</div><div class="local">离线 · 本地运行</div></div></header>
+<main class="shell">
+<section class="hero">
+<div class="hero-content"><div class="eyebrow">FUNCTION CALL / JSON SCHEMA</div><h1><span>AI Function Call</span>参数校验器</h1><p>对照参数定义与调用参数，逐项定位 JSON 错误。</p></div>
+<div class="motif" aria-hidden="true">{ }</div>
+</section>
+<div class="toolbar">
+<div class="choices" role="group" aria-label="虚构示例"><button class="choice" type="button" data-example="sort" aria-pressed="true">文档排序</button><button class="choice" type="button" data-example="convert" aria-pressed="false">单位换算</button></div>
+<code id="function-name" class="fn"></code>
+</div>
+<div class="grid">
+<div class="editor"><label for="schema">参数定义 <span>parameters</span></label><textarea id="schema" wrap="off" spellcheck="false" autocomplete="off" autocapitalize="off"></textarea></div>
+<div class="editor"><label for="args">调用参数 <span>arguments</span></label><textarea id="args" wrap="off" spellcheck="false" autocomplete="off" autocapitalize="off"></textarea></div>
+</div>
+<div class="actions"><span id="copy-status" role="status"></span><button id="copy" class="subtle" type="button">复制修正样例</button><button id="validate" class="primary" type="button">校验参数</button></div>
+<section class="report" aria-labelledby="report-title">
+<div class="section-head"><h2 id="report-title">校验结果</h2><span id="result" class="badge" role="status"></span></div>
+<ul id="issues" class="issues"></ul>
+<section id="unsupported" class="unsupported" hidden><h3>未支持的校验关键字</h3><ul id="keywords" class="issues"></ul></section>
+</section>
+<footer>
+<details><summary>支持的规则</summary><p>支持 type、properties、required、enum、additionalProperties 和单一 schema 的 items。结果使用 JSON Pointer 定位，空路径显示为「根」。切换示例会加载预设 JSON。复制按钮始终复制当前示例的预设修正版。</p></details>
+仅输入脱敏 JSON。无账号、无上报、无持久化。
+</footer>
+</main>
+<script>
+'use strict';
+const examples = {
+  sort: {
+    name: 'sort_demo_documents',
+    schema: {
+      type: 'object',
+      properties: {
+        collection: { type: 'string' },
+        sort_by: { type: 'string', enum: ['title', 'page_count'] },
+        direction: { type: 'string', enum: ['asc', 'desc'] },
+        limit: { type: 'integer' }
+      },
+      required: ['collection', 'sort_by', 'direction'],
+      additionalProperties: false
+    },
+    args: { collection: 'demo-library', sort_by: 'popularity', limit: '3', preview: true },
+    fixed: { collection: 'demo-library', sort_by: 'title', direction: 'asc', limit: 3 }
+  },
+  convert: {
+    name: 'convert_demo_length',
+    schema: {
+      type: 'object',
+      properties: {
+        value: { type: 'number', minimum: 0 },
+        units: {
+          type: 'object',
+          properties: {
+            from: { type: 'string', enum: ['m', 'cm', 'mm'] },
+            to: { type: 'string', enum: ['m', 'cm', 'mm'] }
+          },
+          required: ['from', 'to'],
+          additionalProperties: false
+        }
+      },
+      required: ['value', 'units'],
+      additionalProperties: false
+    },
+    args: { value: '2.5', units: { from: 'kg', rounding: 2 } },
+    fixed: { value: 2.5, units: { from: 'm', to: 'cm' } }
+  }
+};
+
+const $ = id => document.getElementById(id);
+const format = value => JSON.stringify(value, null, 2);
+const own = (object, key) => Object.prototype.hasOwnProperty.call(object, key);
+const object = value => value !== null && typeof value === 'object' && !Array.isArray(value);
+const pointer = (path, key) => path + '/' + String(key).replace(/~/g, '~0').replace(/\//g, '~1');
+const types = ['object', 'array', 'string', 'boolean', 'number', 'integer', 'null'];
+const annotations = new Set(['$schema', '$id', '$comment', 'title', 'description', 'default', 'examples', 'deprecated', 'readOnly', 'writeOnly']);
+const supported = new Set(['type', 'properties', 'required', 'enum', 'additionalProperties', 'items']);
+
+function inspect(schema, path, errors, unknown) {
+  if (typeof schema === 'boolean') return;
+  if (!object(schema)) {
+    errors.push(['定义错误', path, 'Schema 必须为对象或布尔值。']);
+    return;
+  }
+  for (const [key, value] of Object.entries(schema)) {
+    const location = pointer(path, key);
+    const invalid = message => errors.push(['定义错误', location, message]);
+    if (annotations.has(key)) continue;
+    if (!supported.has(key) || (key === 'items' && Array.isArray(value))) {
+      unknown.push(['未支持', location, key === 'items' ? '暂不支持元组形式的 items。' : '此关键字未参与校验。']);
+      continue;
+    }
+    switch (key) {
+      case 'type': {
+        const list = Array.isArray(value) ? value : [value];
+        if (!list.length || list.some(type => !types.includes(type)) || new Set(list).size !== list.length) {
+          invalid('请使用有效类型或由不同有效类型组成的非空数组。');
+        }
+        break;
+      }
+      case 'properties':
+        if (!object(value)) {
+          invalid('properties 必须为对象。');
+          break;
+        }
+        for (const [name, child] of Object.entries(value)) {
+          inspect(child, pointer(location, name), errors, unknown);
+        }
+        break;
+      case 'required':
+        if (!Array.isArray(value) || value.some(name => typeof name !== 'string') || new Set(value).size !== value.length) {
+          invalid('required 必须为由不同字段名组成的字符串数组。');
+        }
+        break;
+      case 'enum':
+        if (!Array.isArray(value) || !value.length) invalid('enum 必须为非空数组。');
+        break;
+      case 'items':
+      case 'additionalProperties':
+        inspect(value, location, errors, unknown);
+        break;
+    }
+  }
+}
+
+function matches(value, type) {
+  if (type === 'object') return object(value);
+  if (type === 'array') return Array.isArray(value);
+  if (type === 'null') return value === null;
+  if (type === 'integer') return Number.isInteger(value);
+  return typeof value === type;
+}
+
+function equal(a, b) {
+  if (a === b) return true;
+  if (Array.isArray(a) && Array.isArray(b)) {
+    return a.length === b.length && a.every((value, index) => equal(value, b[index]));
+  }
+  if (object(a) && object(b)) {
+    const keys = Object.keys(a);
+    return keys.length === Object.keys(b).length && keys.every(key => own(b, key) && equal(a[key], b[key]));
+  }
+  return false;
+}
+
+function check(schema, value, path, errors) {
+  if (typeof schema === 'boolean') {
+    if (!schema) errors.push(['定义禁止', path, '布尔 schema 禁止此值。']);
+    return;
+  }
+  if (own(schema, 'type')) {
+    const expected = [schema.type].flat();
+    if (!expected.some(type => matches(value, type))) {
+      const actual = value === null ? 'null' : Array.isArray(value) ? 'array' : typeof value;
+      errors.push(['类型不符', path, '预期 ' + expected.join(' / ') + '，实际为 ' + actual + '。']);
+    }
+  }
+  if (own(schema, 'enum') && !schema.enum.some(option => equal(value, option))) {
+    errors.push(['枚举越界', path, '允许值 ' + JSON.stringify(schema.enum)]);
+  }
+  if (object(value)) {
+    const properties = own(schema, 'properties') ? schema.properties : {};
+    for (const key of own(schema, 'required') ? schema.required : []) {
+      if (!own(value, key)) errors.push(['缺少必填', pointer(path, key), '请补充此字段。']);
+    }
+    for (const [key, child] of Object.entries(value)) {
+      const location = pointer(path, key);
+      if (own(properties, key)) check(properties[key], child, location, errors);
+      else if (schema.additionalProperties === false) {
+        errors.push(['多余字段', location, '参数定义未声明此字段。']);
+      } else if (object(schema.additionalProperties)) {
+        check(schema.additionalProperties, child, location, errors);
+      }
+    }
+  }
+  if (Array.isArray(value) && (object(schema.items) || typeof schema.items === 'boolean')) {
+    value.forEach((child, index) => check(schema.items, child, pointer(path, index), errors));
+  }
+}
+
+function render(id, list) {
+  $(id).replaceChildren(...list.map(([kind, path, message]) => {
+    const row = document.createElement('li');
+    const label = document.createElement('strong');
+    const detail = document.createElement('div');
+    const code = document.createElement('code');
+    const explanation = document.createElement('p');
+    label.textContent = kind;
+    code.textContent = path || '根';
+    explanation.textContent = message;
+    detail.append(code, explanation);
+    row.append(label, detail);
+    return row;
+  }));
+}
+
+function validate() {
+  const errors = [];
+  const unknown = [];
+  const values = {};
+  for (const [id, label] of [['schema', '参数定义'], ['args', '调用参数']]) {
+    try {
+      values[id] = JSON.parse($(id).value);
+    } catch (error) {
+      errors.push(['JSON 语法错误', label, error.message]);
+    }
+  }
+  try {
+    if (own(values, 'schema')) inspect(values.schema, '', errors, unknown);
+    if (!errors.length) check(values.schema, values.args, '', errors);
+  } catch (error) {
+    if (!(error instanceof RangeError)) throw error;
+    errors.push(['处理上限', '', 'JSON 嵌套过深，请简化后重试。']);
+  }
+  render('issues', errors);
+  render('keywords', unknown);
+  $('unsupported').hidden = !unknown.length;
+  const status = $('result');
+  status.className = 'badge' + (errors.length ? ' error' : unknown.length ? ' warning' : '');
+  status.textContent = errors.length ? errors.length + ' 项问题' : unknown.length ? '已支持规则通过' : '校验通过';
+}
+
+let selected;
+function select(key) {
+  selected = key;
+  const example = examples[key];
+  $('function-name').textContent = example.name + '()';
+  $('schema').value = format(example.schema);
+  $('args').value = format(example.args);
+  $('copy-status').textContent = '';
+  for (const button of document.querySelectorAll('[data-example]')) {
+    button.setAttribute('aria-pressed', String(button.dataset.example === key));
+  }
+  validate();
+}
+
+async function copy(text) {
+  try {
+    await navigator.clipboard.writeText(text);
+    return true;
+  } catch {
+    const field = document.createElement('textarea');
+    field.value = text;
+    field.readOnly = true;
+    field.style.cssText = 'position:fixed;top:0;left:0;width:1px;height:1px;opacity:0';
+    document.body.append(field);
+    field.select();
+    field.setSelectionRange(0, text.length);
+    try {
+      return document.execCommand('copy');
+    } catch {
+      return false;
+    } finally {
+      field.remove();
+      $('copy').focus();
+    }
+  }
+}
+
+for (const button of document.querySelectorAll('[data-example]')) {
+  button.addEventListener('click', () => select(button.dataset.example));
+}
+for (const id of ['schema', 'args']) {
+  $(id).addEventListener('input', () => {
+    render('issues', []);
+    $('unsupported').hidden = true;
+    $('result').className = 'badge';
+    $('result').textContent = '待校验';
+  });
+}
+$('validate').addEventListener('click', validate);
+$('copy').addEventListener('click', async () => {
+  const fixed = format(examples[selected].fixed);
+  if (await copy(fixed)) {
+    $('copy-status').textContent = '已复制修正后的虚构参数';
+  } else {
+    window.prompt('请选择并手动复制修正后的虚构参数', fixed);
+  }
+});
+select('sort');
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/container-query-compare/"><span class="ghub-tag">Tools</span><span>容器查询与媒体查询对比页</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/csv-export-example/"><span class="ghub-tag">Tools</span><span>原生 JavaScript CSV 导出案例</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/local-llm-vram-calculator/"><span class="ghub-tag">Tools</span><span>本地大模型显存计算器：量化与上下文估算</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>
