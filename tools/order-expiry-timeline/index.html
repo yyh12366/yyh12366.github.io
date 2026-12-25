@@ -1,0 +1,237 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>订单超时关闭模拟器｜倒计时与延迟消息</title>
+<meta name="description" content="在离线时间轴上模拟订单超时关闭，查看延迟消息提前或迟到的时间差、时钟偏差、二次查验与定时补扫，并复制测试断言。">
+<style>
+:root{color-scheme:dark;--bg:#101512;--surface:#191f1b;--line:#354137;--muted:#aab8ad;--ink:#f0f5ef;--mint:#bbf998;--amber:#ffd18d;font:16px/1.55 system-ui,sans-serif}*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 85% 0%,#263c2b,transparent 43rem),var(--bg);color:var(--ink)}main{max-width:1120px;margin:auto;padding:clamp(18px,4vw,52px)}header{padding:12px 0 28px}.kicker{color:var(--mint);letter-spacing:.16em;font-size:.75rem;font-weight:800}h1{font-size:clamp(2rem,5vw,4rem);line-height:1.12;letter-spacing:-.045em;margin:.24em 0}p{margin:.35em 0;color:var(--muted)}h2{font-size:1.12rem;margin:0 0 14px}.layout{display:grid;grid-template-columns: minmax(0,1fr) minmax(0,2fr);gap:16px}.card{background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:clamp(15px,2.4vw,26px);min-width:0}.stack{display:grid;gap:16px;align-content:start}label{display:block;color:var(--muted);font-size:.88rem;margin:12px 0 5px}input,button,textarea{font:inherit}input:not([type=range]),textarea{width:100%;min-width:0;background:#111713;color:var(--ink);border:1px solid var(--line);border-radius:9px;padding:8px 10px}button{background:#253529;color:var(--mint);border:1px solid #4c6450;border-radius:9px;padding:7px 11px;cursor:pointer}button:hover{background:#364d3a}:focus-visible{outline:2px solid var(--mint);outline-offset:3px}.actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}.metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.metric{background:#111713;border-radius:12px;padding:10px;overflow-wrap:anywhere}.metric small{display:block;color:var(--muted)}.metric strong{color:var(--mint);font-variant-numeric:tabular-nums}.rail{height:7px;border-radius:6px;background:#405243;position:relative;margin:22px 8px 0}.dot{position:absolute;top:50%;transform:translate(-50%,-50%);width:10px;height:10px;border-radius:50%;background:var(--mint);border:1px solid #111713}.dot:nth-child(even){background:var(--amber)}input[type=range]{display:block;width:100%;margin:8px 0;accent-color:var(--mint);height:30px}.ends,.line,.heading{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}.ends,.line time,#copyStatus,.hint{font-size:.82rem;color:var(--muted)}.line{border-top:1px solid var(--line);padding:8px 0}.line.past b{color:var(--mint)}#status{color:var(--amber);margin:12px 0}textarea{resize:vertical;min-height:210px;font: .83rem/1.6 ui-monospace,monospace}.heading{align-items:baseline;margin-bottom:8px}.heading h2{margin:0}details{margin-top:14px;color:var(--muted)}summary{cursor:pointer}footer{margin-top:16px;color:var(--muted);font-size:.84rem}@media(max-width:740px){.layout{grid-template-columns:1fr}}@media(max-width:360px){.metrics{grid-template-columns:1fr}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/order-expiry-timeline/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="订单超时关闭模拟器｜倒计时与延迟消息">
+<meta property="og:description" content="在离线时间轴上模拟订单超时关闭，查看延迟消息提前或迟到的时间差、时钟偏差、二次查验与定时补扫，并复制测试断言。">
+<meta property="og:url" content="https://yyh12366.github.io/tools/order-expiry-timeline/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="订单超时关闭模拟器｜倒计时与延迟消息">
+<meta name="twitter:description" content="在离线时间轴上模拟订单超时关闭，查看延迟消息提前或迟到的时间差、时钟偏差、二次查验与定时补扫，并复制测试断言。">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<main>
+<header><div class="kicker">离线工程工具</div><h1>订单超时关闭模拟器</h1><p>沿时间轴查看倒计时、延迟消息和关闭结果。</p></header>
+<div class="layout">
+<section class="card" aria-labelledby="config">
+<h2 id="config">模拟参数</h2>
+<label for="created">虚构创建时刻（UTC）</label><input id="created" type="time" step="1" value="09:00:00">
+<label for="validity">有效分钟数</label><input id="validity" type="number" min="1" max="1440" step="1" value="15">
+<label for="delay">投递偏差（秒）</label><input id="delay" type="number" min="-86400" max="86400" step="1" value="-30">
+<label for="skew">处理节点时钟偏差（秒）</label><input id="skew" type="number" min="-86400" max="86400" step="1" value="0">
+<p class="hint">投递为负表示提前，时钟为正表示节点走快。日期固定为虚构基准日 2040-01-01。</p>
+<div class="actions"><button id="early" type="button">提前投递</button><button id="late" type="button">到期未收到</button><button id="slow" type="button">节点走慢</button></div>
+<details><summary>模拟规则</summary><p>消息到达时检查权威时间和节点时间。两者都到期才直接关闭，否则安排一次二次查验，等到两者均到期。独立的定时补扫于权威截止后 60 秒触发。先成功的路径关闭订单，后续触发只记录跳过。同秒按投递、二次查验、补扫的顺序处理。</p></details>
+</section>
+<div class="stack">
+<section class="card" aria-labelledby="timeline">
+<h2 id="timeline">交互时间轴</h2>
+<div class="metrics">
+<div class="metric"><small>权威截止（UTC）</small><strong id="deadline">—</strong></div>
+<div class="metric"><small>消息相对截止</small><strong id="difference">—</strong></div>
+<div class="metric"><small>当前权威时刻（UTC）</small><strong id="now">—</strong></div>
+<div class="metric"><small>节点读数（UTC）</small><strong id="worker">—</strong></div>
+</div>
+<label for="cursor">拖动查看任意时刻，可用方向键逐秒调整</label>
+<div class="rail" id="markers" aria-hidden="true"></div>
+<input id="cursor" type="range" min="0" max="1" value="0">
+<div class="ends"><span id="start"></span><span id="end"></span></div>
+<div class="actions"><button id="jumpMessage" type="button">跳到投递</button><button id="jumpDeadline" type="button">跳到截止</button><button id="jumpSweep" type="button">跳到补扫</button></div>
+<p id="status" role="status"></p>
+<div id="events" aria-label="时间轴事件"></div>
+</section>
+<section class="card" aria-labelledby="assertions">
+<div class="heading"><h2 id="assertions">测试断言</h2><button id="copy" type="button">复制断言</button></div>
+<textarea id="tests" readonly aria-label="可复制的测试断言" spellcheck="false"></textarea>
+<div id="copyStatus" role="status"></div>
+</section>
+</div>
+</div>
+<footer>所有事件以虚构 UTC 时间计算，刷新页面即可恢复默认参数。</footer>
+</main>
+<script>
+'use strict';
+const byId = id => document.getElementById(id);
+const fields = ['created', 'validity', 'delay', 'skew'].map(byId);
+const cursor = byId('cursor');
+const epoch = Date.UTC(2040, 0, 1);
+const stamp = seconds => new Date(epoch + seconds * 1000).toISOString().slice(0, 19).replace('T', ' ');
+let model;
+
+function simulate(created, minutes, delay, skew) {
+  const deadline = created + minutes * 60;
+  const delivery = deadline + delay;
+  const sweep = deadline + 60;
+  const eligible = Math.max(deadline, deadline - skew);
+  const recheck = delivery <= sweep && delivery < eligible ? eligible : null;
+  const close = Math.min(recheck ?? delivery, sweep);
+  const path = close === sweep && (recheck ?? delivery) !== sweep
+    ? '定时补扫' : recheck === null ? '消息处理' : '二次查验';
+  const events = [
+    { at: created, title: '创建订单' },
+    { at: deadline, title: '权威截止' },
+    { at: delivery, title: '消息投递 · ' + (delivery > close ? '已关闭，跳过' : recheck === null ? '关闭' : '暂缓并安排二次查验') },
+    ...(recheck === null ? [] : [{ at: recheck, title: '二次查验 · ' + (path === '二次查验' ? '关闭' : '已关闭，跳过') }]),
+    { at: sweep, title: '定时补扫 · ' + (path === '定时补扫' ? '关闭' : '已关闭，跳过') }
+  ].sort((a, b) => a.at - b.at);
+  return { created, deadline, delivery, recheck, sweep, close, path, skew, delay, events, end: events.at(-1).at };
+}
+
+function renderCursor() {
+  if (!model) return;
+  const { deadline, delivery, close, path, skew } = model;
+  const now = Number(cursor.value);
+  byId('now').textContent = stamp(now);
+  byId('worker').textContent = stamp(now + skew);
+  cursor.setAttribute('aria-valuetext', stamp(now) + ' UTC');
+  const phase = now >= close ? '已关闭（' + path + '）' :
+    now >= deadline ? '已到期，待关闭' : '未到期，剩余 ' + (deadline - now) + ' 秒';
+  byId('status').textContent = phase + ' · ' + (now >= delivery ? '已收到消息' : '尚未收到消息');
+  [...byId('events').children].forEach((row, index) => {
+    row.classList.toggle('past', model.events[index].at <= now);
+    row.lastElementChild.textContent = model.events[index].at <= now ? '已到达' : '待到达';
+  });
+}
+
+function rebuild(focus = 'delivery') {
+  const [clock, validity, delay, skew] = fields;
+  const parts = clock.value.split(':').map(Number);
+  const created = parts[0] * 3600 + parts[1] * 60 + (parts[2] ?? 0);
+  const message = fields.some(field => !field.value || !field.validity.valid)
+    ? '请填写时刻，并输入范围内的整数。'
+    : created + validity.valueAsNumber * 60 + delay.valueAsNumber < created
+      ? '投递时刻早于创建。请增大投递偏差或有效分钟数。' : '';
+  byId('copyStatus').textContent = '';
+  if (message) {
+    model = null;
+    byId('status').textContent = message;
+    for (const id of ['deadline', 'difference', 'now', 'worker', 'start', 'end']) byId(id).textContent = '—';
+    byId('tests').value = '';
+    byId('events').replaceChildren();
+    byId('markers').replaceChildren();
+  }
+  for (const id of ['cursor', 'copy', 'jumpMessage', 'jumpDeadline', 'jumpSweep']) byId(id).disabled = Boolean(message);
+  if (message) return;
+
+  const previous = model ? Number(cursor.value) : null;
+  model = simulate(created, validity.valueAsNumber, delay.valueAsNumber, skew.valueAsNumber);
+  const { deadline, delivery, recheck, sweep, close, path, end, events } = model;
+  cursor.min = created;
+  cursor.max = end;
+  cursor.value = focus === 'preserve' && previous !== null ? previous : model[focus === 'preserve' ? 'delivery' : focus];
+  byId('deadline').textContent = stamp(deadline);
+  byId('difference').textContent = model.delay === 0 ? '准时 · 0 秒' : (model.delay < 0 ? '提前 ' : '迟到 ') + Math.abs(model.delay) + ' 秒';
+  byId('start').textContent = stamp(created);
+  byId('end').textContent = stamp(end);
+  byId('events').replaceChildren(...events.map(event => {
+    const row = document.createElement('div');
+    row.className = 'line';
+    const title = document.createElement('b');
+    title.textContent = event.title;
+    const time = document.createElement('time');
+    time.dateTime = stamp(event.at).replace(' ', 'T') + 'Z';
+    time.textContent = stamp(event.at);
+    row.append(title, time, document.createElement('small'));
+    return row;
+  }));
+  byId('markers').replaceChildren(...events.map(event => {
+    const dot = document.createElement('span');
+    dot.className = 'dot';
+    dot.style.left = (event.at - created) * 100 / (end - created) + '%';
+    return dot;
+  }));
+  byId('tests').value = [
+    '时间单位为秒，绝对时刻均为 UTC',
+    '给定：创建 = ' + stamp(created) + '，有效分钟 = ' + validity.value,
+    '给定：投递偏差 = ' + model.delay + '，节点时钟偏差 = ' + model.skew,
+    '断言：截止 = ' + stamp(deadline),
+    '断言：投递 = ' + stamp(delivery) + '，投递减截止 = ' + model.delay + ' 秒',
+    '断言：二次查验 = ' + (recheck === null ? '未安排' : stamp(recheck)),
+    '断言：定时补扫 = ' + stamp(sweep),
+    ...(close > created ? ['断言：关闭前 1 秒订单仍开放'] : []),
+    ...(delivery > deadline ? ['断言：截止时尚未收到消息'] : []),
+    '断言：' + stamp(close) + ' 由' + path + '关闭',
+    '断言：关闭状态仅变更一次'
+  ].join('\n');
+  renderCursor();
+}
+
+fields.forEach(field => field.addEventListener('input', () => rebuild('preserve')));
+cursor.addEventListener('input', renderCursor);
+for (const [id, property] of Object.entries({ jumpMessage: 'delivery', jumpDeadline: 'deadline', jumpSweep: 'sweep' })) {
+  byId(id).addEventListener('click', () => { cursor.value = model[property]; renderCursor(); });
+}
+for (const [id, settings] of Object.entries({ early: [-30, 0, 'delivery'], late: [90, 0, 'deadline'], slow: [0, -90, 'deadline'] })) {
+  byId(id).addEventListener('click', () => {
+    const [delay, skew, focus] = settings;
+    fields[0].value = '09:00:00';
+    fields[1].value = 15;
+    fields[2].value = delay;
+    fields[3].value = skew;
+    rebuild(focus);
+  });
+}
+byId('copy').addEventListener('click', async () => {
+  const tests = byId('tests');
+  try {
+    await navigator.clipboard.writeText(tests.value);
+    byId('copyStatus').textContent = '已复制';
+  } catch {
+    tests.focus();
+    tests.select();
+    const copied = typeof document.execCommand === 'function' && document.execCommand('copy');
+    byId('copyStatus').textContent = copied ? '已复制' : '已选中断言，请使用系统复制。';
+  }
+});
+rebuild();
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/mcp-security-checklist/"><span class="ghub-tag">Tools</span><span>AI Coding Agent 安全自检清单</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/video-model-prompt-guide/"><span class="ghub-tag">Tools</span><span>AI 视频运镜词典（Seedance/Kling/Sora）</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/curl-to-fetch/"><span class="ghub-tag">Tools</span><span>cURL 转 Fetch 离线转换器</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>

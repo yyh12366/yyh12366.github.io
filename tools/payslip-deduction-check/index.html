@@ -1,0 +1,274 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="逐项核对应发工资、扣款、补贴和补发，计算理论实发与未解释差额，支持虚构样例和打印。金额仅在本页临时处理。">
+<title>工资实发差额计算器｜应发与扣款核对</title>
+<style>
+:root{color-scheme:light;--ink:#162e29;--muted:#52665e;--line:#dce5dd;--paper:#f3f5ed;--green:#194d3e;--soft:#e6efdf;--warm:#fff4dc;--alert:#764705;font-family:system-ui,sans-serif}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);line-height:1.55}button,input{font:inherit}button{cursor:pointer}button:focus-visible,input:focus-visible{outline:3px solid #428b72;outline-offset:3px}
+.wrap{width:min(1120px,calc(100% - 40px));margin:auto}
+header{background:#123a30;color:#f4f8ed;padding:32px 0 76px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;font-size:.85rem;color:#e3efdf}
+.brand{display:inline-flex;align-items:center;gap:10px;font-weight:750;letter-spacing:.08em}
+.mark{display:grid;place-items:center;width:32px;height:32px;border:1px solid #85a897;border-radius:9px;color:#e6f3d4}
+h1{font-family:Georgia,"Songti SC",serif;font-size:clamp(2rem,5vw,3.65rem);line-height:1.14;margin:30px 0 12px;letter-spacing:-.035em}header p{margin:0;color:#d6e6d9}
+main.wrap{margin-top:-42px}.summary,.card,.samples{background:#fff;border:1px solid var(--line);border-radius:18px;box-shadow:0 8px 22px #20393009}
+.summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));overflow:hidden}
+.metric{padding:18px 22px;min-width:0}.metric+.metric{border-left:1px solid var(--line)}.metric:last-child{background:var(--soft)}.metric .label{display:block;color:var(--muted);font-size:.9rem}.number{display:block;font-size:clamp(1.35rem,3vw,2.2rem);font-weight:750;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.summary-note{grid-column:1/-1;border-top:1px solid var(--line);padding:10px 22px;margin:0;font-size:.85rem;color:var(--muted)}
+.samples{margin:18px 0;display:flex;flex-wrap:wrap;align-items:center;gap:9px;padding:13px 16px}.samples strong{font-size:.88rem;margin-right:4px}
+button{border:1px solid #c8d8cc;background:white;color:var(--green);border-radius:8px;padding:7px 12px;font-weight:650;font-size:.88rem}button:hover,button[aria-pressed=true]{background:var(--soft)}
+.sample-note{flex-basis:100%;margin:0;font-size:.87rem;color:var(--muted)}.sample-note[hidden]{display:none}
+.grid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:18px;align-items:start}.card{padding:20px}.card h2{margin:0;font-size:1.2rem}.card p{color:var(--muted);font-size:.88rem;margin:5px 0 14px}
+fieldset{border:0;padding:0;margin:0;min-width:0}fieldset+fieldset{border-top:1px solid var(--line);margin-top:14px;padding-top:13px}legend{font-weight:750;float:left;width:100%;margin-bottom:6px}.field{display:grid;grid-template-columns:minmax(0,1fr) minmax(95px,42%);align-items:center;gap:10px;margin:7px 0;font-size:.92rem}.amount{position:relative}.amount span{position:absolute;left:10px;top:7px;color:var(--muted);pointer-events:none}
+input[type=text]{width:100%;border:1px solid #cbd8ce;border-radius:8px;padding:6px 8px 6px 27px;color:var(--ink);background:#fbfcf9;font-variant-numeric:tabular-nums}input[aria-invalid=true]{border-color:#a34f22}.toggle{display:flex;gap:8px;align-items:center;margin:10px 0;color:var(--green);font-size:.88rem}input[type=checkbox]{accent-color:var(--green);width:17px;height:17px;flex:none}
+.cardhead{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}.primary{background:var(--green);color:white;border-color:var(--green)}.primary:hover{background:#28614e}
+table{width:100%;border-collapse:collapse;font-size:.86rem;table-layout:fixed}caption{text-align:left;color:var(--muted);margin-bottom:8px}th,td{text-align:left;padding:7px 4px;border-bottom:1px solid var(--line);overflow-wrap:anywhere}th:nth-child(2),td:nth-child(2){text-align:right;font-variant-numeric:tabular-nums;width:29%}th:last-child{width:31%}td:last-child,th:last-child{padding-left:9px}.flag{color:var(--alert);font-weight:650}.total{font-weight:750}.checks{margin-top:15px;background:var(--warm);border-radius:9px;padding:10px 12px;font-size:.85rem}.checks ul{padding-left:1.2em;margin:4px 0 0}.form-footer{display:flex;justify-content:flex-end;margin-top:12px}.foot{color:var(--muted);font-size:.83rem;padding:20px 0 26px}
+@media(max-width:760px){.grid{grid-template-columns:1fr}}
+@media(max-width:440px){.wrap{width:calc(100% - 24px)}header{padding-top:22px}.metric{padding:11px 8px}.metric .label{font-size:.77rem}.summary-note{padding-inline:9px}.card{padding:14px}.samples{padding:10px}.number{font-size:1.13rem}}
+@media print{@page{margin:13mm}body{background:white;color:black}header{background:white;color:black;padding:0 0 12px}header p,.top,.samples,.editor,.foot,button{display:none}h1{font-size:20pt;margin:0}.wrap{width:100%}main.wrap{margin:0}.grid{display:block}.summary,.card{box-shadow:none;border-color:#aaa;border-radius:0}.summary{margin-bottom:12px}.metric:last-child,.checks{background:white}.card{padding:10px}.metric{padding:8px}.number{font-size:15pt}tr,.summary,.checks{break-inside:avoid}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/payslip-deduction-check/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="工资实发差额计算器｜应发与扣款核对">
+<meta property="og:description" content="逐项核对应发工资、扣款、补贴和补发，计算理论实发与未解释差额，支持虚构样例和打印。金额仅在本页临时处理。">
+<meta property="og:url" content="https://yyh12366.github.io/tools/payslip-deduction-check/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="工资实发差额计算器｜应发与扣款核对">
+<meta name="twitter:description" content="逐项核对应发工资、扣款、补贴和补发，计算理论实发与未解释差额，支持虚构样例和打印。金额仅在本页临时处理。">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<header><div class="wrap">
+  <div class="top"><span class="brand"><span class="mark" aria-hidden="true">¥</span> 薪资核对工具</span><span>离线可用 · 金额仅在本页临时处理</span></div>
+  <h1>工资实发差额计算器</h1>
+  <p>逐项核对应发、扣款与补发，找出到账金额和理论实发之间的差额。</p>
+</div></header>
+<main class="wrap">
+  <section class="summary" aria-label="核对结果" aria-live="polite">
+    <div class="metric"><span class="label">理论实发</span><output class="number" id="expected">—</output></div>
+    <div class="metric"><span class="label">实际到账</span><output class="number" id="received">—</output></div>
+    <div class="metric"><span class="label">未解释差额</span><output class="number" id="difference">—</output></div>
+    <p class="summary-note" id="summary-note">差额 = 实际到账 − 理论实发。负数表示少于理论实发。</p>
+  </section>
+  <section class="samples" aria-label="虚构样例">
+    <strong>载入虚构样例</strong>
+    <button type="button" data-sample="missing" aria-pressed="false">漏填扣款</button>
+    <button type="button" data-sample="duplicate" aria-pressed="false">重复扣减</button>
+    <button type="button" data-sample="rounding" aria-pressed="false">四舍五入</button>
+    <p id="sample-note" class="sample-note" hidden></p>
+  </section>
+  <div class="grid">
+    <section class="card editor" aria-labelledby="input-title">
+      <h2 id="input-title">录入金额</h2>
+      <p id="input-help">仅填脱敏金额，单位为元，最多两位小数。无发生额填 0。选填项留空暂按 0 计算并标记待确认。</p>
+      <form id="amount-form" autocomplete="off">
+        <fieldset><legend>应发与调整</legend><div id="income-fields"></div>
+          <label class="toggle"><input id="included" type="checkbox" checked>补贴已计入应发总额</label>
+        </fieldset>
+        <fieldset><legend>扣款明细</legend><div id="deduction-fields"></div></fieldset>
+        <fieldset><legend>实际到账</legend><div id="received-fields"></div></fieldset>
+        <div class="form-footer"><button type="button" id="clear">清空金额</button></div>
+      </form>
+    </section>
+    <section class="card" aria-labelledby="table-title">
+      <div class="cardhead"><h2 id="table-title">分项核对表</h2><button type="button" class="primary" id="print">打印核对表</button></div>
+      <p>理论实发 = 应发总额 + 另计补贴 + 另计补发 − 扣款合计</p>
+      <table><caption id="table-caption">金额单位为元。扣款以正数录入，计算时统一减去。</caption>
+        <thead><tr><th scope="col">项目</th><th scope="col">金额</th><th scope="col">核对标记</th></tr></thead>
+        <tbody id="rows"></tbody>
+      </table>
+      <div class="checks" id="checks"></div>
+    </section>
+  </div>
+  <footer class="foot">页面不上传或保存录入数据。打印或另存为 PDF 会生成独立副本，请自行保管。</footer>
+</main>
+<script>
+'use strict';
+const byId = id => document.getElementById(id);
+const income = [
+  ['gross', '应发总额', true],
+  ['subsidy', '补贴金额'],
+  ['backpay', '另计补发']
+];
+const deductions = [
+  ['insurance', '社保（个人）'],
+  ['fund', '公积金（个人）'],
+  ['tax', '个人所得税'],
+  ['other', '其他扣款合计']
+];
+const receipt = [['paid', '实际到账', true]];
+const fields = [...income, ...deductions, ...receipt];
+for (const [group, items] of [['income', income], ['deduction', deductions], ['received', receipt]]) {
+  for (const [id, label, required] of items) {
+    const row = document.createElement('label');
+    row.className = 'field';
+    row.innerHTML = `<span>${label}</span><span class="amount"><span aria-hidden="true">¥</span><input id="${id}" type="text" inputmode="decimal" maxlength="14" autocomplete="off" aria-describedby="input-help" placeholder="${required ? '必填' : '选填'}"${required ? ' required' : ''}></span>`;
+    byId(group + '-fields').append(row);
+  }
+}
+const samples = {
+  missing: { tax: '', paid: '8780', focus: 'tax', note: '样例漏填 120 元个税，理论实发暂算 8,900 元，差额为 −120 元。补填个税后差额归零。' },
+  duplicate: { other: '120', paid: '8780', focus: 'other', note: '样例把 120 元个税再次录入其他扣款，理论实发为 8,660 元，差额为 +120 元。将其他扣款改为 0 后差额归零。' },
+  rounding: { gross: '10000.01', insurance: '600.01', fund: '500.01', tax: '120.01', paid: '8779.99', note: '例如两项扣款原始金额各含半分，逐项四舍五入后合计可能比先合计再四舍五入多 0.01 元。本例按工资条分项算得 8,779.98 元，到账多 0.01 元，请确认经办方取整顺序。' }
+};
+const formatter = new Intl.NumberFormat('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const format = cents => cents === null ? '—' : formatter.format(cents / 100);
+function readAmount(id) {
+  const value = byId(id).value.trim();
+  if (!value) return { cents: null, blank: true };
+  if (!/^(?:\d{1,11}(?:\.\d{1,2})?|\.\d{1,2})$/.test(value)) return { cents: null, blank: false };
+  const [whole, fraction = ''] = value.split('.');
+  return { cents: Number(whole) * 100 + Number(fraction.padEnd(2, '0')), blank: false };
+}
+let activeSample = null;
+function setSample(key) {
+  activeSample = key;
+  for (const button of document.querySelectorAll('[data-sample]')) {
+    button.setAttribute('aria-pressed', String(button.dataset.sample === key));
+  }
+  byId('sample-note').hidden = !key;
+  byId('sample-note').textContent = key ? samples[key].note : '';
+}
+function update() {
+  const amounts = Object.fromEntries(fields.map(([id]) => [id, readAmount(id)]));
+  const included = byId('included').checked;
+  const reminders = [];
+  const blanks = [];
+  const invalid = [];
+  const missing = [];
+  const rows = [];
+  const sample = activeSample ? samples[activeSample] : {};
+  const addRow = (label, cents, status = '', marked = false, total = false) => {
+    const row = document.createElement('tr');
+    if (total) row.className = 'total';
+    for (const value of [label, format(cents), status || '—']) {
+      row.insertCell().textContent = value;
+    }
+    if (marked) row.cells[2].className = 'flag';
+    rows.push(row);
+  };
+  const addField = ([id, label, required]) => {
+    const { cents, blank } = amounts[id];
+    const excluded = id === 'subsidy' && included;
+    const bad = cents === null && !blank;
+    const marked = bad || (!excluded && blank) || sample.focus === id;
+    byId(id).setAttribute('aria-invalid', String(bad));
+    let status = excluded ? '已计入应发' : '已录入';
+    if (bad) {
+      status = excluded ? '已计入／格式错误' : '格式错误';
+      invalid.push(label);
+    } else if (blank && !excluded) {
+      status = required ? '待填' : '待确认／暂按 0';
+      (required ? missing : blanks).push(label);
+    } else if (sample.focus === id) {
+      status = '待确认／疑似重复';
+    }
+    addRow(label, cents, status, marked);
+  };
+  income.forEach(addField);
+  deductions.forEach(addField);
+  const deductionsValid = deductions.every(([id]) => amounts[id].blank || amounts[id].cents !== null);
+  const deductionTotal = deductionsValid ? deductions.reduce((sum, [id]) => sum + (amounts[id].cents ?? 0), 0) : null;
+  addRow('扣款合计', deductionTotal, deductionsValid && deductions.some(([id]) => amounts[id].blank) ? '暂算' : '', false, true);
+  const adjustmentValid = ([id]) => amounts[id].blank || amounts[id].cents !== null;
+  const expected = amounts.gross.cents !== null && deductionTotal !== null && adjustmentValid(income[2]) && (included || adjustmentValid(income[1]))
+    ? amounts.gross.cents + (included ? 0 : amounts.subsidy.cents ?? 0) + (amounts.backpay.cents ?? 0) - deductionTotal
+    : null;
+  const paid = amounts.paid.cents;
+  const difference = paid === null || expected === null ? null : paid - expected;
+  addRow('理论实发', expected, expected !== null && blanks.length ? '暂算' : '', false, true);
+  receipt.forEach(addField);
+  addRow('未解释差额', difference, difference === null ? '' : difference === 0 ? (blanks.length ? '暂算相符' : '相符') : '待确认', difference !== null && difference !== 0, true);
+  byId('rows').replaceChildren(...rows);
+  byId('expected').textContent = format(expected);
+  byId('received').textContent = format(paid);
+  byId('difference').textContent = (difference > 0 ? '+' : '') + format(difference);
+  const direction = difference === null ? '' : difference < 0 ? ' 当前到账少于理论实发。' : difference > 0 ? ' 当前到账多于理论实发。' : ' 当前差额为零。';
+  byId('summary-note').textContent = '差额 = 实际到账 − 理论实发。' + direction + (expected !== null && blanks.length ? ' 部分金额留空，结果为暂算。' : '');
+  if (missing.length) reminders.push('请补填' + missing.join('、') + '。');
+  if (invalid.length) reminders.push('请检查' + invalid.join('、') + '，金额须为非负数且最多两位小数。');
+  if (blanks.length) reminders.push('请确认' + blanks.join('、') + '是否有发生额。');
+  if (activeSample === 'duplicate') reminders.push('请确认其他扣款是否重复录入个人所得税。');
+  if (difference !== null && difference !== 0) {
+    reminders.push(Math.abs(difference) === 1 ? '请向薪资经办方确认分项取整顺序及原始金额。' : '请向薪资经办方按工资条逐项核对应发、调整、扣款及到账口径。');
+  }
+  const heading = document.createElement('strong');
+  heading.textContent = '待确认事项';
+  const list = document.createElement('ul');
+  for (const reminder of reminders.length ? reminders : ['当前各项已录入，到账金额与理论实发相符。']) {
+    const item = document.createElement('li');
+    item.textContent = reminder;
+    list.append(item);
+  }
+  byId('checks').replaceChildren(heading, list);
+  byId('table-caption').textContent = '金额单位为元。扣款以正数录入，计算时统一减去。' + (activeSample ? ' 当前为虚构样例。' : '');
+}
+function reset() {
+  byId('amount-form').reset();
+  setSample(null);
+  update();
+}
+byId('amount-form').addEventListener('submit', event => event.preventDefault());
+byId('amount-form').addEventListener('input', () => {
+  setSample(null);
+  update();
+});
+for (const button of document.querySelectorAll('[data-sample]')) {
+  button.addEventListener('click', () => {
+    const key = button.dataset.sample;
+    const values = { gross: '10000', subsidy: '300', backpay: '0', insurance: '600', fund: '500', tax: '120', other: '0', ...samples[key] };
+    byId('included').checked = true;
+    for (const [id] of fields) byId(id).value = values[id];
+    setSample(key);
+    update();
+  });
+}
+byId('clear').addEventListener('click', reset);
+byId('print').addEventListener('click', () => window.print());
+window.addEventListener('pageshow', event => { if (event.persisted) reset(); });
+reset();
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/how-i-made-257ca1/"><span class="ghub-tag">Tools</span><span>实用工具：围绕「How I made a Python file」的交互工作台</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/bun-compile-target-picker/"><span class="ghub-tag">Tools</span><span>Bun 单文件打包目标选择器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/react-request-race-simulator/"><span class="ghub-tag">Tools</span><span>React 请求竞态模拟器与旧响应排查表</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>
