@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bun 单文件打包目标选择器 | bun build --compile</title>
+<meta name="description" content="按操作系统、CPU 架构和 Linux libc 选择 Bun 1.3.5 打包目标，复制构建命令，并在目标机器上核对启动和运行情况。">
+<style>
+:root{color-scheme:light;--ink:#20203b;--muted:#55566d;--line:#ddddee;--accent:#5435bb;--paper:#f7f7fb;font-family:system-ui,"PingFang SC","Microsoft YaHei",sans-serif;color:var(--ink);background:var(--paper)}
+*{box-sizing:border-box}body{margin:0}header{border-bottom:1px solid var(--line);background:#fff}.wrap{width:min(1120px,calc(100% - 40px));margin:auto}.bar{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:16px 0;font-size:.83rem;font-weight:650}.brand{display:flex;align-items:center;gap:10px}.logo{background:#241d46;color:#e4d9ff;border-radius:9px;padding:7px 10px;font:700 .95rem ui-monospace,monospace}.version{background:#eee8ff;color:#4c329e;border-radius:100px;padding:6px 11px;white-space:nowrap;font:700 .76rem ui-monospace,monospace}.hero{border-bottom:1px solid var(--line);background:radial-gradient(ellipse at 87% 15%,#e3dbff,transparent 68%),linear-gradient(110deg,#f7f3ff,#eeeaff);padding:clamp(30px,6vw,66px) 0}.hero small{font:700 .83rem ui-monospace,monospace;color:var(--accent)}h1{font-size:clamp(1.9rem,5vw,3.25rem);letter-spacing:-.055em;line-height:1.16;margin:13px 0}.hero p,.sub{color:var(--muted);line-height:1.65;margin:0}main.wrap{padding:28px 0 36px}.grid{display:grid;grid-template-columns:minmax(0, .85fr) minmax(0,1.15fr);gap:18px;align-items:start}.panel{background:white;border:1px solid var(--line);border-radius:17px;padding:20px;box-shadow:0 5px 18px #21194508}h2{font-size:1.16rem;margin:0 0 7px}.sub{font-size:.88rem}fieldset{border:0;padding:0;margin:17px 0 0;min-width:0}legend{font-size:.84rem;font-weight:700;margin-bottom:7px;padding:0}.options{display:flex;flex-wrap:wrap;gap:7px}.options label{display:flex;align-items:center;gap:6px;cursor:pointer;background:#fafaff;border:1px solid var(--line);border-radius:8px;padding:8px 9px;font-size:.84rem}.options label:has(:checked){background:#f0eaff;border-color:#a58ce7;color:#432790}input{margin:0;accent-color:var(--accent)}fieldset:disabled{opacity:.53}.terminal{background:#211b37;color:#f7f1ff;border-color:#211b37}.terminal .sub{color:#d4c9ec}.top{display:flex;align-items:start;justify-content:space-between;gap:12px}.top h2{margin-top:3px}button{cursor:pointer;border:1px solid #dbccff;border-radius:8px;background:#e7ddff;color:#332165;font:700 .83rem system-ui;padding:8px 11px;white-space:nowrap}button:disabled{opacity:.5;cursor:default}:focus-visible{outline:2px solid #9370ee;outline-offset:3px}textarea{resize:vertical;display:block;width:100%;min-height:124px;margin:13px 0 8px;border:1px solid #55496c;border-radius:9px;background:#171229;color:#efe6ff;padding:12px;overflow-wrap:anywhere;font: .82rem/1.65 ui-monospace,monospace}textarea::placeholder{color:#c9bbdf}.status{min-height:1.4em;color:#ddcaff;font-size:.8rem;margin:0}.results{margin-top:18px}.targets{list-style:none;padding:0;margin:10px 0 0;display:grid;gap:6px}.targets li{display:flex;flex-wrap:wrap;justify-content:space-between;gap:5px 12px;padding:8px 10px;border-radius:7px;background:#f7f5fc;font-size:.82rem}.targets code{overflow-wrap:anywhere}.ok{color:#205c47}.bad{color:#9b303f}.checks{margin-top:18px}.checks ul{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 26px;line-height:1.65;font-size:.88rem;margin:12px 0 0;padding-left:1.25rem}.checks code{overflow-wrap:anywhere}footer{color:var(--muted);font-size:.77rem;padding:0 0 25px}@media(max-width:720px){.grid,.checks ul{grid-template-columns:1fr}.wrap{width:calc(100% - 28px)}.panel{padding:16px}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/bun-compile-target-picker/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="Bun 单文件打包目标选择器 | bun build --compile">
+<meta property="og:description" content="按操作系统、CPU 架构和 Linux libc 选择 Bun 1.3.5 打包目标，复制构建命令，并在目标机器上核对启动和运行情况。">
+<meta property="og:url" content="https://yyh12366.github.io/tools/bun-compile-target-picker/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="Bun 单文件打包目标选择器 | bun build --compile">
+<meta name="twitter:description" content="按操作系统、CPU 架构和 Linux libc 选择 Bun 1.3.5 打包目标，复制构建命令，并在目标机器上核对启动和运行情况。">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<header><div class="wrap bar"><span class="brand"><span class="logo" aria-hidden="true">&gt;_</span>Bun 构建工具</span><span class="version">Bun v1.3.5</span></div></header>
+<section class="hero"><div class="wrap"><small>bun build --compile</small><h1>Bun 单文件打包目标选择器</h1><p>按目标机器勾选平台。每个受支持的组合生成一条构建命令。</p></div></section>
+<main class="wrap">
+<div class="grid">
+<section class="panel" aria-labelledby="selection">
+<h2 id="selection">选择目标</h2><p class="sub">支持多选。同一批命令的输出文件名各不相同。</p>
+<form id="options" autocomplete="off">
+<fieldset><legend>操作系统</legend><div class="options">
+<label><input type="checkbox" name="os" value="linux" checked> Linux</label>
+<label><input type="checkbox" name="os" value="darwin"> macOS</label>
+<label><input type="checkbox" name="os" value="windows"> Windows</label>
+</div></fieldset>
+<fieldset><legend>CPU 架构</legend><div class="options">
+<label><input type="checkbox" name="arch" value="x64" checked> x64</label>
+<label><input type="checkbox" name="arch" value="arm64"> arm64</label>
+</div></fieldset>
+<fieldset id="libc"><legend>Linux libc</legend><div class="options">
+<label><input type="checkbox" name="libc" value="glibc" checked> glibc</label>
+<label><input type="checkbox" name="libc" value="musl"> musl</label>
+</div></fieldset>
+<fieldset id="cpu"><legend>x64 指令集</legend><div class="options">
+<label><input type="radio" name="cpu" value="baseline" checked> Baseline</label>
+<label><input type="radio" name="cpu" value="default"> 默认（需 AVX2）</label>
+</div></fieldset>
+</form>
+<div class="results"><h2>组合状态</h2><p class="sub" id="count" aria-live="polite"></p><ul class="targets" id="targets"></ul></div>
+</section>
+<section class="panel terminal" aria-labelledby="commands-heading">
+<div class="top"><h2 id="commands-heading">构建命令</h2><button type="button" id="copy" disabled>复制全部</button></div>
+<p class="sub">构建前确认 <code>bun --version</code> 为 1.3.5，并将 <code>./src/index.ts</code> 和 <code>my-app</code> 换成项目所需名称。</p>
+<textarea id="commands" aria-label="生成的构建命令" readonly spellcheck="false" placeholder="暂无可生成的命令"></textarea>
+<p class="status" id="status" role="status"></p>
+</section>
+</div>
+<section class="panel checks" aria-labelledby="checks-heading">
+<h2 id="checks-heading">目标机器启动与运行核对</h2>
+<ul>
+<li>用 <code>uname -m</code>（Linux / macOS）或 Windows「系统信息」确认架构。<code>x86_64</code> 对应 x64，<code>aarch64</code> 对应 arm64。</li>
+<li>Linux 用 <code>ldd --version</code> 核对 glibc 或 musl，也可查看发行版文档。在实际 CPU 上验证指令集兼容性。</li>
+<li>把产物复制到目标机器。Linux / macOS 用 <code>chmod +x ./文件名</code> 后运行 <code>./文件名</code>，Windows PowerShell 运行 <code>.\文件名.exe</code>。</li>
+<li>验证常用参数、退出码和核心功能，并检查配置、资源文件及原生依赖能否在实际运行目录中加载。</li>
+</ul>
+</section>
+<noscript><p>请启用 JavaScript 以生成和复制命令。</p></noscript>
+</main>
+<footer class="wrap">离线运行 · 选择仅用于生成当前页面中的命令</footer>
+<script>
+"use strict";
+const form = document.querySelector("#options");
+const commands = document.querySelector("#commands");
+const targetList = document.querySelector("#targets");
+const button = document.querySelector("#copy");
+const status = document.querySelector("#status");
+const count = document.querySelector("#count");
+const platforms = {
+  linux: { label: "Linux", arches: ["x64", "arm64"] },
+  darwin: { label: "macOS", arches: ["x64", "arm64"] },
+  windows: { label: "Windows", arches: ["x64"] }
+};
+
+function selected(name) {
+  return Array.from(form.querySelectorAll('input[name="' + name + '"]:checked'), input => input.value);
+}
+
+function render() {
+  const systems = selected("os");
+  const arches = selected("arch");
+  const libcs = selected("libc");
+  const baseline = selected("cpu")[0] === "baseline";
+  document.querySelector("#libc").disabled = !systems.includes("linux");
+  document.querySelector("#cpu").disabled = !arches.includes("x64") || !systems.length;
+
+  const lines = [];
+  targetList.replaceChildren();
+  status.textContent = "";
+
+  function addResult(label, detail, supported) {
+    const row = document.createElement("li");
+    const name = document.createElement("span");
+    const result = document.createElement(supported ? "code" : "span");
+    name.textContent = label;
+    result.className = supported ? "ok" : "bad";
+    result.textContent = detail;
+    row.append(name, result);
+    targetList.append(row);
+  }
+
+  for (const os of systems) {
+    for (const arch of arches) {
+      const platform = platforms[os];
+      const label = platform.label + " / " + arch;
+      if (!platform.arches.includes(arch)) {
+        addResult(label, "不支持", false);
+        continue;
+      }
+      const variants = os === "linux" ? libcs : [""];
+      if (!variants.length) addResult(label, "请选择 Linux libc", false);
+      for (const libc of variants) {
+        const suffix = libc === "musl" ? "-musl" : "";
+        const profile = arch === "x64" && baseline ? "-baseline" : "";
+        const target = os + "-" + arch + suffix + profile;
+        const extension = os === "windows" ? ".exe" : "";
+        addResult(label + (libc ? " / " + libc : ""), "bun-" + target, true);
+        lines.push("bun build --compile --target=bun-" + target + " ./src/index.ts --outfile my-app-" + target + extension);
+      }
+    }
+  }
+
+  commands.value = lines.join("\n");
+  button.disabled = !lines.length;
+  count.textContent = systems.length && arches.length ? "可生成 " + lines.length + " 条命令" : "请至少选择一个操作系统和一种 CPU 架构。";
+}
+
+button.addEventListener("click", async () => {
+  const value = commands.value;
+  try {
+    await navigator.clipboard.writeText(value);
+    if (commands.value === value) status.textContent = "已复制全部命令。";
+  } catch {
+    if (commands.value !== value) return;
+    commands.focus();
+    commands.select();
+    try {
+      if (document.execCommand("copy")) {
+        status.textContent = "已复制全部命令。";
+        return;
+      }
+    } catch {
+      // Keep the command selected for manual copying.
+    }
+    status.textContent = "已选中命令，请使用系统复制快捷键或长按复制。";
+  }
+});
+
+form.addEventListener("change", render);
+form.addEventListener("submit", event => event.preventDefault());
+render();
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/payment-idempotency-simulator/"><span class="ghub-tag">Tools</span><span>支付幂等模拟器：重试与重复扣款自检</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/css-clamp-calculator/"><span class="ghub-tag">Tools</span><span>CSS clamp() 计算器：响应式字号与间距</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/pull-request-review-checklist/"><span class="ghub-tag">Tools</span><span>PR 代码审查清单生成器：按改动类型生成</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>

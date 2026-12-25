@@ -1,0 +1,258 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>React 请求竞态模拟器与旧响应排查表</title>
+<meta name="description" content="拖动两次列表筛选请求的发出和返回时间，逐步对比无保护、取消旧请求和忽略过期响应，并复制 React 旧响应排查清单。">
+<style>
+:root{color-scheme:dark;--bg:#10111a;--panel:#181a26;--line:#2b2e40;--text:#f1f0fa;--muted:#a6a9bf;--violet:#b7a4ff;--mint:#76e3cb;--orange:#ffb486}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 65% 0,#221a38 0,transparent 38rem),var(--bg);color:var(--text);font:15px/1.6 system-ui,sans-serif}
+.wrap{width:min(1120px,calc(100% - 40px));margin:auto}header{border-bottom:1px solid var(--line)}header .wrap{height:64px;display:flex;align-items:center;justify-content:space-between;gap:12px}.brand{font-weight:750;letter-spacing:.025em}.logo{display:inline-grid;place-items:center;background:#322650;color:var(--violet);border-radius:9px;width:32px;height:32px;margin-right:9px}.offline,.eyebrow,.mono,output{font-family:ui-monospace,monospace}.offline{color:var(--mint);font-size:12px;white-space:nowrap}
+main{padding:42px 0 28px}.eyebrow{color:var(--violet);font-size:12px;letter-spacing:.14em;margin:0 0 8px}h1{font-size:clamp(30px,5.3vw,56px);line-height:1.15;letter-spacing:-.04em;margin:0}p{margin:0}.intro{color:var(--muted);margin:14px 0 26px}.panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:20px}.panel-head,.section-head,.actions,.lane-label{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}h2,h3{margin:0;line-height:1.3}h2{font-size:21px}h3{font-size:16px}.hint,.axis,footer{color:var(--muted);font-size:13px}.panel-head{margin-bottom:14px}.controls{display:flex;gap:8px;flex-wrap:wrap}button{font:inherit;font-size:13px;font-weight:650;background:#222536;color:var(--text);border:1px solid #3c4056;border-radius:8px;padding:7px 11px;cursor:pointer}button:hover{border-color:var(--violet)}button:disabled{opacity:.45;cursor:default}.primary{background:var(--violet);color:#17112c;border-color:var(--violet)}:focus-visible{outline:2px solid var(--mint);outline-offset:3px}
+.plot{background:#121420;border:1px solid var(--line);border-radius:11px;padding:12px}.axis,.lane{display:grid;grid-template-columns:125px minmax(0,1fr);gap:10px;align-items:center}.ticks{display:flex;justify-content:space-between}.lane{margin-top:8px}.lane-label{justify-content:flex-start;font-size:13px}.tag{display:inline-grid;place-items:center;width:23px;height:23px;border-radius:6px;background:#352b51;color:var(--violet);font-weight:800}.lane-b .tag{background:#1c3e3c;color:var(--mint)}.track{height:28px;position:relative;background:repeating-linear-gradient(90deg,#303348 0 1px,transparent 1px 20%);border-right:1px solid #303348}.bar{position:absolute;top:10px;height:8px;border-radius:6px;background:var(--violet);min-width:2px}.lane-b .bar{background:var(--mint)}.cursor{position:absolute;top:0;bottom:0;width:2px;background:#fff;z-index:1;box-shadow:0 0 7px #fff8}
+.sliders{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:12px 0}.slider{display:block;background:#202231;border:1px solid var(--line);border-radius:9px;padding:8px 10px;font-size:13px}.slider span{display:flex;justify-content:space-between;gap:5px}.slider output{color:var(--violet)}.slider:nth-child(n+3) output{color:var(--mint)}input[type=range]{width:100%;margin:7px 0 0;accent-color:var(--violet);cursor:ew-resize}.slider:nth-child(n+3) input{accent-color:var(--mint)}.actions{justify-content:flex-start}.event{margin-left:auto;font-size:13px;color:var(--muted)}.event strong{color:var(--text)}
+section+section{margin-top:22px}.section-head{margin-bottom:10px}.cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.card{padding:15px;border-top:2px solid var(--tone);min-width:0}.card .hint{margin-top:5px}.result{display:block;color:var(--tone);font-size:19px;font-weight:750;margin:9px 0 2px}.checklist ol{margin:12px 0 0;padding-left:23px;color:var(--muted)}.checklist li+li{margin-top:6px}.checklist strong{color:var(--text)}footer{padding:0 0 20px}
+@media(max-width:680px){.wrap{width:calc(100% - 24px)}main{padding-top:29px}.panel{padding:13px}.sliders{grid-template-columns:repeat(2,minmax(0,1fr))}.cards{grid-template-columns:1fr}.axis,.lane{grid-template-columns:77px minmax(0,1fr);gap:7px}.lane-label{font-size:12px;gap:4px}.tag{width:19px;height:19px}.event{width:100%;margin-left:0}.plot{padding:8px}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/react-request-race-simulator/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="React 请求竞态模拟器与旧响应排查表">
+<meta property="og:description" content="拖动两次列表筛选请求的发出和返回时间，逐步对比无保护、取消旧请求和忽略过期响应，并复制 React 旧响应排查清单。">
+<meta property="og:url" content="https://yyh12366.github.io/tools/react-request-race-simulator/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="React 请求竞态模拟器与旧响应排查表">
+<meta name="twitter:description" content="拖动两次列表筛选请求的发出和返回时间，逐步对比无保护、取消旧请求和忽略过期响应，并复制 React 旧响应排查清单。">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<header><div class="wrap"><div class="brand"><span class="logo" aria-hidden="true">↯</span>请求实验室</div><span class="offline">● 离线模拟</span></div></header>
+<main class="wrap">
+<p class="eyebrow">REACT / REQUEST RACE</p>
+<h1>React 请求竞态模拟器</h1>
+<p class="intro">快速从「绘图」切到「烘焙」。拖动发出和返回时间，再逐步看哪条响应写进了列表。</p>
+<section class="panel" aria-labelledby="timeline-title">
+<div class="panel-head"><h2 id="timeline-title">请求时间轴</h2><span class="hint">每次拖动后，从起点重新演示</span></div>
+<div class="plot" aria-hidden="true">
+<div class="axis"><span>虚拟时间</span><div class="ticks mono"><span>0</span><span>200</span><span>400</span><span>600</span><span>800</span><span>1000 ms</span></div></div>
+<div class="lane"><div class="lane-label"><span class="tag">A</span> 绘图</div><div class="track"><div class="bar" id="bar-a"></div><div class="cursor"></div></div></div>
+<div class="lane lane-b"><div class="lane-label"><span class="tag">B</span> 烘焙</div><div class="track"><div class="bar" id="bar-b"></div><div class="cursor"></div></div></div>
+</div>
+<div class="sliders">
+<label class="slider"><span>A 发出 <output id="out-a-send" for="a-send"></output></span><input id="a-send" type="range" min="0" max="1000" step="10" value="100"></label>
+<label class="slider"><span>A 返回 <output id="out-a-end" for="a-end"></output></span><input id="a-end" type="range" min="0" max="1000" step="10" value="850"></label>
+<label class="slider"><span>B 发出 <output id="out-b-send" for="b-send"></output></span><input id="b-send" type="range" min="0" max="1000" step="10" value="300"></label>
+<label class="slider"><span>B 返回 <output id="out-b-end" for="b-end"></output></span><input id="b-end" type="range" min="0" max="1000" step="10" value="550"></label>
+</div>
+<div class="actions"><div class="controls">
+<button class="primary" id="play" type="button">▶ 播放</button><button id="next" type="button">下一步 →</button><button id="reset" type="button">回到起点</button>
+</div><p class="event" id="event" role="status"></p></div>
+</section>
+<section aria-labelledby="result-title">
+<div class="section-head"><h2 id="result-title">页面采用的响应</h2><span class="hint" id="filter"></span></div>
+<div class="cards">
+<article class="panel card" style="--tone:var(--orange)"><h3>无保护</h3><p class="hint">每次返回都更新列表</p><strong class="result" id="none-value"></strong><p class="hint" id="none-note"></p></article>
+<article class="panel card" style="--tone:var(--mint)"><h3>取消旧请求</h3><p class="hint">切换时中止仍在途的旧请求</p><strong class="result" id="abort-value"></strong><p class="hint" id="abort-note"></p></article>
+<article class="panel card" style="--tone:var(--violet)"><h3>忽略过期响应</h3><p class="hint">只提交最新请求的结果</p><strong class="result" id="ignore-value"></strong><p class="hint" id="ignore-note"></p></article>
+</div>
+</section>
+<section class="panel checklist" aria-labelledby="check-title">
+<div class="section-head"><h2 id="check-title">旧响应排查清单</h2><button id="copy" type="button">复制清单</button></div>
+<ol id="check-items">
+<li><strong>依赖变化。</strong>确认筛选条件、分页及排序等请求输入都包含在 Effect 依赖中。用请求标识记录发出、返回和提交顺序。</li>
+<li><strong>组件卸载。</strong>在 Effect 清理中取消请求或让本轮结果失效。验证卸载后的成功、失败与 loading 更新都不会提交。</li>
+<li><strong>取消时机。</strong>每轮建立独立的 AbortController 并传入 signal。依赖变化或卸载时立即调用 abort()，将主动取消与真实错误分开处理。</li>
+<li><strong>提交前复查。</strong>若解析或转换在取消后仍可能完成，在写入列表、错误或 loading 前核对请求标识或失效标记。</li>
+</ol>
+<p class="hint" id="copy-status" role="status"></p>
+<textarea id="copy-text" aria-label="可手动复制的排查清单" rows="6" hidden style="width:100%;margin-top:8px"></textarea>
+</section>
+</main>
+<footer class="wrap">内置虚构数据 · 时间轴单位为毫秒</footer>
+<script>
+'use strict';
+const byId = id => document.getElementById(id);
+const aSend = byId('a-send');
+const aEnd = byId('a-end');
+const bSend = byId('b-send');
+const bEnd = byId('b-end');
+const inputs = [aSend, aEnd, bSend, bEnd];
+const requests = {
+  A: { filter: '绘图', items: '素描本、炭笔' },
+  B: { filter: '烘焙', items: '量杯、面粉筛' }
+};
+let step = 0;
+let timer = null;
+
+function eventsForInputs() {
+  return [
+    { id: 'A', send: true, time: +aSend.value },
+    { id: 'B', send: true, time: +bSend.value },
+    { id: 'A', send: false, time: +aEnd.value },
+    { id: 'B', send: false, time: +bEnd.value }
+  ].sort((first, second) => first.time - second.time);
+}
+
+function render() {
+  const events = eventsForInputs();
+  const modes = {
+    none: { value: '', note: '等待响应' },
+    abort: { value: '', note: '等待响应' },
+    ignore: { value: '', note: '等待响应' }
+  };
+  let active = '';
+  let aReturned = false;
+  let aAborted = false;
+  for (const event of events.slice(0, step)) {
+    const id = event.id;
+    if (event.send) {
+      active = id;
+      if (id === 'B' && !aReturned) {
+        aAborted = true;
+        modes.abort.note = 'A 已取消，等待 B 返回';
+      }
+      continue;
+    }
+    if (id === 'A') aReturned = true;
+    modes.none = { value: id, note: id === active ? '与当前筛选匹配' : '旧响应覆盖了当前列表' };
+    if (id === 'A' && aAborted) {
+      modes.abort.note = 'A 已取消，原定返回时刻无响应';
+    } else {
+      modes.abort = { value: id, note: '响应已提交' };
+    }
+    if (id === active) {
+      modes.ignore = { value: id, note: '响应已提交' };
+    } else {
+      modes.ignore.note = 'A 已过期，跳过提交';
+    }
+  }
+  for (const [mode, result] of Object.entries(modes)) {
+    byId(mode + '-value').textContent = result.value
+      ? result.value + ' · ' + requests[result.value].items : '暂无数据';
+    const stale = result.value && result.value !== active;
+    byId(mode + '-note').textContent = stale && mode !== 'none'
+      ? result.note + ' · 当前仍显示旧列表' : result.note;
+  }
+  const event = events[step - 1];
+  const time = event ? event.time : 0;
+  byId('filter').textContent = active ? '当前筛选 · ' + requests[active].filter : '尚未发出请求';
+  byId('event').textContent = event
+    ? '第 ' + step + '/4 步 · ' + time + ' ms · ' + event.id + (event.send ? ' 发出' : ' 到达预定返回时刻') + (step === 4 ? ' · 演示结束' : '')
+    : '第 0/4 步 · 等待发出 A';
+  for (const cursor of document.querySelectorAll('.cursor')) cursor.style.left = time / 10 + '%';
+  byId('next').disabled = step === events.length;
+  byId('play').textContent = timer !== null ? 'Ⅱ 暂停' : step === events.length ? '↻ 重播' : '▶ 播放';
+}
+
+function stop() {
+  clearInterval(timer);
+  timer = null;
+}
+function restart() {
+  stop();
+  step = 0;
+  render();
+}
+function updateTiming() {
+  for (const input of inputs) byId('out-' + input.id).textContent = input.value + ' ms';
+  for (const [id, send, end] of [['a', aSend, aEnd], ['b', bSend, bEnd]]) {
+    const bar = byId('bar-' + id);
+    bar.style.left = +send.value / 10 + '%';
+    bar.style.width = (+end.value - +send.value) / 10 + '%';
+  }
+  restart();
+}
+for (const input of inputs) {
+  input.addEventListener('input', () => {
+    if (input === aSend) input.value = Math.min(+input.value, +aEnd.value, +bSend.value);
+    if (input === aEnd) input.value = Math.max(+input.value, +aSend.value);
+    if (input === bSend) input.value = Math.max(+aSend.value, Math.min(+input.value, +bEnd.value));
+    if (input === bEnd) input.value = Math.max(+input.value, +bSend.value);
+    updateTiming();
+  });
+}
+byId('reset').addEventListener('click', restart);
+byId('next').addEventListener('click', () => {
+  stop();
+  step += 1;
+  render();
+});
+byId('play').addEventListener('click', () => {
+  if (timer !== null) {
+    stop();
+  } else {
+    if (step === 4) step = 0;
+    timer = setInterval(() => {
+      step += 1;
+      if (step === 4) stop();
+      render();
+    }, 650);
+  }
+  render();
+});
+byId('copy').addEventListener('click', async () => {
+  const items = [...document.querySelectorAll('#check-items li')];
+  const text = 'React 旧响应排查清单\n' + items.map((item, index) => (index + 1) + '. ' + item.textContent.trim()).join('\n');
+  const field = byId('copy-text');
+  const status = byId('copy-status');
+  try {
+    await navigator.clipboard.writeText(text);
+    field.hidden = true;
+    status.textContent = '已复制清单';
+  } catch {
+    field.value = text;
+    field.hidden = false;
+    field.focus();
+    field.select();
+    let copied = false;
+    try { copied = document.execCommand('copy'); } catch {}
+    if (copied) {
+      field.hidden = true;
+      byId('copy').focus();
+    }
+    status.textContent = copied ? '已复制清单' : '清单已选中，请使用设备的复制功能。';
+  }
+});
+updateTiming();
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/local-llm-vram-calculator/"><span class="ghub-tag">Tools</span><span>本地大模型显存计算器：量化与上下文估算</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/mysql-explain-index-check/"><span class="ghub-tag">Tools</span><span>MySQL EXPLAIN 索引自检与慢查询练习台</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/reward-verifier-calculator/"><span class="ghub-tag">Tools</span><span>验证器误放与正奖励污染计算器</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>
