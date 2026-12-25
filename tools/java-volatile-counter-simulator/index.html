@@ -1,0 +1,281 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Java volatile 计数器模拟器｜为什么自增会丢？</title>
+<meta name="description" content="逐步调度两个虚拟线程，观察 Java volatile 自增如何丢失更新，并对比 AtomicInteger 与 synchronized 的计数行为。">
+<style>
+:root{color-scheme:light;--ink:#19172a;--muted:#5d576d;--purple:#5537bb;--line:#e7e1f0;--paper:#fff;--bg:#f6f4fa;--code:#242036;font-family:system-ui,"PingFang SC",sans-serif}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-size:14px;line-height:1.55}button,input{font:inherit}button{cursor:pointer}button:disabled{cursor:default;opacity:.48}button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid #9275ef;outline-offset:3px}button{border:1px solid var(--line);border-radius:9px;background:white;color:var(--ink);padding:8px 13px;font-weight:650}button:hover:not(:disabled){border-color:#9878ed}header{background:#20182e;color:white}.wrap{max-width:1180px;margin:auto;padding-inline:26px}.brand{display:flex;align-items:center;gap:9px;padding-block:16px;font-size:13px;font-weight:700;letter-spacing:.08em}.brand b{display:grid;place-items:center;width:28px;height:28px;background:#a78af9;color:#211333;border-radius:8px;font-family:monospace;letter-spacing:0}.hero{background:radial-gradient(ellipse at 86% 0%,#ded0fb,transparent 57%),linear-gradient(110deg,#ebe5f9,#f3effa);border-bottom:1px solid #e7dff3}.hero .wrap{padding-block:34px 36px;display:flex;align-items:center;justify-content:space-between;gap:24px}.eyebrow{font:700 13px ui-monospace,monospace;color:var(--purple);letter-spacing:.13em}h1{font-size:clamp(30px,5vw,54px);letter-spacing:-.045em;line-height:1.13;margin:8px 0 12px}.hero p{margin:0;color:var(--muted)}.hero-code{font:700 clamp(30px,5vw,58px) ui-monospace,monospace;color:#5c3eac;background:#ffffff70;border:1px solid #fff;border-radius:22px;padding:12px 25px;transform:rotate(-5deg);box-shadow:0 10px 32px #57448715;white-space:nowrap}
+main.wrap{padding-block:24px 38px}.grid{display:grid;grid-template-columns:minmax(0,1fr) 310px;align-items:start;gap:18px}.card{background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:19px;box-shadow:0 3px 11px #29144408;min-width:0}.main-card{grid-row:span 2}.side-stack{display:grid;gap:18px}h2{font-size:17px;margin:0 0 10px}h3{font-size:14px;margin:0}.tabs,.controls,.presets{display:flex;flex-wrap:wrap;gap:7px}.tabs button[aria-pressed=true]{background:#ede6ff;border-color:#d6c6fb;color:#4725a3}.hint{color:var(--muted);margin:8px 0 0;font-size:13px}.shared{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:16px 0 11px;padding:11px 14px;background:#241a38;color:#f6f0ff;border-radius:11px}.shared small{display:block;color:#e0cdf9}.shared strong{font:700 32px ui-monospace,monospace;color:#e3d2ff}.threads{display:grid;grid-template-columns:1fr 1fr;gap:9px}.thread{border:1px solid var(--line);border-radius:11px;padding:11px;background:#fbf9ff;min-width:0}.thread:nth-child(2){background:#f6fbfa}.thread header{display:flex;flex-wrap:wrap;justify-content:space-between;gap:3px;background:none;color:inherit}.thread header span{font-size:12px;color:var(--muted)}dl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin:8px 0 0;gap:4px}dt{font-size:12px;color:var(--muted)}dd{margin:0;font:650 19px ui-monospace,monospace}.controls{margin-top:13px}.primary{background:var(--purple);color:white;border-color:var(--purple)}.timeline{display:flex;flex-wrap:wrap;gap:5px;list-style:none;padding:0;margin:9px 0}.timeline li{padding:2px 8px;border-radius:6px;background:#f1edf7;color:#514861;font-family:ui-monospace,monospace}.timeline .done{background:#e8e0fa;color:#4d3294}.timeline .next{outline:2px solid #a686ec}.timeline .loss,.loss{background:#fff0e9;color:#8f3318}.timeline .loss{background:#ffe1d6;color:#8f3318}.timeline .blocked{background:#ffefc8;color:#654600}#status{min-height:42px;overflow-wrap:anywhere}label{display:block;font-weight:650;margin:13px 0 5px}input{width:100%;border:1px solid #dcd3e9;border-radius:9px;padding:8px;color:var(--ink);background:#faf8fe}form button{margin-top:8px}.log{max-height:200px;overflow:auto;margin:0;padding:0;list-style:none}.log li{padding:7px 8px;border-bottom:1px solid var(--line);overflow-wrap:anywhere}.log li:last-child{border-bottom:0}.examples{margin-top:18px}.examples-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.example{border:1px solid var(--line);border-radius:11px;padding:13px;min-width:0}.example.active{border-color:#bda7f4;background:#fcfaff}pre{margin:9px 0;padding:11px;background:var(--code);color:#eee6ff;border-radius:8px;overflow:auto;font-size:12px;min-height:105px}footer{color:var(--muted);padding:0 0 20px}
+@media(max-width:850px){.grid{grid-template-columns:minmax(0,1fr) 265px}.examples-grid{grid-template-columns:1fr}pre{min-height:0}}
+@media(max-width:650px){.wrap{padding-inline:14px}.hero .wrap{padding-block:25px}.hero-code{display:none}.grid{grid-template-columns:1fr}.card{padding:13px}.main-card{grid-row:auto}.tabs button{padding-inline:8px}.threads{gap:6px}.thread{padding:8px}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/java-volatile-counter-simulator/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="Java volatile 计数器模拟器｜为什么自增会丢？">
+<meta property="og:description" content="逐步调度两个虚拟线程，观察 Java volatile 自增如何丢失更新，并对比 AtomicInteger 与 synchronized 的计数行为。">
+<meta property="og:url" content="https://yyh12366.github.io/tools/java-volatile-counter-simulator/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="Java volatile 计数器模拟器｜为什么自增会丢？">
+<meta name="twitter:description" content="逐步调度两个虚拟线程，观察 Java volatile 自增如何丢失更新，并对比 AtomicInteger 与 synchronized 的计数行为。">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<header><div class="wrap brand"><b aria-hidden="true">J</b> JAVA 并发实验室</div></header>
+<section class="hero"><div class="wrap"><div><div class="eyebrow">VOLATILE / ATOMIC / MONITOR</div><h1>为什么自增会丢？</h1><p>调度两个虚拟线程，逐步观察 Java 共享计数器。</p></div><div class="hero-code" aria-hidden="true">count++</div></div></section>
+<main class="wrap">
+<div class="grid">
+<section class="card main-card" aria-labelledby="sim-title">
+<h2 id="sim-title">计数模拟器</h2>
+<div class="tabs" role="group" aria-label="计数模式">
+<button type="button" data-mode="volatile" aria-pressed="true">volatile</button>
+<button type="button" data-mode="atomic" aria-pressed="false">AtomicInteger</button>
+<button type="button" data-mode="sync" aria-pressed="false">synchronized</button>
+</div>
+<p class="hint" id="mode-hint"></p>
+<div class="shared"><div>共享计数 <code>count</code><small id="target">初始 0 · 两次自增，预期 2</small></div><strong id="count" aria-label="共享计数当前值">0</strong></div>
+<div class="threads">
+<article class="thread"><header><h3>线程 A</h3><span id="phase-A"></span></header><dl><div><dt>读值</dt><dd id="read-A">—</dd></div><div><dt>计算值</dt><dd id="calc-A">—</dd></div><div><dt>写回值</dt><dd id="write-A">—</dd></div></dl></article>
+<article class="thread"><header><h3>线程 B</h3><span id="phase-B"></span></header><dl><div><dt>读值</dt><dd id="read-B">—</dd></div><div><dt>计算值</dt><dd id="calc-B">—</dd></div><div><dt>写回值</dt><dd id="write-B">—</dd></div></dl></article>
+</div>
+<div class="controls"><button class="primary" id="step" type="button">下一步 →</button><button id="run" type="button">执行剩余步骤</button><button id="reset" type="button">重置</button></div>
+<ol id="timeline" class="timeline" aria-label="调度时间线"></ol>
+<p id="status" class="hint" role="status"></p>
+</section>
+<div class="side-stack">
+<section class="card" aria-labelledby="schedule-title">
+<h2 id="schedule-title">调度顺序</h2>
+<div class="presets"><button type="button" id="preset-mix">交错执行</button><button type="button" id="preset-linear">顺序执行</button></div>
+<p class="hint">加载预设或应用编辑会从计数 0 开始。</p>
+<form id="schedule-form">
+<label for="schedule">编辑线程序列</label>
+<input id="schedule" spellcheck="false" autocomplete="off" maxlength="160" aria-describedby="schedule-help schedule-error">
+<p class="hint" id="schedule-help">输入 1–32 个 A 或 B，可用空格、逗号分隔。</p>
+<button type="submit">应用顺序</button>
+<p id="schedule-error" class="hint" role="alert" hidden></p>
+</form>
+</section>
+<section class="card" aria-labelledby="log-title"><h2 id="log-title">执行记录</h2><ol id="log" class="log" tabindex="0" aria-label="可滚动的执行记录"></ol></section>
+</div>
+</div>
+<section class="card examples" aria-labelledby="examples-title">
+<h2 id="examples-title">三种写法与适用场景</h2>
+<div class="examples-grid">
+<article class="example" data-example="volatile"><h3>volatile</h3><pre><code>volatile int count;
+void increment() {
+    count++;
+}</code></pre><p class="hint">适合单写者状态发布或停止标记。多个写者执行自增时可能覆盖彼此的更新。</p></article>
+<article class="example" data-example="atomic"><h3>AtomicInteger</h3><pre><code>final AtomicInteger count =
+    new AtomicInteger();
+void increment() {
+    count.incrementAndGet();
+}</code></pre><p class="hint">适合独立计数器。自增作为一次原子读–改–写完成。</p></article>
+<article class="example" data-example="sync"><h3>synchronized</h3><pre><code>int count;
+synchronized void increment() {
+    count++;
+}</code></pre><p class="hint">适合多个字段或操作需共同维护约束的场景。相关读写须使用同一把锁。</p></article>
+</div>
+</section>
+</main>
+<footer><div class="wrap">共享初值为 0，每个线程尝试自增一次。所有步骤均在本页模拟。</div></footer>
+<script>
+"use strict";
+const get = id => document.getElementById(id);
+const names = ["A", "B"];
+const config = {
+  volatile: { mix: "ABABAB", linear: "AAABBB", hint: "把 count++ 拆成读取、计算和写回；两个线程可以交错执行。" },
+  atomic: { mix: "ABAB", linear: "AABB", hint: "先调用，再于单个模拟步骤中完成原子读–改–写。" },
+  sync: { mix: "ABABABBB", linear: "AAABBB", hint: "读取前获取同一把锁，写回后释放；等待锁的尝试仍占一个调度步。" }
+};
+const modeButtons = document.querySelectorAll("[data-mode]");
+const examples = document.querySelectorAll("[data-example]");
+const newThread = () => ({ phase: 0, read: null, calc: null, write: null });
+let mode = "volatile";
+let order, cursor, count, threads, lock, history, losses;
+
+function loadOrder(nextOrder) {
+  order = [...nextOrder];
+  cursor = count = losses = 0;
+  threads = { A: newThread(), B: newThread() };
+  lock = null;
+  history = [];
+  get("schedule").value = order.join(" ");
+  showError("");
+  render();
+}
+
+function isComplete(thread) {
+  return thread.phase === (mode === "atomic" ? 2 : 3);
+}
+
+function advance() {
+  const name = order[cursor++];
+  const thread = threads[name];
+  let message, type = "";
+  if (isComplete(thread)) {
+    message = "自增已完成，跳过";
+  } else if (mode === "atomic") {
+    if (thread.phase === 0) {
+      message = "调用 incrementAndGet()";
+    } else {
+      thread.read = count;
+      thread.calc = thread.write = ++count;
+      message = "原子读取 " + thread.read + "，计算并写回 " + count;
+    }
+    thread.phase++;
+  } else if (mode === "sync" && lock && lock !== name) {
+    message = "等待线程 " + lock + " 释放锁";
+    type = "blocked";
+  } else {
+    if (thread.phase === 0) {
+      if (mode === "sync") lock = name;
+      thread.read = count;
+      message = (mode === "sync" ? "获取锁，" : "") + "读取 " + count;
+    } else if (thread.phase === 1) {
+      thread.calc = thread.read + 1;
+      message = "计算 " + thread.read + " + 1 = " + thread.calc;
+    } else {
+      const before = count;
+      count = thread.write = thread.calc;
+      message = "写回 " + count + "（共享计数 " + before + " → " + count + "）";
+      if (mode === "sync") {
+        lock = null;
+        message += "，释放锁";
+      }
+      if (count <= before) {
+        type = "loss";
+        losses++;
+        message += " · 丢失更新";
+      }
+    }
+    thread.phase++;
+  }
+  history.push({ name, message, type });
+}
+
+function render() {
+  const finished = cursor === order.length;
+  get("count").textContent = count;
+  get("mode-hint").textContent = config[mode].hint;
+  modeButtons.forEach(button => button.setAttribute("aria-pressed", String(button.dataset.mode === mode)));
+  examples.forEach(example => example.classList.toggle("active", example.dataset.example === mode));
+  for (const name of names) {
+    const thread = threads[name];
+    for (const field of ["read", "calc", "write"]) {
+      get(field + "-" + name).textContent = thread[field] ?? "—";
+    }
+    const labels = mode === "atomic" ? ["待调用", "待原子自增", "已完成"] : ["待读取", "待计算", "待写回", "已完成"];
+    get("phase-" + name).textContent = lock === name ? labels[thread.phase] + " · 持锁" : labels[thread.phase];
+  }
+  const timeline = order.map((name, index) => {
+    const item = document.createElement("li");
+    const event = history[index];
+    const label = (index + 1) + "·" + name;
+    item.textContent = label + (event?.type === "loss" ? " 丢失" : event?.type === "blocked" ? " 等锁" : "");
+    item.className = event ? event.type || "done" : index === cursor ? "next" : "";
+    if (index === cursor) item.setAttribute("aria-current", "step");
+    return item;
+  });
+  get("timeline").replaceChildren(...timeline);
+  const entries = history.map(({ name, message, type }, index) => {
+    const item = document.createElement("li");
+    item.textContent = (index + 1) + " · " + name + " · " + message;
+    item.className = type;
+    return item;
+  });
+  if (!entries.length) {
+    const placeholder = document.createElement("li");
+    placeholder.textContent = "推进一步后显示读、算、写事件。";
+    entries.push(placeholder);
+  }
+  const log = get("log");
+  log.replaceChildren(...entries);
+  log.scrollTop = log.scrollHeight;
+  get("step").disabled = get("run").disabled = finished;
+  const latest = history.at(-1);
+  const complete = names.every(name => isComplete(threads[name]));
+  const summary = complete ? (losses ? "丢失更新 " + losses + " 次" : "两次自增均已计入") : "仍有线程未完成，可编辑顺序重试";
+  const progress = "第 " + cursor + " / " + order.length + " 步";
+  get("status").textContent = latest
+    ? progress + " · 线程 " + latest.name + "：" + latest.message + (finished ? "。调度结束：" + summary + "。" : "。")
+    : progress + " · 下一步调度线程 " + order[0] + "。";
+}
+
+function showError(message) {
+  const error = get("schedule-error");
+  error.textContent = message;
+  error.hidden = !message;
+  if (message) get("schedule").setAttribute("aria-invalid", "true");
+  else get("schedule").removeAttribute("aria-invalid");
+}
+
+modeButtons.forEach(button => button.addEventListener("click", () => {
+  if (mode === button.dataset.mode) return;
+  mode = button.dataset.mode;
+  loadOrder(config[mode].mix);
+}));
+get("preset-mix").addEventListener("click", () => loadOrder(config[mode].mix));
+get("preset-linear").addEventListener("click", () => loadOrder(config[mode].linear));
+get("reset").addEventListener("click", () => loadOrder(order));
+get("step").addEventListener("click", () => {
+  if (cursor < order.length) advance();
+  render();
+});
+get("run").addEventListener("click", () => {
+  while (cursor < order.length) advance();
+  render();
+});
+get("schedule-form").addEventListener("submit", event => {
+  event.preventDefault();
+  const nextOrder = get("schedule").value.replace(/[\s,，]/g, "").toUpperCase();
+  if (!/^[AB]{1,32}$/.test(nextOrder)) {
+    showError("请输入 1–32 个 A 或 B，例如 A B A B A B。");
+    return;
+  }
+  loadOrder(nextOrder);
+});
+loadOrder(config[mode].mix);
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/local-llm-vram-calculator/"><span class="ghub-tag">Tools</span><span>本地大模型显存计算器：量化与上下文估算</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/mysql-explain-index-check/"><span class="ghub-tag">Tools</span><span>MySQL EXPLAIN 索引自检与慢查询练习台</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/reward-verifier-calculator/"><span class="ghub-tag">Tools</span><span>验证器误放与正奖励污染计算器</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>
