@@ -1,0 +1,223 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>本地大模型显存计算器｜权重量化与 KV 缓存估算</title>
+<meta name="description" content="根据模型参数量、权重量化、上下文和并发序列数，估算本地大模型推理的权重、KV 缓存与运行余量，并检查 GPU 显存预算缺口。离线可用。">
+<style>
+:root{color-scheme:light;--paper:#f5f3ed;--ink:#192e28;--muted:#4d6259;--line:#d8dfd6;--mint:#bcead3;--gold:#f3ca83}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.55 system-ui,sans-serif}
+main{width:min(1200px,calc(100% - 40px));margin:auto}
+header{padding:44px 0 32px}
+.kicker{display:flex;align-items:center;gap:10px;font:700 12px/1.4 ui-monospace,monospace;letter-spacing:.13em}
+.kicker::before{content:"";width:12px;height:12px;border-radius:3px;background:#2f7a61;box-shadow:0 0 0 4px #dcebe1}
+h1{margin:16px 0 8px;font-size:clamp(32px,6vw,64px);line-height:1.13;letter-spacing:-.055em}p{margin:0;color:var(--muted)}
+.grid{display:grid;grid-template-columns:minmax(0,1.12fr) minmax(0,1fr);gap:20px;align-items:start}
+.panel{padding:clamp(18px,3vw,32px);border-radius:24px;background:#fffefa;border:1px solid var(--line)}
+h2{font-size:22px;margin:0 0 14px}h3{font-size:15px;margin:0 0 12px}
+fieldset{margin:0;padding:0;border:0;min-width:0}
+fieldset+fieldset{border-top:1px solid var(--line);margin-top:22px;padding-top:17px}
+.fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px 14px}
+label{display:grid;gap:5px;font-size:13px;font-weight:650}
+.wide{grid-column:1/-1}
+input,select{width:100%;min-width:0;min-height:44px;border:1px solid #b9c8be;border-radius:9px;padding:8px 10px;background:#f7f8f3;color:var(--ink);font:inherit;font-size:16px}
+:focus-visible{outline:3px solid #298161;outline-offset:2px}
+input:invalid{border-color:#b3412e}
+.result{background:#142f28;color:#f4fff8;border-color:#142f28}
+.result p{color:#c0d8ca}
+.number{font-size:clamp(42px,7vw,76px);font-weight:720;letter-spacing:-.06em;line-height:1.08;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.unit{font-size:18px;letter-spacing:0;font-weight:650;color:var(--mint)}
+.status{margin:16px 0 25px;padding:10px 13px;border:1px solid #55786b;border-radius:9px;color:var(--mint);font-weight:650;overflow-wrap:anywhere}
+.status.over{color:var(--gold)}
+.bar{display:flex;overflow:hidden;border-radius:8px;height:16px;background:#26483c;margin:8px 0 20px}
+.bar span:nth-child(1),.weights{background:#a9e5c5}
+.bar span:nth-child(2),.cache{background:#70b7a3}
+.bar span:nth-child(3),.overhead{background:#f3ca83}
+dl{margin:0}dl div{display:grid;grid-template-columns:1fr auto;gap:10px;padding:11px 0;border-top:1px solid #46665a}
+dt{display:flex;align-items:center;gap:8px}dd{margin:0;text-align:right;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.dot{display:inline-block;width:9px;height:9px;border-radius:3px;flex:none}
+.notes{margin:20px 0 0}.notes p+p{margin-top:10px}
+.formula{margin:0 0 13px;padding:12px 14px;border-radius:9px;background:#e9f1e9;overflow-wrap:anywhere;font:14px/1.7 ui-monospace,monospace}
+footer{padding:18px 0 30px;font-size:13px;color:var(--muted)}
+@media(max-width:780px){header{padding:32px 0 23px}.grid{grid-template-columns:1fr}.result{grid-row:1}}
+@media(max-width:370px){main{width:calc(100% - 24px)}.fields{gap:10px}.panel{padding:15px}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/local-llm-vram-calculator/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="本地大模型显存计算器｜权重量化与 KV 缓存估算">
+<meta property="og:description" content="根据模型参数量、权重量化、上下文和并发序列数，估算本地大模型推理的权重、KV 缓存与运行余量，并检查 GPU 显存预算缺口。离线可用。">
+<meta property="og:url" content="https://yyh12366.github.io/tools/local-llm-vram-calculator/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="本地大模型显存计算器｜权重量化与 KV 缓存估算">
+<meta name="twitter:description" content="根据模型参数量、权重量化、上下文和并发序列数，估算本地大模型推理的权重、KV 缓存与运行余量，并检查 GPU 显存预算缺口。离线可用。">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<main>
+<header>
+<div class="kicker">LLM / VRAM</div>
+<h1>本地大模型显存计算器</h1>
+<p>调整量化、上下文与并发，查看显存占用和预算缺口。</p>
+</header>
+<div class="grid">
+<section class="panel" aria-labelledby="config-title">
+<h2 id="config-title">推理配置</h2>
+<form id="config" autocomplete="off">
+<fieldset aria-labelledby="model-title">
+<h3 id="model-title">模型与权重</h3>
+<div class="fields">
+<label class="wide">公开模型示例<select id="preset"><option value="llama8">Llama 3.1 8B</option><option value="qwen7">Qwen2.5 7B</option><option value="llama70">Llama 3.1 70B</option><option value="custom">自定义</option></select></label>
+<label>参数量（十亿）<input id="params" type="number" min="0.001" max="100000" step="any" required value="8"></label>
+<label>权重量化位宽<select id="weightBits"><option value="16">16 位</option><option value="8">8 位</option><option value="6">6 位</option><option value="5">5 位</option><option value="4" selected>4 位</option><option value="3">3 位</option><option value="2">2 位</option></select></label>
+</div>
+</fieldset>
+<fieldset aria-labelledby="kv-title">
+<h3 id="kv-title">上下文与 KV 缓存</h3>
+<div class="fields">
+<label>上下文长度（token / 序列）<input id="context" type="number" min="1" max="16777216" step="1" required value="8192"></label>
+<label>并发序列数<input id="sequences" type="number" min="1" max="65536" step="1" required value="1"></label>
+<label>层数<input id="layers" type="number" min="1" max="4096" step="1" required value="32"></label>
+<label>KV 头数<input id="heads" type="number" min="1" max="1024" step="1" required value="8"></label>
+<label>头维度<input id="dimension" type="number" min="1" max="4096" step="1" required value="128"></label>
+<label>缓存精度<select id="cacheBits"><option value="32">FP32 · 32 位</option><option value="16" selected>FP16 / BF16 · 16 位</option><option value="8">FP8 / INT8 · 8 位</option><option value="4">INT4 · 4 位</option></select></label>
+</div>
+</fieldset>
+<fieldset aria-labelledby="budget-title">
+<h3 id="budget-title">显存预算与运行余量</h3>
+<div class="fields">
+<label>显存预算（GiB）<input id="budget" type="number" min="0" max="1000000" step="any" required value="8"></label>
+<label>运行余量（GiB）<input id="reserve" type="number" min="0" max="1000000" step="any" required value="1"></label>
+<label class="wide">量化元数据加成（权重载荷的 %）<input id="metadata" type="number" min="0" max="100" step="any" required value="0"></label>
+</div>
+</fieldset>
+</form>
+</section>
+<section class="panel result" aria-labelledby="result-title">
+<h2 id="result-title">显存估算</h2>
+<p>推理总占用</p>
+<div class="number"><output id="total" aria-live="off">—</output> <span class="unit">GiB</span></div>
+<div class="status" id="status" role="status">正在计算</div>
+<p>占用构成</p>
+<div class="bar" aria-hidden="true"><span id="weightBar"></span><span id="cacheBar"></span><span id="reserveBar"></span></div>
+<dl>
+<div><dt><span class="dot weights"></span>权重（含元数据加成）</dt><dd id="weights">—</dd></div>
+<div><dt><span class="dot cache"></span>KV 缓存</dt><dd id="cache">—</dd></div>
+<div><dt><span class="dot overhead"></span>运行余量</dt><dd id="runtime">—</dd></div>
+<div><dt>显存预算</dt><dd id="budgetResult">—</dd></div>
+</dl>
+<noscript><p>请启用 JavaScript 以实时计算。脚本随页面离线运行。</p></noscript>
+</section>
+</div>
+<section class="panel notes" aria-labelledby="method-title">
+<h2 id="method-title">公式与估算边界</h2>
+<div class="formula">权重字节 ≈ 参数量 × 权重位宽 ÷ 8 × (1 + 元数据加成 ÷ 100)<br>KV 字节 = 2 × 层数 × KV 头数 × 头维度 × 上下文长度 × 并发序列数 × 缓存位宽 ÷ 8</div>
+<p>因子 2 对应 K 和 V。公式按每条序列等长、每层均缓存全部 token 计算，适用于常规 Transformer KV 缓存。上下文长度填入提示词和预留生成 token 的总和。预设使用公开架构配置，参数量采用标称或近似值。1 GiB = 2³⁰ 字节。</p>
+<p>权重按统一位宽估算。量化分组的尺度、零点、对齐和混合精度张量会使实际占用偏离估算。元数据加成默认 0%，可按格式调整。KV 量化元数据、分页对齐、激活、算子工作区和框架开销可计入手动运行余量，默认 1 GiB 仅作示例。滑动窗口、前缀共享、CPU 卸载和多卡分片需结合推理框架另行评估。</p>
+</section>
+<footer>仅在当前页面计算 · 无上传、遥测或持久化</footer>
+</main>
+<script>
+"use strict";
+const byId = (id) => document.getElementById(id);
+const form = byId("config");
+const presets = {
+  llama8: { params: 8, layers: 32, heads: 8, dimension: 128 },
+  qwen7: { params: 7.61, layers: 28, heads: 4, dimension: 128 },
+  llama70: { params: 70, layers: 80, heads: 8, dimension: 128 }
+};
+const gib = 2 ** 30;
+const formatter = new Intl.NumberFormat("zh-CN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const number = (id) => Number(byId(id).value);
+const format = (value) => value > 0 && value < 0.01 ? "< 0.01" : formatter.format(value);
+const withUnit = (value) => format(value) + " GiB";
+const rows = ["weights", "cache", "runtime", "budgetResult"];
+const bars = ["weightBar", "cacheBar", "reserveBar"];
+
+function update() {
+  const status = byId("status");
+  if (!form.checkValidity()) {
+    byId("total").textContent = "—";
+    status.textContent = "请输入有效数值，层数、头数、头维度、上下文和并发须为正整数。";
+    status.classList.add("over");
+    rows.forEach((id) => { byId(id).textContent = "—"; });
+    bars.forEach((id) => { byId(id).style.width = "0%"; });
+    return;
+  }
+
+  const weights = number("params") * 1e9 * number("weightBits") / 8
+    * (1 + number("metadata") / 100) / gib;
+  const cache = 2 * number("layers") * number("heads") * number("dimension")
+    * number("context") * number("sequences") * number("cacheBits") / 8 / gib;
+  const reserve = number("reserve");
+  const budget = number("budget");
+  const total = weights + cache + reserve;
+  const balance = budget - total;
+  byId("total").textContent = format(total);
+  status.textContent = balance < 0 ? "预算缺口 " + withUnit(-balance) : "预算内 · 剩余 " + withUnit(balance);
+  status.classList.toggle("over", balance < 0);
+  [weights, cache, reserve, budget].forEach((value, index) => {
+    byId(rows[index]).textContent = withUnit(value);
+  });
+  [weights, cache, reserve].forEach((value, index) => {
+    byId(bars[index]).style.width = (100 * value / total) + "%";
+  });
+}
+
+form.addEventListener("submit", (event) => event.preventDefault());
+form.addEventListener("input", (event) => {
+  const preset = byId("preset");
+  if (event.target === preset) {
+    const values = presets[preset.value];
+    if (values) {
+      Object.entries(values).forEach(([id, value]) => { byId(id).value = value; });
+    }
+  } else if (Object.hasOwn(presets.llama8, event.target.id)) {
+    preset.value = "custom";
+  }
+  update();
+});
+update();
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/mysql-explain-index-check/"><span class="ghub-tag">Tools</span><span>MySQL EXPLAIN 索引自检与慢查询练习台</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/claude-vs-gemini-long-context/"><span class="ghub-tag">Tools</span><span>百万上下文长文档哪家模型最省钱</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/mcp-security-checklist/"><span class="ghub-tag">Tools</span><span>AI Coding Agent 安全自检清单</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>

@@ -1,0 +1,243 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MySQL EXPLAIN 索引自检与慢查询练习台</title>
+<meta name="description" content="用虚构订单表切换联合索引、查询条件、排序与分页，解读 MySQL EXPLAIN 的 type、key、rows 和 Extra，并练习判断索引列的用途。">
+<style>
+:root{color-scheme:dark;--bg:#0c121a;--panel:#121c27;--ink:#eef4fa;--muted:#a6b7c8;--line:#2b3a4a;--green:#80ecc1;--yellow:#f7cb83;font-family:system-ui,sans-serif}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 75% 0,#152e35 0,transparent 45rem),var(--bg);color:var(--ink);line-height:1.6}main,nav,footer{max-width:1160px;margin:auto;padding-inline:clamp(16px,4vw,40px)}header{border-bottom:1px solid var(--line);background:#0c121ad9}nav{display:flex;justify-content:space-between;align-items:center;min-height:60px;gap:12px}a{color:var(--green)}nav a{text-decoration:none}.brand{font:bold 14px ui-monospace,monospace;color:var(--green)}.hero{padding:clamp(34px,6vw,72px) 0 30px}.eyebrow{color:var(--green);font:13px ui-monospace,monospace;letter-spacing:.12em}h1{font-size:clamp(30px,5vw,56px);line-height:1.13;letter-spacing:-.04em;margin:12px 0 16px}h2{font-size:21px;margin:0 0 13px}h3{font-size:15px;margin:0 0 10px}p{margin:0 0 12px;color:var(--muted)}.workspace{display:grid;grid-template-columns:minmax(245px,1fr) minmax(0,2.2fr);gap:16px}.panel{border:1px solid var(--line);background:var(--panel);border-radius:16px;padding:clamp(15px,2.4vw,25px);min-width:0}.settings{align-self:start}.label{display:block;font-weight:650;font-size:14px;margin:15px 0 5px}select,button{font:inherit;color:var(--ink);background:#0d1620;border:1px solid #3b4e60;border-radius:8px;padding:8px 10px}select{width:100%}select:focus-visible,button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(--green);outline-offset:3px}.note{font-size:13px;margin:16px 0 0}.result-head{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:baseline}.badge{font-size:12px;color:var(--green);background:#17352f;padding:3px 9px;border-radius:20px}pre{margin:0;background:#0b141d;border:1px solid var(--line);border-radius:10px;padding:13px;color:#c1f2e1;white-space:pre-wrap;overflow-wrap:anywhere}code,pre,dt,dd{font-family:ui-monospace,monospace}.metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:14px 0}.metrics div{background:#0d1721;border:1px solid var(--line);border-radius:9px;padding:9px}.metrics dt{font-size:12px;color:var(--muted)}dd{margin:4px 0 0;color:var(--green);font-weight:bold;overflow-wrap:anywhere;font-size:14px}.details{display:grid;grid-template-columns:1fr 1fr;gap:8px}.detail{padding:10px 12px;border-left:2px solid #416379;background:#ffffff05}.detail p{font-size:13px;margin:0}.detail strong{display:block;font-size:13px;margin-bottom:3px}.scan{margin:14px 0}.track{height:7px;border-radius:10px;background:#243442;overflow:hidden}.track span{display:block;height:100%;background:var(--green);width:0;transition:width .2s}.scan p{font-size:12px;margin:4px 0}.practice{margin:16px 0 0}.practice-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}fieldset{border:0;margin:0;padding:0;min-width:0}legend{font-weight:700;margin-bottom:8px}.choice{display:block;border:1px solid var(--line);border-radius:8px;margin:0 0 6px;padding:7px 9px;cursor:pointer}.choice:has(input:checked){border-color:var(--green);background:#18302d}input{accent-color:var(--green)}button{cursor:pointer;margin-top:6px}.primary{background:var(--green);color:#0a251b;font-weight:750;border-color:var(--green)}.feedback{margin-top:10px;color:var(--yellow)}footer{color:var(--muted);padding-block:20px;font-size:13px}@media(max-width:730px){.workspace,.practice-grid{grid-template-columns:1fr}}@media(max-width:460px){.metrics{grid-template-columns:1fr 1fr}.details{grid-template-columns:1fr}}@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/mysql-explain-index-check/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="MySQL EXPLAIN 索引自检与慢查询练习台">
+<meta property="og:description" content="用虚构订单表切换联合索引、查询条件、排序与分页，解读 MySQL EXPLAIN 的 type、key、rows 和 Extra，并练习判断索引列的用途。">
+<meta property="og:url" content="https://yyh12366.github.io/tools/mysql-explain-index-check/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="MySQL EXPLAIN 索引自检与慢查询练习台">
+<meta name="twitter:description" content="用虚构订单表切换联合索引、查询条件、排序与分页，解读 MySQL EXPLAIN 的 type、key、rows 和 Extra，并练习判断索引列的用途。">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<header><nav aria-label="页面导航"><span class="brand">SQL / EXPLAIN LAB</span><a href="#practice">索引误判练习 ↓</a></nav></header>
+<main>
+<section class="hero"><span class="eyebrow">MYSQL QUERY PLAN</span><h1>MySQL EXPLAIN<br>索引自检与慢查询练习台</h1><p>换一种索引或查询写法，对照执行计划，看看 MySQL 会从哪里开始找、需要扫多远。</p></section>
+<div class="workspace">
+<section class="panel settings" aria-labelledby="settings-heading">
+<h2 id="settings-heading">构造查询</h2>
+<label class="label" for="idx">候选四列联合索引</label>
+<select id="idx"><option value="state">店铺 → 状态 → 时间 → 编号</option><option value="time">店铺 → 时间 → 编号 → 状态</option><option value="leading">状态 → 店铺 → 时间 → 编号</option></select>
+<label class="label" for="filter">WHERE 条件</label>
+<select id="filter"><option value="equal">店铺与状态等值</option><option value="range">店铺与状态等值 + 时间范围</option><option value="shop">店铺等值 + 时间范围</option></select>
+<label class="label" for="sort">ORDER BY</label>
+<select id="sort"><option value="time">时间、编号降序</option><option value="amount">金额、编号降序</option><option value="none">无显式排序</option></select>
+<label class="label" for="page">分页方式</label>
+<select id="page"><option value="first">首屏 · LIMIT 20</option><option value="offset">深分页 · OFFSET 5000</option><option value="cursor">游标 · 上页末尾的时间和编号</option></select>
+<p class="note">虚构表 <code>demo_orders</code> 共 100,000 行。每次只考虑所选联合索引和主键。游标分页以时间和编号降序为准。</p>
+</section>
+<section class="panel" aria-labelledby="plan-heading">
+<div class="result-head"><h2 id="plan-heading">执行计划</h2><span class="badge">预置教学计划</span></div>
+<pre id="sql" aria-label="查询 SQL"></pre>
+<dl class="metrics" aria-live="polite">
+<div><dt>type</dt><dd id="access"></dd></div><div><dt>key</dt><dd id="key"></dd></div><div><dt>rows</dt><dd id="rows"></dd></div><div><dt>Extra</dt><dd id="extra"></dd></div>
+</dl>
+<div class="scan"><div class="track" aria-hidden="true"><span id="bar"></span></div><p id="ratio"></p></div>
+<div class="details">
+<div class="detail"><strong>扫描定位</strong><p id="bounds"></p></div>
+<div class="detail"><strong>排序提示</strong><p id="ordering"></p></div>
+<div class="detail"><strong>rows 怎么读</strong><p>优化器估计此次访问需检查的行数。实际扫描可能受数据分布、过滤和 LIMIT 提前结束影响，返回行数也可能不同。</p></div>
+<div class="detail"><strong>分页成本</strong><p id="paging"></p></div>
+</div>
+</section>
+</div>
+<section class="panel practice" id="practice" aria-labelledby="practice-heading">
+<h2 id="practice-heading">索引误判练习</h2>
+<div class="practice-grid">
+<div><p id="question"></p><pre id="exercise-sql"></pre></div>
+<form id="quiz"><fieldset><legend>请选择用于缩小扫描区间的列</legend><div id="choices"></div></fieldset>
+<button class="primary" type="submit">提交选择</button> <button type="button" id="next">换一题</button><p class="feedback" id="feedback" role="status"></p></form>
+</div>
+</section>
+</main>
+<footer>全部数据和计划均为虚构示例。页面在本地运行，无数据库连接、上传或持久化。</footer>
+<script>
+'use strict';
+const byId = id => document.getElementById(id);
+const fields = ['idx', 'filter', 'sort', 'page'].map(byId);
+const indexNames = {state:'idx_shop_status_time', time:'idx_shop_time_id', leading:'idx_status_shop_time'};
+const filters = {
+  equal:["shop_id = 42", "status = 'paid'"],
+  range:["shop_id = 42", "status = 'paid'", "created_at >= '2026-06-01'"],
+  shop:["shop_id = 42", "created_at >= '2026-06-01'"]
+};
+// Each fixture holds access type, estimated rows, cursor estimated rows,
+// positioning columns, ICP use for the status filter, and index-order support.
+const plans = {
+  state:{
+    equal:['ref',8400,4700,'shop_id、status',false,true],
+    range:['range',6700,3100,'shop_id、status、created_at',false,true],
+    shop:['ref',18000,18000,'shop_id',true,false]
+  },
+  time:{
+    equal:['ref',18000,10200,'shop_id',true,true],
+    range:['range',14000,6300,'shop_id、created_at',true,true],
+    shop:['range',14000,6300,'shop_id、created_at',false,true]
+  },
+  leading:{
+    equal:['ref',8400,4700,'status、shop_id',false,true],
+    range:['range',6700,3100,'status、shop_id、created_at',false,true],
+    shop:['ALL',100000,100000,'',false,false]
+  }
+};
+function syncPagination(changed) {
+  if (byId('page').value !== 'cursor') return;
+  if (changed === 'sort' && byId('sort').value !== 'time') {
+    byId('page').value = 'first';
+  } else {
+    byId('sort').value = 'time';
+  }
+}
+function render() {
+  const [index, filter, sort, page] = fields.map(field => field.value);
+  const cursor = page === 'cursor';
+  let [access, estimate, cursorEstimate, prefix, icp, ordered] = plans[index][filter];
+  const where = [...filters[filter]];
+  if (cursor) {
+    where.push("(created_at < '2026-06-15 12:00:00'\n    OR (created_at = '2026-06-15 12:00:00' AND id < 48210))");
+    estimate = cursorEstimate;
+    if (ordered) {
+      access = 'range';
+      prefix = index === 'time' ? 'shop_id、created_at、id' :
+        (index === 'state' ? 'shop_id、status、created_at、id' : 'status、shop_id、created_at、id');
+    }
+  }
+  const filesort = sort === 'amount' || (sort === 'time' && !ordered);
+  const tableFilter = access === 'ALL';
+  const extra = [icp && 'Using index condition', tableFilter && 'Using where',
+    filesort && 'Using filesort'].filter(Boolean).join('; ');
+  const order = {time:'created_at DESC, id DESC',amount:'amount DESC, id DESC'};
+  byId('sql').textContent = 'EXPLAIN SELECT id, shop_id, status, created_at, amount\nFROM demo_orders\nWHERE ' +
+    where.join('\n  AND ') + (order[sort] ? '\nORDER BY ' + order[sort] : '') +
+    '\nLIMIT 20' + (page === 'offset' ? ' OFFSET 5000' : '') + ';';
+  byId('access').textContent = access;
+  byId('key').textContent = tableFilter ? 'NULL' : indexNames[index];
+  byId('rows').textContent = estimate.toLocaleString('en-US');
+  byId('extra').textContent = extra || '—';
+  byId('bar').style.width = estimate / 1000 + '%';
+  byId('ratio').textContent = '估算检查行数约为样例表的 ' + (estimate / 1000).toLocaleString('en-US') + '%';
+  byId('bounds').textContent = tableFilter ? '缺少前导列 status 的条件。此预置计划走全表扫描，再应用 WHERE。' :
+    '用 ' + prefix + ' 定位。' + (icp ? (index === 'time' ?
+      'status 可用索引条件下推过滤，扫描边界由前面的列决定。' :
+      'status 缺少等值约束，后续时间条件可下推过滤，但这里不缩小索引扫描区间。') : '');
+  byId('ordering').textContent = sort === 'none' ? '查询没有 ORDER BY，返回顺序无保证。' :
+    filesort ? 'Using filesort 表示需要额外排序，排序可在内存中完成，也可能使用临时文件。' :
+      '索引可反向扫描，按 created_at、id 降序输出。';
+  byId('paging').textContent = page === 'offset' ? '返回 20 行前需跳过前 5,000 条符合条件的记录，符合条件的记录不足时可能更早结束。' :
+    cursor ? (ordered ? '按上一页末尾的时间和编号设定边界，可直接从对应索引区间继续。' :
+      '游标参与过滤，但当前计划无法按游标直接定位到索引区间。') :
+      '取首批最多 20 行。能否提前停止取决于排序方式与满足过滤条件的记录。';
+}
+fields.forEach(field => field.addEventListener('change', () => {
+  syncPagination(field.id);
+  render();
+}));
+const questions = [
+  {
+    index:'(shop_id, created_at, id, status)',
+    where:"shop_id = 42 AND created_at >= '2026-06-01'\n  AND status = 'paid'",
+    options:['shop_id、created_at','shop_id、created_at、status','仅 status'],
+    answer:0,
+    explanation:'shop_id 等值定位，created_at 给出范围。status 可通过索引条件下推过滤，但不缩小此范围，id 没有查询条件。'
+  },
+  {
+    index:'(status, shop_id, created_at, id)',
+    where:"shop_id = 42 AND created_at >= '2026-06-01'",
+    options:['shop_id、created_at','仅 created_at','此计划没有使用联合索引定位'],
+    answer:2,
+    explanation:'前导列 status 未受约束，不能用常规最左前缀范围扫描直接定位 shop_id。这里预置的是全表扫描计划。'
+  },
+  {
+    index:'(shop_id, status, created_at, id)',
+    where:"shop_id = 42 AND status = 'paid'\n  AND created_at >= '2026-06-01'",
+    options:['仅 shop_id','shop_id、status、created_at','四列都参与定位'],
+    answer:1,
+    explanation:'两个等值条件构成前缀，created_at 接着限定范围。id 可在时间相同的记录间提供排序次序，本题没有用它限定边界。'
+  }
+];
+let questionNumber = 0;
+function renderQuestion() {
+  const question = questions[questionNumber];
+  byId('question').textContent = '第 ' + (questionNumber + 1) + ' / ' + questions.length + ' 题 · 联合索引 ' + question.index;
+  byId('exercise-sql').textContent = 'WHERE ' + question.where;
+  byId('choices').replaceChildren(...question.options.map((option, i) => {
+    const label = document.createElement('label');
+    label.className = 'choice';
+    const input = document.createElement('input');
+    input.type = 'radio';
+    input.name = 'answer';
+    input.value = i;
+    input.required = true;
+    label.append(input, ' ' + option);
+    return label;
+  }));
+  byId('feedback').textContent = '';
+}
+byId('quiz').addEventListener('submit', event => {
+  event.preventDefault();
+  const question = questions[questionNumber];
+  const selection = new FormData(event.currentTarget).get('answer');
+  if (selection === null) return;
+  byId('feedback').textContent = (Number(selection) === question.answer ? '答对了。' : '正确选项是「' +
+    question.options[question.answer] + '」。') + question.explanation +
+    ' rows 表示优化器估计在该访问方式下需检查的行数，返回行数取决于过滤和 LIMIT。';
+});
+byId('next').addEventListener('click', () => {
+  questionNumber = (questionNumber + 1) % questions.length;
+  renderQuestion();
+  byId('choices').querySelector('input').focus();
+});
+render();
+renderQuestion();
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/csv-export-example/"><span class="ghub-tag">Tools</span><span>原生 JavaScript CSV 导出案例</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/local-llm-vram-calculator/"><span class="ghub-tag">Tools</span><span>本地大模型显存计算器：量化与上下文估算</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/claude-vs-gemini-long-context/"><span class="ghub-tag">Tools</span><span>百万上下文长文档哪家模型最省钱</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>
