@@ -1,0 +1,353 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>robots.txt 抓取规则模拟器 · Crawl Check</title>
+<meta name="description" content="在浏览器离线检查 robots.txt 规则，模拟不同爬虫的路径抓取判定，高亮命中规则并核对验收预期。">
+<style>
+:root{color-scheme:light;--ink:#182641;--muted:#52617b;--line:#dce4f1;--blue:#254edb;--pale:#f2f5fc;--green:#17654d;--red:#a12842}
+[hidden]{display:none!important}*{box-sizing:border-box}body{margin:0;background:#f5f7fc;color:var(--ink);font:15px/1.6 system-ui,sans-serif}button,input,select,textarea{font:inherit}button,select{cursor:pointer}button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid #7293ff;outline-offset:2px}
+.wrap{width:min(1180px,calc(100% - 40px));margin:auto}.top{background:#101d3a;color:white}.bar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:17px 0;border-bottom:1px solid #354464}.brand{font-weight:750;letter-spacing:.04em}.logo{display:inline-grid;place-items:center;width:28px;height:28px;margin-right:9px;background:#3159e9;border-radius:7px;font-family:monospace}.privacy{color:#d2dcf6;font-size:13px}.hero{padding:42px 0 66px;background:radial-gradient(ellipse at 87% 100%,#263f8b,transparent 58%)}h1{font-size:clamp(29px,5vw,50px);letter-spacing:-.04em;margin:0 0 9px;line-height:1.18}.hero p{margin:0;color:#d2dcf6}.examples{margin:-27px auto 20px;position:relative;background:white;border:1px solid var(--line);border-radius:14px;padding:12px 15px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;box-shadow:0 5px 18px #1628570c}.examples strong{margin-right:4px}.chip,.copy{border:1px solid #cfdaf3;background:#fff;color:#2344a6;border-radius:8px;padding:6px 11px;font-weight:650}.chip:hover,.chip[aria-pressed=true]{background:#eaf0ff;border-color:#9eb3fd}.copy{background:var(--blue);color:white;border-color:var(--blue)}.copy:disabled{background:#e9edf5;color:#52617b;border-color:#e9edf5;cursor:default}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}.card{background:white;border:1px solid var(--line);border-radius:15px;padding:19px;min-width:0;box-shadow:0 4px 16px #16285708}.heading{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px}h2{margin:0;font-size:19px}h3{margin:0 0 7px;font-size:15px}.hint{color:var(--muted);font-size:13px;margin:7px 0 11px}.mono,code,textarea{font-family:ui-monospace,Consolas,monospace}textarea{display:block;width:100%;height:205px;resize:vertical;border:1px solid var(--line);border-radius:9px;background:#f8faff;padding:11px;color:var(--ink);font-size:14px;line-height:1.55;tab-size:4}select,input{max-width:100%;border:1px solid var(--line);border-radius:7px;background:white;color:var(--ink);padding:4px 8px}#custom{width:100%;margin-top:8px}.issues{padding-left:20px;margin:8px 0 0;color:#8a4b13;font-size:13px;max-height:145px;overflow:auto}.preview{margin:13px 0 0;padding:8px 0;background:#f5f7fc;border-radius:9px;max-height:154px;overflow:auto;font-size:13px}.rule{display:flex;white-space:pre;min-width:max-content;padding:1px 9px}.num{width:3.3em;flex:none;color:var(--muted)}.hit{background:#dfebff;color:#173eac;font-weight:700;border-left:3px solid #456ef0;padding-left:6px}.results,.notes{margin-top:18px}.summary{display:flex;gap:8px;flex-wrap:wrap;margin:13px 0}.tag{padding:2px 9px;border-radius:999px;background:#edf1f8;color:#425372;font-size:13px;white-space:nowrap}.good{background:#e3f6ee;color:var(--green)}.bad{background:#fce9ef;color:var(--red)}.table{overflow:auto;border:1px solid var(--line);border-radius:9px}table{width:100%;border-collapse:collapse;text-align:left;font-size:14px}th,td{padding:9px 11px;border-bottom:1px solid var(--line);vertical-align:top}th{background:#f1f5fc;white-space:nowrap}td:first-child{overflow-wrap:anywhere;min-width:130px}td:last-child{overflow-wrap:anywhere;min-width:150px}tr:last-child td{border-bottom:0}.notes p{margin:7px 0;color:var(--muted)}footer{padding:20px 0;color:var(--muted);font-size:13px}
+@media(max-width:760px){.wrap{width:calc(100% - 24px)}.grid{grid-template-columns:1fr;gap:12px}.hero{padding:32px 0 53px}.card{padding:14px}.bar{padding:12px 0}.results,.notes{margin-top:12px}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/robots-rule-simulator/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="robots.txt 抓取规则模拟器 · Crawl Check">
+<meta property="og:description" content="在浏览器离线检查 robots.txt 规则，模拟不同爬虫的路径抓取判定，高亮命中规则并核对验收预期。">
+<meta property="og:url" content="https://yyh12366.github.io/tools/robots-rule-simulator/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="robots.txt 抓取规则模拟器 · Crawl Check">
+<meta name="twitter:description" content="在浏览器离线检查 robots.txt 规则，模拟不同爬虫的路径抓取判定，高亮命中规则并核对验收预期。">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<header class="top">
+  <div class="wrap bar"><span class="brand"><span class="logo" aria-hidden="true">/&gt;</span>Crawl Check</span><span class="privacy">本地运行 · 无上传</span></div>
+  <div class="hero"><div class="wrap"><h1>robots.txt 抓取规则模拟器</h1><p>检查爬虫能否访问指定路径，定位决定结果的规则。</p></div></div>
+</header>
+<main class="wrap">
+  <nav class="examples" aria-label="规则示例"><strong>加载示例</strong><button class="chip" data-example="block" type="button">整站误封</button><button class="chip" data-example="exception" type="button">目录例外</button><button class="chip" data-example="conflict" type="button">规则冲突</button></nav>
+  <div class="grid">
+    <section class="card">
+      <h2><label for="rules">规则文本</label></h2>
+      <p class="hint" id="rules-hint">粘贴 robots.txt 内容。下方实时显示检查信息与命中行。</p>
+      <textarea id="rules" aria-describedby="rules-hint" autocomplete="off" spellcheck="false" placeholder="User-agent: *&#10;Disallow: /drafts/"></textarea>
+      <p class="hint" id="lint-status" role="status"></p>
+      <ul class="issues" id="issues" hidden></ul>
+      <h3>规则预览</h3>
+      <div class="preview mono" id="preview" aria-label="带行号的规则预览" tabindex="0"></div>
+    </section>
+    <section class="card">
+      <div class="heading"><h2><label for="paths">验收路径</label></h2>
+        <label>爬虫 <select id="agent" autocomplete="off"><option>Googlebot</option><option>Googlebot-News</option><option>Bingbot</option><option>Baiduspider</option><option value="*">*（通用）</option><option value="custom">自定义</option></select></label>
+      </div>
+      <input id="custom" aria-label="自定义爬虫标识" placeholder="输入爬虫产品标识" autocomplete="off" spellcheck="false" hidden>
+      <p class="hint" id="paths-hint">每行一个以 <code>/</code> 开头的路径，空格后可写 <code>Allow</code> 或 <code>Disallow</code> 作为预期。支持查询串。</p>
+      <textarea id="paths" aria-describedby="paths-hint" autocomplete="off" spellcheck="false" placeholder="/ Allow&#10;/drafts/ Disallow"></textarea>
+    </section>
+  </div>
+  <section class="card results">
+    <div class="heading"><h2>验收结果</h2><button class="copy" id="copy" type="button" disabled>复制失败项</button></div>
+    <div class="summary" id="summary" role="status"></div>
+    <p class="hint" id="copy-status" role="status" hidden></p>
+    <textarea id="copy-fallback" aria-label="可手动复制的失败项" readonly hidden></textarea>
+    <div class="table" tabindex="0" aria-label="验收结果表">
+      <table><thead><tr><th scope="col">路径</th><th scope="col">预期</th><th scope="col">实际</th><th scope="col">验收</th><th scope="col">命中规则</th></tr></thead><tbody id="rows"></tbody></table>
+    </div>
+  </section>
+  <section class="card notes">
+    <h2>匹配口径与适用范围</h2>
+    <p>爬虫标识按完整产品标识忽略大小写匹配。同名分组合并，无专属分组才采用 <code>User-agent: *</code>。连续的标识行共享规则，空行与注释可出现在分组内。</p>
+    <p>从路径开头匹配，区分大小写并包含查询串。<code>*</code> 匹配任意长度内容，行尾 <code>$</code> 锚定末尾。规则按正规化后的八位字节长度比较，通配符与末尾锚点计入长度，同长优先 Allow。空规则与无命中默认放行。</p>
+    <p>非 ASCII 字符按 UTF-8 百分号编码，百分号编码的非保留字符按原字符比较。编码的保留字符与字面字符分别匹配。RFC 9309 允许实现差异，本页使用上述固定口径。</p>
+    <p>robots.txt 的抓取规则适用于该文件所属的协议、主机及端口，依赖爬虫遵守。它影响抓取，无法保证页面不被索引，也无法限制用户访问。本站模拟粘贴的规则，站点响应、重定向、缓存与爬虫差异需另行验证。</p>
+  </section>
+  <footer>规则与路径仅在当前页面内存中处理。页面不发送请求，也不保存输入。</footer>
+</main>
+<script>
+'use strict';
+const examples = {
+  block: ['User-agent: *\nDisallow: /', '/ Allow\n/products/ Allow\n/drafts/ Disallow'],
+  exception: ['User-agent: *\nDisallow: /catalog/\nAllow: /catalog/public/', '/catalog/internal/ Disallow\n/catalog/public/ Allow\n/help/ Allow'],
+  conflict: ['User-agent: Googlebot\nDisallow: /*.pdf$\nAllow: /*.pdf$\n\nUser-agent: *\nDisallow: /downloads/', '/downloads/guide.pdf Disallow\n/downloads/guide.pdf?v=2 Allow\n/downloads/manual.pdf Allow']
+};
+const get = id => document.getElementById(id);
+const rulesInput = get('rules');
+const pathsInput = get('paths');
+const agentInput = get('agent');
+const custom = get('custom');
+const chips = Array.from(document.querySelectorAll('[data-example]'));
+const product = /^[a-z_-]+$/i;
+let failures = [];
+
+function normalize(value) {
+  return Array.from(value, char => {
+    if (char.codePointAt(0) < 128) return char;
+    return encodeURIComponent(char.codePointAt(0) >= 0xd800 && char.codePointAt(0) <= 0xdfff ? '\ufffd' : char);
+  }).join('').replace(/%([\da-f]{2})/gi, (_, hex) => {
+    const char = String.fromCharCode(parseInt(hex, 16));
+    return /^[a-z\d._~-]$/i.test(char) ? char : '%' + hex.toUpperCase();
+  });
+}
+
+function parse(text) {
+  const lines = text.split(/\r\n?|\n/);
+  const groups = [];
+  const issues = [];
+  let group;
+  for (const [index, raw] of lines.entries()) {
+    const line = index + 1;
+    const value = raw.split('#', 1)[0].trim();
+    if (!value) continue;
+    const pair = /^([a-z][a-z-]*)\s*:\s*(.*)$/i.exec(value);
+    if (!pair) {
+      issues.push(`第 ${line} 行 · 指令应写为 名称: 值`);
+      continue;
+    }
+    const key = pair[1].toLowerCase();
+    const arg = pair[2];
+    if (key === 'user-agent') {
+      if (!group || group.started) {
+        group = { agents: [], rules: [], started: false, line };
+        groups.push(group);
+      }
+      if (arg !== '*' && !product.test(arg)) {
+        issues.push(`第 ${line} 行 · User-agent 需为 * 或产品标识（字母、下划线、连字符）`);
+      } else {
+        group.agents.push(arg.toLowerCase());
+      }
+      continue;
+    }
+    if (['sitemap', 'crawl-delay', 'host', 'request-rate', 'clean-param'].includes(key)) {
+      issues.push(`第 ${line} 行 · ${pair[1]} 不参与本页抓取判定`);
+      continue;
+    }
+    if (key !== 'allow' && key !== 'disallow') {
+      issues.push(`第 ${line} 行 · 未知指令 ${pair[1]}，请检查拼写`);
+      continue;
+    }
+    if (!group) {
+      issues.push(`第 ${line} 行 · 规则前缺少 User-agent 分组`);
+      continue;
+    }
+    group.started = true;
+    if (!arg) continue;
+    if (!arg.startsWith('/') || /\s|%(?![\da-f]{2})/i.test(arg)) {
+      issues.push(`第 ${line} 行 · 路径须以 / 开头，空白与百分号须正确编码`);
+      continue;
+    }
+    const anchored = arg.endsWith('$');
+    if (/\$./.test(arg)) issues.push(`第 ${line} 行 · 仅末尾的 $ 是锚点，其余 $ 按字面匹配`);
+    if (/\*{2,}/.test(arg)) issues.push(`第 ${line} 行 · 连续 * 的匹配效果与单个 * 相同`);
+    const pattern = normalize(arg);
+    group.rules.push({
+      line, key, arg, anchored,
+      length: pattern.replace(/%[\da-f]{2}/gi, 'x').length,
+      parts: (anchored ? pattern.slice(0, -1) : pattern).split('*')
+    });
+  }
+  for (const item of groups) {
+    if (item.agents.length && !item.started) issues.push(`第 ${item.line} 行 · 分组未声明 Allow 或 Disallow`);
+  }
+  return { lines, groups, issues };
+}
+
+function matches(rule, path) {
+  const { parts, anchored } = rule;
+  if (!path.startsWith(parts[0])) return false;
+  if (parts.length === 1) return !anchored || path === parts[0];
+  const suffix = anchored ? parts.at(-1) : '';
+  if (!path.endsWith(suffix)) return false;
+  const end = path.length - suffix.length;
+  let cursor = parts[0].length;
+  const limit = parts.length - Number(anchored);
+  for (let index = 1; index < limit; index++) {
+    const part = parts[index];
+    const found = path.indexOf(part, cursor);
+    if (found < 0 || found + part.length > end) return false;
+    cursor = found + part.length;
+  }
+  return cursor <= end;
+}
+
+function add(parent, name, value, className) {
+  const element = document.createElement(name);
+  element.textContent = value;
+  if (className) element.className = className;
+  parent.append(element);
+  return element;
+}
+
+function update() {
+  const { lines, groups, issues } = parse(rulesInput.value);
+  const agent = (agentInput.value === 'custom' ? custom.value.trim() : agentInput.value).toLowerCase();
+  custom.hidden = agentInput.value !== 'custom';
+  const validAgent = agent === '*' || product.test(agent);
+  if (!validAgent) issues.push('请输入有效的爬虫产品标识。');
+  const explicit = groups.filter(group => group.agents.includes(agent));
+  const active = (explicit.length ? explicit : groups.filter(group => group.agents.includes('*')))
+    .flatMap(group => group.rules);
+  const list = get('issues');
+  list.replaceChildren();
+  list.hidden = !issues.length;
+  for (const issue of issues) add(list, 'li', issue);
+  get('lint-status').textContent = issues.length ? `发现 ${issues.length} 条检查提示` : '规则语法检查通过';
+
+  const rows = get('rows');
+  rows.replaceChildren();
+  failures = [];
+  const hit = new Set();
+  let total = 0;
+  let pass = 0;
+  let invalid = 0;
+  let pending = 0;
+  for (const [index, raw] of pathsInput.value.split(/\r\n?|\n/).entries()) {
+    const input = raw.trim();
+    if (!input) continue;
+    total++;
+    const [path, expected, extra] = input.split(/\s+/, 3);
+    const expectation = expected?.toLowerCase();
+    const row = add(rows, 'tr', '');
+    add(row, 'td', path, 'mono');
+    add(row, 'td', expected || '—');
+    if (!/^\/(?!\/)/.test(path) || /[#\\]|%(?![\da-f]{2})/i.test(path) || extra ||
+        (expected && !['allow', 'disallow'].includes(expectation))) {
+      invalid++;
+      add(row, 'td', '—');
+      add(add(row, 'td', ''), 'span', '格式错误', 'tag bad');
+      add(row, 'td', `验收输入第 ${index + 1} 行`);
+      continue;
+    }
+    if (!validAgent) {
+      pending++;
+      add(row, 'td', '—');
+      add(row, 'td', '待选择爬虫');
+      add(row, 'td', '—');
+      continue;
+    }
+    const normalized = normalize(path);
+    let winner;
+    for (const rule of active) {
+      if (!matches(rule, normalized)) continue;
+      if (!winner || rule.length > winner.length ||
+          (rule.length === winner.length && rule.key === 'allow' && winner.key !== 'allow')) winner = rule;
+    }
+    const result = winner?.key || 'allow';
+    const actual = result === 'allow' ? 'Allow' : 'Disallow';
+    const message = winner ? `第 ${winner.line} 行 · ${actual}: ${winner.arg}` : '默认放行';
+    if (winner) hit.add(winner.line);
+    add(add(row, 'td', ''), 'span', actual, result === 'allow' ? 'tag good' : 'tag bad');
+    const state = add(row, 'td', '');
+    if (!expectation) {
+      pending++;
+      add(state, 'span', '无预期', 'tag');
+    } else if (expectation === result) {
+      pass++;
+      add(state, 'span', '一致', 'tag good');
+    } else {
+      failures.push(`${path}\t预期 ${expected}\t实际 ${actual}\t${message}`);
+      add(state, 'span', '不一致', 'tag bad');
+    }
+    add(row, 'td', message);
+  }
+  if (!total) add(add(rows, 'tr', ''), 'td', '输入路径后查看判定。').colSpan = 5;
+  const summary = get('summary');
+  summary.replaceChildren();
+  add(summary, 'span', `路径 ${total}`, 'tag');
+  add(summary, 'span', `一致 ${pass}`, 'tag good');
+  add(summary, 'span', `不一致 ${failures.length}`, failures.length ? 'tag bad' : 'tag');
+  add(summary, 'span', `待验收 ${pending}`, 'tag');
+  add(summary, 'span', `格式错误 ${invalid}`, invalid ? 'tag bad' : 'tag');
+  get('copy').disabled = !failures.length;
+  get('copy-status').hidden = true;
+  get('copy-fallback').hidden = true;
+  get('copy-fallback').value = '';
+  const preview = get('preview');
+  const scroll = preview.scrollTop;
+  preview.replaceChildren();
+  for (const [index, line] of lines.entries()) {
+    const matched = hit.has(index + 1);
+    const row = add(preview, 'div', '', matched ? 'rule hit' : 'rule');
+    add(row, 'span', `${index + 1}${matched ? ' ↳' : ''}`, 'num');
+    add(row, 'span', line);
+  }
+  preview.scrollTop = scroll;
+}
+
+function loadExample(button) {
+  [rulesInput.value, pathsInput.value] = examples[button.dataset.example];
+  agentInput.value = 'Googlebot';
+  custom.value = '';
+  for (const chip of chips) chip.setAttribute('aria-pressed', chip === button);
+  update();
+}
+for (const chip of chips) chip.addEventListener('click', () => loadExample(chip));
+for (const field of [rulesInput, pathsInput, custom, agentInput]) {
+  field.addEventListener(field === agentInput ? 'change' : 'input', () => {
+    for (const chip of chips) chip.setAttribute('aria-pressed', 'false');
+    update();
+  });
+}
+get('copy').addEventListener('click', async () => {
+  const report = failures.join('\n');
+  const status = get('copy-status');
+  try {
+    await navigator.clipboard.writeText(report);
+    status.textContent = '已复制失败项。';
+  } catch {
+    const fallback = get('copy-fallback');
+    fallback.value = report;
+    fallback.hidden = false;
+    fallback.select();
+    let copied = false;
+    try { copied = document.execCommand('copy'); } catch {}
+    fallback.hidden = copied;
+    status.textContent = copied ? '已复制失败项。' : '失败项已选中，请使用系统复制命令。';
+  }
+  status.hidden = false;
+});
+loadExample(chips[0]);
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/vps-peak-hour-ping-comparison/"><span class="ghub-tag">Tools</span><span>VPS 三网高峰延迟与丢包对比器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/payment-idempotency-simulator/"><span class="ghub-tag">Tools</span><span>支付幂等模拟器：重试与重复扣款自检</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/css-clamp-calculator/"><span class="ghub-tag">Tools</span><span>CSS clamp() 计算器：响应式字号与间距</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>

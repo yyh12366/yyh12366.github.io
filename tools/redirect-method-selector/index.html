@@ -1,0 +1,268 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="根据 HTTP 重定向期限、请求方法和请求体保留要求选择 301、302、307 或 308，对照浏览器跳转行为，了解 303，并复制响应头示例。">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>HTTP 重定向状态码选型器</title>
+<style>
+:root{color-scheme:dark;--bg:#101416;--panel:#171d20;--inset:#111719;--line:#303a3e;--text:#eef3f1;--muted:#a8b7b8;--accent:#a9f3cf;--mono:ui-monospace,SFMono-Regular,Consolas,monospace}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(ellipse at 85% 0%,#1d3430 0,transparent 45rem),var(--bg);color:var(--text);font:15px/1.6 system-ui,sans-serif}
+main{max-width:1120px;margin:auto;padding:48px 28px 38px}
+header{padding:0 0 26px;border-bottom:1px solid var(--line)}
+.kicker,.overline{color:var(--accent);font:600 12px/1.5 var(--mono);letter-spacing:.15em}
+h1{font-size:clamp(30px,5vw,54px);line-height:1.16;letter-spacing:-.045em;margin:12px 0}
+h2,h3,p{margin:0} h2{font-size:20px} h3{font-size:15px}
+header p,.muted,small,footer{color:var(--muted)}
+.scenarios{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:22px 0}
+.scenarios .muted{margin-right:6px;font-size:13px}
+button,select{font:inherit;color:inherit;background:var(--inset);border:1px solid var(--line);border-radius:7px;padding:8px 12px;min-height:42px}
+button{cursor:pointer} button:hover,select:hover{border-color:var(--accent)}
+button[aria-pressed=true]{color:var(--accent);border-color:#679980;background:#233b32}
+:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.dashboard{display:grid;grid-template-columns:minmax(270px,.78fr) minmax(0,1.42fr);gap:16px;align-items:start}
+.card{min-width:0;padding:22px;border:1px solid var(--line);border-radius:14px;background:var(--panel)}
+.settings{display:grid;gap:20px}
+.step{border:0;padding:0;margin:0;min-width:0}
+.step legend,.label{display:block;margin-bottom:8px;font-weight:650}
+.num{font:12px var(--mono);color:var(--accent);margin-right:9px}
+.options{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.options label{display:flex;align-items:center;gap:7px;padding:8px;border:1px solid var(--line);border-radius:7px;background:var(--inset);cursor:pointer;min-height:42px}
+.options label:has(input:checked){border-color:#679980;background:#233b32}
+.options label:has(input:disabled){opacity:.55;cursor:default}
+input{accent-color:var(--accent);margin:0}
+select{width:100%}
+small{display:block;margin-top:6px;font-size:12px}
+.result{background:linear-gradient(145deg,#21332e 0,var(--panel) 46%)}
+.statusline{display:flex;gap:13px;flex-wrap:wrap;align-items:baseline;margin:3px 0 6px}
+#status{font:600 clamp(57px,9vw,91px)/1 var(--mono);letter-spacing:-.08em;color:var(--accent)}
+#phrase{font:500 15px var(--mono)}
+#conditions{margin-top:6px;color:var(--muted)}
+.preview{border-top:1px solid var(--line);margin-top:20px;padding-top:17px}
+.flow{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:9px;margin-top:9px}
+.arrow{color:var(--accent)}
+.packet{min-width:0;background:var(--inset);border:1px solid var(--line);padding:10px;border-radius:8px}
+.packet h4{color:var(--muted);margin:0 0 5px;font-size:12px;font-weight:500}
+code,pre{font:13px/1.55 var(--mono);overflow-wrap:anywhere;white-space:pre-wrap}
+.packet code{color:var(--accent)}
+.packet pre{margin:5px 0 0;color:var(--muted)}
+.example{margin-top:16px}
+.codehead{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.copy{color:#14251e;background:var(--accent);border-color:var(--accent);font-weight:700}
+.snippet{user-select:all;margin:9px 0 0;background:var(--inset);border:1px solid var(--line);border-radius:8px;padding:12px}
+#copy-note:empty{display:none}
+.note{margin-top:16px;border-left:3px solid #e2bd83}
+.note h2{color:#f2d4a1;margin-bottom:4px}
+footer{border-top:1px solid var(--line);margin-top:22px;padding-top:12px;font-size:12px}
+@media(max-width:740px){main{padding:28px 16px}.dashboard{grid-template-columns:1fr}.card{padding:16px}.flow{gap:5px}.packet{padding:8px}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/redirect-method-selector/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="HTTP 重定向状态码选型器">
+<meta property="og:description" content="根据 HTTP 重定向期限、请求方法和请求体保留要求选择 301、302、307 或 308，对照浏览器跳转行为，了解 303，并复制响应头示例。">
+<meta property="og:url" content="https://yyh12366.github.io/tools/redirect-method-selector/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="HTTP 重定向状态码选型器">
+<meta name="twitter:description" content="根据 HTTP 重定向期限、请求方法和请求体保留要求选择 301、302、307 或 308，对照浏览器跳转行为，了解 303，并复制响应头示例。">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<main>
+<header>
+<div class="kicker">HTTP / REDIRECT</div>
+<h1>HTTP 重定向状态码选型器</h1>
+<p>选择迁移期限、原请求方法和请求体要求，查看浏览器跟随跳转时会发送什么。</p>
+</header>
+
+<div class="scenarios" aria-label="内置示例">
+<span class="muted">载入示例</span>
+<button type="button" data-example="move" aria-pressed="true">页面永久搬迁</button>
+<button type="button" data-example="event" aria-pressed="false">临时活动入口</button>
+<button type="button" data-example="form" aria-pressed="false">提交表单</button>
+</div>
+
+<div class="dashboard">
+<section class="card settings" aria-labelledby="settings-title">
+<h2 id="settings-title">决策树</h2>
+<fieldset class="step">
+<legend><span class="num">01</span>迁移期限</legend>
+<div class="options">
+<label><input type="radio" name="duration" value="permanent" checked>永久</label>
+<label><input type="radio" name="duration" value="temporary">临时</label>
+</div>
+</fieldset>
+<div>
+<label class="label" for="method"><span class="num">02</span>原请求方法</label>
+<select id="method">
+<option>GET</option><option>HEAD</option><option>POST</option><option>PUT</option><option>PATCH</option><option>DELETE</option><option>OPTIONS</option>
+</select>
+</div>
+<fieldset class="step" aria-describedby="body-hint">
+<legend><span class="num">03</span>必须保留请求体？</legend>
+<div class="options">
+<label><input type="radio" name="preserve" value="yes" disabled>必须</label>
+<label><input type="radio" name="preserve" value="no" checked>不要求</label>
+</div>
+<small id="body-hint">浏览器 Fetch 的 GET 和 HEAD 请求没有请求体。</small>
+</fieldset>
+</section>
+
+<section class="card result" aria-labelledby="result-title">
+<h2 id="result-title" class="overline">推荐响应</h2>
+<div aria-live="polite" aria-atomic="true">
+<div class="statusline"><strong id="status">301</strong><span id="phrase">Moved Permanently</span></div>
+<p id="reason"></p>
+<p id="conditions"></p>
+</div>
+<div class="preview">
+<h3>请求对照</h3>
+<div class="flow">
+<div class="packet"><h4>跳转前</h4><code id="before-method"></code><pre id="before-body"></pre></div>
+<span class="arrow" aria-hidden="true">→</span>
+<div class="packet"><h4>跳转后</h4><code id="after-method"></code><pre id="after-body"></pre></div>
+</div>
+</div>
+<div class="example">
+<div class="codehead">
+<h3>响应头示例</h3>
+<button class="copy" id="copy" type="button">复制响应头</button>
+</div>
+<pre class="snippet" id="headers" tabindex="0" aria-label="可选中的响应头示例"></pre>
+<small id="copy-note" role="status"></small>
+</div>
+</section>
+</div>
+
+<aside class="card note" aria-labelledby="see-other">
+<h2 id="see-other">303 See Other · 表单提交后的确认页</h2>
+<p>如果原地址已处理 POST 表单，新地址只负责展示确认页，返回 <code>303 See Other</code> 和 <code>Location: /confirmation</code>。浏览器会用 GET 打开确认页并丢弃表单请求体，刷新确认页时只会重新请求该页面。</p>
+</aside>
+<noscript><p>请启用 JavaScript 以使用实时选型和复制功能。</p></noscript>
+<footer>本地模拟 · 无网络请求 · 无数据采集</footer>
+</main>
+<script>
+'use strict';
+const byId = id => document.getElementById(id);
+const method = byId('method');
+const preserveYes = document.querySelector('[name="preserve"][value="yes"]');
+const preserveNo = document.querySelector('[name="preserve"][value="no"]');
+const scenarios = document.querySelectorAll('[data-example]');
+const phrases = {
+  301: 'Moved Permanently',
+  302: 'Found',
+  307: 'Temporary Redirect',
+  308: 'Permanent Redirect'
+};
+const examples = {
+  move: ['permanent', 'GET', false],
+  event: ['temporary', 'GET', false],
+  form: ['temporary', 'POST', true]
+};
+
+function update() {
+  const permanent = document.querySelector('[name="duration"]:checked').value === 'permanent';
+  const original = method.value;
+  const bodyAllowed = original !== 'GET' && original !== 'HEAD';
+  preserveYes.disabled = !bodyAllowed;
+  if (!bodyAllowed) preserveNo.checked = true;
+  const preserve = preserveYes.checked;
+  const code = permanent ? (preserve ? 308 : 301) : (preserve ? 307 : 302);
+  const switchesToGet = !preserve && original === 'POST';
+  const body = bodyAllowed ? 'field=example' : '无请求体';
+
+  byId('body-hint').textContent = bodyAllowed ? '对照使用占位请求体，实际请求也可以没有请求体。' : '浏览器 Fetch 的 GET 和 HEAD 请求没有请求体。';
+  byId('status').textContent = code;
+  byId('phrase').textContent = phrases[code];
+  byId('reason').textContent = (permanent ? '永久迁移' : '临时跳转') +
+    (preserve ? '，要求保留原请求方法和请求体。' : '，无需保证请求体保留。');
+  byId('conditions').textContent = preserve
+    ? '浏览器跟随跳转时须保留方法和请求体。'
+    : switchesToGet
+      ? 'HTTP 允许客户端在 301 或 302 后把 POST 改为 GET。浏览器按 Fetch 规则会改用 GET 并丢弃请求体。'
+      : '按浏览器 Fetch 规则，301 或 302 仅在原方法为 POST 时改用 GET，并丢弃请求体。';
+  byId('before-method').textContent = original + ' /old-path';
+  byId('before-body').textContent = body;
+  byId('after-method').textContent = (switchesToGet ? 'GET' : original) + ' /new-path';
+  byId('after-body').textContent = switchesToGet ? '无请求体' : body;
+  byId('headers').textContent = 'HTTP/1.1 ' + code + ' ' + phrases[code] + '\nLocation: /new-path';
+  byId('copy-note').textContent = '';
+}
+
+document.querySelector('.settings').addEventListener('change', () => {
+  scenarios.forEach(button => button.setAttribute('aria-pressed', 'false'));
+  update();
+});
+
+scenarios.forEach(button => button.addEventListener('click', () => {
+  const [duration, original, preserve] = examples[button.dataset.example];
+  document.querySelector('[name="duration"][value="' + duration + '"]').checked = true;
+  method.value = original;
+  (preserve ? preserveYes : preserveNo).checked = true;
+  scenarios.forEach(item => item.setAttribute('aria-pressed', String(item === button)));
+  update();
+}));
+
+byId('copy').addEventListener('click', async () => {
+  const headers = byId('headers');
+  const note = byId('copy-note');
+  try {
+    await navigator.clipboard.writeText(headers.textContent);
+    note.textContent = '已复制。';
+  } catch {
+    const range = document.createRange();
+    range.selectNodeContents(headers);
+    const selection = window.getSelection();
+    selection.removeAllRanges();
+    selection.addRange(range);
+    let copied = false;
+    try { copied = document.execCommand('copy'); } catch {}
+    if (copied) selection.removeAllRanges();
+    note.textContent = copied ? '已复制。' : '已选中响应头，请使用系统复制功能。';
+  }
+});
+
+update();
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/claude-vs-gemini-long-context/"><span class="ghub-tag">Tools</span><span>百万上下文长文档哪家模型最省钱</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/mcp-security-checklist/"><span class="ghub-tag">Tools</span><span>AI Coding Agent 安全自检清单</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/video-model-prompt-guide/"><span class="ghub-tag">Tools</span><span>AI 视频运镜词典（Seedance/Kling/Sora）</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>
