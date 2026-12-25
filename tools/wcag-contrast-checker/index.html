@@ -1,0 +1,339 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WCAG 网页配色对比度检测器｜文字与按钮边界</title>
+<meta name="description" content="免费离线检测网页配色的 WCAG 2.2 对比度，实时查看文字 AA、AAA 与按钮边界结果，预览浅色和深色界面，并复制合格纯色。">
+<style>
+:root{color-scheme:light;--ink:#201a36;--muted:#5e576e;--accent:#5836bc;--line:#e6e0f0;--paper:#fff;--wash:#f8f6fc;font:16px/1.5 system-ui,sans-serif}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(ellipse at 56% 0,#ede6ff 0,transparent 420px),var(--wash);color:var(--ink)}
+button,input{font:inherit}
+button{cursor:pointer}
+button:focus-visible,input:focus-visible{outline:3px solid #7150d4;outline-offset:3px}
+.shell{max-width:1120px;margin:auto;padding:0 28px}
+header{border-bottom:1px solid var(--line);background:#faf8ff}
+.top{height:62px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:800}
+.mark{display:grid;place-items:center;width:29px;height:29px;border-radius:9px;background:#5836bc;color:#fff;font-size:18px}
+.standard,.preview-tag{border:1px solid #ddd2f3;border-radius:99px;padding:4px 10px;font-weight:700;font-size:.75rem;color:#5836a6;background:#f4eeff}
+.hero{padding:46px 0 30px}
+h1,h2,h3,p{margin:0}
+h1{font-size:clamp(1.9rem,5vw,3.45rem);letter-spacing:-.065em;line-height:1.15}
+.hero p{margin-top:12px;color:var(--muted)}
+.grid,.preview-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:20px;padding:22px;box-shadow:0 8px 24px #32205908;min-width:0}
+h2{font-size:1.15rem}
+.row{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.swap,.copy{border:1px solid #ded3f6;border-radius:9px;background:#f5efff;color:#4e2da5;padding:6px 11px;font-weight:700;font-size:.83rem}
+.swap:hover,.copy:hover{background:#ebe0ff}
+.fields{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:21px}
+.field label{display:block;font-size:.86rem;font-weight:700;margin-bottom:6px}
+.control{display:flex;align-items:center;gap:8px;padding:6px;background:#fbfaff;border:1px solid var(--line);border-radius:10px}
+.control:focus-within{border-color:#7958ce}
+input[type=color]{border:0;background:none;padding:0;width:32px;height:32px;flex:none;cursor:pointer}
+input[type=color]::-webkit-color-swatch-wrapper{padding:2px}
+input[type=color]::-webkit-color-swatch{border:1px solid #21183733;border-radius:6px}
+input[type=color]::-moz-color-swatch{border:1px solid #21183733;border-radius:6px}
+input[type=text],.suggestion-value{font-family:ui-monospace,monospace}
+input[type=text]{border:0;background:none;width:100%;min-width:0;padding:3px;color:var(--ink);font-weight:700}
+input[aria-invalid=true]{color:#a01e40}
+.hint,.preview-info,.note,footer{font-size:.83rem;color:var(--muted)}
+.hint{margin-top:7px;min-height:1.4em}
+.error{color:#a01e40}
+.ratio-box{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:14px;background:#f4eeff;border:1px solid #e8dcff;border-radius:14px;padding:11px 15px;color:#47288f}
+.ratio-box span:first-child{font-size:.86rem;font-weight:700}
+.ratio{font:800 clamp(1.8rem,5vw,2.6rem)/1.12 system-ui,sans-serif;letter-spacing:-.05em;font-variant-numeric:tabular-nums;white-space:nowrap}
+.ratio small{font-size:.48em;letter-spacing:0;margin-left:4px}
+table{width:100%;border-collapse:collapse;margin-top:9px;font-size:.85rem;text-align:left}
+th,td{padding:7px 4px;border-bottom:1px solid #efebf5}
+thead{color:var(--muted)}
+tbody th{font-weight:650}
+tbody tr:last-child>*{border:0}
+.pill{display:inline-block;padding:2px 7px;border-radius:99px;font-size:.73rem;font-weight:750;white-space:nowrap}
+.pass{color:#165d42;background:#e3f5eb}
+.fail{color:#922744;background:#fbe9ee}
+.pending{color:#5e576e;background:#f3eff8}
+.preview-section{margin:23px 0 16px}
+.preview-info{margin:3px 0 12px}
+.preview{border:1px solid var(--line);border-radius:17px;overflow:hidden;min-width:0}
+.preview-head{padding:9px 14px;background:#fff}
+.preview-head h3{font-size:.85rem}
+.sample{background:var(--sample-bg);color:var(--sample-fg);padding:18px 20px;min-height:146px;overflow-wrap:anywhere}
+.sample strong{display:block;font-size:1.55rem;line-height:1.25}
+.sample p{font-size:.9rem;margin:5px 0 11px}
+.demo{display:inline-block;border:2px solid currentColor;border-radius:8px;padding:3px 11px;font-size:.8rem;font-weight:700}
+.suggestions{padding:17px 20px}
+.suggestion-list{display:flex;gap:8px;flex-wrap:wrap;margin-top:9px}
+.suggestion{display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:10px;padding:4px 5px 4px 9px;font-size:.8rem}
+.dot{width:15px;height:15px;border:1px solid #201a3655;border-radius:50%}
+.suggestion-value{font-weight:750}
+.note{margin-top:8px}
+#copy-status{color:#47288f}
+footer{margin:15px 0 22px}
+@media(max-width:720px){.grid{grid-template-columns:1fr}.hero{padding:32px 0 22px}.shell{padding:0 15px}.card{padding:16px}}
+@media(max-width:490px){.preview-grid{grid-template-columns:1fr}.sample{min-height:0}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/wcag-contrast-checker/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="WCAG 网页配色对比度检测器｜文字与按钮边界">
+<meta property="og:description" content="免费离线检测网页配色的 WCAG 2.2 对比度，实时查看文字 AA、AAA 与按钮边界结果，预览浅色和深色界面，并复制合格纯色。">
+<meta property="og:url" content="https://yyh12366.github.io/tools/wcag-contrast-checker/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="WCAG 网页配色对比度检测器｜文字与按钮边界">
+<meta name="twitter:description" content="免费离线检测网页配色的 WCAG 2.2 对比度，实时查看文字 AA、AAA 与按钮边界结果，预览浅色和深色界面，并复制合格纯色。">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<header><div class="shell top"><div class="brand"><span class="mark" aria-hidden="true">◐</span> 配色对比度检测器</div><span class="standard">WCAG 2.2</span></div></header>
+<main class="shell">
+<div class="hero"><h1>网页配色对比度检测器</h1><p>输入一组前景色与背景色，检查文字和按钮边界的可读性。</p></div>
+<div class="grid">
+<section class="card" aria-labelledby="colors-title">
+<div class="row"><h2 id="colors-title">选择配色</h2><button type="button" class="swap" id="swap">⇄ 互换前景与背景</button></div>
+<div class="fields">
+<div class="field"><label for="fg">前景色</label><div class="control"><input type="color" id="fg-picker" aria-label="拾取前景色" value="#6948c7"><input type="text" id="fg" value="#6948C7" aria-describedby="input-hint" spellcheck="false" autocomplete="off" autocapitalize="off"></div></div>
+<div class="field"><label for="bg">背景色</label><div class="control"><input type="color" id="bg-picker" aria-label="拾取背景色" value="#f7f2ff"><input type="text" id="bg" value="#F7F2FF" aria-describedby="input-hint" spellcheck="false" autocomplete="off" autocapitalize="off"></div></div>
+</div>
+<p class="hint" id="input-hint" aria-live="polite">支持 3 位或 6 位十六进制色值，可省略 #。</p>
+<div class="ratio-box"><span>对比度</span><output class="ratio" id="ratio" for="fg bg"></output></div>
+</section>
+<section class="card" aria-labelledby="results-title">
+<h2 id="results-title">合规结果</h2>
+<table><thead><tr><th scope="col">检测项目</th><th scope="col">AA</th><th scope="col">AAA</th></tr></thead>
+<tbody>
+<tr><th scope="row">普通文字</th><td data-min="4.5"></td><td data-min="7"></td></tr>
+<tr><th scope="row">大字</th><td data-min="3"></td><td data-min="4.5"></td></tr>
+<tr><th scope="row">按钮边界</th><td data-min="3"></td><td>—</td></tr>
+</tbody></table>
+<p class="note">大字指至少 24 CSS px，或至少 18.67 CSS px 的粗体。按钮边界与邻接背景比较，适用于识别控件所需的边界。</p>
+</section>
+</div>
+<section class="preview-section" aria-labelledby="preview-title">
+<h2 id="preview-title">实景预览</h2><p class="preview-info" id="preview-info">两块预览共用当前配色，分别以较亮色和较暗色为背景。</p>
+<div class="preview-grid" id="preview-grid">
+<article class="preview"><div class="preview-head row"><h3>浅色预览</h3><span class="preview-tag"></span></div><div class="sample"><strong>周末灵感清单</strong><p>把想做的小事留给悠闲的下午。</p><span class="demo">查看清单</span></div></article>
+<article class="preview"><div class="preview-head row"><h3>深色预览</h3><span class="preview-tag"></span></div><div class="sample"><strong>周末灵感清单</strong><p>把想做的小事留给悠闲的下午。</p><span class="demo">查看清单</span></div></article>
+</div>
+</section>
+<section class="card suggestions" aria-labelledby="suggestions-title">
+<h2 id="suggestions-title">合格前景色建议</h2>
+<p class="note">以当前背景为准，优先保留前景色，分别满足普通文字 AA、AAA。</p>
+<div class="suggestion-list" id="suggestions"></div><p id="copy-status" class="note" role="status"></p>
+</section>
+<footer>仅在本页处理不透明色值，无账号、上传或持久化。</footer>
+</main>
+<script>
+'use strict';
+
+const textInputs = ['fg', 'bg'].map(id => document.getElementById(id));
+const pickers = ['fg-picker', 'bg-picker'].map(id => document.getElementById(id));
+const hint = document.getElementById('input-hint');
+const ratioOutput = document.getElementById('ratio');
+const resultCells = document.querySelectorAll('[data-min]');
+const previews = document.querySelectorAll('.preview');
+const previewGrid = document.getElementById('preview-grid');
+const previewInfo = document.getElementById('preview-info');
+const suggestions = document.getElementById('suggestions');
+const copyStatus = document.getElementById('copy-status');
+
+function normalize(value) {
+  const hex = value.trim().replace(/^#/, '');
+  if (!/^(?:[\da-f]{3}|[\da-f]{6})$/i.test(hex)) return null;
+  return '#' + (hex.length === 3 ? [...hex].map(char => char.repeat(2)).join('') : hex).toUpperCase();
+}
+
+function channels(hex) {
+  return [1, 3, 5].map(index => parseInt(hex.slice(index, index + 2), 16));
+}
+
+function luminance(hex) {
+  const [red, green, blue] = channels(hex).map(channel => {
+    const s = channel / 255;
+    return s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * red + 0.7152 * green + 0.0722 * blue;
+}
+
+function contrast(first, second) {
+  return (Math.max(first, second) + 0.05) / (Math.min(first, second) + 0.05);
+}
+
+function suggest(foreground, backgroundLight, minimum) {
+  if (contrast(luminance(foreground), backgroundLight) >= minimum) return foreground;
+  const rgb = channels(foreground);
+  const candidates = [];
+  for (const endpoint of [0, 255]) {
+    for (let step = 1; step <= 255; step++) {
+      const hex = '#' + rgb.map(channel => Math.round(channel + (endpoint - channel) * step / 255)
+        .toString(16).padStart(2, '0')).join('').toUpperCase();
+      if (contrast(luminance(hex), backgroundLight) >= minimum) {
+        candidates.push({ hex, step });
+        break;
+      }
+    }
+  }
+  candidates.sort((first, second) => first.step - second.step);
+  return candidates[0]?.hex;
+}
+
+async function copyColor(hex, source) {
+  try {
+    await navigator.clipboard.writeText(hex);
+  } catch {
+    const field = document.createElement('textarea');
+    field.value = hex;
+    field.setAttribute('readonly', '');
+    field.style.cssText = 'position:fixed;top:0;left:0;width:1px;height:1px;opacity:0';
+    document.body.append(field);
+    let copied = false;
+    try {
+      field.select();
+      copied = document.execCommand('copy');
+    } catch {
+      copied = false;
+    } finally {
+      field.remove();
+      source.focus();
+    }
+    if (!copied) {
+      copyStatus.textContent = '复制受浏览器限制，请手动选中并复制 ' + hex + '。';
+      return;
+    }
+  }
+  copyStatus.textContent = '已复制 ' + hex + '。';
+}
+
+function render() {
+  const [fg, bg] = textInputs.map((input, index) => {
+    const hex = normalize(input.value);
+    input.setAttribute('aria-invalid', String(!hex));
+    if (hex) pickers[index].value = hex;
+    return hex;
+  });
+  const valid = Boolean(fg && bg);
+  hint.classList.toggle('error', !valid);
+  hint.textContent = valid ? '支持 3 位或 6 位十六进制色值，可省略 #。' : '请输入有效色值，例如 #6948C7 或 #FFF。';
+  const fgLight = valid ? luminance(fg) : 0;
+  const bgLight = valid ? luminance(bg) : 0;
+  const ratio = valid ? contrast(fgLight, bgLight) : 0;
+  ratioOutput.textContent = valid ? (Math.floor(ratio * 100) / 100).toFixed(2) : '—';
+  if (valid) {
+    const suffix = document.createElement('small');
+    suffix.textContent = ':1';
+    ratioOutput.append(suffix);
+  }
+  for (const cell of resultCells) {
+    const minimum = Number(cell.dataset.min);
+    const passed = ratio >= minimum;
+    const badge = document.createElement('span');
+    badge.className = 'pill ' + (valid ? (passed ? 'pass' : 'fail') : 'pending');
+    badge.textContent = valid ? (passed ? '通过' : '未通过') + ' · ' + minimum + ':1' : '—';
+    cell.replaceChildren(badge);
+  }
+
+  previewGrid.hidden = !valid;
+  previewGrid.style.display = valid ? '' : 'none';
+  previewInfo.textContent = valid ? '两块预览共用当前配色，分别以较亮色和较暗色为背景。' : '输入有效配色后显示预览。';
+  suggestions.replaceChildren();
+  copyStatus.textContent = '';
+  if (!valid) return;
+
+  const bgIsLight = bgLight >= fgLight;
+  previews.forEach((preview, index) => {
+    const matchesInput = index === (bgIsLight ? 0 : 1);
+    const sample = preview.querySelector('.sample');
+    sample.style.setProperty('--sample-fg', matchesInput ? fg : bg);
+    sample.style.setProperty('--sample-bg', matchesInput ? bg : fg);
+    preview.querySelector('.preview-tag').textContent = matchesInput ? '当前顺序' : '互换顺序';
+  });
+  for (const [level, minimum] of [['AA', 4.5], ['AAA', 7]]) {
+    const hex = suggest(fg, bgLight, minimum);
+    const item = document.createElement('div');
+    item.className = 'suggestion';
+    const label = document.createElement('span');
+    label.textContent = level;
+    item.append(label);
+    if (hex) {
+      const dot = document.createElement('span');
+      dot.className = 'dot';
+      dot.style.backgroundColor = hex;
+      dot.setAttribute('aria-hidden', 'true');
+      const value = document.createElement('span');
+      value.className = 'suggestion-value';
+      value.textContent = hex;
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'copy';
+      button.textContent = '复制';
+      button.setAttribute('aria-label', '复制 ' + level + ' 前景色 ' + hex);
+      button.addEventListener('click', () => copyColor(hex, button));
+      item.append(dot, value, button);
+    } else {
+      item.append('此背景下无合格纯色');
+    }
+    suggestions.append(item);
+  }
+}
+
+textInputs.forEach(input => {
+  input.addEventListener('input', render);
+  input.addEventListener('blur', () => {
+    const hex = normalize(input.value);
+    if (hex) input.value = hex;
+  });
+});
+pickers.forEach((picker, index) => {
+  picker.addEventListener('input', () => {
+    textInputs[index].value = picker.value.toUpperCase();
+    render();
+  });
+});
+document.getElementById('swap').addEventListener('click', () => {
+  [textInputs[0].value, textInputs[1].value] = [textInputs[1].value, textInputs[0].value];
+  render();
+});
+render();
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/csv-export-example/"><span class="ghub-tag">Tools</span><span>原生 JavaScript CSV 导出案例</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/local-llm-vram-calculator/"><span class="ghub-tag">Tools</span><span>本地大模型显存计算器：量化与上下文估算</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/mysql-explain-index-check/"><span class="ghub-tag">Tools</span><span>MySQL EXPLAIN 索引自检与慢查询练习台</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>

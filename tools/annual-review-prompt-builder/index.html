@@ -1,0 +1,253 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>年终工作总结提纲与 AI 提示词生成器</title>
+<meta name="description" content="按岗位、汇报对象和篇幅，即时生成可复制的一页年终工作总结提纲与 AI 提示词。内置技术与运营虚构示例，支持离线使用。">
+<style>
+:root{color-scheme:light;--ink:#252038;--muted:#655d77;--accent:#6241ac;--line:#e7e0f0;--paper:#faf8fc;--white:#fff;--soft:#f2ebff;--radius:20px}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.65 system-ui,-apple-system,sans-serif}
+button,select,textarea{font:inherit}
+button,select{cursor:pointer}
+:focus-visible{outline:3px solid #9471dd;outline-offset:3px}
+.shell{max-width:1200px;margin:auto;padding:0 32px}
+header{background:#fff;border-bottom:1px solid var(--line)}
+.bar{min-height:68px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.brand,.privacy{display:flex;align-items:center;gap:10px}
+.brand{font-weight:750}
+.mark{display:grid;place-items:center;background:var(--accent);color:white;border-radius:10px;width:34px;height:34px;font-size:19px}
+.privacy{color:var(--muted);font-size:13px}
+.dot{width:8px;height:8px;border-radius:50%;background:#3b8768;flex:none}
+.hero{margin:30px 0 24px;padding:38px 40px;background:linear-gradient(115deg,#efe5ff 0%,#f6effe 66%,#fceceb 100%);border:1px solid #e9dcf7;border-radius:26px;display:flex;justify-content:space-between;align-items:center;gap:24px}
+h1,h2,p{margin:0}
+h1{font-size:clamp(29px,4.3vw,50px);line-height:1.19;letter-spacing:-.045em}
+.hero p{margin-top:15px;color:#554766}
+.hero-art{position:relative;flex:0 0 125px;height:108px;display:grid;place-items:center}
+.sheet{width:65px;height:82px;border:1px solid #c9b7e5;border-radius:12px;background:#e1d2fa;position:absolute;transform:translate(13px,0) rotate(15deg)}
+.sheet.front{background:#fff;transform:translate(-8px,0) rotate(-10deg);padding:21px 13px;box-shadow:0 6px 18px #61438d22}
+.sheet i{display:block;height:4px;border-radius:5px;background:#d3bff5;margin-bottom:8px}
+.sheet i:first-child{width:54%;background:#895fcf}
+.sheet i:last-child{width:73%}
+.spark{position:absolute;top:0;right:2px;color:#7249b6;font-size:24px}
+.workspace{display:grid;grid-template-columns:minmax(250px,300px) minmax(0,1fr);gap:20px;align-items:start}
+.card{background:var(--white);border:1px solid var(--line);border-radius:var(--radius);box-shadow:0 8px 24px #34214a08}
+.settings{padding:22px}
+h2{font-size:20px;letter-spacing:-.025em}
+.caption{font-size:13px;color:var(--muted);margin-top:3px}
+.field{display:block;margin-top:15px}
+.field span,legend{font-weight:650;font-size:14px}
+select{width:100%;margin-top:4px;padding:8px 10px;border:1px solid #d9cfe5;border-radius:8px;color:var(--ink);background:#fcfaff;min-height:42px}
+fieldset{border:0;padding:0;margin:20px 0 0}
+legend{padding:0;margin-bottom:6px}
+.checks{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.checks label{display:flex;gap:7px;align-items:center;cursor:pointer;font-size:13px;padding:7px 6px;background:#f8f4fc;border-radius:8px}
+input[type=checkbox]{accent-color:var(--accent);width:16px;height:16px;margin:0;flex:none}
+.results{min-width:0}
+.result-head{padding:18px 20px 0;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.switch{display:flex;gap:3px;background:#f3eef8;padding:4px;border-radius:11px}
+.switch button{background:transparent;color:var(--muted);border:0;border-radius:8px;padding:7px 12px;font-weight:650}
+.switch [aria-pressed=true]{background:white;color:var(--accent);box-shadow:0 1px 4px #39215320}
+.copy{border:0;border-radius:9px;padding:9px 14px;color:white;background:var(--accent);font-weight:650}
+.copy:hover{background:#50338f}
+.result-body{padding:14px 20px 16px}
+textarea{display:block;width:100%;height:365px;resize:vertical;border:1px solid var(--line);border-radius:13px;background:#fcfaff;color:var(--ink);padding:17px;line-height:1.75;overflow-wrap:break-word}
+.result-footer{display:flex;justify-content:space-between;gap:4px 12px;flex-wrap:wrap;font-size:13px;color:var(--muted);padding-top:9px}
+#status{color:var(--accent)}
+.examples{margin:20px 0 0;padding:18px 22px}
+.examples summary{cursor:pointer;font-weight:750}
+.example-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}
+.example{background:#f8f4fc;padding:13px;border-radius:10px;font-size:14px}
+.example strong{color:var(--accent)}
+.example p{margin-top:5px}
+footer{padding:17px 0 25px;color:var(--muted);font-size:13px}
+@media(max-width:700px){.shell{padding:0 16px}.bar{min-height:58px}.hero{margin:16px 0;padding:25px 20px}.hero-art{display:none}.workspace{grid-template-columns:1fr;gap:14px}.settings{padding:16px}.result-head{padding:12px 12px 0}.result-body{padding:12px}.examples{margin-top:14px;padding:15px}.example-grid{grid-template-columns:1fr}textarea{height:330px;font-size:16px}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/annual-review-prompt-builder/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="年终工作总结提纲与 AI 提示词生成器">
+<meta property="og:description" content="按岗位、汇报对象和篇幅，即时生成可复制的一页年终工作总结提纲与 AI 提示词。内置技术与运营虚构示例，支持离线使用。">
+<meta property="og:url" content="https://yyh12366.github.io/tools/annual-review-prompt-builder/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="年终工作总结提纲与 AI 提示词生成器">
+<meta name="twitter:description" content="按岗位、汇报对象和篇幅，即时生成可复制的一页年终工作总结提纲与 AI 提示词。内置技术与运营虚构示例，支持离线使用。">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<header><div class="shell bar">
+  <div class="brand"><span class="mark" aria-hidden="true">≡</span>年终总结生成器</div>
+  <div class="privacy"><span class="dot" aria-hidden="true"></span>离线可用</div>
+</div></header>
+<main class="shell">
+  <section class="hero" aria-labelledby="title">
+    <div><h1 id="title">年终工作总结提纲<br>与 AI 提示词生成器</h1><p>选好汇报场景，即时生成一页提纲和可直接复制的写作提示词。</p></div>
+    <div class="hero-art" aria-hidden="true"><span class="sheet"></span><span class="sheet front"><i></i><i></i><i></i></span><span class="spark">✦</span></div>
+  </section>
+  <div class="workspace">
+    <section class="card settings" aria-labelledby="settings-title">
+      <h2 id="settings-title">汇报设置</h2>
+      <p class="caption">调整选项，内容即时更新。</p>
+      <form id="settings" autocomplete="off">
+        <label class="field"><span>岗位类型</span><select id="role"><option value="tech" selected>技术岗</option><option value="ops">运营岗</option><option value="general">通用岗位</option></select></label>
+        <label class="field"><span>汇报对象</span><select id="audience"><option value="manager" selected>直属主管</option><option value="leadership">管理层</option><option value="team">团队同事</option></select></label>
+        <label class="field"><span>篇幅</span><select id="length"><option value="short">精简 · 约 300 字</option><option value="standard" selected>标准 · 约 600 字</option><option value="long">详细 · 约 1000 字</option></select></label>
+        <fieldset>
+          <legend>需要包含的内容</legend>
+          <div class="checks">
+            <label><input type="checkbox" name="section" value="projects" checked>项目成果</label>
+            <label><input type="checkbox" name="section" value="metrics" checked>量化指标</label>
+            <label><input type="checkbox" name="section" value="reflection" checked>复盘</label>
+            <label><input type="checkbox" name="section" value="plan" checked>来年计划</label>
+          </div>
+        </fieldset>
+      </form>
+    </section>
+    <section class="card results" aria-label="生成结果">
+      <div class="result-head">
+        <div class="switch" role="group" aria-label="选择生成结果">
+          <button type="button" data-view="outline" aria-pressed="true">一页提纲</button>
+          <button type="button" data-view="prompt" aria-pressed="false">AI 提示词</button>
+        </div>
+        <button type="button" class="copy" id="copy">复制提纲</button>
+      </div>
+      <div class="result-body">
+        <textarea id="output" aria-label="一页提纲" readonly spellcheck="false"></textarea>
+        <div class="result-footer"><span>【】内为待补信息</span><span id="status" role="status"></span></div>
+      </div>
+    </section>
+  </div>
+  <details class="card examples">
+    <summary>查看技术岗与运营岗虚构示例</summary>
+    <div class="example-grid">
+      <div class="example"><strong>技术岗 · 发布流程优化</strong><p>梳理发布步骤并补齐回滚检查。用【统计周期】记录发布耗时由【基线值】变为【结果值】。复盘【漏检环节】，来年在【里程碑】前完成【验证任务】。</p></div>
+      <div class="example"><strong>运营岗 · 新手引导改版</strong><p>整理常见疑问并调整引导顺序。用【统计周期】记录首步完成率由【基线值】变为【结果值】。复盘【流失节点】，来年在【里程碑】前验证【改进方案】。</p></div>
+    </div>
+  </details>
+  <noscript><p>请启用浏览器 JavaScript 以生成提纲和提示词。</p></noscript>
+  <footer>选项仅在当前页面使用。无账号、无上报、无持久化。</footer>
+</main>
+<script>
+'use strict';
+const roles = {
+  tech: {label:'技术岗', work:'【系统或工程方向】', delivery:'【交付物或技术改进】', metric:'【稳定性、性能或交付效率指标】'},
+  ops: {label:'运营岗', work:'【用户或业务方向】', delivery:'【活动、内容或流程改进】', metric:'【转化、留存或触达指标】'},
+  general: {label:'通用岗位', work:'【职责或业务方向】', delivery:'【交付物或工作改进】', metric:'【质量、效率或服务指标】'}
+};
+const audiences = {
+  manager: {label:'直属主管', focus:'突出个人职责及其对团队目标的贡献'},
+  leadership: {label:'管理层', focus:'先交代年度结论，再关联组织目标'},
+  team: {label:'团队同事', focus:'突出协作分工与可复用做法'}
+};
+const lengths = {
+  short: {words:300, scope:'每项保留一条主线'},
+  standard: {words:600, scope:'每项补充关键背景与说明'},
+  long: {words:1000, scope:'为各项补充必要背景、过程与细节'}
+};
+const sections = {
+  projects: {title:'项目成果', outline:r=>`【项目主题】｜【个人职责】｜${r.delivery}｜【实际影响】`},
+  metrics: {title:'量化指标', outline:r=>`${r.metric}｜【统计周期与口径】｜【基线值】→【结果值】｜【数据来源类型】`},
+  reflection: {title:'复盘', outline:()=> '【有效做法或问题】｜【原因】｜【后续调整】'},
+  plan: {title:'来年计划', outline:()=> '【优先目标】｜【关键行动】｜【里程碑】｜【验收标准】'}
+};
+const form = document.querySelector('#settings');
+const output = document.querySelector('#output');
+const status = document.querySelector('#status');
+const copy = document.querySelector('#copy');
+const views = document.querySelectorAll('[data-view]');
+let view = 'outline';
+let revision = 0;
+
+function render() {
+  const role = roles[form.elements.role.value];
+  const audience = audiences[form.elements.audience.value];
+  const length = lengths[form.elements.namedItem('length').value];
+  const chosen = [...form.querySelectorAll('input:checked')].map(input => sections[input.value]);
+  const heading = `${role.label} · ${audience.label} · 正文约 ${length.words} 字`;
+  const summary = `${role.work}｜【年度职责】｜【年度概况】`;
+  const blocks = [{title:'年度概况', line:summary}, ...chosen.map(section => ({
+    title:section.title, line:section.outline(role)
+  }))];
+  const outline = blocks.map(({title,line}, index) => `${index + 1}. ${title}\n   ${line}`).join('\n\n');
+  const isOutline = view === 'outline';
+  output.value = isOutline
+    ? `【年份】年终工作总结｜一页提纲\n${heading}\n汇报重点：${audience.focus}。\n\n${outline}`
+    : `请根据以下提纲撰写【年份】年终工作总结。\n汇报场景：${heading}。\n写作要求：${audience.focus}。${length.scope}。使用清晰、克制的中文。\n\n严格按所列模块组织正文。仅依据已补充的事实写作，保留所有未填的【占位符】，不要猜测或编造信息。补充材料时仅使用匿名描述与可公开的汇总信息。\n\n${outline}`;
+  output.scrollTop = 0;
+  output.setAttribute('aria-label', isOutline ? '一页提纲' : 'AI 提示词');
+  copy.textContent = isOutline ? '复制提纲' : '复制提示词';
+  status.textContent = '';
+  revision++;
+}
+form.reset();
+form.addEventListener('change', render);
+views.forEach(button => button.addEventListener('click', () => {
+  view = button.dataset.view;
+  views.forEach(item => item.setAttribute('aria-pressed', String(item === button)));
+  render();
+}));
+copy.addEventListener('click', async () => {
+  const current = revision;
+  let copied = false;
+  try {
+    if (navigator.clipboard) {
+      await navigator.clipboard.writeText(output.value);
+      copied = true;
+    }
+  } catch {
+    // Some browsers restrict clipboard access on local pages.
+  }
+  if (current !== revision) return;
+  if (!copied) {
+    output.focus();
+    output.select();
+    output.setSelectionRange(0, output.value.length);
+    try { copied = document.execCommand('copy'); } catch {}
+    if (copied) copy.focus();
+  }
+  status.textContent = copied ? '已复制' : '已选中文本，请使用设备的复制功能';
+});
+render();
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/mysql-explain-index-check/"><span class="ghub-tag">Tools</span><span>MySQL EXPLAIN 索引自检与慢查询练习台</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/reward-verifier-calculator/"><span class="ghub-tag">Tools</span><span>验证器误放与正奖励污染计算器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/http-404-triage/"><span class="ghub-tag">Tools</span><span>网站404处置决策台</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>
