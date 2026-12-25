@@ -1,0 +1,255 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="无线烹饪温度探针开发者离线工作台：实时估算 BLE 数据率、日流量与电池续航，复制 JSON 联调模板或导出 Markdown 报告。 Estimate wireless cooking probe telemetry and battery life offline.">
+<title>无线温度探针工作台 · Probe Bench</title>
+<style>
+:root{color-scheme:dark;--bg:#101411;--panel:#191f1a;--line:#344136;--ink:#f4f7ed;--muted:#acb9ae;--lime:#dbfb8b;--amber:#ffd49a}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(ellipse at 75% 0%,#253224 0%,transparent 48%),var(--bg);color:var(--ink);font:15px/1.6 "PingFang SC",system-ui,sans-serif}
+main,header,footer{width:min(1120px,calc(100% - 32px));margin:auto}
+header{height:72px;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:12px;font-weight:750;letter-spacing:.07em}
+.mark{width:32px;height:32px;border-radius:9px;background:var(--lime);display:grid;place-items:center;color:#182118;font-size:21px}
+button,input,textarea{font:inherit}
+button{cursor:pointer;border-radius:9px;border:1px solid #536353;padding:8px 14px;background:#242f25;color:var(--ink);font-weight:650}
+button:hover{background:#344235}
+button.primary{background:var(--lime);color:#182118;border-color:var(--lime)}
+button.primary:hover{background:#ebffb9}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid var(--lime);outline-offset:3px}
+.hero{padding:52px 0 30px}
+.kicker,.unit,.tag,textarea{font-family:ui-monospace,monospace}
+.kicker{color:var(--lime);letter-spacing:.13em;font-size:.79rem}
+h1{font-size:clamp(2.2rem,6vw,4.2rem);line-height:1.12;letter-spacing:-.045em;margin:9px 0 14px}
+p{margin:0;color:var(--muted)}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.22fr);gap:16px;align-items:start}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:22px;min-width:0}
+.panel-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px}
+h2{font-size:1.15rem;margin:0}
+.fields,.metrics{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+label{display:block;color:var(--muted);font-size:.85rem;margin-bottom:5px}
+.input{display:flex;align-items:center;min-width:0;background:#111713;border:1px solid var(--line);border-radius:9px}
+input{width:100%;min-width:0;padding:9px 8px;color:var(--ink);border:0;background:transparent;border-radius:8px}
+.unit{flex:none;padding-right:9px;color:var(--muted);font-size:.73rem}
+.metric{background:#121813;border:1px solid var(--line);border-radius:12px;padding:13px;min-width:0}
+.metric span{display:block;color:var(--muted);font-size:.83rem}
+.metric output{display:block;color:var(--lime);font-size:clamp(1rem,3vw,1.65rem);font-weight:760;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.tag{font-size:.78rem;color:var(--lime)}
+meter{width:100%;height:12px;display:block;margin:8px 0}
+.link{margin-top:14px;color:var(--muted);font-size:.86rem}
+#feedback[data-warning="true"]{color:var(--amber)}
+.template{margin-top:16px}
+.actions{display:flex;flex-wrap:wrap;gap:8px}
+textarea{width:100%;resize:vertical;min-height:135px;background:#111713;border:1px solid var(--line);border-radius:10px;color:var(--ink);padding:12px;font-size:.82rem}
+details{margin-top:16px;color:var(--muted);font-size:.87rem}
+summary{cursor:pointer;color:var(--ink)}
+footer{padding:22px 0 30px;font-size:.8rem;color:var(--muted)}
+#toast{min-height:1.5em;font-size:.85rem;color:var(--lime)}
+@media(max-width:760px){.grid{grid-template-columns:1fr}.hero{padding-top:32px}.template .panel-head{align-items:flex-start;flex-direction:column}}
+@media(max-width:360px){.fields{grid-template-columns:1fr}.panel{padding:14px}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/ai-5b75e4/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="无线温度探针工作台 · Probe Bench">
+<meta property="og:description" content="无线烹饪温度探针开发者离线工作台：实时估算 BLE 数据率、日流量与电池续航，复制 JSON 联调模板或导出 Markdown 报告。 Estimate wireless cooking probe telemetry and battery life offline.">
+<meta property="og:url" content="https://yyh12366.github.io/tools/ai-5b75e4/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="无线温度探针工作台 · Probe Bench">
+<meta name="twitter:description" content="无线烹饪温度探针开发者离线工作台：实时估算 BLE 数据率、日流量与电池续航，复制 JSON 联调模板或导出 Markdown 报告。 Estimate wireless cooking probe telemetry and battery life offline.">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<header><div class="brand"><span class="mark" aria-hidden="true">⌁</span>PROBE BENCH</div><button type="button" id="language" lang="en">English</button></header>
+<main>
+<section class="hero">
+<div class="kicker" data-i="kicker">BLE / 开发者联调工具</div>
+<h1 data-i="heading">无线温度探针工作台</h1>
+<p data-i="intro">从虎一科技（Typhur）收购报道切入，估算烹饪温度探针的遥测流量、链路余量与电池续航。</p>
+</section>
+<div class="grid">
+<section class="panel" aria-labelledby="params">
+<div class="panel-head"><h2 id="params" data-i="params">测试参数</h2><button id="reset" type="button" data-i="reset">恢复默认</button></div>
+<form id="form">
+<div class="fields">
+<div><label for="probes" data-i="probes">探针数量</label><div class="input"><input id="probes" type="number" min="1" max="1000" step="1" value="4" required><span class="unit" data-i="count">支</span></div></div>
+<div><label for="interval" data-i="interval">采样间隔</label><div class="input"><input id="interval" type="number" min="0.01" max="86400" step="any" value="2" required><span class="unit">s</span></div></div>
+<div><label for="payload" data-i="payload">每条样本字节数</label><div class="input"><input id="payload" type="number" min="1" max="65535" step="1" value="16" required><span class="unit">B</span></div></div>
+<div><label for="budget" data-i="budget">链路有效载荷预算</label><div class="input"><input id="budget" type="number" min="0.01" max="100000" step="any" value="8" required><span class="unit">kb/s</span></div></div>
+<div><label for="capacity" data-i="capacity">单支电池可用容量</label><div class="input"><input id="capacity" type="number" min="0.01" max="100000" step="any" value="120" required><span class="unit">mAh</span></div></div>
+<div><label for="current" data-i="current">单支平均电流</label><div class="input"><input id="current" type="number" min="0.001" max="10000" step="any" value="0.8" required><span class="unit">mA</span></div></div>
+</div>
+</form>
+</section>
+<section class="panel" aria-labelledby="results">
+<div class="panel-head"><h2 id="results" data-i="results">实时估算</h2><span class="tag" data-i="offline">离线计算</span></div>
+<div class="metrics">
+<div class="metric"><span data-i="rate">总载荷数据率</span><output id="rate">—</output></div>
+<div class="metric"><span data-i="daily">每日载荷总量</span><output id="daily">—</output></div>
+<div class="metric"><span data-i="load">链路预算占用</span><output id="load">—</output></div>
+<div class="metric"><span data-i="life">单支续航估算</span><output id="life">—</output></div>
+</div>
+<div class="link"><label for="meter" data-i="meter">链路占用进度</label><meter id="meter" min="0" max="100" high="80" optimum="0" value="0"></meter><div id="feedback" role="status"></div></div>
+</section>
+</div>
+<section class="panel template" aria-labelledby="template">
+<div class="panel-head"><h2 id="template" data-i="template">JSON 联调模板</h2><div class="actions">
+<button type="button" class="primary" id="copy" data-i="copy">复制 JSON</button><button type="button" id="export" data-i="export">导出 Markdown</button>
+</div></div>
+<textarea id="json" aria-labelledby="template" rows="6" readonly spellcheck="false"></textarea>
+<div id="toast" role="status"></div>
+<details><summary data-i="method">计算口径</summary><p data-i="assumption">数据率 = 探针数量 × 样本字节数 × 8 ÷ 采样间隔 ÷ 1000；日流量按连续采样 24 小时计算（1 MB = 1,000,000 B）；链路占用 = 数据率 ÷ 有效载荷预算；续航（小时）= 可用容量 ÷ 平均电流。预算填写实测应用层吞吐。流量只统计样本载荷；请按相同采样设置实测平均电流，包含休眠、发送和重试。示例参数用于联调演示。</p></details>
+</section>
+</main>
+<footer data-i="footer">输入与报告均在当前浏览器内处理。</footer>
+<script>
+"use strict";
+const en = {
+  kicker:"BLE / DEVELOPER TOOL", heading:"Wireless Temperature Probe Bench",
+  intro:"Inspired by coverage of Typhur’s acquisition, estimate cooking probe telemetry, link headroom and battery runtime.",
+  params:"Test parameters", reset:"Reset defaults", probes:"Probe count", count:"units", interval:"Sample interval",
+  payload:"Bytes per sample", budget:"Link payload budget", capacity:"Usable battery capacity per probe",
+  current:"Average current per probe", results:"Live estimates", offline:"OFFLINE", rate:"Total payload rate",
+  daily:"Daily payload volume", load:"Link budget used", life:"Estimated runtime per probe", meter:"Link utilization",
+  template:"JSON test template", copy:"Copy JSON", export:"Export Markdown", method:"Calculation assumptions",
+  assumption:"Payload rate = probe count × sample bytes × 8 ÷ sample interval ÷ 1,000. Daily volume assumes 24 hours of continuous sampling (1 MB = 1,000,000 B). Link utilization = payload rate ÷ link payload budget. Battery runtime (hours) = usable capacity ÷ average current. Enter measured application-layer throughput as the link budget. Traffic counts sample payload only. Measure average current with the same sampling settings, including sleep, transmission and retries. Defaults are for demonstration.",
+  footer:"Inputs and reports are processed in this browser.", invalid:"Enter a valid value for each parameter.",
+  over:"Payload demand exceeds the link budget.", near:"At least 80% of the link budget is in use.",
+  ok:"Payload demand fits within the link budget.", copied:"JSON copied.", manual:"JSON selected. Press Ctrl+C or Command+C to copy.",
+  saved:"Markdown download requested."
+};
+const $ = id => document.getElementById(id);
+const translated = [...document.querySelectorAll("[data-i]")];
+const zh = Object.fromEntries(translated.map(node => [node.dataset.i,node.textContent]));
+Object.assign(zh,{invalid:"请为每个参数输入有效数值。",over:"样本载荷需求超过链路预算。",near:"已使用至少 80% 的链路预算。",ok:"样本载荷需求在链路预算内。",copied:"已复制 JSON。",manual:"已选中 JSON，请按 Ctrl+C 或 Command+C 复制。",saved:"已请求下载 Markdown 报告。"});
+let lang = "zh-CN";
+let estimate;
+const t = key => (lang === "en" ? en : zh)[key];
+const parameters = ["probes","interval","payload","budget","capacity","current"];
+const configKeys = ["probe_count","sample_interval_s","sample_payload_bytes","link_payload_budget_kbps","usable_battery_capacity_mah","average_current_ma"];
+const metrics = ["rate","daily","load","life"];
+const reportUnits = ["","s","B","kb/s","mAh","mA"];
+
+function display(value, unit) {
+  const number = value > 0 && value < 0.001
+    ? value.toExponential(2)
+    : new Intl.NumberFormat(lang,{maximumFractionDigits:3}).format(value);
+  return number + (unit === "%" ? "%" : " " + unit);
+}
+
+function update() {
+  $("toast").textContent = "";
+  const fields = parameters.map($);
+  const valid = fields.every(field => field.validity.valid && Number.isFinite(field.valueAsNumber));
+  estimate = undefined;
+  let status = "invalid";
+  if (valid) {
+    const values = fields.map(field => field.valueAsNumber);
+    const [probes, interval, payload, budget, capacity, current] = values;
+    const bytesPerSecond = probes * payload / interval;
+    const rate = bytesPerSecond * 8 / 1000;
+    const load = rate / budget * 100;
+    const hours = capacity / current;
+    status = load > 100 ? "over" : load >= 80 ? "near" : "ok";
+    estimate = {
+      values,
+      config:Object.fromEntries(configKeys.map((key,index) => [key,values[index]])),
+      results:[display(rate,"kb/s"),display(bytesPerSecond * 86400 / 1000000,"MB"),display(load,"%"),display(hours,"h")],
+      load,
+      status
+    };
+  }
+  metrics.forEach((id,index) => { $(id).value = estimate ? estimate.results[index] : "—"; });
+  $("meter").value = estimate ? Math.min(100,estimate.load) : 0;
+  $("feedback").textContent = t(status);
+  $("feedback").dataset.warning = String(status !== "ok");
+  $("json").value = estimate ? JSON.stringify(estimate.config,null,2) : "";
+  $("copy").disabled = $("export").disabled = !estimate;
+}
+$("form").addEventListener("submit",event => event.preventDefault());
+$("form").addEventListener("input",update);
+$("reset").addEventListener("click",() => { $("form").reset(); update(); });
+$("language").addEventListener("click",() => {
+  lang = lang === "en" ? "zh-CN" : "en";
+  document.documentElement.lang = lang;
+  document.title = lang === "en" ? t("heading") + " · Probe Bench" : "无线温度探针工作台 · Probe Bench";
+  $("language").lang = lang === "en" ? "zh-CN" : "en";
+  $("language").textContent = lang === "en" ? "简体中文" : "English";
+  translated.forEach(node => { node.textContent = t(node.dataset.i); });
+  update();
+});
+$("copy").addEventListener("click",async () => {
+  const field = $("json");
+  try {
+    await navigator.clipboard.writeText(field.value);
+    $("toast").textContent = t("copied");
+  } catch {
+    field.focus();
+    field.select();
+    let copied = false;
+    try { copied = document.execCommand("copy"); } catch {}
+    $("toast").textContent = t(copied ? "copied" : "manual");
+  }
+});
+$("export").addEventListener("click",() => {
+  if (!estimate) return;
+  const inputs = parameters.map((key,index) =>
+    "- " + t(key) + " — " + display(estimate.values[index],reportUnits[index] || t("count")));
+  const results = metrics.map((key,index) => "- " + t(key) + " — " + estimate.results[index]);
+  const markdown = ["# " + t("heading"),"","## " + t("params"),"",...inputs,"","## " + t("results"),"",...results,
+    "",t(estimate.status),"","## " + t("template"),"","\x60\x60\x60json",$("json").value,"\x60\x60\x60",
+    "","## " + t("method"),"",t("assumption"),""].join("\n");
+  const url = URL.createObjectURL(new Blob([markdown],{type:"text/markdown;charset=utf-8"}));
+  const anchor = document.createElement("a");
+  anchor.href = url;
+  anchor.download = "probe-bench-report.md";
+  document.body.append(anchor);
+  anchor.click();
+  anchor.remove();
+  setTimeout(() => URL.revokeObjectURL(url),1000);
+  $("toast").textContent = t("saved");
+});
+update();
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/function-call-schema-validator/"><span class="ghub-tag">Tools</span><span>AI Function Call 参数校验器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/business-rule-code-map/"><span class="ghub-tag">Tools</span><span>业务规则与代码入口双向索引生成器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/vps-peak-hour-ping-comparison/"><span class="ghub-tag">Tools</span><span>VPS 三网高峰延迟与丢包对比器</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>
