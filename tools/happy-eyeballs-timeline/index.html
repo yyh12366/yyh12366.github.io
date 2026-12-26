@@ -1,0 +1,274 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>IPv4 与 IPv6 连接回退时间轴模拟器</title>
+<meta name="description" content="调节 IPv4 与 IPv6 的地址解析时刻、连接耗时、结果和备用启动间隔，观察双轨连接竞速、首个成功连接与总等待时间。纯静态，支持离线使用。">
+<style>
+:root{color-scheme:dark;--bg:#0c1119;--panel:#131c28;--line:#2b3a4b;--ink:#edf4fc;--muted:#aabccf;--v6:#68e6cc;--v4:#ffbe79;--bad:#ffa1a6;font-family:system-ui,sans-serif}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(ellipse at 80% 0%,#172c3a,transparent 48%),var(--bg);color:var(--ink);line-height:1.55}
+main{max-width:1160px;margin:auto;padding:clamp(20px,5vw,64px)}
+header{padding:0 0 28px}
+h1,h2,p{margin:0}
+h1{font-size:clamp(28px,4.5vw,54px);line-height:1.16;letter-spacing:-.035em;margin-bottom:14px}
+h2{font-size:19px;line-height:1.3}
+p,li{color:var(--muted)}
+.presets{display:flex;flex-wrap:wrap;gap:8px;margin-top:22px}
+button,input,select{font:inherit;color:inherit}
+button,input,select{border:1px solid var(--line);border-radius:8px;background:#0d1621}
+button{padding:8px 13px;cursor:pointer}
+button:hover,button[aria-pressed=true]{border-color:var(--v6);background:#19333a}
+:focus-visible{outline:2px solid var(--v6);outline-offset:3px}
+.layout{display:grid;grid-template-columns:minmax(245px,.65fr) minmax(0,1.35fr);gap:16px;align-items:start}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:clamp(16px,2.6vw,28px)}
+form{display:grid;gap:15px}
+fieldset{border:1px solid var(--line);border-radius:10px;padding:10px 12px 12px;margin:0;min-width:0}
+legend{padding:0 5px;font-weight:700}
+.v6{--lane:var(--v6)}.v4{--lane:var(--v4)}
+legend,.family{color:var(--lane)}
+.fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+label{display:grid;gap:4px;color:var(--muted);font-size:13px}
+input,select{width:100%;padding:6px 8px;font-size:16px;font-variant-numeric:tabular-nums}
+.wide{grid-column:1/-1}
+.summary{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:17px 0 22px}
+.metric{background:#0d1621;border:1px solid var(--line);border-radius:10px;padding:10px 13px;color:var(--muted);font-size:13px}
+output{display:block;color:var(--ink);font-size:clamp(19px,3vw,31px);font-weight:750;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.scale{display:flex;justify-content:space-between;color:var(--muted);font:12px ui-monospace,monospace;margin:0 0 6px}
+.lane+.lane{margin-top:22px}
+.family{font-weight:800}
+.track{position:relative;height:36px;margin:7px 0;border-inline:1px solid var(--line);background:repeating-linear-gradient(90deg,#314254 0 1px,transparent 1px 25%),#0d1621}
+.bar,.dns,.end{position:absolute}
+.bar{top:15px;height:6px;background:var(--lane)}
+.dns{top:1px;color:var(--lane);font-size:11px;transform:translateX(-50%);line-height:1}
+.end{top:17px;transform:translate(-50%,-50%);font-weight:900;color:var(--lane);background:#0d1621;line-height:1}
+.end.fail{color:var(--bad)}.end.cancel{color:var(--muted)}
+.details,.key,.error{font-size:13px}
+.key{border-top:1px solid var(--line);margin-top:20px;padding-top:12px}
+.error{color:var(--bad)}
+.notes{margin-top:16px}
+ul{margin:8px 0 0;padding-left:20px}
+[hidden]{display:none!important}
+@media(max-width:760px){.layout{grid-template-columns:1fr}.presets button{flex:1 1 auto}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/happy-eyeballs-timeline/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="IPv4 与 IPv6 连接回退时间轴模拟器">
+<meta property="og:description" content="调节 IPv4 与 IPv6 的地址解析时刻、连接耗时、结果和备用启动间隔，观察双轨连接竞速、首个成功连接与总等待时间。纯静态，支持离线使用。">
+<meta property="og:url" content="https://yyh12366.github.io/tools/happy-eyeballs-timeline/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="IPv4 与 IPv6 连接回退时间轴模拟器">
+<meta name="twitter:description" content="调节 IPv4 与 IPv6 的地址解析时刻、连接耗时、结果和备用启动间隔，观察双轨连接竞速、首个成功连接与总等待时间。纯静态，支持离线使用。">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<main>
+<header>
+<h1>IPv4 与 IPv6 连接回退时间轴模拟器</h1>
+<p>调节双栈参数，观察哪条连接先成功，以及从发起解析到得出结果要等多久。</p>
+<div class="presets" role="group" aria-label="内置样例">
+<button type="button" data-preset="0" aria-pressed="true">IPv6 优先成功</button>
+<button type="button" data-preset="1" aria-pressed="false">IPv4 抢先成功</button>
+<button type="button" data-preset="2" aria-pressed="false">双栈失败</button>
+</div>
+</header>
+<div class="layout">
+<form class="card" id="parameters">
+<h2>模拟参数</h2>
+<fieldset class="v6">
+<legend>IPv6</legend>
+<div class="fields">
+<label>解析完成（ms）<input id="dns6" type="number" min="0" max="60000" step="1" required value="30"></label>
+<label>连接耗时（ms）<input id="duration6" type="number" min="0" max="60000" step="1" required value="90"></label>
+<label class="wide">连接结果<select id="result6"><option value="ok">成功</option><option value="fail">失败</option></select></label>
+</div>
+</fieldset>
+<fieldset class="v4">
+<legend>IPv4</legend>
+<div class="fields">
+<label>解析完成（ms）<input id="dns4" type="number" min="0" max="60000" step="1" required value="60"></label>
+<label>连接耗时（ms）<input id="duration4" type="number" min="0" max="60000" step="1" required value="110"></label>
+<label class="wide">连接结果<select id="result4"><option value="ok">成功</option><option value="fail">失败</option></select></label>
+</div>
+</fieldset>
+<label>备用连接启动间隔（ms）<input id="delay" type="number" min="0" max="60000" step="1" required value="250"></label>
+</form>
+<section class="card" aria-labelledby="timeline-title">
+<h2 id="timeline-title">连接时间轴</h2>
+<p id="error" class="error" role="status" hidden>请输入 0 至 60000 之间的整数毫秒值。</p>
+<div id="simulation">
+<div class="summary" aria-live="polite" aria-atomic="true">
+<div class="metric">首个成功连接<output id="winner">—</output></div>
+<div class="metric">总等待时间<output id="total">—</output></div>
+</div>
+<div class="scale" id="scale" aria-hidden="true"></div>
+<div class="lane v6">
+<div class="family">IPv6</div>
+<div class="track" id="track6" aria-hidden="true"></div>
+<p class="details" id="details6"></p>
+</div>
+<div class="lane v4">
+<div class="family">IPv4</div>
+<div class="track" id="track4" aria-hidden="true"></div>
+<p class="details" id="details4"></p>
+</div>
+<p class="key">◆ 解析完成　━ 连接中　✓ 成功　× 失败　■ 取消</p>
+</div>
+</section>
+</div>
+<section class="card notes" aria-labelledby="notes-title">
+<h2 id="notes-title">教学模型的简化假设</h2>
+<ul>
+<li>两种地址在 0 ms 并行开始解析，各返回一个候选地址。先解析完成的地址先连，同时解析完成时 IPv6 先连。</li>
+<li>备用计时从首个连接启动时开始。间隔到期或首连提前失败后，备用地址一旦解析完成即可启动。</li>
+<li>首个成功即结束并取消尚未完成的连接。同一毫秒先处理已启动连接的结果，再启动备用连接。两条已启动连接同时成功时，先启动的优先，同刻启动时首选连接优先。</li>
+<li>双栈失败时，以最后一次连接失败为结束点。模型省略协议实现中的地址列表排序、解析等待策略和重试。</li>
+</ul>
+</section>
+</main>
+<script>
+'use strict';
+const byId = id => document.getElementById(id);
+const presets = [
+  [30, 90, 'ok', 60, 110, 'ok', 250],
+  [20, 580, 'ok', 55, 85, 'ok', 250],
+  [25, 75, 'fail', 145, 110, 'fail', 250]
+];
+const parameterIds = ['dns6', 'duration6', 'result6', 'dns4', 'duration4', 'result4', 'delay'];
+const buttons = document.querySelectorAll('[data-preset]');
+
+function simulate(ipv6, ipv4, delay) {
+  const [first, backup] = ipv6.dns <= ipv4.dns ? [ipv6, ipv4] : [ipv4, ipv6];
+  first.start = first.dns;
+  first.end = first.start + first.duration;
+  const release = first.ok ? first.start + delay : Math.min(first.start + delay, first.end);
+  const backupStart = Math.max(backup.dns, release);
+  if (!first.ok || backupStart < first.end) {
+    backup.start = backupStart;
+    backup.end = backup.start + backup.duration;
+  }
+  let winner = first.ok ? first : null;
+  if (backup.ok && backup.start !== undefined && (!winner || backup.end < winner.end)) {
+    winner = backup;
+  }
+  return { winner, total: winner ? winner.end : Math.max(first.end, backup.end) };
+}
+
+function marker(track, className, label, position) {
+  const element = document.createElement('span');
+  element.className = className;
+  element.textContent = label;
+  element.style.left = position + '%';
+  track.append(element);
+  return element;
+}
+
+function renderLane(lane, total, axisEnd) {
+  const track = byId('track' + lane.family);
+  const percent = time => time / axisEnd * 100;
+  track.replaceChildren();
+  const details = [lane.dns <= total ? `解析完成 ${lane.dns} ms` : `预计 ${lane.dns} ms 解析完成（晚于模拟结束）`];
+  if (lane.dns <= total) marker(track, 'dns', '◆', percent(lane.dns));
+
+  if (lane.start === undefined) {
+    details.push('未启动连接');
+  } else {
+    const stop = Math.min(lane.end, total);
+    const cancelled = stop < lane.end;
+    const state = cancelled ? ['取消', '■', 'cancel'] :
+      lane.ok ? ['成功', '✓', 'success'] : ['失败', '×', 'fail'];
+    const bar = marker(track, 'bar', '', percent(lane.start));
+    bar.style.width = percent(stop - lane.start) + '%';
+    marker(track, 'end ' + state[2], state[1], percent(stop));
+    details.push(`启动 ${lane.start} ms`, `${state[0]} ${stop} ms`);
+  }
+  byId('details' + lane.family).textContent = details.join(' · ');
+}
+
+function readLane(family) {
+  return {
+    family,
+    dns: byId('dns' + family).valueAsNumber,
+    duration: byId('duration' + family).valueAsNumber,
+    ok: byId('result' + family).value === 'ok'
+  };
+}
+
+function render() {
+  const valid = byId('parameters').checkValidity();
+  byId('error').hidden = valid;
+  byId('simulation').hidden = !valid;
+  if (!valid) return;
+  const ipv6 = readLane(6);
+  const ipv4 = readLane(4);
+  const { winner, total } = simulate(ipv6, ipv4, byId('delay').valueAsNumber);
+  const magnitude = 10 ** Math.floor(Math.log10(Math.max(total, 4) / 4));
+  const step = Math.ceil(Math.max(total, 4) / (4 * magnitude)) * magnitude;
+  const axisEnd = 4 * step;
+  byId('winner').textContent = winner ? 'IPv' + winner.family : '双栈失败';
+  byId('total').textContent = total + ' ms';
+  byId('scale').replaceChildren(...Array.from({ length: 5 }, (_, index) => {
+    const label = document.createElement('span');
+    label.textContent = index * step + (index === 4 ? ' ms' : '');
+    return label;
+  }));
+  renderLane(ipv6, total, axisEnd);
+  renderLane(ipv4, total, axisEnd);
+}
+
+byId('parameters').addEventListener('submit', event => event.preventDefault());
+byId('parameters').addEventListener('input', () => {
+  buttons.forEach(button => button.setAttribute('aria-pressed', 'false'));
+  render();
+});
+buttons.forEach(button => button.addEventListener('click', () => {
+  presets[Number(button.dataset.preset)].forEach((value, index) => {
+    byId(parameterIds[index]).value = value;
+  });
+  buttons.forEach(option => option.setAttribute('aria-pressed', String(option === button)));
+  render();
+}));
+render();
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/nas-backup-retention-calculator/"><span class="ghub-tag">Tools</span><span>NAS 备份容量计算器：保留版本要预留多少空间</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/css-specificity-calculator/"><span class="ghub-tag">Tools</span><span>CSS 选择器权重计算器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/semver-range-checker/"><span class="ghub-tag">Tools</span><span>npm SemVer 版本范围检查器</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>
