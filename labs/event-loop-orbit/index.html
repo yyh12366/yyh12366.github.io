@@ -1,0 +1,264 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Event Loop Orbit — An Eight-Second Visual Guide</title>
+<meta name="description" content="Watch a synchronous task finish, the microtask queue drain, and the next task run in an eight-second silent animation with frame-by-frame controls.">
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#10121a;color:#f7f3e9;font:16px/1.55 system-ui,sans-serif;color-scheme:dark}
+main{width:min(980px,100%);margin:auto;padding:28px clamp(16px,4vw,40px);min-height:100svh;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,380px);align-items:center;gap:clamp(24px,6vw,68px)}
+h1{font-size:clamp(3rem,7vw,5.5rem);line-height:.94;letter-spacing:-.08em;margin:0 0 20px}
+p{color:#b5bdd0;max-width:35ch;margin:0 0 24px}
+.canvas-wrap{margin:0 auto;width:min(100%,380px, calc((100svh - 56px) * .5625))}
+canvas{display:block;width:100%;height:auto;border-radius:18px;box-shadow:0 0 0 1px #303649,0 22px 70px #05060a}
+.controls{display:flex;flex-wrap:wrap;gap:8px}
+button{font:inherit;font-size:.86rem;font-weight:650;color:inherit;background:#1b2030;border:1px solid #404963;border-radius:8px;padding:8px 11px;cursor:pointer}
+#play{background:#c9f984;color:#141a1e;border-color:#c9f984;min-width:74px}
+:focus-visible{outline:2px solid #8debd9;outline-offset:4px}
+label{display:block;margin-top:18px}
+input{width:100%;accent-color:#c9f984;margin:6px 0}
+output{display:block;color:#b5bdd0;font:13px ui-monospace,monospace;font-variant-numeric:tabular-nums}
+body.clean main{display:block;width:100%;padding:0;min-height:0}
+body.clean section{display:none}
+body.clean .canvas-wrap{width:min(100vw,56.25vh)}
+body.clean canvas{border-radius:0;box-shadow:none}
+@media(max-width:650px){main{grid-template-columns:1fr;align-content:start;gap:20px}.canvas-wrap{width:min(100%,340px)}h1{font-size:clamp(2.6rem,11vw,4.2rem);margin-bottom:12px}p{margin-bottom:16px}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/labs/event-loop-orbit/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="Event Loop Orbit — An Eight-Second Visual Guide">
+<meta property="og:description" content="Watch a synchronous task finish, the microtask queue drain, and the next task run in an eight-second silent animation with frame-by-frame controls.">
+<meta property="og:url" content="https://yyh12366.github.io/labs/event-loop-orbit/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="Event Loop Orbit — An Eight-Second Visual Guide">
+<meta name="twitter:description" content="Watch a synchronous task finish, the microtask queue drain, and the next task run in an eight-second silent animation with frame-by-frame controls.">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<main>
+<section aria-labelledby="title">
+<h1 id="title">Event Loop<br>Orbit</h1>
+<p>One synchronous task finishes. The microtask queue drains. Then the next task runs.</p>
+<div class="controls">
+<button id="play" type="button">Pause</button>
+<button id="prev" type="button">−1 frame</button>
+<button id="next" type="button">+1 frame</button>
+</div>
+<label for="seek">Timeline</label>
+<input id="seek" type="range" min="0" max="240" step="1" value="0">
+<output id="time" for="seek"></output>
+</section>
+<figure class="canvas-wrap">
+<canvas id="stage" width="720" height="1280" role="img" aria-label="Event loop animation showing the Call Stack, Microtasks, and Tasks.">A synchronous task finishes, both microtasks run, and the next task executes.</canvas>
+</figure>
+</main>
+<script>
+'use strict';
+const canvas = document.querySelector('#stage');
+const ctx = canvas.getContext('2d');
+const play = document.querySelector('#play');
+const seek = document.querySelector('#seek');
+const time = document.querySelector('#time');
+const last = 240;
+const fps = 30;
+const colors = {sync:'#c9f984', micro:'#8debd9', task:'#ffb0a2'};
+let frame = 0;
+let playing = !matchMedia('(prefers-reduced-motion: reduce)').matches;
+let origin = performance.now();
+let animation;
+
+function box(x,y,w,h,r,fill,stroke){
+  ctx.beginPath();
+  ctx.roundRect(x,y,w,h,r);
+  ctx.fillStyle = fill;
+  ctx.fill();
+  if(stroke){ctx.strokeStyle = stroke;ctx.lineWidth = 1.5;ctx.stroke();}
+}
+function write(value,x,y,size,color,font='system-ui',weight=500){
+  ctx.font = `${weight} ${size}px ${font}`;
+  ctx.fillStyle = color;
+  ctx.fillText(value,x,y);
+}
+function token(label,x,y,color,alpha=1){
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  box(x,y,206,53,10,color);
+  write(label,x+15,y+34,20,'#101523','ui-monospace, monospace',700);
+  ctx.restore();
+}
+function ease(x){return x*x*(3-2*x);}
+function orbit(x,y,f){
+  ctx.save();
+  ctx.translate(x,y);
+  for(const radius of [31,57,83]){
+    ctx.beginPath();
+    ctx.arc(0,0,radius,0,Math.PI*2);
+    ctx.strokeStyle = '#414e67';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+    const angle = f/last*Math.PI*2 - radius/18;
+    ctx.beginPath();
+    ctx.arc(Math.cos(angle)*radius,Math.sin(angle)*radius,5,0,Math.PI*2);
+    ctx.fillStyle = radius === 57 ? colors.micro : colors.sync;
+    ctx.fill();
+  }
+  ctx.restore();
+}
+function draw(requestedFrame){
+  const f = requestedFrame % last;
+  let caption = 'Run the synchronous task.';
+  let detail = 'The current task owns the stack.';
+  if(f >= 54){caption = 'The stack is clear.';detail = 'Drain microtasks before the next task.';}
+  if(f >= 72){caption = 'Run microtask A.';detail = 'Microtasks enter the stack in queue order.';}
+  if(f >= 114){caption = 'Run microtask B.';detail = 'Keep draining until the queue is empty.';}
+  if(f >= 156){caption = 'Microtask queue empty.';detail = 'The next task can now run.';}
+  if(f >= 174){caption = 'Run the next task.';detail = 'The task moves onto the call stack.';}
+  if(f >= 210){caption = 'The next task is complete.';detail = 'Replay the same event-loop example.';}
+
+  const bg = ctx.createLinearGradient(0,0,720,1280);
+  bg.addColorStop(0,'#202a40');
+  bg.addColorStop(1,'#101421');
+  ctx.fillStyle = bg;
+  ctx.fillRect(0,0,720,1280);
+  ctx.fillStyle = '#64718a';
+  ctx.globalAlpha = .19;
+  for(let y=24;y<1280;y+=24){
+    for(let x=24;x<720;x+=24) ctx.fillRect(x,y,2,2);
+  }
+  ctx.globalAlpha = 1;
+  orbit(564,155,f);
+  write('JAVASCRIPT RUNTIME',48,76,20,colors.micro,'ui-monospace, monospace',700);
+  write('Event loop',45,163,76,'#f7f3e9','system-ui',750);
+  write('One turn at a time',48,210,29,'#b5bdd0');
+
+  const lanes = [
+    ['Call Stack',colors.sync,280,'Execution'],
+    ['Microtasks',colors.micro,480,'Queue'],
+    ['Tasks',colors.task,680,'Queue']
+  ];
+  for(const [label,color,y,sub] of lanes){
+    box(48,y,624,174,18,'#171f30','#3d4b64');
+    box(68,y+23,9,26,4,color);
+    write(label,91,y+46,29,'#f7f3e9','system-ui',700);
+    write(sub,552,y+44,18,'#b5bdd0','ui-monospace, monospace');
+    box(68,y+70,584,80,10,'#111726','#35425a');
+  }
+
+  if(f < 54) token('Sync task',80,362,colors.sync,Math.min(1,(54-f)/9));
+  if(f < 72) token('Microtask A',80,562,colors.micro);
+  if(f < 114) token('Microtask B',306-226*ease(Math.min(1,Math.max(0,(f-72)/12))),562,colors.micro);
+  if(f < 174) token('Next task',80,762,colors.task);
+  if(f >= 72 && f < 114) move('Microtask A',562,72,114,colors.micro);
+  if(f >= 114 && f < 156) move('Microtask B',562,114,156,colors.micro);
+  if(f >= 174 && f < 210) move('Next task',762,174,210,colors.task);
+
+  function move(label,y,start,end,color){
+    const progress = ease(Math.min(1,(f-start)/9));
+    token(label,80,y+(362-y)*progress,color,Math.min(1,(end-f)/8));
+  }
+
+  const reset = ease(Math.max(0,(f-228)/12));
+  if(f >= 228){
+    token('Sync task',80,362,colors.sync,reset);
+    token('Microtask A',80,562,colors.micro,reset);
+    token('Microtask B',306,562,colors.micro,reset);
+    token('Next task',80,762,colors.task,reset);
+    if(reset >= .5){
+      caption = 'Run the synchronous task.';
+      detail = 'The current task owns the stack.';
+    }
+  }
+  box(48,908,624,214,18,'#ecf0e8');
+  ctx.globalAlpha = Math.abs(1-2*reset);
+  write(caption,73,991,38,'#151d29','system-ui',750);
+  write(detail,73,1047,24,'#334057');
+  ctx.globalAlpha = 1;
+  ctx.fillStyle = '#3b465b';
+  ctx.fillRect(48,1182,624,3);
+  write('SYNC  /  MICROTASKS  /  NEXT TASK',48,1225,20,'#b5bdd0','ui-monospace, monospace',650);
+}
+function show(value){
+  frame = value;
+  seek.value = value;
+  const label = `${(value/fps).toFixed(3)} s · ${value} / ${last} frames`;
+  time.value = label;
+  seek.setAttribute('aria-valuetext',label);
+  draw(value);
+}
+function tick(now){
+  const value = Math.floor(Math.max(0,now-origin)*fps/1000)%last;
+  if(value !== frame) show(value);
+  animation = requestAnimationFrame(tick);
+}
+function setPlaying(value){
+  cancelAnimationFrame(animation);
+  playing = value;
+  play.textContent = value ? 'Pause' : 'Play';
+  if(value){
+    origin = performance.now() - (frame%last)*1000/fps;
+    animation = requestAnimationFrame(tick);
+  }
+}
+function locate(value){
+  setPlaying(false);
+  show(Math.max(0,Math.min(last,value)));
+}
+play.addEventListener('click',()=>setPlaying(!playing));
+seek.addEventListener('input',()=>locate(seek.valueAsNumber));
+document.querySelector('#prev').addEventListener('click',()=>locate(frame-1));
+document.querySelector('#next').addEventListener('click',()=>locate(frame+1));
+if(location.hash === '#clean'){
+  document.body.classList.add('clean');
+  document.addEventListener('keydown',event=>{
+    if(event.code === 'Space'){
+      event.preventDefault();
+      setPlaying(!playing);
+    }
+  });
+}
+show(0);
+setPlaying(playing);
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/labs/miniature-coffee-port/"><span class="ghub-tag">Labs</span><span>拿铁咖啡杯里的微型港口</span></a><a class="ghub-chip" href="https://yyh12366.github.io/labs/css-grid-loop/"><span class="ghub-tag">Labs</span><span>CSS 网格拼板无缝循环</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/mysql-explain-index-check/"><span class="ghub-tag">Tools</span><span>MySQL EXPLAIN 索引自检与慢查询练习台</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>
