@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MySQL 游标分页 SQL 生成器 | Keyset Lab</title>
+<meta name="description" content="离线生成 MySQL 游标分页的首页与下一页参数化 SQL，通过虚构记录演示复合排序、唯一键和游标参数。">
+<style>
+:root{color-scheme:light;--ink:#18243a;--muted:#52617a;--line:#dce4ef;--blue:#254dd2;--mint:#a0f0cc;--navy:#101f39}*{box-sizing:border-box}body{margin:0;background:#f1f5fb;color:var(--ink);font:15px/1.6 system-ui,sans-serif}header{background:radial-gradient(ellipse at 88% 0%,#293f80,transparent 60%),var(--navy);color:white;padding:24px 0 60px}.wrap{width:min(1120px,calc(100% - 40px));margin:auto}.brand{font:700 13px/1.5 ui-monospace,monospace;letter-spacing:.14em;color:var(--mint)}h1{font-size:clamp(30px,5vw,54px);letter-spacing:-.045em;line-height:1.15;margin:25px 0 12px}header p{color:#d0dbef;margin:0}main.wrap{margin-top:-28px;padding-bottom:35px}.card{background:white;border:1px solid var(--line);border-radius:16px;padding:21px;box-shadow:0 5px 20px #172c5310;min-width:0}h2{font-size:19px;margin:0}h3{font-size:15px;margin:0}.fields{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-top:14px}label{display:grid;gap:5px;font-weight:650}select,input,button{font:inherit;border:1px solid var(--line);border-radius:8px;padding:7px 11px;color:var(--ink);background:#fff;min-width:0}button{cursor:pointer;font-weight:650}button:hover:enabled{border-color:var(--blue)}button:disabled{opacity:.45;cursor:default}:focus-visible{outline:3px solid #5277ff;outline-offset:2px}.layout{display:grid;grid-template-columns:1.08fr 1fr;gap:16px;margin-top:16px;align-items:start}.muted{color:var(--muted);font-size:13px;margin:5px 0 14px}.query{margin-top:12px;border-radius:11px;overflow:hidden;background:var(--navy);color:#e8efff}.bar{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:9px 12px;background:#1c3050}.bar button{background:#263e64;color:white;border-color:#51698e;padding:2px 9px;font-size:13px}pre{margin:0;padding:12px;overflow:auto;font:13px/1.55 ui-monospace,monospace;tab-size:2}.params{border-top:1px solid #3d5070;color:var(--mint);white-space:pre-wrap;overflow-wrap:anywhere}.table{overflow:auto}table{width:100%;border-collapse:collapse;white-space:nowrap}th,td{padding:8px;text-align:left;border-bottom:1px solid var(--line)}th{color:#3f4d69;background:#edf2fc;font-size:13px}tr.anchor td{background:#e4f8ef;border-bottom-color:#a7dabb}code{font-family:ui-monospace,monospace}.nav{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:14px}.primary{background:var(--blue);border-color:var(--blue);color:white}.cursor{margin-top:14px;padding:10px 12px;border-radius:9px;background:#edf2fc;font-size:13px;overflow-wrap:anywhere}.status{font-size:13px;color:var(--muted);min-height:1.6em;margin:6px 0 0}@media(max-width:800px){.layout{grid-template-columns:1fr}}@media(max-width:560px){.fields{grid-template-columns:repeat(2,minmax(0,1fr))}.wrap{width:calc(100% - 24px)}.card{padding:14px}th,td{padding:6px}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/mysql-keyset-pagination-builder/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="MySQL 游标分页 SQL 生成器 | Keyset Lab">
+<meta property="og:description" content="离线生成 MySQL 游标分页的首页与下一页参数化 SQL，通过虚构记录演示复合排序、唯一键和游标参数。">
+<meta property="og:url" content="https://yyh12366.github.io/tools/mysql-keyset-pagination-builder/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="MySQL 游标分页 SQL 生成器 | Keyset Lab">
+<meta name="twitter:description" content="离线生成 MySQL 游标分页的首页与下一页参数化 SQL，通过虚构记录演示复合排序、唯一键和游标参数。">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<header><div class="wrap"><div class="brand">KEYSET LAB / MYSQL</div><h1>MySQL 游标分页 SQL 生成器</h1><p>用排序值与唯一键定位下一页，看看相同排序值如何跨页。</p></div></header>
+<main class="wrap">
+<section class="card" aria-labelledby="config"><h2 id="config">分页设置</h2>
+<div class="fields">
+<label>排序方向<select id="direction"><option value="ASC">升序 · ASC</option><option value="DESC">降序 · DESC</option></select></label>
+<label>排序字段<select id="sort"><option value="score">score · 分数</option><option value="batch_no">batch_no · 批次</option></select></label>
+<label>唯一键<select id="key"><option value="id">id · 编号</option><option value="sample_no">sample_no · 样本号</option></select></label>
+<label>每页条数<input id="size" type="number" min="1" max="12" step="1" value="3" required></label>
+</div></section>
+<div class="layout">
+<section class="card" aria-labelledby="sql"><h2 id="sql">参数化 SQL</h2><p class="muted">按问号出现的顺序绑定参数。两列使用相同的排序方向。</p>
+<div class="query"><div class="bar"><h3>首页</h3><button type="button" data-copy="first" aria-label="复制首页 SQL">复制 SQL</button></div><pre id="first" tabindex="0"></pre><pre class="params" id="firstParams"></pre></div>
+<div class="query"><div class="bar"><h3>下一页</h3><button type="button" data-copy="next" aria-label="复制下一页 SQL">复制 SQL</button></div><pre id="next" tabindex="0"></pre><pre class="params" id="nextParams"></pre></div>
+<p class="status" id="copyStatus" role="status"></p>
+</section>
+<section class="card" aria-labelledby="demo"><h2 id="demo">逐页演示</h2><p class="muted">虚构表 <code>demo_samples</code> · 绿色末行提供游标。</p>
+<div class="table" tabindex="0" aria-label="当前页记录"><table aria-label="虚构样本"><thead><tr><th scope="col">id</th><th scope="col">sample_no</th><th scope="col">score</th><th scope="col">batch_no</th></tr></thead><tbody id="rows"></tbody></table></div>
+<div class="nav"><button type="button" id="prev">上一页</button><span id="page" role="status"></span><button type="button" id="forward" class="primary">下一页</button></div>
+<div class="cursor" id="cursor" aria-live="polite"></div></section>
+</div></main>
+<script>
+"use strict";
+const get = id => document.getElementById(id);
+const samples = [10, 10, 10, 10, 10, 20, 20, 20, 30, 30, 30, 40].map((score, index) => ({
+  id: index + 1,
+  sample_no: [106, 102, 111, 104, 108, 101, 112, 103, 109, 105, 110, 107][index],
+  score,
+  batch_no: [2, 1, 3, 1, 2, 3, 1, 2, 3, 1, 2, 3][index]
+}));
+let page = 0;
+
+function render() {
+  const direction = get("direction").value;
+  const sort = get("sort").value;
+  const key = get("key").value;
+  const size = Number(get("size").value) || 3;
+  const ascending = direction === "ASC";
+  const operator = ascending ? ">" : "<";
+  const order = `ORDER BY ${sort} ${direction}, ${key} ${direction}\nLIMIT ?;`;
+  const select = "SELECT id, sample_no, score, batch_no\nFROM demo_samples\n";
+  get("first").textContent = select + order;
+  get("next").textContent = select + `WHERE ${sort} ${operator} ?\n   OR (${sort} = ? AND ${key} ${operator} ?)\n` + order;
+
+  const compare = (a, b) => (ascending ? 1 : -1) * (a[sort] - b[sort] || a[key] - b[key]);
+  let remaining = [...samples].sort(compare);
+  for (let index = 0; index < page; index++) {
+    const boundary = remaining[size - 1];
+    remaining = remaining.filter(row => compare(row, boundary) > 0);
+  }
+  const visible = remaining.slice(0, size);
+  const last = visible[visible.length - 1];
+  const hasNext = remaining.length > size;
+  get("rows").replaceChildren(...visible.map(row => {
+    const tr = document.createElement("tr");
+    tr.classList.toggle("anchor", row === last);
+    for (const field of ["id", "sample_no", "score", "batch_no"]) {
+      const td = document.createElement("td");
+      td.textContent = row[field];
+      tr.append(td);
+    }
+    return tr;
+  }));
+  get("firstParams").textContent = `绑定参数 [${size}]`;
+  get("nextParams").textContent = `绑定参数 [${last[sort]}, ${last[sort]}, ${last[key]}, ${size}]`;
+  const tied = hasNext && remaining[size][sort] === last[sort];
+  const hint = hasNext
+    ? (tied ? `下一页仍有 ${sort} = ${last[sort]} 的记录，使用 ${key} 继续定位。` : "下一页从新的排序值开始。")
+    : "已到末页，该游标之后没有记录。";
+  get("cursor").textContent = `末行游标 (${sort}, ${key}) = (${last[sort]}, ${last[key]})。 ${hint}`;
+  get("page").textContent = `第 ${page + 1} / ${Math.ceil(samples.length / size)} 页`;
+  get("prev").disabled = page === 0;
+  get("forward").disabled = !hasNext;
+}
+
+for (const id of ["direction", "sort", "key", "size"]) {
+  get(id).addEventListener("input", () => {
+    if (!get("size").validity.valid) return;
+    page = 0;
+    render();
+  });
+}
+get("size").addEventListener("change", () => {
+  const value = get("size").valueAsNumber;
+  get("size").value = Number.isFinite(value) ? Math.max(1, Math.min(12, Math.round(value))) : 3;
+  page = 0;
+  render();
+});
+get("prev").addEventListener("click", () => { page--; render(); });
+get("forward").addEventListener("click", () => { page++; render(); });
+for (const button of document.querySelectorAll("[data-copy]")) {
+  button.addEventListener("click", async () => {
+    const source = get(button.dataset.copy);
+    try {
+      await navigator.clipboard.writeText(source.textContent);
+      get("copyStatus").textContent = "SQL 已复制。";
+    } catch {
+      const range = document.createRange();
+      range.selectNodeContents(source);
+      const selection = window.getSelection();
+      selection.removeAllRanges();
+      selection.addRange(range);
+      get("copyStatus").textContent = "已选中 SQL，请使用系统复制功能。";
+    }
+  });
+}
+render();
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/data-lineage-impact-checker/"><span class="ghub-tag">Tools</span><span>数据血缘影响分析器：改一张表会影响哪些报表</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/browser-storage-compare/"><span class="ghub-tag">Tools</span><span>浏览器存储方案对比页</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/dialog-focus-demo/"><span class="ghub-tag">Tools</span><span>原生弹窗键盘交互案例</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>
