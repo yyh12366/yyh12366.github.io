@@ -1,0 +1,267 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>门诊医保结算单核对清单｜统筹基金、个人账户与现金支付对账</title>
+<meta name="description" content="普通门诊就诊后怎么核对医保结算单？按资金流检查费用总额、统筹基金、个人账户、现金及其他支付项。可离线试算差额，一键复制窗口询问文案和待核对摘要。">
+<style>
+:root{color-scheme:light;--paper:#f5f4ee;--ink:#152c2a;--muted:#49615c;--line:#d5dfd6;--accent:#cded9a;--deep:#173a33;font-family:system-ui,sans-serif}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);line-height:1.6}
+button,input,textarea{font:inherit}
+button,input[type=checkbox]{cursor:pointer}
+:focus-visible{outline:3px solid #36806b;outline-offset:3px}
+.wrap{width:min(1120px,calc(100% - 48px));margin:auto}
+header{border-bottom:1px solid var(--line)}
+header .wrap{display:flex;justify-content:space-between;align-items:center;min-height:65px;gap:12px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:750}
+.mark{display:grid;place-items:center;background:var(--deep);color:var(--accent);width:29px;height:29px;border-radius:8px}
+.progress{font-size:.84rem;color:var(--muted)}
+.hero{padding:42px 0 25px}
+h1,h2,h3,p{margin:0}
+h1{font-size:clamp(2rem,5.4vw,3.65rem);line-height:1.14;letter-spacing:-.055em}
+.hero p{margin-top:13px;color:var(--muted)}
+.layout{display:grid;grid-template-columns:minmax(0,1.52fr) minmax(0,1fr);gap:20px;align-items:start}
+.flow{padding:24px;background:var(--deep);color:#f4f9ef;border-radius:22px}
+h2{font-size:1.24rem;line-height:1.35}
+.flow p{color:#d6e7dd;font-size:.87rem}
+.flow > p{margin:6px 0 18px}
+.node{position:relative;border-radius:12px;padding:12px 14px}
+.total{background:var(--accent);color:var(--ink);text-align:center}
+.total small{display:block;font-size:.77rem}
+.branch{height:30px;position:relative;margin:0 12.5%}
+.branch::before,.branch::after{content:"";position:absolute}
+.branch::before{left:50%;height:15px;border-left:1px solid #a8c7b7}
+.branch::after{top:14px;left:0;right:0;height:16px;border:1px solid #a8c7b7;border-bottom:0;border-radius:6px 6px 0 0}
+.nodes{position:relative;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.nodes::before,.nodes::after{content:"";position:absolute;top:-15px;height:15px;border-left:1px solid #a8c7b7}
+.nodes::before{left:37.5%}.nodes::after{left:62.5%}
+.nodes .node{background:#244b41;text-align:center;padding-inline:5px;font-size:.86rem}
+.nodes small{display:block;color:#d6e7dd;font-size:.72rem}
+.flow .note{margin:16px 0 0;font-size:.79rem}
+.card{background:#fffefa;border:1px solid var(--line);border-radius:20px;padding:22px}
+.checklist{margin-top:16px}
+.checklist h2{margin-bottom:8px}
+.check{display:flex;gap:12px;align-items:flex-start;padding:11px 0;border-bottom:1px solid var(--line)}
+.check:last-child{border-bottom:0;padding-bottom:0}
+.check input,.confirm input{width:18px;height:18px;margin:4px 0 0;flex:none;accent-color:var(--deep)}
+.check strong,.check small{display:block}
+.check small,.subtle{color:var(--muted);font-size:.82rem}
+.calc h2{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.optional{font-size:.72rem;font-weight:600;border-radius:20px;background:#e8efe4;padding:4px 9px}
+.calc > p{margin:7px 0 14px}
+.fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.fields label:first-child{grid-column:1/-1}
+.fields label{font-size:.79rem;font-weight:650}
+.amount{display:flex;align-items:center;border:1px solid #aebfb5;border-radius:8px;background:#fff;margin-top:3px}
+.amount:focus-within{outline:2px solid #36806b}
+.amount input{width:100%;min-width:0;border:0;background:transparent;padding:7px 9px;color:var(--ink);outline:none}
+.amount span{padding-right:9px;color:var(--muted);font-weight:400}
+.confirm{display:flex;gap:9px;align-items:flex-start;margin-top:14px;font-size:.84rem}
+.result{margin-top:12px;padding:10px 12px;background:#edf3e8;border-radius:9px;font-size:.88rem;overflow-wrap:anywhere}
+.result strong{font-size:1.05rem}
+.actions{margin-top:16px}
+.actions p{margin:6px 0 12px}
+.buttons{display:flex;gap:8px;flex-wrap:wrap}
+button{border:1px solid var(--deep);border-radius:9px;padding:8px 12px;background:var(--deep);color:white;font-size:.84rem;font-weight:650}
+button.secondary{background:transparent;color:var(--deep)}
+button:hover{box-shadow:inset 0 0 0 2px #80ab91}
+#copy-status:empty{display:none}
+#manual{width:100%;margin-top:8px;padding:8px;color:var(--ink)}
+footer{color:var(--muted);border-top:1px solid var(--line);margin-top:25px;padding:13px 0 22px;font-size:.78rem}
+@media(max-width:760px){.wrap{width:calc(100% - 28px)}.layout{grid-template-columns:1fr}.hero{padding:28px 0 20px}.flow,.card{padding:16px}}
+@media(max-width:360px){.nodes small{font-size:.65rem}.nodes .node{font-size:.75rem}.nodes{gap:4px}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/guides/outpatient-bill-checklist/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="门诊医保结算单核对清单｜统筹基金、个人账户与现金支付对账">
+<meta property="og:description" content="普通门诊就诊后怎么核对医保结算单？按资金流检查费用总额、统筹基金、个人账户、现金及其他支付项。可离线试算差额，一键复制窗口询问文案和待核对摘要。">
+<meta property="og:url" content="https://yyh12366.github.io/guides/outpatient-bill-checklist/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="门诊医保结算单核对清单｜统筹基金、个人账户与现金支付对账">
+<meta name="twitter:description" content="普通门诊就诊后怎么核对医保结算单？按资金流检查费用总额、统筹基金、个人账户、现金及其他支付项。可离线试算差额，一键复制窗口询问文案和待核对摘要。">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<header><div class="wrap"><span class="brand"><span class="mark" aria-hidden="true">✓</span> 就医账单助手</span><span id="progress" class="progress" aria-live="polite">已核对 0 / 5 项</span></div></header>
+<main class="wrap">
+<section class="hero"><h1>门诊医保结算单核对清单</h1><p>就诊结算后，拿出结算单，沿着资金流逐项确认这笔费用由谁支付。</p></section>
+<div class="layout">
+<div>
+<section class="flow" aria-labelledby="flow-title">
+<h2 id="flow-title">这笔门诊费用由谁支付？</h2>
+<p>从费用总额出发，逐一找到结算单上的支付来源。</p>
+<div class="node total"><strong>费用总额</strong><small>同一次门诊结算的费用合计</small></div>
+<div class="branch" aria-hidden="true"></div>
+<div class="nodes">
+<div class="node"><strong>统筹基金</strong><small>医保基金支付</small></div>
+<div class="node"><strong>个人账户</strong><small>医保个账扣款</small></div>
+<div class="node"><strong>现金支付</strong><small>个人实际付款</small></div>
+<div class="node"><strong>其他支付</strong><small>查单据是否列示</small></div>
+</div>
+<p class="note">费用总额应与各项独立支付金额的合计核对。合计栏及其明细只计一次。</p>
+</section>
+<section class="card checklist" aria-labelledby="check-title">
+<h2 id="check-title">逐项核对</h2>
+<label class="check"><input type="checkbox"><span><strong>费用总额</strong><small>确认这是同一次结算的费用合计。</small></span></label>
+<label class="check"><input type="checkbox"><span><strong>统筹基金支付</strong><small>找到统筹基金实际支付额，留意单据是否另列基金支付合计。</small></span></label>
+<label class="check"><input type="checkbox"><span><strong>个人账户支付</strong><small>核对本次医保个人账户实际扣款金额。</small></span></label>
+<label class="check"><input type="checkbox"><span><strong>现金支付</strong><small>按单据口径核对个人实付，可能包含扫码或刷卡付款。</small></span></label>
+<label class="check"><input type="checkbox"><span><strong>其他支付项</strong><small>查看是否另列补助、医疗救助等独立支付；没有也可勾选已核对。</small></span></label>
+</section>
+</div>
+<div>
+<section class="card calc" aria-labelledby="calc-title">
+<h2 id="calc-title">金额试算 <span class="optional">可选</span></h2>
+<p class="subtle">按单据填写，最多两位小数。没有的支付项可留空，按 0 元计。</p>
+<div class="fields">
+<label>费用总额<span class="amount"><input id="total" type="text" inputmode="decimal" maxlength="18" placeholder="请输入金额" autocomplete="off"><span aria-hidden="true">元</span></span></label>
+<label>统筹基金支付<span class="amount"><input id="fund" type="text" inputmode="decimal" maxlength="18" placeholder="0.00" autocomplete="off"><span aria-hidden="true">元</span></span></label>
+<label>个人账户支付<span class="amount"><input id="account" type="text" inputmode="decimal" maxlength="18" placeholder="0.00" autocomplete="off"><span aria-hidden="true">元</span></span></label>
+<label>现金支付<span class="amount"><input id="cash" type="text" inputmode="decimal" maxlength="18" placeholder="0.00" autocomplete="off"><span aria-hidden="true">元</span></span></label>
+<label>其他支付合计<span class="amount"><input id="other" type="text" inputmode="decimal" maxlength="18" placeholder="0.00" autocomplete="off"><span aria-hidden="true">元</span></span></label>
+</div>
+<label class="confirm"><input type="checkbox" id="confirmed"><span>我已录入全部支付项，并已确认其他支付项的有无。</span></label>
+<div class="result" id="result" role="status">确认全部支付项后显示对账差额。</div>
+</section>
+<section class="card actions" aria-labelledby="copy-title">
+<h2 id="copy-title">到窗口核对时</h2>
+<p class="subtle">可复制询问文案或待核对项目摘要。摘要默认省略金额。</p>
+<div class="buttons"><button type="button" id="copy-question">复制窗口询问文案</button><button type="button" class="secondary" id="copy-summary">复制待核对摘要</button></div>
+<p id="copy-status" class="subtle" role="status"></p>
+<textarea id="manual" aria-label="可手动复制的文案" readonly hidden rows="4"></textarea>
+</section>
+</div>
+</div>
+</main>
+<footer><div class="wrap">地方政策及单据字段以当地医保经办口径为准。</div></footer>
+<script>
+const checks = [...document.querySelectorAll('.check input')];
+const progress = document.getElementById('progress');
+const amounts = [...document.querySelectorAll('.amount input')];
+const confirmed = document.getElementById('confirmed');
+const result = document.getElementById('result');
+const copyStatus = document.getElementById('copy-status');
+const manual = document.getElementById('manual');
+
+function toCents(value) {
+  const text = value.trim();
+  if (!text) return 0n;
+  if (!/^\d+(?:\.\d{1,2})?$/.test(text)) return null;
+  const [whole, fraction = ''] = text.split('.');
+  return BigInt(whole) * 100n + BigInt(fraction.padEnd(2, '0'));
+}
+
+function reconcile() {
+  const values = amounts.map(input => toCents(input.value));
+  amounts.forEach((input, index) => {
+    input.setAttribute('aria-invalid', String(values[index] === null));
+  });
+  if (values.includes(null)) {
+    result.textContent = '请填写非负金额，最多两位小数。';
+    return;
+  }
+  if (!confirmed.checked) {
+    result.textContent = '确认全部支付项后显示对账差额。';
+    return;
+  }
+  if (!amounts[0].value.trim()) {
+    result.textContent = '请填写费用总额。';
+    return;
+  }
+  const [total, ...payments] = values;
+  const difference = total - payments.reduce((sum, value) => sum + value, 0n);
+  const absolute = difference < 0n ? -difference : difference;
+  const sign = difference < 0n ? '−' : '';
+  const digits = String(absolute).padStart(3, '0');
+  const formatted = sign + digits.slice(0, -2) + '.' + digits.slice(-2);
+  const amount = document.createElement('strong');
+  amount.textContent = formatted + ' 元';
+  const detail = difference === 0n ? '，支付合计与费用总额一致。' :
+    difference > 0n ? '，支付合计低于费用总额，请核对是否漏计。' :
+    '，支付合计高于费用总额，请核对是否重复计入。';
+  result.replaceChildren('对账差额 ', amount, detail);
+}
+
+checks.forEach(check => check.addEventListener('change', () => {
+  progress.textContent = '已核对 ' + checks.filter(item => item.checked).length + ' / ' + checks.length + ' 项';
+}));
+amounts.forEach(input => input.addEventListener('input', () => {
+  confirmed.checked = false;
+  reconcile();
+}));
+confirmed.addEventListener('change', reconcile);
+
+async function copyText(text) {
+  manual.hidden = true;
+  try {
+    await navigator.clipboard.writeText(text);
+    copyStatus.textContent = '已复制。';
+    return;
+  } catch {
+    manual.value = text;
+    manual.hidden = false;
+    manual.focus();
+    manual.select();
+    if (document.execCommand && document.execCommand('copy')) {
+      manual.hidden = true;
+      copyStatus.textContent = '已复制。';
+    } else {
+      copyStatus.textContent = '请手动复制下方已选中的文案。';
+    }
+  }
+}
+
+document.getElementById('copy-question').addEventListener('click', () => {
+  copyText('您好，想核对这次普通门诊结算。请问费用总额、统筹基金支付、个人账户支付和现金支付分别对应哪些栏？是否还有其他独立支付项？哪些合计栏与明细是同一笔，应该只计一次？');
+});
+document.getElementById('copy-summary').addEventListener('click', () => {
+  const pending = checks.filter(check => !check.checked)
+    .map(check => check.closest('label').querySelector('strong').textContent);
+  copyText(pending.length ? '普通门诊结算待核对项目：' + pending.join('、') + '。' :
+    '普通门诊结算清单的 5 项均已核对。');
+});
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/guides/retiree-medical-payment-gap/"><span class="ghub-tag">Guides</span><span>退休职工医保缴费年限差额怎么算</span></a><a class="ghub-chip" href="https://yyh12366.github.io/guides/dessert-unit-price-guide/"><span class="ghub-tag">Guides</span><span>甜品比价指南：团购实付与每百克单价</span></a><a class="ghub-chip" href="https://yyh12366.github.io/guides/used-mac-buying-checklist/"><span class="ghub-tag">Guides</span><span>二手 Mac 怎么选？Intel 与苹果芯片验机清单</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>
