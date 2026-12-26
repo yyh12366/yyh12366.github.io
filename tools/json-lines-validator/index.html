@@ -1,0 +1,273 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Validate JSON Lines (JSONL / NDJSON) with exact error line numbers and record types. Convert NDJSON to a JSON array and back without losing numeric precision, entirely offline.">
+<title>JSONL Validator &amp; NDJSON to JSON Array Converter | Offline</title>
+<style>
+:root{color-scheme:dark;--bg:#10151a;--panel:#171e24;--edge:#34424b;--ink:#f0f4f4;--muted:#a9b9bf;--mint:#a1f3c7;--error:#ffaaa6}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,sans-serif}main,header>div{max-width:1160px;margin:auto;padding-inline:clamp(16px,4vw,48px)}header{border-bottom:1px solid var(--edge)}header>div,.panel-head,.toolbar,.report-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}header>div{min-height:64px}.brand{font-family:monospace;font-weight:700}.logo{display:inline-grid;place-items:center;background:var(--mint);color:#10261c;border-radius:8px;width:34px;height:34px;margin-right:10px}.hero{padding-block:clamp(30px,6vw,65px) 30px}.tag{color:var(--mint);font:700 .75rem/1.4 monospace;letter-spacing:.11em;text-transform:uppercase}h1{font-size:clamp(2.15rem,6vw,4.25rem);line-height:1.04;letter-spacing:-.055em;margin:12px 0}p{margin:0;color:var(--muted)}.toolbar{background:#202a31;border:1px solid var(--edge);border-radius:12px;padding:12px;margin-bottom:14px}.group{display:flex;gap:8px;align-items:center;flex-wrap:wrap}button,select{font:inherit;color:var(--ink);background:#202a31;border:1px solid #53656e;border-radius:7px;padding:7px 11px;min-height:40px}button:not(:disabled){cursor:pointer}button:hover:not(:disabled){border-color:var(--mint)}button:disabled{opacity:.48}.primary{background:var(--mint);color:#10261c;font-weight:750;border-color:var(--mint)}:focus-visible{outline:2px solid var(--mint);outline-offset:3px}.editors{display:grid;grid-template-columns:1fr 1fr;gap:14px}.panel,.report{min-width:0;background:var(--panel);border:1px solid var(--edge);border-radius:12px}.panel-head,.report-head{padding:12px 14px}h2{font-size:1rem;margin:0}textarea{display:block;width:100%;min-height:250px;resize:vertical;background:#11181d;color:#daf5e7;border:0;border-top:1px solid var(--edge);border-radius:0 0 11px 11px;padding:15px;font:14px/1.7 ui-monospace,monospace;tab-size:2}textarea::placeholder{color:var(--muted)}.report{margin-top:14px}.report-body{max-height:280px;overflow:auto}.report-body:empty{display:none}table{border-collapse:collapse;width:100%;text-align:left}th,td{padding:6px 14px;border-top:1px solid var(--edge);overflow-wrap:anywhere}th{color:var(--muted)}.error{color:var(--error)}footer{padding:18px 0 32px;font-size:.875rem;color:var(--muted)}@media(max-width:690px){.editors{grid-template-columns:1fr}textarea{min-height:190px}.toolbar>button{width:100%}} 
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/json-lines-validator/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="JSONL Validator &amp; NDJSON to JSON Array Converter | Offline">
+<meta property="og:description" content="Validate JSON Lines (JSONL / NDJSON) with exact error line numbers and record types. Convert NDJSON to a JSON array and back without losing numeric precision…">
+<meta property="og:url" content="https://yyh12366.github.io/tools/json-lines-validator/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="JSONL Validator &amp; NDJSON to JSON Array Converter | Offline">
+<meta name="twitter:description" content="Validate JSON Lines (JSONL / NDJSON) with exact error line numbers and record types. Convert NDJSON to a JSON array and back without losing numeric precision…">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<header><div><div class="brand"><span class="logo" aria-hidden="true">{ }</span>JSONL / NDJSON</div><button id="language" type="button" lang="zh-CN">简体中文</button></div></header>
+<main>
+<section class="hero"><div class="tag" data-t="tag">Offline data tool</div><h1 data-t="title">JSONL Validator &amp; Converter</h1><p data-t="intro">Check each NDJSON record and convert between JSON Lines and JSON arrays without rounding numbers.</p></section>
+<div class="toolbar"><div class="group"><label for="mode" data-t="mode">Mode</label><select id="mode"><option value="validate" data-t="validate">Validate JSONL</option><option value="toArray" data-t="toArray">JSONL → JSON array</option><option value="toLines" data-t="toLines">JSON array → JSONL</option></select></div><div class="group"><label for="blanks" data-t="blanks">Blank lines</label><select id="blanks"><option value="skip" data-t="skip">Skip</option><option value="reject" data-t="reject">Flag as errors</option></select></div><button class="primary" id="run" type="button" data-t="run">Run</button></div>
+<div class="editors">
+<section class="panel"><div class="panel-head"><h2><label for="input" data-t="input">Input</label></h2><button type="button" id="example" data-t="example">Load example</button></div><textarea id="input" spellcheck="false" placeholder="Paste JSONL or a JSON array"></textarea></section>
+<section class="panel"><div class="panel-head"><h2><label for="output" data-t="output">Output</label></h2><div class="group"><button type="button" id="copy" data-t="copy" disabled>Copy</button><button type="button" id="download" data-t="download" disabled>Download</button></div></div><textarea id="output" spellcheck="false" readonly placeholder="Conversion output appears here"></textarea></section>
+</div>
+<section class="report"><div class="report-head"><h2 data-t="report">Validation report</h2><p id="status" role="status"></p></div><div id="rows" class="report-body" tabindex="0" role="region" aria-label="Validation report"></div></section>
+<footer data-t="foot">Everything runs in this tab. Input limit: 2 MiB (UTF-8).</footer>
+</main>
+<script>
+'use strict';
+const labels = {
+  tag:['Offline data tool','离线数据工具'], title:['JSONL Validator & Converter','JSONL 校验与转换器'],
+  intro:['Check each NDJSON record and convert between JSON Lines and JSON arrays without rounding numbers.','逐条校验 NDJSON 记录，在 JSON Lines 与 JSON 数组之间转换，保留数值原文。'],
+  mode:['Mode','模式'], validate:['Validate JSONL','校验 JSONL'], toArray:['JSONL → JSON array','JSONL → JSON 数组'], toLines:['JSON array → JSONL','JSON 数组 → JSONL'],
+  blanks:['Blank lines','空行'], skip:['Skip','跳过'], reject:['Flag as errors','标记为错误'], run:['Run','运行'],
+  input:['Input','输入'], output:['Output','输出'], example:['Load example','载入示例'], copy:['Copy','复制'], download:['Download','下载'],
+  report:['Validation report','校验报告'], foot:['Everything runs in this tab. Input limit: 2 MiB (UTF-8).','所有操作在当前标签页完成。输入上限为 2 MiB（UTF-8）。'],
+  idle:['Ready','就绪'], paste:['Paste JSONL or a JSON array','粘贴 JSONL 或 JSON 数组'], emptyOutput:['Conversion output appears here','转换结果将在此显示'],
+  line:['Line','行号'], record:['Record','记录'], type:['Type','类型'], detail:['Result','结果'],
+  valid:['Valid','有效'], blank:['Blank line','空行'], skipped:['Blank line skipped','已跳过空行'], syntax:['Invalid JSON','JSON 语法错误'], root:['Expected a top-level JSON array','顶层必须为 JSON 数组'],
+  limit:['Input exceeds 2 MiB (UTF-8).','输入超过 2 MiB（UTF-8）。'],
+  copied:['Copied to clipboard','已复制到剪贴板'], copyFailed:['Output selected. Press Ctrl+C or ⌘C to copy.','已选中输出，请按 Ctrl+C 或 ⌘C 复制。'],
+  object:['Object','对象'], array:['Array','数组'], string:['String','字符串'], number:['Number','数值'], boolean:['Boolean','布尔值'], null:['Null','空值']
+};
+const $ = id => document.getElementById(id);
+const maxBytes = 2 * 1024 * 1024;
+let locale = 0, result = null, notice = '';
+const t = key => labels[key][locale];
+const jsonWhitespace = /^[\t\n\r ]*$/;
+const jsonTokens = /"(?:[^"\\]|\\[\s\S])*"|[\t\n\r ]+/g;
+const compact = source => source.replace(jsonTokens, token => token[0] === '"' ? token : '');
+const typeOf = value => value === null ? 'null' : Array.isArray(value) ? 'array' : typeof value;
+
+function arrayRecords(source) {
+  const records = [];
+  const start = source.indexOf('[') + 1;
+  let begin = start, depth = 0, inString = false;
+  for (let i = start; i < source.length; i++) {
+    const c = source[i];
+    if (inString) {
+      if (c === '\\') i++;
+      else if (c === '"') inString = false;
+    } else if (c === '"') inString = true;
+    else if (c === '[' || c === '{') depth++;
+    else if (c === ']' && depth === 0) {
+      if (!jsonWhitespace.test(source.slice(begin, i))) records.push(compact(source.slice(begin, i)));
+      break;
+    } else if (c === ']' || c === '}') depth--;
+    else if (c === ',' && depth === 0) {
+      records.push(compact(source.slice(begin, i)));
+      begin = i + 1;
+    }
+  }
+  return records;
+}
+
+function convert(source, mode, blankMode) {
+  const report = { rows: [], mode, valid: 0, errors: 0, skipped: 0, output: null, issue: '' };
+  if (source.length > maxBytes || new TextEncoder().encode(source).length > maxBytes) {
+    report.issue = 'limit';
+    return report;
+  }
+  if (mode === 'toLines') {
+    let values;
+    try {
+      values = JSON.parse(source);
+    } catch {
+      report.issue = 'syntax';
+      return report;
+    }
+    if (!Array.isArray(values)) {
+      report.issue = 'root';
+      return report;
+    }
+    report.valid = values.length;
+    report.rows = values.map((value, i) => [i + 1, typeOf(value), 'valid']);
+    report.output = arrayRecords(source).join('\n');
+    return report;
+  }
+  const lines = source === '' ? [] : source.split(/\r?\n/);
+  if (source.endsWith('\n')) lines.pop();
+  const records = [];
+  lines.forEach((line, i) => {
+    if (jsonWhitespace.test(line)) {
+      const skip = blankMode === 'skip';
+      report[skip ? 'skipped' : 'errors']++;
+      report.rows.push([i + 1, '', skip ? 'skipped' : 'blank']);
+      return;
+    }
+    let value;
+    try {
+      value = JSON.parse(line);
+    } catch {
+      report.errors++;
+      report.rows.push([i + 1, '', 'syntax']);
+      return;
+    }
+    report.valid++;
+    report.rows.push([i + 1, typeOf(value), 'valid']);
+    if (mode === 'toArray') records.push(compact(line));
+  });
+  if (mode === 'toArray' && !report.errors) {
+    report.output = records.length ? '[\n  ' + records.join(',\n  ') + '\n]' : '[]';
+  }
+  return report;
+}
+
+function render() {
+  $('rows').onscroll = null;
+  $('rows').replaceChildren();
+  $('status').classList.toggle('error', Boolean(result?.issue || result?.errors));
+  const summary = !result ? t('idle') : result.issue ? t(result.issue) : locale
+    ? `有效 ${result.valid} · 错误 ${result.errors} · 跳过 ${result.skipped}`
+    : `${result.valid} valid · ${result.errors} errors · ${result.skipped} skipped`;
+  $('status').textContent = notice ? summary + ' · ' + t(notice) : summary;
+  const output = result?.output ?? null;
+  $('output').value = output ?? '';
+  $('copy').disabled = output === null || output === '';
+  $('download').disabled = output === null;
+  if (!result?.rows.length) return;
+  const table = document.createElement('table');
+  const head = table.createTHead().insertRow();
+  for (const key of [result.mode === 'toLines' ? 'record' : 'line', 'type', 'detail']) {
+    const th = document.createElement('th');
+    th.scope = 'col';
+    th.textContent = t(key);
+    head.append(th);
+  }
+  const body = table.createTBody();
+  // Render report rows in batches when the report is scrolled.
+  let next = 0;
+  const append = () => {
+    const end = Math.min(next + 150, result.rows.length);
+    for (; next < end; next++) {
+      const [index, type, detail] = result.rows[next];
+      const row = body.insertRow();
+      row.insertCell().textContent = index;
+      row.insertCell().textContent = type ? t(type) : '—';
+      const cell = row.insertCell();
+      cell.textContent = t(detail);
+      cell.classList.toggle('error', detail === 'syntax' || detail === 'blank');
+    }
+  };
+  $('rows').append(table);
+  $('rows').scrollTop = 0;
+  $('rows').onscroll = () => {
+    const box = $('rows');
+    if (box.scrollTop + box.clientHeight >= box.scrollHeight - 100) append();
+  };
+  append();
+}
+
+function translate() {
+  document.documentElement.lang = locale ? 'zh-CN' : 'en';
+  $('language').textContent = locale ? 'English' : '简体中文';
+  $('language').lang = locale ? 'en' : 'zh-CN';
+  document.querySelectorAll('[data-t]').forEach(node => { node.textContent = t(node.dataset.t); });
+  $('input').placeholder = t('paste');
+  $('output').placeholder = t('emptyOutput');
+  $('rows').setAttribute('aria-label', t('report'));
+  render();
+}
+function reset() {
+  result = null;
+  notice = '';
+  render();
+}
+$('language').onclick = () => { locale = 1 - locale; translate(); };
+$('mode').onchange = () => { $('blanks').disabled = $('mode').value === 'toLines'; reset(); };
+$('blanks').onchange = reset;
+$('input').oninput = reset;
+$('example').onclick = () => {
+  const sample = ['{"id":9007199254740993,"label":"sample"}', '["blue",true]', 'null'];
+  $('input').value = $('mode').value === 'toLines' ? '[\n  ' + sample.join(',\n  ') + '\n]' : sample.join('\n') + '\n';
+  reset();
+};
+$('run').onclick = () => {
+  notice = '';
+  result = convert($('input').value, $('mode').value, $('blanks').value);
+  render();
+};
+$('copy').onclick = async () => {
+  const copiedResult = result;
+  const field = $('output');
+  try {
+    await navigator.clipboard.writeText(field.value);
+    if (result !== copiedResult) return;
+    notice = 'copied';
+  } catch {
+    if (result !== copiedResult) return;
+    field.focus();
+    field.select();
+    notice = document.execCommand('copy') ? 'copied' : 'copyFailed';
+  }
+  $('status').textContent = t(notice);
+};
+$('download').onclick = () => {
+  const isArray = result.mode === 'toArray';
+  const blob = new Blob([result.output], { type: isArray ? 'application/json' : 'application/x-ndjson' });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = isArray ? 'converted.json' : 'converted.jsonl';
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+};
+translate();
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/how-i-made-257ca1/"><span class="ghub-tag">Tools</span><span>实用工具：围绕「How I made a Python file」的交互工作台</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/bun-compile-target-picker/"><span class="ghub-tag">Tools</span><span>Bun 单文件打包目标选择器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/react-request-race-simulator/"><span class="ghub-tag">Tools</span><span>React 请求竞态模拟器与旧响应排查表</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>
