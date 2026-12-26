@@ -1,0 +1,380 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<link rel="icon" href="data:,">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<title>Set-Cookie Header Checker | Parse HTTP Cookie Attributes Offline</title>
+<meta name="description" content="Check one or more Set-Cookie response headers for Secure, HttpOnly, SameSite, Domain, Path, Expires, Max-Age, and __Host- prefix rules. Works offline and masks cookie values.">
+<style>
+:root{--ink:#24251f;--muted:#5e6054;--line:#d6d8c9;--paper:#f6f5ed;--white:#fffef8;--accent:#ddf4a9;--green:#2f421e;--mono:ui-monospace,SFMono-Regular,Consolas,monospace}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.55 system-ui,sans-serif}
+.wrap{width:min(1120px,calc(100% - 48px));margin:auto}
+header{border-bottom:1px solid var(--line)}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:68px}
+.brand,.offline,.label,.eyebrow,summary,.count{font:600 .75rem/1.4 var(--mono);letter-spacing:.07em;text-transform:uppercase}
+.brand{display:flex;align-items:center;gap:10px}
+.mark{display:grid;place-items:center;background:var(--ink);color:var(--accent);width:32px;height:32px;border-radius:8px;font:700 16px var(--mono)}
+.offline{color:var(--green)}
+.offline::before{content:'';display:inline-block;width:8px;height:8px;background:#4b7023;border-radius:50%;margin-right:8px}
+.hero{padding:55px 0 36px}
+.eyebrow{color:var(--green);margin:0 0 12px}
+h1{font-family:Georgia,serif;font-weight:400;font-size:clamp(2.65rem,7vw,5.7rem);letter-spacing:-.065em;line-height:.99;margin:0 0 19px}
+.hero p:last-child{max-width:58ch;color:var(--muted);margin:0}
+.workspace{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.12fr);align-items:start;gap:18px}
+.panel{background:var(--white);border:1px solid var(--line);border-radius:16px;padding:22px;min-width:0}
+.panel-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+h2{font-size:1.22rem;letter-spacing:-.03em;margin:0}
+button{font:inherit;font-size:.83rem;font-weight:650;padding:8px 12px;border:1px solid var(--line);border-radius:8px;background:var(--white);color:var(--ink);cursor:pointer}
+button:hover:enabled{border-color:#687155;background:#eef4e2}
+button:disabled{cursor:default;opacity:.48}
+button.primary{background:var(--accent);border-color:#a2b976;padding:10px 17px}
+:focus-visible{outline:2px solid #476d25;outline-offset:3px}
+label,.hint{color:var(--muted);font-size:.84rem}
+textarea{display:block;width:100%;min-height:230px;resize:vertical;margin:8px 0 13px;padding:13px;border:1px solid var(--line);border-radius:10px;background:#f3f3ea;color:var(--ink);font: .84rem/1.55 var(--mono)}
+.actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.hint{margin:12px 0 0}
+#status{font-size:.85rem;color:var(--green);margin:0}
+#status:not(:empty){margin-bottom:10px}
+.empty{display:grid;place-content:center;text-align:center;min-height:286px;border:1px dashed var(--line);border-radius:11px;padding:24px;color:var(--muted)}
+.empty span{font:1.6rem var(--mono);color:var(--green);margin-bottom:10px}
+.empty p{margin:0}
+.card{border:1px solid var(--line);border-radius:10px;overflow:hidden;margin-top:10px}
+.card header{background:#f1f3e6;padding:11px 13px;overflow-wrap:anywhere}
+.count{display:block;color:var(--muted);margin-bottom:4px}
+dl{margin:0;padding:7px 13px}
+dl div{display:grid;grid-template-columns:minmax(90px,1fr) minmax(0,1.8fr);gap:8px;padding:5px 0;border-bottom:1px solid #ecece0;font-size:.86rem}
+dl div:last-child{border-bottom:0}
+dt{font-family:var(--mono)}
+dd{margin:0;overflow-wrap:anywhere}
+.notes{margin:4px 13px 13px;padding:9px 10px 9px 28px;background:#f7eedb;border-radius:7px;font-size:.83rem}
+.rules{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin:30px 0 42px;border-top:1px solid var(--line);padding-top:18px}
+.rules h3{margin:0 0 5px;font:700 .85rem var(--mono)}
+.rules p{margin:0;color:var(--muted);font-size:.86rem}
+#manual{min-height:85px;margin-top:12px}
+[hidden]{display:none!important}
+@media(max-width:760px){.workspace{grid-template-columns:1fr}.hero{padding-top:37px}.empty{min-height:150px}}
+@media(max-width:480px){.wrap{width:calc(100% - 28px)}.panel{padding:15px}.rules{grid-template-columns:1fr;gap:15px}.brand,.offline{font-size:.66rem}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/http-cookie-checker/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="Set-Cookie Header Checker | Parse HTTP Cookie Attributes Offline">
+<meta property="og:description" content="Check one or more Set-Cookie response headers for Secure, HttpOnly, SameSite, Domain, Path, Expires, Max-Age, and __Host- prefix rules. Works offline and mas…">
+<meta property="og:url" content="https://yyh12366.github.io/tools/http-cookie-checker/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="Set-Cookie Header Checker | Parse HTTP Cookie Attributes Offline">
+<meta name="twitter:description" content="Check one or more Set-Cookie response headers for Secure, HttpOnly, SameSite, Domain, Path, Expires, Max-Age, and __Host- prefix rules. Works offline and mas…">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<header><div class="wrap top"><div class="brand"><span class="mark" aria-hidden="true">[=]</span> HTTP utilities</div><span class="offline">Works offline</span></div></header>
+<main class="wrap">
+<section class="hero">
+<p class="eyebrow">HTTP response headers</p>
+<h1>Set-Cookie Header Checker</h1>
+<p>Inspect cookie attributes, catch conflicting settings, and copy a report with cookie values masked.</p>
+</section>
+<div class="workspace">
+<section class="panel" aria-labelledby="input-title">
+<div class="panel-head"><h2 id="input-title">Response headers</h2><button id="example" type="button">Load example</button></div>
+<label for="headers">Paste one Set-Cookie header per line.</label>
+<textarea id="headers" spellcheck="false" autocomplete="off" autocapitalize="off" wrap="soft" placeholder="Set-Cookie: name=value; Secure; HttpOnly; Path=/"></textarea>
+<div class="actions"><button type="button" class="primary" id="check">Check headers</button><button type="button" id="clear">Clear</button></div>
+<p class="hint">Cookie values are masked as you enter them. Analysis runs in this page.</p>
+</section>
+<section class="panel" aria-labelledby="report-title">
+<div class="panel-head"><h2 id="report-title">Inspection report</h2><button type="button" id="copy" disabled>Copy report</button></div>
+<p id="status" role="status"></p>
+<div id="results"><div class="empty"><span aria-hidden="true">[ … ]</span><p>Parsed attributes will appear here.</p></div></div>
+<textarea id="manual" aria-label="Report text for manual copying" readonly hidden></textarea>
+</section>
+</div>
+<section class="rules" aria-label="Cookie rules">
+<div><h3>SameSite=None</h3><p>Cross-site cookies with SameSite=None must also set Secure.</p></div>
+<div><h3>__Host- prefix</h3><p>Set Secure and Path=/, omit Domain, and serve the cookie from a secure origin.</p></div>
+<div><h3>Max-Age precedence</h3><p>A valid Max-Age takes precedence over Expires. Zero or a negative age expires the cookie immediately.</p></div>
+</section>
+</main>
+<script>
+'use strict';
+const input = document.querySelector('#headers');
+const results = document.querySelector('#results');
+const status = document.querySelector('#status');
+const copy = document.querySelector('#copy');
+const manual = document.querySelector('#manual');
+const empty = results.firstElementChild.cloneNode(true);
+const keys = ['Secure', 'HttpOnly', 'SameSite', 'Domain', 'Path', 'Expires', 'Max-Age'];
+const example = [
+  'Set-Cookie: __Host-session=demo; Secure; HttpOnly; SameSite=Lax; Path=/',
+  'Set-Cookie: preference=demo; SameSite=None; Domain=shop.example; Path=/; Expires=Wed, 09 Jun 2038 10:18:14 GMT; Max-Age=3600',
+  'Set-Cookie: __Host-preview=demo; Path=/preview; Domain=shop.example'
+].join('\n');
+let report = '';
+
+const combined = /,\s*[!#$%&'*+.^_`|~0-9A-Za-z-]+\s*=/;
+const invalidLine = '[Use a separate line for each Set-Cookie header]';
+
+function maskInput() {
+  const original = input.value;
+  const selection = [input.selectionStart, input.selectionEnd];
+  const mapped = [...selection];
+  let source = 0;
+  let target = 0;
+  const masked = original.split('\n').map(line => {
+    const start = line.indexOf('=') + 1;
+    const quote = start && line.slice(start).match(/^\s*"[^"]*(?:"|$)/);
+    const semicolon = line.indexOf(';', quote ? start + quote[0].length : 0);
+    const end = semicolon === -1 ? line.length : semicolon;
+    const hasPair = start && !line.slice(0, start).includes(';');
+    const output = combined.test(line) ? invalidLine
+      : hasPair ? line.slice(0, start) + '[masked]' + line.slice(end) : line;
+    selection.forEach((position, index) => {
+      if (position < source || position > source + line.length) return;
+      const relative = position - source;
+      if (output === line || relative < start) mapped[index] = target + relative;
+      else if (output === invalidLine) mapped[index] = target + output.length;
+      else mapped[index] = target + (relative <= end ? start + 8 : relative + output.length - line.length);
+    });
+    source += line.length + 1;
+    target += output.length + 1;
+    return output;
+  }).join('\n');
+
+  if (masked !== original) {
+    input.value = masked;
+    input.setSelectionRange(...mapped);
+  }
+}
+
+function cookieDate(value) {
+  // Cookie dates are tokenized using the delimiters in RFC 6265.
+  const tokens = value.split(/[\x09\x20-\x2F\x3B-\x40\x5B-\x60\x7B-\x7E]+/);
+  const months = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
+  let time, day, month, year;
+  for (const token of tokens) {
+    const clock = token.match(/^(\d{1,2}):(\d{1,2}):(\d{1,2})(?:\D|$)/);
+    const number = token.match(/^(\d{1,2})(?:\D|$)/);
+    const monthIndex = months.indexOf(token.slice(0, 3).toLowerCase());
+    const yearToken = token.match(/^(\d{2,4})(?:\D|$)/);
+    if (!time && clock) time = clock.slice(1).map(Number);
+    else if (day === undefined && number) day = Number(number[1]);
+    else if (month === undefined && monthIndex >= 0) month = monthIndex;
+    else if (year === undefined && yearToken) year = Number(yearToken[1]);
+  }
+  if (year >= 70 && year <= 99) year += 1900;
+  else if (year >= 0 && year <= 69) year += 2000;
+  if (!time || year === undefined || year < 1601 || month === undefined || day === undefined ||
+      day < 1 || day > 31 || time[0] > 23 || time[1] > 59 || time[2] > 59) return null;
+  const date = new Date(Date.UTC(year, month, day, ...time));
+  return date.getUTCDate() === day ? date : null;
+}
+
+function parseLine(line, number) {
+  const notes = [];
+  const attributes = new Map();
+  const seen = new Set();
+  const parts = line.replace(/^set-cookie\s*:\s*/i, '').split(';');
+  const pair = parts.shift().trim();
+  const name = pair.slice(0, pair.indexOf('=')).trim();
+  if (line === invalidLine || !pair.includes('=') || !/^[!#$%&'*+.^_`|~0-9A-Za-z-]+$/.test(name)) {
+    notes.push(line === invalidLine ? 'Paste each Set-Cookie header on its own line.' : 'Expected a cookie name followed by "=" on this line.');
+    return {number, name: '', rows: [], notes};
+  }
+
+  for (const part of parts) {
+    const separator = part.indexOf('=');
+    const field = (separator < 0 ? part : part.slice(0, separator)).trim().toLowerCase();
+    const key = keys.find(item => item.toLowerCase() === field);
+    if (!key) continue;
+    const value = separator < 0 ? '' : part.slice(separator + 1).trim();
+    if (seen.has(key)) notes.push('Repeated ' + key + '. The table shows the effective setting.');
+    seen.add(key);
+
+    switch (key) {
+      case 'Secure':
+      case 'HttpOnly':
+        attributes.set(key, 'Present');
+        if (separator >= 0) notes.push(key + ' is a flag. Its presence enables it regardless of the assigned value.');
+        break;
+      case 'SameSite': {
+        const mode = ['Strict', 'Lax', 'None'].find(item => item.toLowerCase() === value.toLowerCase());
+        attributes.set(key, mode || 'Default (unrecognized setting)');
+        if (!mode) notes.push('SameSite expects Strict, Lax, or None. The browser applies its default behavior.');
+        break;
+      }
+      case 'Domain':
+        if (value && value !== '.') attributes.set(key, value.replace(/^\./, ''));
+        else notes.push('Empty or invalid Domain ignored.');
+        break;
+      case 'Path':
+        attributes.set(key, value.startsWith('/') ? value : null);
+        if (!value.startsWith('/')) notes.push('Path must start with "/". The browser derives a default from the request URL.');
+        break;
+      case 'Expires': {
+        const date = cookieDate(value);
+        if (date) attributes.set(key, date.toUTCString());
+        else notes.push('Invalid Expires date ignored.');
+        break;
+      }
+      case 'Max-Age':
+        if (/^-?\d+$/.test(value)) attributes.set(key, value);
+        else notes.push('Invalid Max-Age ignored. Expected an integer in seconds.');
+        break;
+    }
+  }
+
+  if (attributes.get('SameSite') === 'None' && !attributes.has('Secure')) {
+    notes.push('SameSite=None requires Secure. Browsers can reject this cookie.');
+  }
+  if (name.toLowerCase().startsWith('__host-')) {
+    if (!attributes.has('Secure')) notes.push('__Host- requires Secure.');
+    if (attributes.get('Path') !== '/') notes.push('__Host- requires an explicit Path=/.');
+    if (seen.has('Domain')) notes.push('__Host- requires omitting Domain entirely.');
+    notes.push('__Host- requires a secure origin. Verify the response URL separately.');
+  }
+  if (attributes.has('Max-Age')) {
+    if (attributes.has('Expires')) notes.push('Max-Age takes precedence over Expires.');
+    if (/^-|^0+$/.test(attributes.get('Max-Age'))) notes.push('Max-Age is zero or negative. The cookie expires immediately.');
+  }
+
+  const defaults = {Domain: 'Host only if omitted', Path: 'Request-derived default', SameSite: 'Browser default'};
+  const rows = keys.map(key => {
+    const value = attributes.get(key);
+    return [key, value ?? defaults[key] ?? 'Not set'];
+  });
+  return {number, name, rows, notes};
+}
+
+function append(parent, tag, value, className) {
+  const node = document.createElement(tag);
+  if (value) node.textContent = value;
+  if (className) node.className = className;
+  parent.append(node);
+  return node;
+}
+
+function reset() {
+  report = '';
+  copy.disabled = true;
+  manual.hidden = true;
+  manual.value = '';
+  status.textContent = '';
+  results.replaceChildren(empty.cloneNode(true));
+}
+
+function check() {
+  maskInput();
+  reset();
+  const cookies = input.value.split('\n').flatMap((line, index) =>
+    line.trim() ? [parseLine(line.trim(), index + 1)] : []);
+  if (!cookies.length) {
+    status.textContent = 'Paste a header or load the example to start.';
+    return;
+  }
+
+  results.replaceChildren();
+  report = cookies.map(({number, name, rows, notes}) => {
+    const card = append(results, 'article', '', 'card');
+    const title = append(card, 'header');
+    append(title, 'span', 'Line ' + number, 'count');
+    const label = name ? name + '=[masked]' : 'Unable to parse header';
+    append(title, 'strong', label);
+    if (rows.length) {
+      const list = append(card, 'dl');
+      for (const [key, value] of rows) {
+        const row = append(list, 'div');
+        append(row, 'dt', key);
+        append(row, 'dd', value);
+      }
+    }
+    if (notes.length) {
+      const list = append(card, 'ul', '', 'notes');
+      for (const note of notes) append(list, 'li', note);
+    }
+    return ['Line ' + number + ' | ' + label, ...rows.map(([key, value]) => key + ': ' + value),
+      ...notes.map(note => '- ' + note)].join('\n');
+  }).join('\n\n');
+  status.textContent = cookies.length + (cookies.length === 1 ? ' line checked.' : ' lines checked.');
+  copy.disabled = false;
+}
+
+input.addEventListener('input', () => {
+  maskInput();
+  if (report) reset();
+});
+document.querySelector('#check').addEventListener('click', check);
+document.querySelector('#example').addEventListener('click', () => {
+  input.value = example;
+  check();
+});
+document.querySelector('#clear').addEventListener('click', () => {
+  input.value = '';
+  reset();
+  input.focus();
+});
+copy.addEventListener('click', async () => {
+  const snapshot = report;
+  try {
+    await navigator.clipboard.writeText(snapshot);
+    if (report !== snapshot) return;
+    status.textContent = 'Masked report copied.';
+  } catch {
+    if (report !== snapshot) return;
+    manual.value = snapshot;
+    manual.hidden = false;
+    manual.focus();
+    manual.select();
+    if (document.execCommand('copy')) {
+      manual.hidden = true;
+      copy.focus();
+      status.textContent = 'Masked report copied.';
+    } else {
+      status.textContent = 'Report selected. Use your device’s Copy command.';
+    }
+  }
+});
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/gear-role-comparison/"><span class="ghub-tag">Tools</span><span>游戏装备改版前后定位对比器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/video-bitrate-file-size/"><span class="ghub-tag">Tools</span><span>视频码率与文件大小计算器：按上传上限反推</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/message-queue-backlog-calculator/"><span class="ghub-tag">Tools</span><span>消息队列积压计算器：多久清完，要几个消费者</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>

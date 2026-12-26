@@ -1,0 +1,266 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SQL IN Clause Generator for PostgreSQL &amp; SQLite | Placeholders &amp; JSON Parameters</title>
+<meta name="description" content="Convert newline-separated text or single-column CSV into a parameterized SQL IN clause for PostgreSQL or SQLite. Copy placeholders and JSON values separately, remove duplicates, and skip empty values offline.">
+<style>
+:root{color-scheme:light;--ink:#132620;--muted:#52645d;--paper:#f6f7f2;--line:#dce4dc;--accent:#16624a;--mono:ui-monospace,SFMono-Regular,Consolas,monospace}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.5 system-ui,sans-serif}
+.wrap{width:min(1120px,calc(100% - 48px));margin:auto}
+header{color:#f7fff9;background:radial-gradient(ellipse at 97% 90%,#1c4737,transparent 56%),#112a22;padding:26px 0 55px}
+.brand{display:inline-flex;gap:10px;align-items:center;font-weight:700}
+.mark{display:grid;place-items:center;width:36px;height:32px;border:1px solid #598672;border-radius:8px;color:#c9f28d;font:700 14px var(--mono)}
+.hero{display:grid;grid-template-columns:1fr auto;align-items:end;gap:24px;margin-top:43px}
+h1{margin:0;font-size:clamp(34px,6vw,64px);line-height:1.05;letter-spacing:-.055em}
+header p{margin:16px 0 0;color:#c5d8ce;font-size:16px;max-width:550px}
+.preview{margin:0;padding:17px 20px;background:#10291f;border:1px solid #47705e;border-radius:12px;color:#d0f69a;font:14px/1.6 var(--mono)}
+main{padding:32px 0 42px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.card{min-width:0;background:white;border:1px solid var(--line);border-radius:17px;padding:24px;box-shadow:0 4px 18px #142d2210}
+.card.result{background:#fbfcf8}
+.heading,.output-head,.actions{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+h2{font-size:21px;letter-spacing:-.025em;margin:0}
+label{font-weight:650}
+.hint{color:var(--muted);margin:5px 0 18px;font-size:14px}
+.settings{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px}
+select,textarea,button{font:inherit;color:inherit}
+select{margin-top:5px;width:100%;background:#f6f8f4;border:1px solid #cdd8ce;border-radius:8px;padding:8px}
+textarea{display:block;margin-top:6px;width:100%;resize:vertical;border:1px solid #cdd8ce;border-radius:9px;background:#f7f9f5;padding:12px;font:14px/1.55 var(--mono)}
+#source{min-height:178px}
+#sql{min-height:55px;color:#d0f69a;background:#142e25;border-color:#142e25}
+#params{min-height:106px}
+button{background:white;border:1px solid #cdd8ce;padding:6px 11px;border-radius:8px;font-size:13px;font-weight:650;cursor:pointer}
+button:hover:not(:disabled){background:#edf5e9;border-color:#779984}
+button:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:2px solid #218760;outline-offset:3px}
+.actions{margin-top:14px}
+.check{display:flex;align-items:center;gap:7px;font-size:14px}
+.check input{accent-color:var(--accent)}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:0 0 12px}
+.stats div{min-width:0;background:#edf2e9;border-radius:9px;padding:8px 10px}
+.stats dt{color:var(--muted);font-size:12px}
+.stats dd{margin:0;font:700 22px/1.35 var(--mono);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+#notice{margin:6px 0 12px;color:var(--muted);font-size:13px}
+#notice.error{color:#9b2727}
+.output-head{margin-top:12px}
+#copy-status{margin:8px 0 0;color:var(--accent);font-size:13px;min-height:1.5em}
+footer{border-top:1px solid var(--line);margin-top:24px;padding-top:14px;color:var(--muted);font-size:13px}
+@media(max-width:780px){.grid,.hero{grid-template-columns:1fr}.preview{display:none}}
+@media(max-width:430px){.wrap{width:calc(100% - 28px)}header{padding-bottom:35px}.hero{margin-top:30px}main{padding-top:18px}.card{padding:15px}.stats div{padding:7px}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/sql-in-builder/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="SQL IN Clause Generator for PostgreSQL &amp; SQLite | Placeholders &amp; JSON Parameters">
+<meta property="og:description" content="Convert newline-separated text or single-column CSV into a parameterized SQL IN clause for PostgreSQL or SQLite. Copy placeholders and JSON values separately…">
+<meta property="og:url" content="https://yyh12366.github.io/tools/sql-in-builder/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="SQL IN Clause Generator for PostgreSQL &amp; SQLite | Placeholders &amp; JSON Parameters">
+<meta name="twitter:description" content="Convert newline-separated text or single-column CSV into a parameterized SQL IN clause for PostgreSQL or SQLite. Copy placeholders and JSON values separately…">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <div class="brand"><span class="mark" aria-hidden="true">IN</span> SQL Tools</div>
+    <div class="hero">
+      <div>
+        <h1>SQL IN Clause Generator</h1>
+        <p>Turn a list into SQL placeholders and a JSON array you can pass to your database driver.</p>
+      </div>
+      <p class="preview" aria-hidden="true">WHERE sku IN ($1, $2, $3)</p>
+    </div>
+  </div>
+</header>
+<main class="wrap">
+  <div class="grid">
+    <section class="card" aria-labelledby="input-title">
+      <div class="heading"><h2 id="input-title">Input</h2><button id="example" type="button">Load example</button></div>
+      <p class="hint" id="input-help">Paste one value per line or single-column CSV without a header.</p>
+      <div class="settings">
+        <label for="format">Input format
+          <select id="format"><option value="lines">One value per line</option><option value="csv">Single-column CSV</option></select>
+        </label>
+        <label for="dialect">SQL dialect
+          <select id="dialect"><option value="postgres">PostgreSQL ($1, $2)</option><option value="sqlite">SQLite (?, ?)</option></select>
+        </label>
+      </div>
+      <label for="source">Values</label>
+      <textarea id="source" spellcheck="false" aria-describedby="input-help" placeholder="SKU-104&#10;SKU-208&#10;SKU-104"></textarea>
+      <div class="actions">
+        <label class="check"><input id="dedupe" type="checkbox" checked> Remove duplicates</label>
+        <button id="clear" type="button">Clear input</button>
+      </div>
+    </section>
+    <section class="card result" aria-labelledby="result-title">
+      <h2 id="result-title">Generated output</h2>
+      <p class="hint">Copy the SQL fragment and bind the values in order.</p>
+      <dl class="stats">
+        <div><dt>Empty skipped</dt><dd id="skipped">0</dd></div>
+        <div><dt>Before dedupe</dt><dd id="before">0</dd></div>
+        <div><dt>After dedupe</dt><dd id="after">0</dd></div>
+      </dl>
+      <p id="notice" role="status"></p>
+      <div class="output-head"><label for="sql">SQL fragment</label><button id="copy-sql" type="button">Copy SQL</button></div>
+      <textarea id="sql" readonly spellcheck="false" rows="1" placeholder="No SQL fragment"></textarea>
+      <div class="output-head"><label for="params">Parameters JSON</label><button id="copy-params" type="button">Copy JSON</button></div>
+      <textarea id="params" readonly spellcheck="false" rows="4"></textarea>
+      <p id="copy-status" role="status"></p>
+    </section>
+  </div>
+  <footer>Works offline. Values stay in this page and are treated as strings. Blank or whitespace-only values are skipped.</footer>
+</main>
+<script>
+'use strict';
+const get = (id) => document.getElementById(id);
+const source = get('source');
+const format = get('format');
+const dialect = get('dialect');
+const dedupe = get('dedupe');
+const sql = get('sql');
+const params = get('params');
+const notice = get('notice');
+const copyStatus = get('copy-status');
+
+function parseCsv(input) {
+  const records = [];
+  const separator = /\r\n|\r|\n/y;
+  const quoted = /"((?:[^"]|"")*)"/y;
+  const plain = /[^",\r\n]*/y;
+  let cursor = 0;
+
+  while (cursor < input.length) {
+    const isQuoted = input[cursor] === '"';
+    const field = isQuoted ? quoted : plain;
+    field.lastIndex = cursor;
+    const match = field.exec(input);
+    const record = records.length + 1;
+    if (!match) throw new Error('Unclosed quoted field in CSV record ' + record + '.');
+
+    cursor = field.lastIndex;
+    if (cursor < input.length) {
+      separator.lastIndex = cursor;
+      if (!separator.exec(input)) {
+        const problem = input[cursor] === ','
+          ? 'Expected one column in CSV record '
+          : 'Unexpected character in CSV record ';
+        throw new Error(problem + record + '.');
+      }
+      cursor = separator.lastIndex;
+    }
+    records.push(isQuoted ? match[1].replace(/""/g, '"') : match[0]);
+  }
+  return records;
+}
+
+function update() {
+  let records = [];
+  let error = '';
+  const input = source.value.replace(/^\uFEFF/, '');
+  try {
+    records = format.value === 'csv' ? parseCsv(input) : input.match(/[^\r\n]*(?:\r\n|\r|\n)|[^\r\n]+$/g)?.map(
+      (line) => line.replace(/(?:\r\n|\r|\n)$/, '')
+    ) || [];
+  } catch (problem) {
+    error = problem.message;
+  }
+
+  const populated = records.filter((value) => value.trim() !== '');
+  const values = dedupe.checked ? [...new Set(populated)] : populated;
+  get('skipped').textContent = error ? '—' : records.length - populated.length;
+  get('before').textContent = error ? '—' : populated.length;
+  get('after').textContent = error ? '—' : values.length;
+  sql.value = values.length ? 'IN (' + values.map((_, index) =>
+    dialect.value === 'postgres' ? '$' + (index + 1) : '?'
+  ).join(', ') + ')' : '';
+  params.value = error ? '' : JSON.stringify(values, null, 2);
+  get('copy-sql').disabled = !sql.value;
+  get('copy-params').disabled = Boolean(error);
+  notice.classList.toggle('error', Boolean(error));
+  notice.textContent = error || (values.length
+    ? (dedupe.checked ? (populated.length - values.length) + ' duplicates removed.' : 'Duplicate removal is off.')
+    : 'No values to bind. Handle the empty set in your calling code.');
+  copyStatus.textContent = '';
+}
+
+async function copy(field, label) {
+  try {
+    await navigator.clipboard.writeText(field.value);
+  } catch {
+    field.focus();
+    field.select();
+    try {
+      if (!document.execCommand('copy')) throw new Error();
+    } catch {
+      copyStatus.textContent = 'Text selected. Use your device’s copy command.';
+      return;
+    }
+  }
+  copyStatus.textContent = label + ' copied.';
+}
+
+source.addEventListener('input', update);
+for (const control of [format, dialect, dedupe]) control.addEventListener('change', update);
+get('example').addEventListener('click', () => {
+  format.value = 'csv';
+  source.value = `SKU-104
+"SKU-208,BLUE"
+"SKU-410
+XL"
+SKU-O'NEIL
+SKU-104
+""`;
+  update();
+});
+get('clear').addEventListener('click', () => {
+  source.value = '';
+  update();
+  source.focus();
+});
+get('copy-sql').addEventListener('click', () => copy(sql, 'SQL fragment'));
+get('copy-params').addEventListener('click', () => copy(params, 'Parameters JSON'));
+update();
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/thysrael-horizon-0c9630/"><span class="ghub-tag">Tools</span><span>实用工具：围绕「Thysrael/Horizon」的交互工作台</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/json-pointer-playground/"><span class="ghub-tag">Tools</span><span>JSON Pointer 路径试验台</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/calendar-year-match/"><span class="ghub-tag">Tools</span><span>同款日历查询器：哪些年份的公历完全一样</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>
