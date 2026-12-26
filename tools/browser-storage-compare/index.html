@@ -1,0 +1,252 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Browser Storage Compared | localStorage, sessionStorage &amp; IndexedDB</title>
+<meta name="description" content="Compare localStorage, sessionStorage, and IndexedDB by lifetime, scope, data types, and API. Try a live browser storage reload and clear demo.">
+<style>
+:root{color-scheme:light;--ink:#1e2531;--muted:#536070;--paper:#f6f4ef;--line:#deddd5;--blue:#244cda;--white:#fffdf9}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:1rem/1.55 system-ui,sans-serif}
+main,footer{width:min(1120px,calc(100% - 36px));margin-inline:auto}
+header{border-bottom:1px solid var(--line);padding:18px 0;font:700 .78rem/1.4 ui-monospace,monospace;letter-spacing:.14em;text-transform:uppercase}
+header span{display:inline-block;width:11px;height:11px;background:var(--blue);margin-right:10px;transform:rotate(45deg)}
+.hero{display:grid;grid-template-columns:1.15fr 1fr;align-items:center;gap:2rem;padding:clamp(34px,7vw,86px) 0}
+h1,h2,h3,p{margin:0}
+h1,h2{font-family:Georgia,serif;font-weight:400;letter-spacing:-.045em;line-height:1}
+h1{font-size:clamp(3rem,8vw,7rem)}
+h2{font-size:clamp(2.1rem,5vw,3.35rem);margin-bottom:20px}
+.hero p{max-width:36ch;margin-top:21px;color:var(--muted)}
+.art{background:#1d3bb3;color:white;border-radius:18px;min-height:240px;display:grid;place-content:center;overflow:hidden;background-image:radial-gradient(#879afa 1px,transparent 1px);background-size:15px 15px}
+.layers{display:grid;gap:9px;transform:skewY(-9deg);padding:38px 0}
+.layer{background:#eaf0ff;color:#142560;border:1px solid #142560;border-radius:5px;box-shadow:7px 7px #122768;padding:10px 18px;width:clamp(185px,24vw,265px);display:flex;justify-content:space-between;gap:10px;font:700 .8rem/1.4 ui-monospace,monospace}
+.layer:nth-child(2){background:#bdcdff;margin-left:12px}
+.layer:nth-child(3){background:#93acff;margin-left:24px}
+section{margin-bottom:clamp(40px,7vw,76px)}
+.table-wrap{overflow:auto;border:1px solid var(--line);border-radius:14px;background:var(--white)}
+.table-wrap:focus-visible,button:focus-visible{outline:3px solid #496cff;outline-offset:3px}
+table{border-collapse:collapse;width:100%;min-width:670px;text-align:left;font-size:.91rem}
+th,td{padding:14px 17px;vertical-align:top}
+thead{background:#e8edff;color:#17347e}
+tbody th{width:15%;white-space:nowrap}
+tbody td{width:28%;color:var(--muted)}
+tbody tr{border-top:1px solid var(--line)}
+code{font-family:ui-monospace,monospace;font-size:.89em}
+.examples,.results{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+article{background:var(--white);border:1px solid var(--line);border-radius:14px;padding:16px;min-width:0}
+article p{color:var(--muted);font-size:.89rem;margin-top:5px}
+pre{margin:12px 0 0;background:#eceff6;border-radius:8px;padding:12px;overflow:auto;font-size:.83rem;white-space:pre-wrap;overflow-wrap:anywhere}
+.lab{background:#182445;color:#f5f7ff;border-radius:18px;padding:clamp(18px,4vw,40px)}
+.lab h2{margin-bottom:12px}
+.lab p{color:#d4def6;max-width:77ch}
+.actions{display:flex;flex-wrap:wrap;gap:10px;margin:20px 0}
+button{border:1px solid #a7baff;border-radius:8px;padding:10px 15px;font:700 .9rem/1.4 system-ui,sans-serif;cursor:pointer;color:#152352;background:#c8d6ff}
+button+button{background:transparent;color:white}
+button:disabled{opacity:.65;cursor:wait}
+.result{min-width:0;border:1px solid #526287;border-radius:8px;padding:10px 13px}
+.result strong,.result output{display:block;overflow-wrap:anywhere}
+.result output{color:#d4def6;font-size:.88rem}
+.lab .note{font-size:.86rem;margin-top:16px}
+#activity{min-height:1.55em;margin:0 0 8px}
+footer{padding:16px 0 25px;border-top:1px solid var(--line);font-size:.85rem;color:var(--muted)}
+@media(max-width:730px){.hero{grid-template-columns:1fr;gap:22px}.art{min-height:190px}.examples,.results{grid-template-columns:1fr}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/browser-storage-compare/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="Browser Storage Compared | localStorage, sessionStorage &amp; IndexedDB">
+<meta property="og:description" content="Compare localStorage, sessionStorage, and IndexedDB by lifetime, scope, data types, and API. Try a live browser storage reload and clear demo.">
+<meta property="og:url" content="https://yyh12366.github.io/tools/browser-storage-compare/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="Browser Storage Compared | localStorage, sessionStorage &amp; IndexedDB">
+<meta name="twitter:description" content="Compare localStorage, sessionStorage, and IndexedDB by lifetime, scope, data types, and API. Try a live browser storage reload and clear demo.">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<main>
+<header><span aria-hidden="true"></span>Browser storage field guide</header>
+<div class="hero">
+  <div><h1>Browser storage<br>compared</h1><p>Three browser APIs for keeping data on the device. Compare what survives, where it’s visible, and how to read it back.</p></div>
+  <div class="art" aria-hidden="true"><div class="layers">
+    <div class="layer"><span>localStorage</span><span>↗</span></div>
+    <div class="layer"><span>sessionStorage</span><span>↗</span></div>
+    <div class="layer"><span>IndexedDB</span><span>↗</span></div>
+  </div></div>
+</div>
+<section aria-labelledby="comparison">
+<h2 id="comparison">At a glance</h2>
+<div class="table-wrap" tabindex="0" role="region" aria-label="Storage comparison table, scroll horizontally if needed">
+<table>
+<thead><tr><th scope="col">Property</th><th scope="col">localStorage</th><th scope="col">sessionStorage</th><th scope="col">IndexedDB</th></tr></thead>
+<tbody>
+<tr><th scope="row">Lifetime</th><td>Survives reloads and browser restarts. Can be cleared by the user or browser.</td><td>Survives reloads in the same tab. Usually ends when that tab closes. Session restore can recover it.</td><td>Survives reloads and browser restarts. Data may be cleared or evicted.</td></tr>
+<tr><th scope="row">Scope</th><td>Origin, shared across same-origin tabs in the same storage partition.</td><td>Origin and top-level tab. A tab with an opener can start with a copy.</td><td>Origin, shared across same-origin tabs in the same storage partition.</td></tr>
+<tr><th scope="row">Data types</th><td>String keys and values. Encode objects as JSON.</td><td>String keys and values. Encode objects as JSON.</td><td>Structured clone values, including objects, arrays, and blobs.</td></tr>
+<tr><th scope="row">API</th><td>Synchronous <code>setItem</code>, <code>getItem</code>, and <code>removeItem</code>.</td><td>Synchronous <code>setItem</code>, <code>getItem</code>, and <code>removeItem</code>.</td><td>Asynchronous <code>open</code>, transactions, and object store requests such as <code>put</code> and <code>get</code>.</td></tr>
+</tbody>
+</table>
+</div>
+</section>
+<section aria-labelledby="examples">
+<h2 id="examples">Read the code</h2>
+<div class="examples">
+<article><h3>localStorage</h3><p>Remember a theme across visits.</p><pre><code>localStorage.setItem("theme", "dark");
+const theme = localStorage.getItem("theme");</code></pre></article>
+<article><h3>sessionStorage</h3><p>Keep a checkout step in this tab.</p><pre><code>sessionStorage.setItem("step", "2");
+const step = sessionStorage.getItem("step");</code></pre></article>
+<article><h3>IndexedDB</h3><p>Write and read a structured draft.</p><pre><code>const open = indexedDB.open("drafts", 1);
+open.onupgradeneeded = () =&gt; {
+  open.result.createObjectStore("notes");
+};
+open.onsuccess = () =&gt; {
+  const db = open.result;
+  const tx = db.transaction("notes", "readwrite");
+  const notes = tx.objectStore("notes");
+  notes.put({ text: "Hello" }, "first");
+  const read = notes.get("first");
+  read.onsuccess = () =&gt; console.log(read.result);
+  tx.oncomplete = () =&gt; db.close();
+};</code></pre></article>
+</div>
+</section>
+<section class="lab" aria-labelledby="demo">
+<h2 id="demo">Try a reload</h2>
+<p>Save and reload writes a sample to each API, then reloads this page. The results show what the page reads on load. Clear demo data removes the three samples.</p>
+<div class="actions">
+<button type="button" id="reload" disabled>Save and reload</button>
+<button type="button" id="clear" disabled>Clear demo data</button>
+</div>
+<p id="activity" role="status"></p>
+<div class="results" id="results" aria-live="polite">
+<div class="result"><strong>localStorage</strong><output id="local">Waiting for JavaScript</output></div>
+<div class="result"><strong>sessionStorage</strong><output id="session">Waiting for JavaScript</output></div>
+<div class="result"><strong>IndexedDB</strong><output id="indexed">Waiting for JavaScript</output></div>
+</div>
+<p class="note">Private browsing, browser privacy settings, and opening this page from a local <code>file:</code> URL can affect storage availability and retention. Use a local HTTP server for consistent testing.</p>
+</section>
+</main>
+<footer>Origin means the combination of scheme, host, and port.</footer>
+<script>
+"use strict";
+const key = "browser-storage-field-guide:sample";
+const storeName = "samples";
+const sample = { label: "Demo sample" };
+const reloadButton = document.getElementById("reload");
+const clearButton = document.getElementById("clear");
+const activity = document.getElementById("activity");
+
+function webStorage(name, action) {
+  const storage = window[name];
+  if (action === "write") storage.setItem(key, sample.label);
+  if (action === "clear") storage.removeItem(key);
+  return storage.getItem(key);
+}
+
+function indexedStorage(action) {
+  return new Promise((resolve, reject) => {
+    const open = indexedDB.open("browser-storage-field-guide", 1);
+    open.onupgradeneeded = () => open.result.createObjectStore(storeName);
+    open.onerror = () => reject(open.error);
+    open.onblocked = () => reject(new Error("Database upgrade blocked"));
+    open.onsuccess = () => {
+      const db = open.result;
+      db.onversionchange = () => db.close();
+      try {
+        const transaction = db.transaction(storeName, action === "read" ? "readonly" : "readwrite");
+        transaction.onabort = () => {
+          db.close();
+          reject(transaction.error);
+        };
+        const store = transaction.objectStore(storeName);
+        if (action === "write") store.put(sample, key);
+        if (action === "clear") store.delete(key);
+        const read = store.get(key);
+        transaction.oncomplete = () => {
+          db.close();
+          resolve(read.result?.label);
+        };
+      } catch (error) {
+        db.close();
+        reject(error);
+      }
+    };
+  });
+}
+
+const storageTypes = [
+  ["local", action => webStorage("localStorage", action)],
+  ["session", action => webStorage("sessionStorage", action)],
+  ["indexed", indexedStorage]
+];
+
+async function run(action) {
+  reloadButton.disabled = clearButton.disabled = true;
+  const results = await Promise.all(storageTypes.map(async ([id, operate]) => {
+    const output = document.getElementById(id);
+    try {
+      const value = await operate(action);
+      output.textContent = value == null ? "No demo data" : "Found · " + value;
+      return true;
+    } catch {
+      output.textContent = "Unavailable or operation blocked";
+      return false;
+    }
+  }));
+  if (action === "write") {
+    if (results.some(Boolean)) {
+      location.reload();
+      return;
+    }
+    activity.textContent = "No sample could be saved.";
+  }
+  if (action === "clear") {
+    activity.textContent = results.every(Boolean) ? "Demo data cleared." : "Some demo data could not be cleared.";
+  }
+  reloadButton.disabled = clearButton.disabled = false;
+}
+
+reloadButton.addEventListener("click", () => run("write"));
+clearButton.addEventListener("click", () => run("clear"));
+run("read");
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/json-pointer-playground/"><span class="ghub-tag">Tools</span><span>JSON Pointer 路径试验台</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/calendar-year-match/"><span class="ghub-tag">Tools</span><span>同款日历查询器：哪些年份的公历完全一样</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/readme-template-builder/"><span class="ghub-tag">Tools</span><span>GitHub README 生成器：按项目类型组装模板</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>
