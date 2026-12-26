@@ -1,0 +1,268 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>设计变量引用检查器｜主题覆盖、缺失与循环诊断</title>
+<meta name="description" content="离线检查基础、浅色和深色主题 JSON 中的设计变量引用，查看最终值和完整引用链，定位缺失、循环与类型不匹配，并导出解析结果。">
+<style>
+:root{color-scheme:light;--ink:#172822;--muted:#52635b;--line:#dae4dd;--paper:#fff;--bg:#f3f6f1;--green:#145e46;--mint:#dbf3e5;font-family:system-ui,-apple-system,"Microsoft YaHei",sans-serif}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink)}button,textarea{font:inherit}button{cursor:pointer}button:focus-visible,textarea:focus-visible,summary:focus-visible{outline:3px solid #3e9875;outline-offset:3px}button:disabled{cursor:default;opacity:.47}header{background:#fff;border-bottom:1px solid var(--line)}.wrap{width:min(1380px,calc(100% - 64px));margin:auto}.top{height:68px;display:flex;align-items:center;justify-content:space-between;gap:12px}.brand,.privacy{display:flex;align-items:center;gap:9px}.brand{font-weight:750}.mark{display:grid;place-items:center;background:var(--green);color:white;width:32px;height:32px;border-radius:9px;font-family:monospace}.privacy{font-size:12px;color:var(--green);background:#e8f6ed;border-radius:100px;padding:7px 11px}.privacy::before{content:"";width:6px;height:6px;background:#23845c;border-radius:50%}
+.hero{margin:28px 0 22px;position:relative;overflow:hidden;background:#153f33;border-radius:20px;color:white;padding:35px 38px;isolation:isolate}.hero::after{content:"";position:absolute;z-index:-1;width:350px;height:350px;right:5%;top:-135px;transform:rotate(-28deg);border-radius:72px;border:1px solid #74d6ad55;box-shadow:0 0 0 24px #74d6ad20,0 0 0 49px #74d6ad17,0 0 0 74px #74d6ad10}.hero small{display:block;color:#a7eac9;letter-spacing:.12em;font:600 12px ui-monospace,monospace}.hero h1{font-size:clamp(29px,4vw,49px);letter-spacing:-.045em;margin:13px 0 9px}.hero p{color:#d3ebdd;font-size:14px;margin:0;line-height:1.7}
+.workspace{display:grid;grid-template-columns:minmax(280px, .85fr) minmax(0,1.65fr);gap:18px;align-items:start}.panel{background:var(--paper);border:1px solid var(--line);border-radius:17px;min-width:0;overflow:hidden}.head{padding:19px 20px 15px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}.head h2{font-size:18px;margin:0}.head p{font-size:12px;color:var(--muted);margin:5px 0 0}.btn{border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:8px;padding:8px 11px;font-size:12px;font-weight:650}.btn:hover:not(:disabled){border-color:#529478}.primary{background:var(--green);color:white;border-color:var(--green)}.tabs,.filters{display:flex;flex-wrap:wrap;gap:5px;margin:0 20px}.tabs{background:#eef3ee;padding:4px;border-radius:9px}.tabs button,.filters button{border:1px solid transparent;background:transparent;border-radius:7px;padding:7px 10px;color:var(--muted);font-size:12px}.tabs button{flex:1}.tabs button[aria-pressed=true]{background:#fff;color:var(--green);font-weight:750;box-shadow:0 1px 3px #183c2320}.editor{padding:13px 20px 20px}.editor label{display:block;font-size:12px;font-weight:650;margin-bottom:7px}.editor textarea{width:100%;display:block;min-height:302px;resize:vertical;background:#f6f8f5;border:1px solid var(--line);border-radius:9px;color:#205741;padding:13px;font:12px/1.62 ui-monospace,monospace;tab-size:2}.editor .primary{width:100%;margin-top:12px;padding:10px}.message{font-size:12px;line-height:1.55;color:var(--muted);margin:9px 0 0;overflow-wrap:anywhere}.message.error{color:#932e2c}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding:14px 20px 12px}.stat{background:#f3f7f3;border:1px solid #e8eee8;border-radius:9px;padding:9px 12px}.stat strong{display:block;font:700 23px ui-monospace,monospace}.stat span{font-size:11px;color:var(--muted)}.filters{padding:0 0 10px}.filters button{border-color:var(--line);padding:5px 9px}.filters button[aria-pressed=true]{background:var(--mint);border-color:#add8be;color:#15573e}.column,.rowline{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr) 76px;gap:10px;align-items:center}.column{background:#f5f7f5;padding:8px 20px;color:var(--muted);font-size:11px}.list details{border-top:1px solid #edf0ed}.list summary{list-style:none;padding:10px 20px;cursor:pointer}.list summary::-webkit-details-marker{display:none}.list summary:hover{background:#f8fbf8}.path{font-weight:650;overflow-wrap:anywhere}.path::before{content:"›";display:inline-block;margin-right:7px;color:var(--green)}details[open] .path::before{transform:rotate(90deg)}.rowline code{font:12px ui-monospace,monospace;overflow-wrap:anywhere}.badge{justify-self:start;border-radius:90px;padding:4px 7px;font-size:10px;background:#e7f4eb;color:#176044}.badge.missing,.badge.cycle,.badge.type{background:#f9eae2;color:#873a27}.detail,.empty{padding:9px 20px 14px;font-size:12px;color:var(--muted);overflow-wrap:anywhere}.detail{background:#f7faf7;line-height:1.7}.detail p{margin:4px 0}.text-value{display:flex;align-items:center;gap:6px;min-width:0}.swatch{width:12px;height:12px;border:1px solid #17282222;border-radius:3px;flex:none}footer{padding:18px 0 26px;color:var(--muted);font-size:12px}
+@media(max-width:780px){.wrap{width:calc(100% - 28px)}.workspace{grid-template-columns:1fr}.hero{padding:26px 20px;margin-top:16px}.editor textarea{min-height:200px}.hero::after{right:-190px}.column,.rowline{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr) 60px;gap:6px}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/design-token-reference-checker/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="设计变量引用检查器｜主题覆盖、缺失与循环诊断">
+<meta property="og:description" content="离线检查基础、浅色和深色主题 JSON 中的设计变量引用，查看最终值和完整引用链，定位缺失、循环与类型不匹配，并导出解析结果。">
+<meta property="og:url" content="https://yyh12366.github.io/tools/design-token-reference-checker/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="设计变量引用检查器｜主题覆盖、缺失与循环诊断">
+<meta name="twitter:description" content="离线检查基础、浅色和深色主题 JSON 中的设计变量引用，查看最终值和完整引用链，定位缺失、循环与类型不匹配，并导出解析结果。">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<header><div class="wrap top"><div class="brand"><span class="mark" aria-hidden="true">{ }</span>设计变量工具</div><span class="privacy">仅在本页处理</span></div></header>
+<main class="wrap">
+<section class="hero"><small>DESIGN TOKEN INSPECTOR</small><h1>设计变量引用检查器</h1><p>沿着引用链查看最终值，检查各主题下的缺失、循环和类型不匹配。</p></section>
+<div class="workspace">
+<section class="panel">
+<div class="head"><div><h2>主题输入</h2><p>粘贴脱敏 JSON，主题逐项覆盖基础层。</p></div><button class="btn" type="button" id="sample">载入示例</button></div>
+<div class="tabs" id="edit-tabs" role="group" aria-label="编辑输入层"></div>
+<div class="editor"><label for="input" id="input-label">基础 JSON</label><textarea id="input" spellcheck="false" autocomplete="off" autocapitalize="off"></textarea><button class="btn primary" id="run" type="button">解析主题</button><p class="message" id="message" role="status"></p></div>
+</section>
+<section class="panel">
+<div class="head"><div><h2>解析结果</h2><p>展开变量查看完整引用链和覆盖来源。</p></div><button class="btn" type="button" id="download">下载 JSON</button></div>
+<div class="tabs" id="result-tabs" role="group" aria-label="查看结果主题"></div>
+<div class="stats" id="stats" aria-live="polite"></div>
+<div class="filters" id="filters" role="group" aria-label="按问题筛选"></div>
+<div class="column" aria-hidden="true"><span>变量路径</span><span>最终值</span><span>状态</span></div>
+<div class="list" id="list"></div>
+</section>
+</div>
+<footer>支持嵌套键、点分路径和 DTCG 的 $value / $type。输入仅保留在当前页面内存中。</footer>
+</main>
+<script>
+"use strict";
+const names = {base:"基础",light:"浅色",dark:"深色"};
+const labels = {all:"全部",ok:"正常",missing:"缺失引用",cycle:"循环依赖",type:"类型不匹配"};
+const demo = {
+  base:{color:{$type:"color",brand:{$value:"#25856A"},surface:{$value:"#F2F8F4"},accent:{$value:"{color.brand}"}},button:{primary:{$type:"color",$value:"{color.accent}"}},space:{unit:{$type:"dimension",$value:"8px"}},demo:{missing:{$value:"{color.unset}"},loopA:{$value:"{demo.loopB}"},loopB:{$value:"{demo.loopA}"},wrongType:{$type:"color",$value:"{space.unit}"}}},
+  light:{color:{brand:{$value:"#176B52"},surface:{$value:"#FFFFFF"}}},
+  dark:{color:{brand:{$value:"#86E7BD"},surface:{$value:"#172C23"}}}
+};
+const object = value => value !== null && typeof value === "object" && !Array.isArray(value);
+const own = (value,key) => Object.hasOwn(value,key);
+const ref = /^\{([^{}]+)\}$/;
+function flatten(data) {
+  if (!object(data)) throw Error("根节点必须是 JSON 对象");
+  const tokens = new Map();
+  function walk(group, prefix, inherited) {
+    const groupType = group.$type ?? inherited;
+    if (groupType !== undefined && (typeof groupType !== "string" || !groupType.trim())) throw Error("无效的 $type");
+    for (const [key, entry] of Object.entries(group)) {
+      if (key.startsWith("$")) continue;
+      if (key.split(".").some(part => !part.trim() || part.trim() !== part || /[{}]/.test(part))) throw Error("变量路径包含无效片段");
+      const path = prefix ? prefix + "." + key : key;
+      if (object(entry) && !own(entry,"$value")) {
+        walk(entry,path,groupType);
+        continue;
+      }
+      if (tokens.has(path)) throw Error("重复变量路径 " + path);
+      const type = object(entry) ? entry.$type ?? groupType : groupType;
+      if (type !== undefined && (typeof type !== "string" || !type.trim())) throw Error("无效的 $type，位置 " + path);
+      tokens.set(path,{raw:object(entry) ? entry.$value : entry,type});
+    }
+  }
+  walk(data,"",undefined);
+  return tokens;
+}
+function kind(value) {
+  if (value === null) return "null";
+  if (Array.isArray(value)) return "array";
+  if (typeof value === "string") {
+    if (/^#[\da-f]{3,8}$/i.test(value) && [4,5,7,9].includes(value.length) || /^(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch|color)\(.+\)$/i.test(value)) return "color";
+    if (/^-?(?:\d+(?:\.\d+)?|\.\d+)(?:px|rem|em|vh|vw|%|pt|ch)$/i.test(value)) return "dimension";
+  }
+  return typeof value;
+}
+function compatible(type,value) {
+  const actual = kind(value);
+  switch(type) {
+    case "color": return actual === "color" || (actual === "object" && typeof value.colorSpace === "string" && Array.isArray(value.components)) || (typeof value === "string" && typeof CSS !== "undefined" && CSS.supports("color",value));
+    case "dimension": return actual === "dimension" || value === 0 || (actual === "object" && typeof value.value === "number" && typeof value.unit === "string");
+    case "number": case "boolean": case "array": case "object": case "null": return actual === type;
+    case "string": return typeof value === "string";
+    default: return true;
+  }
+}
+function resolve(layers,theme) {
+  const merged = new Map();
+  for (const source of theme === "base" ? ["base"] : ["base",theme]) {
+    for (const [path,token] of layers[source]) {
+      merged.set(path,{...token,source,type:token.type ?? merged.get(path)?.type});
+    }
+  }
+  return [...merged].map(([path,token]) => {
+    const chain = [], seen = new Set();
+    let current = path, leaf, issue;
+    while (true) {
+      chain.push(current);
+      if (seen.has(current)) {issue = {status:"cycle",reason:"引用回到 " + current};break;}
+      seen.add(current);
+      leaf = merged.get(current);
+      if (!leaf) {issue = {status:"missing",reason:"找不到 " + current};break;}
+      const match = typeof leaf.raw === "string" && ref.exec(leaf.raw);
+      if (!match) break;
+      current = match[1].trim();
+    }
+    if (issue) return {path,token,chain,...issue};
+    let declaredType;
+    let actualType = kind(leaf.raw);
+    for (let index = chain.length - 1; index >= 0; index--) {
+      const step = merged.get(chain[index]);
+      if (!step.type) continue;
+      if ((declaredType && declaredType !== step.type) || !compatible(step.type,leaf.raw)) {
+        return {path,token,chain,status:"type",value:leaf.raw,reason:chain[index] + " 期望 " + step.type + "，实际为 " + (index === chain.length - 1 ? kind(leaf.raw) : actualType)};
+      }
+      declaredType = actualType = step.type;
+    }
+    return {path,token,chain,value:leaf.raw,status:"ok"};
+  });
+}
+const el = id => document.getElementById(id);
+const input = el("input");
+let drafts = {}, layers = null, edit = "base", theme = "light", filter = "all", results = [];
+function make(tag,text,className) {
+  const node = document.createElement(tag);
+  if (text !== undefined) node.textContent = text;
+  if (className) node.className = className;
+  return node;
+}
+function buttons(id,options,selected,action) {
+  const group = el(id);
+  group.replaceChildren(...Object.entries(options).map(([key,label]) => {
+    const button = make("button",label);
+    button.type = "button";
+    button.dataset.key = key;
+    button.setAttribute("aria-pressed",String(key === selected));
+    button.addEventListener("click",() => {
+      action(key);
+      group.querySelector('[data-key="' + key + '"]')?.focus();
+    });
+    return button;
+  }));
+}
+function showEditor() {
+  input.value = drafts[edit];
+  el("input-label").textContent = names[edit] + " JSON";
+  buttons("edit-tabs",names,edit,key => {edit = key;showEditor();});
+}
+function message(text,error = false) {
+  el("message").textContent = text;
+  el("message").classList.toggle("error",error);
+}
+function run() {
+  const parsed = {};
+  for (const key of Object.keys(names)) {
+    try {parsed[key] = flatten(JSON.parse(drafts[key].trim() || "{}"));}
+    catch (error) {
+      layers = null;
+      message(names[key] + " JSON 无法解析：" + (error instanceof SyntaxError ? "请检查 JSON 语法。" : error.message),true);
+      render();
+      return;
+    }
+  }
+  layers = parsed;
+  message("解析已更新。");
+  render();
+}
+function render() {
+  results = layers ? resolve(layers,theme) : [];
+  buttons("result-tabs",names,theme,key => {theme = key;render();});
+  buttons("filters",labels,filter,key => {filter = key;render();});
+  const ok = results.filter(row => row.status === "ok").length;
+  el("stats").replaceChildren(...[[results.length,"变量总数"],[ok,"解析成功"],[results.length-ok,"存在问题"]].map(([num,label]) => {
+    const stat = make("div",undefined,"stat");
+    stat.append(make("strong",num),make("span",label));
+    return stat;
+  }));
+  el("download").disabled = !layers;
+  const rows = results.filter(row => filter === "all" || row.status === filter);
+  el("list").replaceChildren(...(rows.length ? rows.map(row => {
+    const details = make("details"), summary = make("summary",undefined,"rowline"), value = make("span",undefined,"text-value");
+    if (typeof row.value === "string" && /^#(?:[\da-f]{3}|[\da-f]{4}|[\da-f]{6}|[\da-f]{8})$/i.test(row.value)) {
+      const swatch = make("span",undefined,"swatch");swatch.style.backgroundColor = row.value;value.append(swatch);
+    }
+    value.append(make("code",row.value === undefined ? "—" : JSON.stringify(row.value)));
+    summary.append(make("code",row.path,"path"),value,make("span",labels[row.status],"badge " + row.status));
+    const detail = make("div",undefined,"detail");
+    detail.append(make("p","引用链　" + row.chain.join(" → ")),make("p","覆盖来源　" + names[row.token.source] + " · 原始值 " + JSON.stringify(row.token.raw)));
+    if (row.reason) detail.append(make("p",row.reason));
+    details.append(summary,detail);
+    return details;
+  }) : [make("div",layers ? "当前筛选没有匹配的变量。" : "请修正输入后重新解析。","empty")]));
+}
+function sample() {
+  drafts = Object.fromEntries(Object.entries(demo).map(([key,data]) => [key,JSON.stringify(data,null,2)]));
+  edit = "base";theme = "light";filter = "all";
+  showEditor();run();
+}
+input.addEventListener("input",() => {
+  drafts[edit] = input.value;
+  message("输入已修改，点击「解析主题」更新结果。");
+});
+el("run").addEventListener("click",run);
+el("sample").addEventListener("click",sample);
+el("download").addEventListener("click",() => {
+  const data = Object.fromEntries(results.filter(row => row.status === "ok").map(row => [row.path,row.value]));
+  const url = URL.createObjectURL(new Blob([JSON.stringify(data,null,2) + "\n"],{type:"application/json"}));
+  const link = make("a");link.href = url;link.download = "tokens-" + theme + ".json";
+  document.body.append(link);link.click();link.remove();
+  setTimeout(() => URL.revokeObjectURL(url),1000);
+});
+sample();
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/hono-runtime-checker/"><span class="ghub-tag">Tools</span><span>Hono 部署兼容性自检：Node、Bun 与 Workers</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/java-volatile-counter-simulator/"><span class="ghub-tag">Tools</span><span>Java volatile 计数器模拟器：为什么自增会丢</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/blind-code-review-audit/"><span class="ghub-tag">Tools</span><span>代码审查盲测台：独立复审多发现了什么</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>
