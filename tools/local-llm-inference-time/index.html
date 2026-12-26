@@ -1,0 +1,244 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>本地大模型推理耗时计算器｜首字延迟与生成速度对比</title>
+<meta name="description" content="对比两组本地大模型推理耗时。填写实测首字延迟，或根据提示词 Token 数、预填充速度和启动开销估算，再用输出 Token 数和生成速度计算总耗时。纯静态，离线可用。">
+<style>
+:root{color-scheme:dark;--base:#101310;--panel:#191e19;--line:#343e34;--text:#f0f4e9;--muted:#afbdaf;--mint:#bce88d;--amber:#ffc783}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(ellipse at 80% 0%,#232d20 0%,transparent 43%),var(--base);color:var(--text);font:16px/1.6 system-ui,sans-serif}
+main{width:min(1080px,calc(100% - 40px));margin:auto;padding:54px 0 36px}
+h1,h2,h3,p{margin:0}
+header{padding:0 0 30px}
+.kicker{color:var(--mint);font-size:.8rem;font-weight:700;letter-spacing:.12em}
+h1{margin:9px 0 10px;font-size:clamp(2rem,5vw,3.8rem);line-height:1.14;letter-spacing:-.04em}
+header p,.muted,footer{color:var(--muted)}
+.compare,.inputs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.card,.chart,.notes{background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:22px}
+.card{min-width:0}
+.card h2,.chart h2,.notes h2{font-size:1.18rem}
+.card h2 span{color:var(--mint);margin-right:9px;font-family:monospace}
+fieldset{margin:14px 0;padding:0;border:0;min-width:0}
+legend,label{font-size:.88rem;color:var(--muted)}
+.switch{display:flex;flex-wrap:wrap;gap:8px 16px;margin-top:5px}
+.switch label{cursor:pointer;color:var(--text)}
+input[type=radio]{accent-color:var(--mint);margin:0 5px 0 0}
+label.number{display:grid;gap:5px;align-content:start;min-width:0}
+input[type=number]{width:100%;min-width:0;padding:9px 10px;border:1px solid var(--line);border-radius:8px;background:#111611;color:var(--text);font:inherit;font-size:16px;font-variant-numeric:tabular-nums}
+[hidden]{display:none!important}
+:focus-visible{outline:2px solid var(--mint);outline-offset:3px}
+.generate{margin-top:14px}
+.result{margin-top:18px;border-top:1px solid var(--line);padding-top:12px;overflow-wrap:anywhere}
+.total{font-size:clamp(1.6rem,4vw,2.5rem);color:var(--mint);font-weight:700;line-height:1.25;font-variant-numeric:tabular-nums}
+.detail{font-size:.85rem;min-height:1.4em;color:var(--muted);margin-top:4px}
+.chart,.notes{margin-top:16px}
+.chart-head{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px}
+button{border:1px solid var(--line);background:#252e24;color:var(--text);border-radius:8px;padding:7px 12px;font:inherit;font-size:.85rem;cursor:pointer}
+button:hover{border-color:var(--mint)}
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:.85rem;color:var(--muted);margin:10px 0 15px}
+.key::before{content:"";display:inline-block;width:.65em;height:.65em;border-radius:2px;margin-right:6px;background:var(--amber)}
+.key.gen::before{background:var(--mint)}
+.row{display:grid;grid-template-columns:1.25rem minmax(0,1fr);align-items:center;gap:9px;margin-bottom:9px}
+.track{display:flex;overflow:hidden;height:18px;border-radius:5px;background:repeating-linear-gradient(90deg,#2b352b 0 1px,transparent 1px 25%),#131813}
+.wait{background:var(--amber)}.decode{background:var(--mint)}
+.axis{display:flex;justify-content:space-between;margin-left:2.15rem;color:var(--muted);font-size:.8rem}
+#difference{margin-top:10px;color:var(--text);overflow-wrap:anywhere}
+.notes ul{padding-left:1.3em;margin:8px 0 0;color:var(--muted)}
+.notes li+li{margin-top:5px}
+footer{font-size:.82rem;margin-top:18px}
+@media(max-width:650px){main{width:calc(100% - 24px);padding-top:30px}.compare{grid-template-columns:1fr}.card,.chart,.notes{padding:16px}}
+@media(max-width:350px){.inputs{grid-template-columns:1fr}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/local-llm-inference-time/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="本地大模型推理耗时计算器｜首字延迟与生成速度对比">
+<meta property="og:description" content="对比两组本地大模型推理耗时。填写实测首字延迟，或根据提示词 Token 数、预填充速度和启动开销估算，再用输出 Token 数和生成速度计算总耗时。纯静态，离线可用。">
+<meta property="og:url" content="https://yyh12366.github.io/tools/local-llm-inference-time/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="本地大模型推理耗时计算器｜首字延迟与生成速度对比">
+<meta name="twitter:description" content="对比两组本地大模型推理耗时。填写实测首字延迟，或根据提示词 Token 数、预填充速度和启动开销估算，再用输出 Token 数和生成速度计算总耗时。纯静态，离线可用。">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<main>
+<header>
+<p class="kicker">本地推理 · A/B 对比</p>
+<h1>大模型推理耗时计算器</h1>
+<p>用实测或估算的首字延迟，对比两组配置从发出请求到收到最后一个 Token 的时间。</p>
+</header>
+<section class="compare" aria-label="两组推理参数" id="compare"></section>
+<template id="test">
+<article class="card">
+<h2><span class="group"></span>测试配置</h2>
+<fieldset>
+<legend>首字延迟来源</legend>
+<div class="switch">
+<label><input type="radio" value="measured">实测</label>
+<label><input type="radio" value="estimated">估算</label>
+</div>
+</fieldset>
+<div class="inputs measured">
+<label class="number">首字延迟（ms）<input data-field="ttft" type="number" min="0" step="any" inputmode="decimal" required></label>
+</div>
+<div class="inputs estimated" hidden>
+<label class="number">提示词 Token 数<input data-field="prompt" type="number" min="0" step="1" inputmode="numeric" required></label>
+<label class="number">预填充速度（Token/s）<input data-field="prefill" type="number" min="0" step="any" inputmode="decimal" required></label>
+<label class="number">启动开销（ms）<input data-field="startup" type="number" min="0" step="any" inputmode="decimal" required></label>
+</div>
+<div class="inputs generate">
+<label class="number">输出 Token 数<input data-field="count" type="number" min="1" step="1" inputmode="numeric" required></label>
+<label class="number">生成速度（Token/s）<input data-field="speed" type="number" min="0" step="any" inputmode="decimal" required></label>
+</div>
+<div class="result" aria-live="polite">
+<p class="muted">预计总耗时</p>
+<p class="total"></p>
+<p class="detail"></p>
+</div>
+</article>
+</template>
+<section class="chart" aria-labelledby="timeline">
+<div class="chart-head"><h2 id="timeline">耗时时间轴</h2><button type="button" id="example">恢复示例</button></div>
+<div class="legend"><span class="key">首字等待</span><span class="key gen">后续生成</span></div>
+<div aria-hidden="true">
+<div class="row">A<div class="track"><span class="wait"></span><span class="decode"></span></div></div>
+<div class="row">B<div class="track"><span class="wait"></span><span class="decode"></span></div></div>
+<div class="axis"><span>0 秒</span><span id="axis-end"></span></div>
+</div>
+<p id="difference" aria-live="polite"></p>
+</section>
+<section class="notes" aria-labelledby="measurement">
+<h2 id="measurement">测量口径与示例</h2>
+<ul>
+<li>首字延迟（TTFT）从发出请求计到收到第一个生成 Token。测量时使用同一计时点，跳过空的流式消息。</li>
+<li>估算首字延迟 = 启动开销 ÷ 1000 + 提示词 Token 数 ÷ 预填充速度，结果单位为秒。启动开销可计入排队、模型加载、首个 Token 生成和传输等未计入预填充的时间；比较时统一冷启动或热启动条件。</li>
+<li>输出 Token 数包含首个 Token。生成速度按首个至最后一个 Token 的时间间隔计算，即（输出 Token 数 − 1）÷ 间隔秒数。总耗时 = 首字延迟 + 后续生成耗时。仅输出 1 个 Token 时，后续耗时为零。</li>
+<li>示例 A 实测首字 820 ms，输出 256 个 Token，生成速度 42 Token/s，总耗时约 6.89 秒。示例 B 用 1024 个提示词 Token、640 Token/s 的预填充和 180 ms 启动开销估出首字 1.78 秒，再以 58 Token/s 生成同样长度，总耗时约 6.18 秒。</li>
+</ul>
+</section>
+<footer>仅接收数值。计算在当前页面完成，输入不上传、不保存。</footer>
+</main>
+<script>
+'use strict';
+const examples = [
+  { mode: 'measured', ttft: 820, prompt: 1024, prefill: 1400, startup: 90, count: 256, speed: 42 },
+  { mode: 'estimated', ttft: 1780, prompt: 1024, prefill: 640, startup: 180, count: 256, speed: 58 }
+];
+const labels = ['A', 'B'];
+const compare = document.querySelector('#compare');
+const template = document.querySelector('#test');
+const cards = labels.map(label => {
+  const card = template.content.firstElementChild.cloneNode(true);
+  card.querySelector('.group').textContent = label;
+  card.querySelectorAll('input[type=radio]').forEach(input => { input.name = label; });
+  compare.append(card);
+  return card;
+});
+const tracks = [...document.querySelectorAll('.track')];
+const formatter = new Intl.NumberFormat('zh-CN', {maximumFractionDigits: 3});
+function seconds(value) {
+  if (value > 0 && (value < 0.001 || value >= 1e9)) return value.toExponential(2) + ' 秒';
+  return formatter.format(value) + ' 秒';
+}
+function calculate(card) {
+  const mode = card.querySelector('input:checked').value;
+  for (const section of ['measured', 'estimated']) {
+    const panel = card.querySelector('.' + section);
+    panel.hidden = section !== mode;
+    panel.querySelectorAll('input').forEach(input => { input.disabled = panel.hidden; });
+  }
+  const read = field => {
+    const input = card.querySelector('[data-field="' + field + '"]');
+    return input.validity.valid && input.value !== '' ? input.valueAsNumber : NaN;
+  };
+  const count = read('count');
+  const speed = read('speed');
+  const prefill = read('prefill');
+  const prompt = read('prompt');
+  const first = mode === 'measured'
+    ? read('ttft') / 1000
+    : read('startup') / 1000 + prompt / (prefill > 0 && Number.isSafeInteger(prompt) ? prefill : NaN);
+  const later = count === 1 ? 0 : (count - 1) / (speed > 0 ? speed : NaN);
+  const total = first + later;
+  if (!Number.isSafeInteger(count) || !Number.isFinite(total)) return null;
+  return { first, later, total };
+}
+function render() {
+  const results = cards.map(calculate);
+  const max = Math.max(...results.map(result => result?.total ?? 0));
+  cards.forEach((card, index) => {
+    const result = results[index];
+    card.querySelector('.total').textContent = result ? seconds(result.total) : '—';
+    card.querySelector('.detail').textContent = result
+      ? '首字 ' + seconds(result.first) + ' · 后续 ' + seconds(result.later)
+      : '请填写有效数值。Token 数须为整数，计算所用速度须大于零。';
+    const track = tracks[index];
+    track.querySelector('.wait').style.width = (result && max ? result.first / max * 100 : 0) + '%';
+    track.querySelector('.decode').style.width = (result && max ? result.later / max * 100 : 0) + '%';
+  });
+  document.querySelector('#axis-end').textContent = seconds(max);
+  const [a, b] = results;
+  const difference = document.querySelector('#difference');
+  if (!a || !b) difference.textContent = '填写两组有效参数即可显示耗时差。';
+  else {
+    const delta = a.total - b.total;
+    difference.textContent = delta === 0 ? 'A 与 B 总耗时相同。'
+      : (delta > 0 ? 'B 比 A' : 'A 比 B') + ' 少用 ' + seconds(Math.abs(delta)) + '。';
+  }
+}
+function loadExamples() {
+  cards.forEach((card, index) => {
+    const {mode, ...fields} = examples[index];
+    card.querySelector('input[value="' + mode + '"]').checked = true;
+    Object.entries(fields).forEach(([field, value]) => {
+      card.querySelector('[data-field="' + field + '"]').value = value;
+    });
+  });
+  render();
+}
+compare.addEventListener('input', render);
+document.querySelector('#example').addEventListener('click', loadExamples);
+loadExamples();
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/agent-session-latency-benchmark/"><span class="ghub-tag">Tools</span><span>多 Agent 会话延迟与工具调用对比台</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/annual-review-prompt-builder/"><span class="ghub-tag">Tools</span><span>年终工作总结提纲与AI提示词生成器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/wcag-contrast-checker/"><span class="ghub-tag">Tools</span><span>WCAG 网页配色对比度检测器</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>

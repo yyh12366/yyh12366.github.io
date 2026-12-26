@@ -1,0 +1,356 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>会议室排期工具｜冲突检测与自动分配</title>
+<meta name="description" content="用匿名编号录入会议与房间，实时检测冲突、容量和设备限制，获取自动分配建议，支持拖动、键盘编辑和 CSV 导出。数据仅在当前页面临时处理，可离线使用。">
+<style>
+:root{color-scheme:light;--ink:#15271f;--muted:#52665a;--line:#e0e7df;--green:#174936;--paper:#f3f5ee;--red:#972c20}*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.55 system-ui,sans-serif}button,input,select{font:inherit}button{cursor:pointer}button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid #6e9f58;outline-offset:3px}.shell{max-width:1312px;margin:auto;padding:0 32px}.mast{border-bottom:1px solid #dce4d9}.mast .shell{height:68px;display:flex;align-items:center;justify-content:space-between;gap:12px}.brand{display:flex;align-items:center;gap:11px;font-weight:760}.mark{display:grid;place-items:center;width:34px;height:34px;border-radius:10px;background:var(--green);color:#e1f2ce}.privacy{color:var(--muted);font-size:13px}.privacy:before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:#468252;margin-right:8px}.hero{padding:37px 0 27px;display:flex;align-items:end;justify-content:space-between;gap:20px}h1,h2,p{margin:0}h1{font-size:clamp(30px,5vw,48px);letter-spacing:-.06em;line-height:1.15}.hero p{margin-top:11px;color:var(--muted)}.actions{display:flex;gap:8px;flex-wrap:wrap}.btn{min-height:40px;border:1px solid #d4dfd4;padding:7px 13px;background:#fff;color:var(--green);border-radius:9px;font-weight:650;white-space:nowrap}.btn:hover{background:#ecf3e8}.primary{background:var(--green);color:white;border-color:var(--green)}.primary:hover{background:#236249}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:18px}.stat{border:1px solid var(--line);border-radius:13px;background:#fff;padding:13px 17px;display:flex;align-items:center;justify-content:space-between;gap:8px;color:var(--muted)}.stat strong{font-size:25px;color:var(--ink);font-variant-numeric:tabular-nums}.stat:last-child strong{color:var(--red)}.panel{background:#fff;border:1px solid var(--line);border-radius:16px;overflow:hidden}.panel-head{padding:16px 19px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}.panel-head h2{font-size:19px}.hint{font-size:13px;color:var(--muted)}.timeline{overflow:auto;border-top:1px solid var(--line)}.grid{min-width:720px}.track{display:grid;grid-template-columns:132px minmax(0,1fr);border-bottom:1px solid var(--line)}.track:last-child{border-bottom:0}.room-label{padding:13px 12px;border-right:1px solid var(--line);background:#fbfcf9;color:var(--ink);text-align:left;border-top:0;border-left:0;border-bottom:0}.room-label strong,.room-label small{display:block}.room-label small{color:var(--muted)}.rail{position:relative;background:repeating-linear-gradient(to right,transparent 0 calc(var(--step) - 1px),#e9eee6 calc(var(--step) - 1px) var(--step));min-height:64px}.axis .rail{min-height:32px}.hour{position:absolute;top:5px;padding-left:5px;font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}.axis .room-label{padding:5px 12px}.window{position:absolute;top:0;bottom:0;background:#e5ebe16b;pointer-events:none}.event{position:absolute;min-width:0;border:1px solid #bed7bd;border-left:3px solid #4b825e;background:#e6f1df;color:#183c29;border-radius:6px;height:34px;text-align:left;padding:0 5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;font-weight:700;touch-action:pan-y}.event:hover{filter:brightness(.96)}.event.bad{background:#ffe9e1;border-color:#edb8a9;border-left-color:#a04434;color:#7f2e20}.rail.drop{box-shadow:inset 0 0 0 2px #4d8659}.legend{display:flex;gap:16px;flex-wrap:wrap;padding:11px 19px;border-top:1px solid var(--line);color:var(--muted);font-size:12px}.key:before{content:"";display:inline-block;width:9px;height:9px;border-radius:2px;background:var(--swatch);border:1px solid #0002;margin-right:6px}.lower{display:grid;grid-template-columns:1.65fr 1fr;gap:15px;margin-top:15px}.rows{border-top:1px solid var(--line)}.row{padding:10px 17px;display:flex;justify-content:space-between;align-items:center;gap:10px}.row+.row{border-top:1px solid #edf1ea}.row strong{font-variant-numeric:tabular-nums}.detail{display:block;color:var(--muted);font-size:13px}.warn{color:var(--red)}.empty{padding:14px 18px;color:var(--muted)}footer{padding:20px 0 28px;color:var(--muted);font-size:13px}#status{min-height:1.6em;color:var(--green)}dialog{width:min(460px,calc(100% - 24px));max-height:calc(100% - 24px);border:1px solid var(--line);border-radius:17px;padding:22px;color:var(--ink);box-shadow:0 18px 65px #173b2933}dialog::backdrop{background:#10281c77}dialog h2{margin-bottom:12px}label{display:grid;gap:4px;font-weight:620;margin-bottom:10px}input,select{width:100%;min-width:0;padding:7px 9px;border:1px solid #bac9bc;border-radius:7px;background:#fff;color:var(--ink)}.pair{display:grid;grid-template-columns:1fr 1fr;gap:10px}fieldset{border:1px solid var(--line);border-radius:8px;margin:0 0 10px;padding:6px 10px 9px;display:flex;gap:12px;flex-wrap:wrap}fieldset label{display:flex;align-items:center;margin:0;font-weight:400}fieldset input{width:auto}.form-actions{display:flex;justify-content:end;gap:8px;flex-wrap:wrap;margin-top:12px}.danger{color:var(--red);margin-right:auto}@media(max-width:760px){.shell{padding:0 15px}.hero{align-items:start;flex-direction:column;padding:26px 0 19px}.lower{grid-template-columns:1fr}.stat{padding:8px 9px;flex-direction:column;align-items:start;gap:0;font-size:12px}.stat strong{font-size:20px}.panel-head,.legend{padding-left:13px;padding-right:13px}}@media(prefers-reduced-motion:no-preference){.btn,.event{transition:background-color .15s,filter .15s}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/meeting-room-schedule-checker/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="会议室排期工具｜冲突检测与自动分配">
+<meta property="og:description" content="用匿名编号录入会议与房间，实时检测冲突、容量和设备限制，获取自动分配建议，支持拖动、键盘编辑和 CSV 导出。数据仅在当前页面临时处理，可离线使用。">
+<meta property="og:url" content="https://yyh12366.github.io/tools/meeting-room-schedule-checker/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="会议室排期工具｜冲突检测与自动分配">
+<meta name="twitter:description" content="用匿名编号录入会议与房间，实时检测冲突、容量和设备限制，获取自动分配建议，支持拖动、键盘编辑和 CSV 导出。数据仅在当前页面临时处理，可离线使用。">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<header class="mast"><div class="shell"><div class="brand"><span class="mark" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="4" y="6" width="16" height="14" rx="3"/><path d="M8 4v4m8-4v4M4 11h16m-11 4 2 2 4-3"/></svg></span>排期工作台</div><span class="privacy">离线运行 · 不保存输入</span></div></header>
+<main class="shell">
+<section class="hero"><div><h1>会议室排期工具</h1><p>按匿名编号安排单日会议，检查场地冲突与资源限制。</p></div><div class="actions"><button class="btn" id="example">载入示例</button><button class="btn" id="export">导出 CSV</button><button class="btn primary" id="auto">自动分配</button></div></section>
+<section class="stats" aria-label="排期概况"><div class="stat">会议总数<strong id="total">0</strong></div><div class="stat">有效排期<strong id="valid">0</strong></div><div class="stat">待处理<strong id="pending">0</strong></div></section>
+<section class="panel" aria-labelledby="schedule-title"><div class="panel-head"><div><h2 id="schedule-title">房间时间表</h2><p class="hint">拖动会议调整房间或开始时间，也可打开会议进行键盘编辑。</p></div><button class="btn" id="addMeeting">＋ 添加会议</button></div><div class="timeline" tabindex="0" role="region" aria-label="房间时间表，可横向滚动"><div class="grid" id="schedule"></div></div><div class="legend"><span class="key" style="--swatch:#e6f1df">有效排期</span><span class="key" style="--swatch:#ffe9e1">有异常</span><span class="key" style="--swatch:#e5ebe1">不可用时段</span></div></section>
+<div class="lower"><section class="panel" aria-labelledby="meetings-title"><div class="panel-head"><h2 id="meetings-title">会议清单</h2><span class="hint">含逐项异常与未排入原因</span></div><div class="rows" id="meetings"></div></section><section class="panel" aria-labelledby="rooms-title"><div class="panel-head"><h2 id="rooms-title">房间配置</h2><button class="btn" id="addRoom">＋ 添加房间</button></div><div class="rows" id="rooms"></div></section></div>
+<footer><p id="status" role="status"></p><p>仅录入匿名编号，刷新或关闭页面会清空本轮编辑。</p></footer>
+</main>
+<dialog id="editor" aria-labelledby="editor-title"><form id="form" autocomplete="off"><h2 id="editor-title"></h2><label>匿名编号<input id="code" required pattern="[0-9]{1,6}" maxlength="6" inputmode="numeric" placeholder="1–6 位数字"></label><div class="pair"><label>开始时间<input id="start" type="time" required></label><label>结束时间<input id="end" type="time" required></label></div><label><span id="size-label"></span><input id="size" type="number" min="1" max="9999" required></label><fieldset id="equipment"><legend id="equipment-label"></legend></fieldset><label id="room-field">分配房间<select id="assigned"></select></label><div class="form-actions"><button class="btn danger" type="button" id="remove">删除</button><button class="btn" type="button" id="cancel">取消</button><button class="btn primary" type="submit">保存</button></div></form></dialog>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const equipment = ['投影','视频会议','白板','音响'];
+const samples = {
+  rooms: [
+    {id:'101',start:480,end:1080,size:6,gear:[2]},
+    {id:'102',start:540,end:1080,size:12,gear:[0,2]},
+    {id:'103',start:480,end:1020,size:24,gear:[0,1,2,3]}
+  ],
+  meetings: [
+    {id:'01',start:540,end:615,size:5,gear:[2],room:'101'},
+    {id:'02',start:600,end:690,size:10,gear:[0],room:'102'},
+    {id:'03',start:585,end:660,size:18,gear:[1],room:'103'},
+    {id:'04',start:720,end:780,size:8,gear:[0],room:'102'},
+    {id:'05',start:810,end:900,size:14,gear:[1],room:'103'},
+    {id:'06',start:930,end:990,size:30,gear:[0],room:''}
+  ]
+};
+let rooms = [], meetings = [], editing, drag;
+const time = minutes => [Math.floor(minutes/60),minutes%60].map(n=>String(n).padStart(2,'0')).join(':');
+const minutes = value => {const [h,m] = value.split(':').map(Number);return h*60+m;};
+const span = entry => time(entry.start)+'–'+time(entry.end);
+const gearText = entry => entry.gear.map(index=>equipment[index]).join('、') || '无设备';
+const roomName = id => '房间 '+id;
+const meetingName = id => '会议 '+id;
+function issues(meeting,room,entries) {
+  const reasons=[];
+  if (meeting.start<room.start || meeting.end>room.end) reasons.push('超出可用时段 '+span(room));
+  if (meeting.size>room.size) reasons.push('容量超限（'+meeting.size+'/'+room.size+' 人）');
+  const missing=meeting.gear.filter(index=>!room.gear.includes(index));
+  if (missing.length) reasons.push('缺少'+missing.map(index=>equipment[index]).join('、'));
+  const overlap=entries.filter(other=>other.id!==meeting.id && other.room===room.id && other.start<meeting.end && meeting.start<other.end);
+  if (overlap.length) reasons.push('与'+overlap.map(other=>meetingName(other.id)).join('、')+'时间冲突');
+  return reasons;
+}
+function diagnosis(meeting) {
+  if (meeting.room) return issues(meeting,rooms.find(room=>room.id===meeting.room),meetings);
+  if (!rooms.length) return ['尚未添加房间'];
+  const candidates=rooms.map(room=>({room,reason:issues(meeting,room,meetings)}));
+  const free=candidates.filter(item=>!item.reason.length);
+  if (free.length) return ['尚未分配，可用：'+free.map(item=>roomName(item.room.id)).join('、')];
+  return candidates.map(item=>roomName(item.room.id)+'：'+item.reason.join('、'));
+}
+function node(tag,cls,value) {
+  const el=document.createElement(tag);
+  if (cls) el.className=cls;
+  if (value!==undefined) el.textContent=value;
+  return el;
+}
+function button(cls,label,action) {
+  const el=node('button',cls,label);
+  el.type='button';
+  el.addEventListener('click',action);
+  return el;
+}
+function message(value) {$('status').textContent=value;}
+function empty(target,value) {target.append(node('p','empty',value));}
+function render() {
+  const notes=new Map(meetings.map(meeting=>[meeting.id,diagnosis(meeting)]));
+  const valid=meetings.filter(meeting=>meeting.room && !notes.get(meeting.id).length).length;
+  $('total').textContent=meetings.length;
+  $('valid').textContent=valid;
+  $('pending').textContent=meetings.length-valid;
+  const list=$('meetings'), roomList=$('rooms');
+  list.replaceChildren();
+  roomList.replaceChildren();
+  if (!meetings.length) empty(list,'暂无会议。');
+  if (!rooms.length) empty(roomList,'暂无房间。');
+  for (const meeting of meetings) {
+    const row=node('div','row'), info=node('div'), reasons=notes.get(meeting.id);
+    info.append(node('strong','',meetingName(meeting.id)),node('span','detail',span(meeting)+' · '+meeting.size+' 人 · '+gearText(meeting)+' · '+(meeting.room?roomName(meeting.room):'未排入')));
+    for (const reason of reasons) info.append(node('span','detail warn',reason));
+    const edit=button('btn','编辑',()=>openEditor('meeting',meeting.id));
+    edit.setAttribute('aria-label','编辑'+meetingName(meeting.id));
+    row.append(info,edit);
+    list.append(row);
+  }
+  for (const room of rooms) {
+    const row=node('div','row'), info=node('div');
+    info.append(node('strong','',roomName(room.id)),node('span','detail',span(room)+' · '+room.size+' 人 · '+gearText(room)));
+    const edit=button('btn','编辑',()=>openEditor('room',room.id));
+    edit.setAttribute('aria-label','编辑'+roomName(room.id));
+    row.append(info,edit);
+    roomList.append(row);
+  }
+  renderTimeline(notes);
+}
+function renderTimeline(notes) {
+  const target=$('schedule');
+  target.replaceChildren();
+  if (!rooms.length) {target.style.minWidth='0';empty(target,'添加房间后显示时间表。');return;}
+  const entries=[...rooms,...meetings];
+  const first=Math.min(480,...entries.map(entry=>Math.floor(entry.start/60)*60));
+  const last=Math.max(1080,...entries.map(entry=>Math.ceil(entry.end/60)*60));
+  const duration=last-first;
+  const percent=value=>100*value/duration+'%';
+  target.style.setProperty('--step',percent(60));
+  target.style.minWidth=Math.max(720,132+duration/60*51)+'px';
+  function block(rail,el,start,end) {
+    el.style.left=percent(start-first);
+    el.style.width=percent(end-start);
+    rail.append(el);
+  }
+  const axis=node('div','track axis'), hours=node('div','rail');
+  axis.append(node('div','room-label','房间 / 时间'),hours);
+  for (let hour=first;hour<last;hour+=60) block(hours,node('span','hour',time(hour)),hour,hour+60);
+  target.append(axis);
+  for (const room of rooms) {
+    const track=node('div','track'), rail=node('div','rail');
+    const label=button('room-label','',()=>openEditor('room',room.id));
+    label.append(node('strong','',roomName(room.id)),node('small','',room.size+' 人'));
+    track.append(label,rail);
+    target.append(track);
+    block(rail,node('div','window'),first,room.start);
+    block(rail,node('div','window'),room.end,last);
+    const laneEnds=[];
+    const scheduled=meetings.filter(item=>item.room===room.id).sort((a,b)=>a.start-b.start);
+    for (const meeting of scheduled) {
+      let lane=laneEnds.findIndex(end=>end<=meeting.start);
+      if (lane<0) lane=laneEnds.length;
+      laneEnds[lane]=meeting.end;
+      const reasons=notes.get(meeting.id);
+      const el=button('event'+(reasons.length?' bad':''),meetingName(meeting.id)+' · '+time(meeting.start),()=>openEditor('meeting',meeting.id));
+      el.title=meetingName(meeting.id)+' '+span(meeting)+(reasons.length?' · '+reasons.join('、'):'');
+      el.setAttribute('aria-label',el.title);
+      el.style.top=(14+lane*38)+'px';
+      el.draggable=true;
+      el.addEventListener('dragstart',event=>{
+        const rect=rail.getBoundingClientRect();
+        drag={meeting,offset:first+(event.clientX-rect.left)/rect.width*duration-meeting.start};
+        event.dataTransfer.setData('text/plain',meeting.id);
+        event.dataTransfer.effectAllowed='move';
+      });
+      el.addEventListener('dragend',()=>{drag=null;document.querySelectorAll('.rail.drop').forEach(item=>item.classList.remove('drop'));});
+      block(rail,el,meeting.start,meeting.end);
+    }
+    rail.style.minHeight=Math.max(64,28+laneEnds.length*38)+'px';
+    rail.addEventListener('dragover',event=>{if(drag){event.preventDefault();event.dataTransfer.dropEffect='move';rail.classList.add('drop');}});
+    rail.addEventListener('dragleave',event=>{if(!rail.contains(event.relatedTarget))rail.classList.remove('drop');});
+    rail.addEventListener('drop',event=>{
+      if (!drag) return;
+      event.preventDefault();
+      const {meeting,offset}=drag, rect=rail.getBoundingClientRect();
+      const length=meeting.end-meeting.start;
+      const snapped=Math.round((first+(event.clientX-rect.left)/rect.width*duration-offset)/15)*15;
+      meeting.start=Math.max(0,Math.min(1439-length,snapped));
+      meeting.end=meeting.start+length;
+      meeting.room=room.id;
+      drag=null;
+      render();
+      message(meetingName(meeting.id)+'已调整至'+roomName(room.id)+' '+span(meeting));
+    });
+  }
+}
+function openEditor(kind,id) {
+  const isMeeting=kind==='meeting';
+  const collection=isMeeting?meetings:rooms;
+  const existing=collection.find(entry=>entry.id===id);
+  const entry=existing || {id:'',start:540,end:isMeeting?600:1080,size:isMeeting?4:8,gear:[],room:''};
+  editing={kind,id,opener:document.activeElement};
+  $('editor-title').textContent=(existing?'编辑':'添加')+(isMeeting?'会议':'房间');
+  $('code').value=entry.id;
+  $('start').value=time(entry.start);
+  $('end').value=time(entry.end);
+  $('size').value=entry.size;
+  $('size-label').textContent=isMeeting?'参会人数':'房间容量';
+  $('equipment-label').textContent=isMeeting?'设备需求':'可用设备';
+  $('room-field').hidden=!isMeeting;
+  $('room-field').style.display=isMeeting?'':'none';
+  $('assigned').replaceChildren(new Option('暂不分配',''),...rooms.map(room=>new Option(roomName(room.id),room.id)));
+  $('assigned').value=entry.room || '';
+  $('remove').hidden=!existing;
+  $('equipment').querySelectorAll('label').forEach(label=>label.remove());
+  equipment.forEach((name,index)=>{
+    const label=node('label'), input=node('input');
+    input.type='checkbox';
+    input.value=index;
+    input.checked=entry.gear.includes(index);
+    label.append(input,name);
+    $('equipment').append(label);
+  });
+  for (const field of ['code','end']) $(field).setCustomValidity('');
+  $('editor').showModal();
+  $('code').focus();
+}
+function commit(value,focusLabel) {
+  const opener=editing.opener;
+  $('editor').close();
+  editing=null;
+  render();
+  message(value);
+  if (opener?.isConnected) opener.focus();
+  else {
+    const buttons=[...document.querySelectorAll('#meetings button, #rooms button')];
+    const replacement=buttons.find(item=>item.getAttribute('aria-label')===focusLabel);
+    (replacement || $('addMeeting')).focus();
+  }
+}
+$('form').addEventListener('input',()=>{
+  $('code').setCustomValidity('');
+  $('end').setCustomValidity('');
+});
+$('form').addEventListener('submit',event=>{
+  event.preventDefault();
+  const {kind,id}=editing;
+  const isMeeting=kind==='meeting', collection=isMeeting?meetings:rooms;
+  const code=$('code').value, start=minutes($('start').value), end=minutes($('end').value);
+  if (collection.some(entry=>entry.id===code && entry.id!==id)) {
+    $('code').setCustomValidity('此编号已使用。');
+    $('code').reportValidity();
+    return;
+  }
+  if (end<=start) {
+    $('end').setCustomValidity('结束时间必须晚于开始时间，且在同一天。');
+    $('end').reportValidity();
+    return;
+  }
+  const gear=[...$('equipment').querySelectorAll('input:checked')].map(input=>Number(input.value));
+  const entry={id:code,start,end,size:Number($('size').value),gear};
+  if (isMeeting) entry.room=$('assigned').value;
+  else if (id!==undefined && id!==code) meetings.forEach(meeting=>{if(meeting.room===id) meeting.room=code;});
+  const index=collection.findIndex(item=>item.id===id);
+  if (index<0) collection.push(entry);
+  else collection[index]=entry;
+  const name=isMeeting?meetingName(code):roomName(code);
+  commit('已保存'+name,'编辑'+name);
+});
+$('cancel').addEventListener('click',()=>$('editor').close());
+$('remove').addEventListener('click',()=>{
+  const {kind,id}=editing;
+  if (kind==='meeting') meetings=meetings.filter(meeting=>meeting.id!==id);
+  else {
+    rooms=rooms.filter(room=>room.id!==id);
+    meetings.forEach(meeting=>{if(meeting.room===id) meeting.room='';});
+  }
+  commit('已删除'+(kind==='meeting'?meetingName(id):roomName(id)));
+});
+function autoAssign() {
+  const roomOrder=[...rooms].sort((a,b)=>a.size-b.size || a.gear.length-b.gear.length || a.id.localeCompare(b.id));
+  const fits=new Map(meetings.map(meeting=>[meeting.id,roomOrder.filter(room=>!issues(meeting,room,[]).length)]));
+  const order=[...meetings].sort((a,b)=>fits.get(a.id).length-fits.get(b.id).length || b.size-a.size || a.start-b.start || a.id.localeCompare(b.id));
+  const placed=[];
+  for (const meeting of order) {
+    const room=fits.get(meeting.id).find(candidate=>!issues(meeting,candidate,placed).length);
+    meeting.room=room?.id || '';
+    if(room) placed.push(meeting);
+  }
+  render();
+  message('已生成分配建议：排入 '+placed.length+' 项，未排入 '+(meetings.length-placed.length)+' 项。');
+}
+function exportCsv() {
+  const rows=[['会议编号','开始时间','结束时间','人数','设备需求','房间编号','状态','原因']];
+  for (const meeting of meetings) {
+    const reasons=diagnosis(meeting);
+    rows.push([meetingName(meeting.id),time(meeting.start),time(meeting.end),meeting.size,gearText(meeting),meeting.room?roomName(meeting.room):'',
+      meeting.room?(reasons.length?'有异常':'已排入'):'未排入',reasons.join('；')]);
+  }
+  const csv='\uFEFF'+rows.map(row=>row.map(value=>'"'+String(value).replaceAll('"','""')+'"').join(',')).join('\r\n')+'\r\n';
+  const url=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));
+  const link=node('a');
+  link.href=url;
+  link.download='meeting-room-schedule.csv';
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),1000);
+  message('已生成 '+meetings.length+' 条会议记录的 CSV。');
+}
+function loadExample() {
+  rooms=samples.rooms.map(room=>({...room,gear:[...room.gear]}));
+  meetings=samples.meetings.map(meeting=>({...meeting,gear:[...meeting.gear]}));
+  render();
+}
+$('example').addEventListener('click',()=>{
+  if ((rooms.length || meetings.length) && !confirm('载入示例会替换当前会议和房间。继续？')) return;
+  loadExample();
+  message('已载入示例。');
+});
+$('addMeeting').addEventListener('click',()=>openEditor('meeting'));
+$('addRoom').addEventListener('click',()=>openEditor('room'));
+$('auto').addEventListener('click',autoAssign);
+$('export').addEventListener('click',exportCsv);
+loadExample();
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/touch-target-size-checker/"><span class="ghub-tag">Tools</span><span>网页触控热区检测器：按钮尺寸与间距</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/rust-proc-macro-crate-check/"><span class="ghub-tag">Tools</span><span>Rust 过程宏找不到 crate 排查器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/json-deep-diff/"><span class="ghub-tag">Tools</span><span>JSON 深度差异对比器</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>
