@@ -1,0 +1,358 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>数据血缘影响分析器｜改一张表会影响哪些报表</title>
+<meta name="description" content="用匿名编号连接数据表、加工任务和报表，逐层查看变更的下游影响、传播路径和循环依赖，并复制变更核对清单。纯静态离线运行。">
+<style>
+:root{color-scheme:light;--ink:#142239;--muted:#526279;--line:#dce4ee;--blue:#194cbe;--pale:#eaf1ff;--paper:#f3f6fb;--red:#963b28;--red-bg:#fff0e9}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.6 system-ui,sans-serif}button,input,select,textarea{font:inherit}button,select{cursor:pointer}button{font-weight:650}button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #4a76da;outline-offset:2px}button:disabled{cursor:default;opacity:.55}
+.wrap{max-width:1160px;margin:auto;padding-inline:clamp(16px,4vw,40px)}header{background:#11213d;color:#fff;border-bottom:4px solid #6492ff}header .wrap{position:relative;padding-block:30px 34px}header .wrap:after{content:"";position:absolute;inset:0 0 0 55%;pointer-events:none;background:radial-gradient(ellipse at right,#658cf93d,transparent 70%)}.brand{display:flex;align-items:center;gap:10px;color:#bbd0ff;font-weight:700;letter-spacing:.08em}.mark{display:inline-block;width:15px;height:15px;border:2px solid #92b4ff;transform:rotate(45deg);border-radius:3px}h1,h2,h3,p{margin:0}h1{font-size:clamp(29px,5vw,49px);line-height:1.2;letter-spacing:-.045em;margin-block:13px 8px}header p{color:#d6e1f8}.toolbar{display:flex;gap:9px;flex-wrap:wrap;margin-top:21px}.button{border:1px solid var(--line);border-radius:9px;padding:8px 13px;background:#fff;color:var(--ink)}.primary{background:var(--blue);color:white;border-color:var(--blue)}header .button{position:relative;z-index:1}header .primary{background:#dce8ff;color:#142d60;border-color:#dce8ff}header .secondary{background:#1b3156;border-color:#56709a;color:#fff}
+main.wrap{padding-block:25px 32px}.layout{display:grid;grid-template-columns:minmax(300px, .85fr) minmax(0,1.45fr);gap:18px;align-items:start}.stack{display:grid;gap:18px}.card{background:white;border:1px solid var(--line);border-radius:16px;padding:clamp(15px,2.4vw,25px);box-shadow:0 5px 13px #182f5708;min-width:0}h2{font-size:20px;letter-spacing:-.025em}h3{font-size:15px}.hint,footer{color:var(--muted);font-size:13px}.hint{margin-top:4px}.fields{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-block:13px 9px}label{display:block;font-size:13px;font-weight:650}input,select,textarea{display:block;width:100%;min-width:0;margin-top:3px;border-radius:8px;border:1px solid #aebcd0;background:#fff;color:var(--ink);padding:7px 8px}textarea{min-height:140px}.items{list-style:none;padding:0;margin:10px 0 0;max-height:220px;overflow:auto}.items li{display:flex;align-items:center;justify-content:space-between;gap:7px;border-top:1px solid var(--line);padding:7px 0}.remove{border:0;background:transparent;color:var(--muted);border-radius:6px;padding:3px 5px}.mono{font:650 13px ui-monospace,monospace}.tag{display:inline-block;background:var(--pale);color:#214177;border-radius:6px;padding:2px 6px;font-size:12px;margin-right:5px}.warn{background:var(--red-bg);color:var(--red)}.notice{margin-top:10px;font-size:13px;color:var(--red)}.notice:empty{display:none}.summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin-block:14px}.metric{padding:9px;background:#eff4ff;border-radius:9px;color:#2d4977;font-size:12px}.metric strong{display:block;font-size:23px;line-height:1.2;color:#1b3873}.impact-head{display:flex;gap:12px;justify-content:space-between;align-items:start;flex-wrap:wrap}.origin{margin-top:13px}.layer{border-top:1px solid var(--line);padding-top:10px;margin-top:12px}.layer ol{list-style:none;padding:0;margin:5px 0}.layer li{padding:7px 0}.path{display:block;color:#405d89;overflow-wrap:anywhere;margin-top:2px}.empty{border:1px dashed #aebed8;background:#f8faff;border-radius:9px;padding:12px;margin-top:12px}.global{margin:0 0 10px;color:#254376}footer{margin-top:18px}[hidden]{display:none!important}
+@media(max-width:740px){.layout{grid-template-columns:1fr}.impact{grid-row:2}}@media(max-width:360px){.fields{grid-template-columns:1fr}.metric{padding:6px}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/data-lineage-impact-checker/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="数据血缘影响分析器｜改一张表会影响哪些报表">
+<meta property="og:description" content="用匿名编号连接数据表、加工任务和报表，逐层查看变更的下游影响、传播路径和循环依赖，并复制变更核对清单。纯静态离线运行。">
+<meta property="og:url" content="https://yyh12366.github.io/tools/data-lineage-impact-checker/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="数据血缘影响分析器｜改一张表会影响哪些报表">
+<meta name="twitter:description" content="用匿名编号连接数据表、加工任务和报表，逐层查看变更的下游影响、传播路径和循环依赖，并复制变更核对清单。纯静态离线运行。">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<header><div class="wrap">
+<div class="brand"><span class="mark" aria-hidden="true"></span>数据血缘</div>
+<h1>改一张表会影响哪些报表？</h1>
+<p>连接表、加工任务和报表，沿下游依赖查看变更影响。</p>
+<div class="toolbar"><button class="button primary" id="example">载入订单报表示例</button><button class="button secondary" id="clear">清空画布</button></div>
+</div></header>
+<main class="wrap">
+<p id="global" class="hint global" role="status" hidden></p>
+<div class="layout">
+<div class="stack">
+<section class="card" aria-labelledby="nodes-title">
+<h2 id="nodes-title">节点</h2>
+<p class="hint" id="id-help">只填 001–999 的三位编号，类型前缀自动生成。</p>
+<form id="node-form" autocomplete="off"><div class="fields">
+<label>节点类型<select id="type"><option value="T">数据表</option><option value="J">加工任务</option><option value="R">报表</option></select></label>
+<label>匿名编号<input id="number" placeholder="001" inputmode="numeric" maxlength="3" pattern="[0-9]{3}" required aria-describedby="id-help"></label>
+</div><button class="button primary">添加节点</button></form>
+<p id="node-status" class="notice" role="status"></p><ul id="nodes" class="items"></ul>
+</section>
+<section class="card" aria-labelledby="edges-title">
+<h2 id="edges-title">依赖连线</h2>
+<p class="hint">方向为上游 → 下游，表示下游使用上游产出。</p>
+<form id="edge-form"><div class="fields">
+<label>上游节点<select id="from" required></select></label>
+<label>下游节点<select id="to" required></select></label>
+</div><button id="add-edge" class="button primary">添加连线</button></form>
+<p id="edge-status" class="notice" role="status"></p><ul id="edges" class="items"></ul>
+</section>
+</div>
+<section class="card impact" aria-labelledby="impact-title">
+<div class="impact-head"><h2 id="impact-title">变更影响</h2><button id="copy" class="button" disabled>复制变更核对清单</button></div>
+<label class="origin">拟改动节点<select id="origin"></select></label>
+<p class="hint">按最短传播距离分层，每个节点显示一条最短路径。</p>
+<p id="copy-status" class="hint" role="status"></p>
+<label id="manual" hidden>可手动复制的核对清单<textarea id="checklist" readonly></textarea></label>
+<div id="results"></div>
+</section>
+</div>
+<footer>仅处理匿名节点编号，无导入、上传或本地保存。刷新即清空。</footer>
+</main>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const types = {T:'数据表', J:'加工任务', R:'报表'};
+const nodes = new Set();
+const edges = new Map();
+const duplicates = new Set();
+const keyFor = (from,to) => from + '>' + to;
+const describe = id => id + ' · ' + types[id[0]];
+const pathText = path => path.join(' → ');
+let checklist = '';
+
+function element(tag, content, className) {
+  const item = document.createElement(tag);
+  item.textContent = content;
+  if (className) item.className = className;
+  return item;
+}
+function removeButton(label, action) {
+  const button = element('button','移除','remove');
+  button.type = 'button';
+  button.setAttribute('aria-label','移除' + label);
+  button.addEventListener('click',action);
+  return button;
+}
+function populate(id, placeholder) {
+  const select = $(id);
+  const previous = select.value;
+  select.replaceChildren(new Option(placeholder,''));
+  for (const node of nodes) select.add(new Option(describe(node),node));
+  if (nodes.has(previous)) select.value = previous;
+  select.disabled = nodes.size === 0;
+}
+function makeGraph() {
+  const graph = new Map([...nodes].map(node => [node, []]));
+  for (const [from,to] of edges.values()) graph.get(from).push(to);
+  return graph;
+}
+function pathsFrom(start, graph) {
+  const paths = new Map([[start,[start]]]);
+  for (const path of paths.values()) {
+    for (const next of graph.get(path.at(-1))) {
+      if (!paths.has(next)) paths.set(next,[...path,next]);
+    }
+  }
+  return paths;
+}
+function cycleEdges(graph) {
+  const incoming = new Map([...nodes].map(node => [node, []]));
+  for (const [from,to] of edges.values()) incoming.get(to).push(from);
+  const cyclic = new Set();
+  for (const [node,sources] of incoming) {
+    if (!sources.length || !graph.get(node).length) continue;
+    const visited = new Set([node]);
+    for (const current of visited) {
+      for (const next of graph.get(current)) visited.add(next);
+    }
+    for (const source of sources) {
+      if (visited.has(source)) cyclic.add(keyFor(source,node));
+    }
+  }
+  return cyclic;
+}
+function drawImpact(paths, cyclic, origin) {
+  const results = $('results');
+  results.replaceChildren();
+  $('manual').hidden = true;
+  $('checklist').value = '';
+  $('copy-status').textContent = '';
+  $('copy').disabled = !origin;
+  checklist = '';
+  if (!origin) {
+    results.append(element('p','添加或载入节点后，选择拟改动节点开始分析。','hint empty'));
+    return;
+  }
+  const layers = new Map();
+  for (const [node,path] of paths) {
+    if (node === origin) continue;
+    const depth = path.length - 1;
+    if (!layers.has(depth)) layers.set(depth,[]);
+    layers.get(depth).push([node,path]);
+  }
+  const relevantCycles = [...cyclic].filter(key => paths.has(edges.get(key)[0]));
+  const relevantDuplicates = [...duplicates].filter(key => paths.has(edges.get(key)[0]));
+  const direct = layers.get(1)?.length ?? 0;
+  const reports = [...paths.keys()].filter(node => node !== origin && node[0] === 'R').length;
+  const metrics = element('div','','summary');
+  for (const [label,count] of [['直接影响',direct],['间接影响',paths.size - 1 - direct],['受影响报表',reports]]) {
+    const metric = element('div',label,'metric');
+    metric.prepend(element('strong',count));
+    metrics.append(metric);
+  }
+  results.append(metrics);
+  const lines = ['变更核对清单','拟改动节点 ' + describe(origin)];
+  if (!layers.size) {
+    results.append(element('p','没有发现其他下游节点。','hint empty'));
+    lines.push('没有发现其他下游节点。');
+  }
+  for (const [depth,entries] of layers) {
+    const title = depth === 1 ? '第 1 层 · 直接影响' : '第 ' + depth + ' 层 · 间接影响';
+    const section = element('section','','layer');
+    const list = element('ol','');
+    section.append(element('h3',title),list);
+    lines.push('',title);
+    for (const [node,path] of entries) {
+      const row = element('li','');
+      row.append(element('span',types[node[0]],'tag'),element('strong',node,'mono'),element('span',pathText(path),'mono path'));
+      list.append(row);
+      lines.push('- [ ] 核对 ' + describe(node) + '｜' + pathText(path));
+    }
+    results.append(section);
+  }
+  for (const [keys,label] of [[relevantCycles,'循环依赖连线'],[relevantDuplicates,'重复尝试连线（仅保留一条）']]) {
+    if (!keys.length) continue;
+    const section = element('section','','layer');
+    section.append(element('h3',label));
+    lines.push('',label);
+    for (const key of keys) {
+      const route = pathText(edges.get(key));
+      section.append(element('p',route,'mono path'));
+      lines.push('- [ ] 检查 ' + route);
+    }
+    results.append(section);
+  }
+  checklist = lines.join('\n');
+}
+function draw() {
+  for (const id of ['from','to','origin']) populate(id,id === 'origin' ? '选择拟改动节点' : '选择节点');
+  $('add-edge').disabled = !nodes.size;
+  $('nodes').replaceChildren();
+  for (const node of nodes) {
+    const row = element('li','');
+    const label = element('span',node,'mono');
+    label.prepend(element('span',types[node[0]],'tag'));
+    row.append(label,removeButton(node,() => {
+      nodes.delete(node);
+      for (const [key,pair] of edges) {
+        if (!pair.includes(node)) continue;
+        edges.delete(key);
+        duplicates.delete(key);
+      }
+      $('edge-status').textContent = '';
+      draw();
+    }));
+    $('nodes').append(row);
+  }
+  const graph = makeGraph();
+  const cyclic = cycleEdges(graph);
+  $('edges').replaceChildren();
+  for (const [key,[from,to]] of edges) {
+    const row = element('li','');
+    const label = element('span',pathText([from,to]),'mono');
+    if (cyclic.has(key)) {
+      label.append(' ',element('span','循环','tag warn'));
+    }
+    if (duplicates.has(key)) label.append(' ',element('span','重复','tag warn'));
+    row.append(label,removeButton(pathText([from,to]),() => {
+      edges.delete(key);
+      duplicates.delete(key);
+      $('edge-status').textContent = '';
+      draw();
+    }));
+    $('edges').append(row);
+  }
+  const origin = $('origin').value;
+  drawImpact(origin ? pathsFrom(origin,graph) : null,cyclic,origin);
+}
+function announce(message) {
+  $('global').hidden = false;
+  $('global').textContent = message;
+}
+$('node-form').addEventListener('submit',event => {
+  event.preventDefault();
+  const number = $('number').value;
+  if (!/^[0-9]{3}$/.test(number) || number === '000') {
+    $('node-status').textContent = '请输入 001–999 的三位编号。';
+    return;
+  }
+  const type = $('type').value;
+  if (!Object.hasOwn(types,type)) return;
+  const node = type + '-' + number;
+  if (nodes.has(node)) {
+    $('node-status').textContent = '节点已存在。';
+    return;
+  }
+  nodes.add(node);
+  $('number').value = '';
+  $('node-status').textContent = '';
+  draw();
+});
+$('edge-form').addEventListener('submit',event => {
+  event.preventDefault();
+  const from = $('from').value;
+  const to = $('to').value;
+  if (!nodes.has(from) || !nodes.has(to)) return;
+  const key = keyFor(from,to);
+  if (edges.has(key)) {
+    duplicates.add(key);
+    $('edge-status').textContent = '已标记重复连线，原连线保留。';
+  } else {
+    edges.set(key,[from,to]);
+    $('edge-status').textContent = '';
+  }
+  draw();
+});
+$('origin').addEventListener('change',draw);
+function reset() {
+  nodes.clear();
+  edges.clear();
+  duplicates.clear();
+  $('node-form').reset();
+  for (const id of ['node-status','edge-status','global']) $(id).textContent = '';
+  for (const id of ['from','to','origin']) $(id).value = '';
+}
+$('clear').addEventListener('click',() => {
+  reset();
+  draw();
+  announce('已清空画布。');
+});
+$('example').addEventListener('click',() => {
+  reset();
+  for (const node of ['T-001','T-002','T-003','J-001','J-002','R-001','R-002']) nodes.add(node);
+  for (const [from,to] of [['T-001','J-001'],['T-002','J-001'],['J-001','T-003'],['T-003','R-001'],['T-003','J-002'],['J-002','R-002'],['T-001','R-002']]) {
+    edges.set(keyFor(from,to),[from,to]);
+  }
+  draw();
+  $('origin').value = 'T-001';
+  draw();
+  announce('已载入虚构订单报表示例，拟改动节点为 T-001。');
+});
+$('copy').addEventListener('click',async () => {
+  const value = checklist;
+  try {
+    await navigator.clipboard.writeText(value);
+    if (value === checklist) $('copy-status').textContent = '已复制变更核对清单。';
+    return;
+  } catch {
+    if (value !== checklist) return;
+  }
+  const output = $('checklist');
+  $('manual').hidden = false;
+  output.value = value;
+  output.focus();
+  output.select();
+  let copied = false;
+  try { copied = document.execCommand('copy'); } catch {}
+  if (copied) $('manual').hidden = true;
+  if (copied) $('copy').focus();
+  $('copy-status').textContent = copied ? '已复制变更核对清单。' : '清单已选中，可使用系统复制。';
+});
+draw();
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/function-call-schema-validator/"><span class="ghub-tag">Tools</span><span>AI Function Call 参数校验器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/business-rule-code-map/"><span class="ghub-tag">Tools</span><span>业务规则与代码入口双向索引生成器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/vps-peak-hour-ping-comparison/"><span class="ghub-tag">Tools</span><span>VPS 三网高峰延迟与丢包对比器</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>
