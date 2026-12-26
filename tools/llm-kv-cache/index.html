@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Calculate LLM KV cache memory per token, sequence, and concurrent batch. Compare GB and GiB and estimate maximum concurrency for a fixed GPU cache budget.">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<link rel="icon" href="data:,">
+<title>LLM KV Cache Calculator · GPU Memory & Maximum Concurrency</title>
+<style>
+:root{color-scheme:dark;--bg:#101319;--panel:#191e27;--line:#343d4b;--ink:#f4f5fa;--muted:#b4bfce;--lime:#d4fb78;--mono:ui-monospace,SFMono-Regular,Consolas,monospace}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 86% 0%,#232d28,transparent 35rem),var(--bg);color:var(--ink);font:16px/1.55 system-ui,sans-serif}.wrap{width:min(1120px,calc(100% - 48px));margin:auto}header{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:24px 0;border-bottom:1px solid var(--line)}.brand{font:700 .78rem var(--mono);letter-spacing:.16em}.mark{display:inline-block;width:.72rem;height:.72rem;background:var(--lime);margin-right:.65rem;transform:rotate(45deg)}button,input,select{font:inherit;color:inherit}button,select{cursor:pointer}button{background:#252d37;border:1px solid var(--line);border-radius:8px;padding:.45rem .8rem}button:hover{border-color:var(--lime)}:focus-visible{outline:2px solid var(--lime);outline-offset:3px}.hero{padding:48px 0 34px}.hero h1{font-size:clamp(2.4rem,6vw,5rem);line-height:1.02;letter-spacing:-.06em;margin:0 0 16px}.hero p,.hint,.detail,.notes p{color:var(--muted)}.hero p{margin:0;max-width:62ch}.layout{display:grid;grid-template-columns:1fr 1fr;gap:18px;align-items:stretch}.card{min-width:0;background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:24px}h2{font-size:1.13rem;margin:0 0 18px}.card-head{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-bottom:18px}.card-head h2{margin:0}.fields{display:grid;grid-template-columns:1fr 1fr;gap:15px}.field label,.budget label{display:block;font-size:.87rem;font-weight:600;margin-bottom:6px}input,select{width:100%;min-width:0;background:#11161e;border:1px solid #465363;border-radius:8px;padding:.64rem .7rem}.budget{border-top:1px solid var(--line);margin-top:20px;padding-top:17px}.budget-input{display:grid;grid-template-columns:1fr 5.4rem;gap:8px}.hint,.detail{font-size:.8rem;margin:.45rem 0 0}.error{color:#ffb5a7;margin:.65rem 0 0;font-size:.86rem}.error:empty{display:none}.result{padding:11px 0;border-top:1px solid var(--line)}.label{color:var(--muted);font-size:.86rem}.value{font:700 clamp(1.1rem,3vw,1.65rem)/1.25 var(--mono);display:block;margin-top:4px;overflow-wrap:anywhere}.detail{overflow-wrap:anywhere}.featured{background:var(--lime);color:#19220e;border-radius:10px;padding:14px;margin:6px 0 12px;border:0}.featured .label,.featured .detail{color:#344224}.featured .value{font-size:clamp(1.55rem,4vw,2.55rem)}.notes{margin:18px 0 32px}.notes h2{margin-bottom:9px}.notes p{margin:.6rem 0}.formula{background:#11161e;border-left:3px solid var(--lime);padding:11px 14px;font: .88rem/1.65 var(--mono);overflow-wrap:anywhere}footer{color:var(--muted);font-size:.8rem;padding:0 0 24px}
+@media(max-width:720px){.layout{grid-template-columns:1fr}.wrap{width:calc(100% - 28px)}.hero{padding:36px 0 25px}.card{padding:17px}.fields{gap:12px}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/llm-kv-cache/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="LLM KV Cache Calculator · GPU Memory &amp; Maximum Concurrency">
+<meta property="og:description" content="Calculate LLM KV cache memory per token, sequence, and concurrent batch. Compare GB and GiB and estimate maximum concurrency for a fixed GPU cache budget.">
+<meta property="og:url" content="https://yyh12366.github.io/tools/llm-kv-cache/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="LLM KV Cache Calculator · GPU Memory &amp; Maximum Concurrency">
+<meta name="twitter:description" content="Calculate LLM KV cache memory per token, sequence, and concurrent batch. Compare GB and GiB and estimate maximum concurrency for a fixed GPU cache budget.">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<div class="wrap">
+<header><div class="brand"><span class="mark" aria-hidden="true"></span>KV CACHE</div><button id="language" type="button" lang="zh-CN">简体中文</button></header>
+<main>
+<div class="hero"><h1 data-t="title">LLM KV Cache Calculator</h1><p data-t="intro">Estimate key–value cache memory for transformer inference and see how many full-length sequences fit your cache budget.</p></div>
+<div class="layout">
+<section class="card" aria-labelledby="config"><div class="card-head"><h2 id="config" data-t="config">Configuration</h2><button id="reset" type="button" data-t="reset">Reset example</button></div>
+<div class="fields">
+<div class="field"><label for="layers" data-t="layers">Layers</label><input id="layers" type="number" min="1" step="1" value="32"></div>
+<div class="field"><label for="heads" data-t="heads">KV heads</label><input id="heads" type="number" min="1" step="1" value="8"></div>
+<div class="field"><label for="dim" data-t="dim">Head dimension</label><input id="dim" type="number" min="1" step="1" value="128"></div>
+<div class="field"><label for="bits" data-t="bits">Cache precision</label><select id="bits"><option value="32">FP32</option><option value="16" selected>FP16 / BF16</option><option value="8">FP8 / INT8</option><option value="4">INT4</option></select></div>
+<div class="field"><label for="length" data-t="length">Sequence length</label><input id="length" type="number" min="1" step="1" value="4096"></div>
+<div class="field"><label for="count" data-t="count">Concurrency</label><input id="count" type="number" min="1" step="1" value="1"></div>
+</div>
+<p class="hint" data-t="headsHint">For grouped-query attention, enter KV heads rather than query heads.</p>
+<div class="budget"><label for="budget" data-t="budget">KV cache budget</label><div class="budget-input"><input id="budget" type="text" inputmode="decimal" value="8" aria-describedby="budgetHint"><select id="unit" aria-label="Budget unit"><option value="GiB">GiB</option><option value="GB">GB</option></select></div><p class="hint" id="budgetHint" data-t="budgetHint">Use the memory available specifically for the KV cache.</p></div>
+<p id="error" class="error" role="status"></p>
+</section>
+<section class="card" aria-labelledby="results"><h2 id="results" data-t="results">Memory estimate</h2><div aria-live="polite" aria-atomic="true">
+<div class="result"><div class="label" data-t="token">Per token</div><output class="value" id="tokenValue">128 KiB</output><div class="detail" id="tokenDetail"></div></div>
+<div class="result"><div class="label" data-t="sequence">Per sequence</div><output class="value" id="sequenceValue">512 MiB</output><div class="detail" id="sequenceDetail"></div></div>
+<div class="result featured"><div class="label" data-t="total">Concurrent total</div><output class="value" id="totalValue">512 MiB</output><div class="detail" id="totalDetail"></div></div>
+<div class="result"><div class="label" data-t="max">Maximum concurrency within budget</div><output class="value" id="maxValue">16</output><div class="detail" data-t="maxHint">Full-length sequences that fit the budget.</div></div>
+</div></section>
+</div>
+<section class="card notes" aria-labelledby="method"><h2 id="method" data-t="method">Formula and assumptions</h2>
+<div class="formula" data-t="formula">Bytes per token = 2 × layers × KV heads × head dimension × (bits ÷ 8)</div>
+<p data-t="math">Multiply by sequence length for one sequence and then by concurrency for the total. Maximum concurrency is the budget in bytes divided by bytes per sequence, rounded down. The factor of 2 counts keys and values.</p>
+<p data-t="units">1 GB = 1,000,000,000 bytes. 1 GiB = 1,073,741,824 bytes. 1 MiB = 1,048,576 bytes.</p>
+<p data-t="scope">The estimate assumes equal-length sequences and a densely packed cache. Model weights, runtime buffers, and cache allocation strategies such as paging, padding, prefix sharing, and quantization metadata can change actual GPU memory use.</p>
+</section>
+</main>
+<footer data-t="offline">Runs entirely offline in your browser.</footer>
+</div>
+<script>
+'use strict';
+const byId = id => document.getElementById(id);
+const translations = {
+ title:'大模型 KV 缓存容量计算器',intro:'估算 Transformer 推理的键值缓存占用，并计算缓存预算可容纳多少条完整长度的序列。',
+ config:'模型配置',reset:'恢复示例',layers:'层数',heads:'KV 头数',dim:'头维度',bits:'缓存精度',length:'序列长度（Token）',count:'并发数',
+ headsHint:'采用分组查询注意力时，请填写 KV 头数而非查询头数。',budget:'KV 缓存预算',budgetHint:'请填写专门分配给 KV 缓存的显存。',results:'缓存容量估算',
+ token:'单 Token',sequence:'单序列',total:'并发总缓存',max:'预算内最大并发数',maxHint:'预算可容纳的完整长度序列数。',
+ method:'计算公式与假设',formula:'单 Token 字节数 = 2 × 层数 × KV 头数 × 头维度 ×（位数 ÷ 8）',
+ math:'单 Token 字节数乘以序列长度得到单序列容量，再乘以并发数得到总容量。最大并发数等于预算字节数除以单序列字节数后向下取整。系数 2 对应键和值。',
+ units:'1 GB = 1,000,000,000 字节。1 GiB = 1,073,741,824 字节。1 MiB = 1,048,576 字节。',
+ scope:'估算假设序列等长且缓存紧密打包。模型权重、运行时缓冲区，以及分页、填充、前缀共享和量化元数据等缓存分配策略，都会影响实际显存用量。',
+ offline:'完全离线，在浏览器内运行。'
+};
+const strings = [...document.querySelectorAll('[data-t]')].map(node => [node,node.textContent]);
+const defaults = {layers:'32',heads:'8',dim:'128',bits:'16',length:'4096',count:'1',budget:'8',unit:'GiB'};
+const maxInteger = Number.MAX_SAFE_INTEGER;
+const GB = 1000000000n;
+const GiB = 1073741824n;
+let chinese = false;
+
+function integer(id) {
+ const input = byId(id);
+ const number = input.valueAsNumber;
+ const valid = Number.isSafeInteger(number) && number > 0 && number <= maxInteger;
+ input.setAttribute('aria-invalid', String(!valid));
+ return valid ? BigInt(number) : null;
+}
+
+function budgetBytes() {
+ const input = byId('budget');
+ const match = input.value.trim().match(/^(\d{1,16})(?:[.,](\d{1,9}))?$/);
+ input.setAttribute('aria-invalid', String(!match));
+ if (!match) return null;
+ const digits = match[2] || '';
+ const scale = 10n ** BigInt(digits.length);
+ const unit = byId('unit').value === 'GB' ? GB : GiB;
+ return BigInt(match[1] + digits) * unit / scale;
+}
+
+function decimal(bytes, unit, places) {
+ const scale = 10n ** BigInt(places);
+ const rounded = (bytes * scale + unit / 2n) / unit;
+ if (rounded === 0n && bytes > 0n) return '<0.' + '0'.repeat(places - 1) + '1';
+ const fraction = (rounded % scale).toString().padStart(places,'0').replace(/0+$/,'');
+ return (rounded / scale).toLocaleString(chinese ? 'zh-CN' : 'en-US') + (fraction ? '.' + fraction : '');
+}
+
+function renderMemory(id, bytes) {
+ const units = ['B','KiB','MiB','GiB','TiB','PiB','EiB','ZiB','YiB'];
+ let unit = 1n;
+ let index = 0;
+ if (bytes !== null) {
+  while (index < units.length - 1 && bytes >= unit * 1024n) {
+   unit *= 1024n;
+   index++;
+  }
+ }
+ byId(id + 'Value').textContent = bytes === null ? '—' : decimal(bytes,unit,2) + ' ' + units[index];
+ byId(id + 'Detail').textContent = bytes === null ? '' : decimal(bytes,GB,6) + ' GB · ' + decimal(bytes,GiB,6) + ' GiB';
+}
+
+function calculate() {
+ const [layers,heads,dim,length,count] = ['layers','heads','dim','length','count'].map(integer);
+ const budget = budgetBytes();
+ const token = layers && heads && dim ? layers * heads * dim * BigInt(byId('bits').value) / 4n : null;
+ const sequence = token && length ? token * length : null;
+ renderMemory('token',token);
+ renderMemory('sequence',sequence);
+ renderMemory('total',sequence && count ? sequence * count : null);
+ byId('maxValue').textContent = sequence && budget !== null ? (budget / sequence).toLocaleString(chinese ? 'zh-CN' : 'en-US') : '—';
+ const errors = [];
+ if ([layers,heads,dim,length,count].includes(null)) errors.push(chinese ? '模型参数与并发数须为 1 至 9,007,199,254,740,991 的整数。' : 'Model inputs and concurrency must be integers from 1 to 9,007,199,254,740,991.');
+ if (budget === null) errors.push(chinese ? '预算须为非负数，整数最多 16 位，小数最多 9 位。' : 'Enter a nonnegative budget with up to 16 integer digits and 9 decimal places.');
+ byId('error').textContent = errors.join(' ');
+}
+
+for (const id of Object.keys(defaults)) byId(id).addEventListener('input',calculate);
+byId('reset').addEventListener('click',() => {
+ for (const [id,value] of Object.entries(defaults)) byId(id).value = value;
+ calculate();
+});
+byId('language').addEventListener('click',() => {
+ chinese = !chinese;
+ document.documentElement.lang = chinese ? 'zh-CN' : 'en';
+ byId('language').lang = chinese ? 'en' : 'zh-CN';
+ byId('language').textContent = chinese ? 'English' : '简体中文';
+ byId('unit').setAttribute('aria-label',chinese ? '预算单位' : 'Budget unit');
+ for (const [node,english] of strings) node.textContent = chinese ? translations[node.dataset.t] : english;
+ calculate();
+});
+calculate();
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/payslip-deduction-check/"><span class="ghub-tag">Tools</span><span>工资实发差额计算器：应发与扣款核对</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/how-many-times-afc175/"><span class="ghub-tag">Tools</span><span>实用工具：围绕「How Many Times Should an」的交互工作台</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/thysrael-horizon-0c9630/"><span class="ghub-tag">Tools</span><span>实用工具：围绕「Thysrael/Horizon」的交互工作台</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>

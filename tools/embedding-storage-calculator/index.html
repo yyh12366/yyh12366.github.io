@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Embedding Storage Calculator | Vector Database Size &amp; Capacity</title>
+<meta name="description" content="Calculate embedding storage from vector count, dimensions, precision, metadata, index overhead and replicas, or find the maximum vectors that fit your storage budget. Free, offline and bilingual.">
+<link rel="icon" href="data:,">
+<style>
+:root{color-scheme:dark;--bg:#111619;--panel:#192125;--line:#344249;--text:#f3f5ef;--muted:#adbdbf;--lime:#d6f789;--blue:#79d1e5;--orange:#fbb884;--purple:#bcacf3;font-family:system-ui,sans-serif}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 85% 0,#26352b 0,transparent 42rem),var(--bg);color:var(--text)}main{max-width:1120px;margin:auto;padding:28px clamp(16px,4vw,44px) 40px}header{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line);padding-bottom:17px}.brand{display:flex;gap:10px;align-items:center;font-weight:650}.mark{width:16px;height:16px;background:conic-gradient(var(--lime) 25%,transparent 0 50%,var(--lime) 0 75%,transparent 0);border:1px solid var(--lime);border-radius:3px}
+button,select,input{font:inherit;color:inherit}button{cursor:pointer}button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--lime);outline-offset:3px}button{background:#1c272a;border:1px solid var(--line);padding:8px 13px;border-radius:8px}.hero{padding:35px 0 26px}h1{font-size:clamp(2.1rem,6.1vw,4.2rem);line-height:1.04;letter-spacing:-.055em;margin:0;max-width:880px}p{line-height:1.55}.hero p,.hint,footer{color:var(--muted)}.hero p{margin:14px 0 0}.layout{display:grid;grid-template-columns:1fr 1.05fr;gap:16px;align-items:start}.panel{min-width:0;border:1px solid var(--line);background:var(--panel);border-radius:17px;padding:clamp(16px,3vw,25px)}h2{font-size:1.12rem;margin:0 0 15px}.modes{display:flex;gap:5px;padding:4px;border:1px solid var(--line);background:#111719;border-radius:10px;margin-bottom:16px}.modes button{flex:1;border:0;background:transparent;font-size:.88rem}.modes button[aria-pressed=true]{background:var(--lime);color:#182019;font-weight:700}.fields{display:grid;grid-template-columns:1fr 1fr;gap:13px}.wide{grid-column:1/-1}label{display:block;font-size:.85rem}.field{display:block;margin-bottom:5px;font-weight:610}input,select{width:100%;min-width:0;border:1px solid var(--line);border-radius:8px;padding:9px 10px;background:#12191c}.budget{display:grid;grid-template-columns:minmax(0,1fr) minmax(75px,25%);gap:8px}.hint{margin:12px 0 0;font-size:.83rem}.result{background:linear-gradient(140deg,#29382b,#192125 75%)}.total{color:var(--lime);font-size:clamp(2rem,5.5vw,3.45rem);font-weight:760;letter-spacing:-.045em;line-height:1.05;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}.bar{height:14px;display:flex;overflow:hidden;border-radius:5px;background:#12191c;margin:17px 0 12px}.bar span{min-width:0}.rows{margin:0}.row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr) 4.6em;align-items:center;gap:8px;border-bottom:1px solid var(--line);padding:9px 0;font-size:.85rem}.row dd{margin:0;text-align:right;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}.row dd:last-child{color:var(--muted)}.dot{display:inline-block;width:8px;height:8px;margin-right:7px;border-radius:2px;background:var(--swatch)}footer{font-size:.8rem;margin-top:17px}[hidden]{display:none!important}@media(max-width:720px){.layout{grid-template-columns:1fr}.hero{padding-top:26px}}@media(max-width:350px){.fields{grid-template-columns:1fr}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/embedding-storage-calculator/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="Embedding Storage Calculator | Vector Database Size &amp; Capacity">
+<meta property="og:description" content="Calculate embedding storage from vector count, dimensions, precision, metadata, index overhead and replicas, or find the maximum vectors that fit your storag…">
+<meta property="og:url" content="https://yyh12366.github.io/tools/embedding-storage-calculator/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="Embedding Storage Calculator | Vector Database Size &amp; Capacity">
+<meta name="twitter:description" content="Calculate embedding storage from vector count, dimensions, precision, metadata, index overhead and replicas, or find the maximum vectors that fit your storag…">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<main>
+<header><div class="brand"><span class="mark" aria-hidden="true"></span><span data-t="brand">Vector storage</span></div><button id="language" type="button" lang="zh-CN">简体中文</button></header>
+<section class="hero">
+<h1 data-t="title">Embedding Storage Calculator</h1>
+<p data-t="intro">Estimate disk space for your embeddings, or work backward from a storage limit.</p>
+</section>
+<div class="layout">
+<section class="panel" aria-labelledby="settings">
+<h2 id="settings" data-t="settings">Storage inputs</h2>
+<div class="modes" role="group" aria-label="Calculation mode" data-label="mode">
+<button type="button" id="sizeMode" aria-pressed="true" data-t="sizeMode">Estimate storage</button>
+<button type="button" id="limitMode" aria-pressed="false" data-t="limitMode">Find max vectors</button>
+</div>
+<div class="fields">
+<label class="wide" id="countField"><span class="field" data-t="count">Vector count</span><input id="count" inputmode="numeric" value="1000000" maxlength="24"></label>
+<div class="wide budget" id="budgetField" hidden>
+<label><span class="field" data-t="budget">Storage limit</span><input id="budget" inputmode="decimal" value="10" maxlength="32"></label>
+<label><span class="field" data-t="unit">Unit</span><select id="unit"><option value="1000000">MB</option><option value="1000000000" selected>GB</option><option value="1000000000000">TB</option><option value="1048576">MiB</option><option value="1073741824">GiB</option><option value="1099511627776">TiB</option></select></label>
+</div>
+<label><span class="field" data-t="dimensions">Dimensions</span><input id="dimensions" inputmode="numeric" value="1536" maxlength="24"></label>
+<label><span class="field" data-t="precision">Element precision</span><select id="precision"><option value="4" selected>FP32 · 4 B</option><option value="2">FP16 · 2 B</option><option value="2">BF16 · 2 B</option><option value="1">INT8 · 1 B</option><option value="8">FP64 · 8 B</option></select></label>
+<label><span class="field" data-t="metadata">Metadata per vector (B)</span><input id="metadata" inputmode="numeric" value="0" maxlength="24"></label>
+<label><span class="field" data-t="overhead">Index overhead (%)</span><input id="overhead" inputmode="decimal" value="0" maxlength="32" aria-describedby="basis"></label>
+<label><span class="field" data-t="copies">Total copies</span><input id="copies" inputmode="numeric" value="1" maxlength="24"></label>
+</div>
+<p class="hint" id="basis" data-t="basis">Enter your own index overhead rate. It applies to raw vector bytes only. Total copies include the primary.</p>
+</section>
+<section class="panel result" aria-labelledby="resultTitle">
+<h2 id="resultTitle" data-t="total">Total storage · all copies</h2>
+<div role="status" aria-atomic="true"><div class="total" id="result">6.144 GB</div><p class="hint" id="resultNote">6,144,000,000 B total</p></div>
+<div id="breakdown">
+<div class="bar" id="bar" aria-hidden="true"></div>
+<dl class="rows" id="rows"></dl>
+<p class="hint" data-t="shares">Shares are of total storage. Raw vectors, metadata and index show one copy.</p>
+</div>
+</section>
+</div>
+<footer data-t="units">GB uses 1,000,000,000 bytes. GiB uses 1,073,741,824 bytes. Estimates update as you type.</footer>
+</main>
+<script>
+const cn = {
+ brand:'向量存储', title:'向量嵌入存储容量计算器', intro:'估算嵌入向量所需的磁盘空间，或根据可用容量反推最大向量条数。',
+ settings:'存储参数', mode:'计算模式', sizeMode:'估算存储量', limitMode:'反推最大条数', count:'向量条数', budget:'容量上限', unit:'单位',
+ dimensions:'向量维度', precision:'元素精度', metadata:'每条元数据（B）', overhead:'索引额外开销（%）', copies:'总副本数',
+ basis:'索引开销比例由你提供，仅以原始向量字节数为基数。总副本数包含主副本。',
+ total:'总存储量（含全部副本）', max:'最大向量条数', used:'预计使用量', bytes:'总字节数',
+ raw:'原始向量', meta:'元数据', index:'索引开销', extra:'额外副本',
+ shares:'占比以总存储量为分母。原始向量、元数据和索引均按单副本显示。',
+ units:'1 GB = 1,000,000,000 字节，1 GiB = 1,073,741,824 字节。输入时实时更新。',
+ invalid:'请输入有效数字。维度和总副本数至少为 1，条数及其他参数不得为负。'
+};
+const en = {
+ total:'Total storage · all copies', max:'Maximum vector count', used:'Estimated storage used',
+ bytes:'total', raw:'Raw vectors', meta:'Metadata', index:'Index overhead', extra:'Additional copies',
+ invalid:'Enter valid numbers. Dimensions and total copies must be at least 1. Count and other inputs must be nonnegative.'
+};
+const element = id => document.getElementById(id);
+const staticText = Array.from(document.querySelectorAll('[data-t]'), node => [node,node.textContent]);
+const parts = [['raw','var(--lime)'],['meta','var(--blue)'],['index','var(--orange)'],['extra','var(--purple)']];
+let chinese = false;
+let reverse = false;
+const t = key => (chinese ? cn : en)[key];
+const grouped = n => n.toLocaleString('en-US');
+
+function read(id, decimal = false) {
+ const input = element(id);
+ const value = input.value.trim();
+ const match = (decimal ? /^(\d+)(?:\.(\d*))?$|^\.(\d+)$/ : /^(\d+)$/).exec(value);
+ const fraction = match?.[2] ?? match?.[3] ?? '';
+ const number = match ? BigInt((match[1] || '0') + fraction) : 0n;
+ const invalid = !match || (['dimensions','copies'].includes(id) && number === 0n);
+ input.setAttribute('aria-invalid', String(invalid));
+ return invalid ? null : [number,10n ** BigInt(fraction.length)];
+}
+function formatted(n, d, digits) {
+ const scale = 10n ** BigInt(digits);
+ const rounded = (n * scale * 2n + d) / (d * 2n);
+ if (n > 0n && rounded === 0n) return '<0.' + '0'.repeat(digits - 1) + '1';
+ const fraction = (rounded % scale).toString().padStart(digits,'0').replace(/0+$/,'');
+ return grouped(rounded / scale) + (fraction ? '.' + fraction : '');
+}
+function size(n,d) {
+ const units = [[1000000000000000n,'PB'],[1000000000000n,'TB'],[1000000000n,'GB'],[1000000n,'MB'],[1000n,'kB'],[1n,'B']];
+ const [factor,label] = units.find(([factor]) => n >= d * factor) || units[units.length - 1];
+ return formatted(n,d * factor,3) + ' ' + label;
+}
+function update() {
+ const inputs = [read(reverse ? 'budget' : 'count',reverse),read('dimensions'),read('metadata'),read('overhead',true),read('copies')];
+ element('resultTitle').textContent = t(reverse ? 'max' : 'total');
+ const invalid = inputs.includes(null);
+ element('breakdown').hidden = invalid;
+ if (invalid) {
+  element('result').textContent = '—';
+  element('resultNote').textContent = t('invalid');
+  return;
+ }
+ const [[quantity,quantityScale],[dimensions],[metadata],[rate,rateScale],[copies]] = inputs;
+ // Keep the entire calculation in rational bytes so capacity is floored exactly.
+ const scale = 100n * rateScale;
+ const vector = dimensions * BigInt(element('precision').value);
+ const single = [vector * scale,metadata * scale,vector * rate];
+ const perCopy = single.reduce((sum,part) => sum + part,0n);
+ const perVector = perCopy * copies;
+ const count = reverse ? quantity * BigInt(element('unit').value) * scale / (quantityScale * perVector) : quantity;
+ const amounts = [...single,perCopy * (copies - 1n)].map(part => part * count);
+ const total = perVector * count;
+ element('result').textContent = reverse ? grouped(count) : size(total,scale);
+ const bytes = formatted(total,scale,3) + ' B';
+ element('resultNote').textContent = reverse
+  ? t('used') + ' · ' + size(total,scale)
+  : chinese ? t('bytes') + ' · ' + bytes : bytes + ' ' + t('bytes');
+ const rows = document.createDocumentFragment();
+ const bar = document.createDocumentFragment();
+ parts.forEach(([key,color],i) => {
+  const amount = amounts[i];
+  const segment = document.createElement('span');
+  segment.style.background = color;
+  segment.style.width = (total ? Number(amount) / Number(total) * 100 : 0) + '%';
+  bar.append(segment);
+  const row = document.createElement('div');
+  row.className = 'row';
+  const label = document.createElement('dt');
+  const dot = document.createElement('span');
+  dot.className = 'dot';
+  dot.style.setProperty('--swatch',color);
+  label.append(dot,t(key));
+  const storage = document.createElement('dd');
+  storage.textContent = size(amount,scale);
+  const share = document.createElement('dd');
+  share.textContent = (total ? formatted(amount * 100n,total,2) : '0') + '%';
+  row.append(label,storage,share);
+  rows.append(row);
+ });
+ element('bar').replaceChildren(bar);
+ element('rows').replaceChildren(rows);
+}
+function setMode(isReverse) {
+ reverse = isReverse;
+ element('sizeMode').setAttribute('aria-pressed', String(!reverse));
+ element('limitMode').setAttribute('aria-pressed', String(reverse));
+ element('countField').hidden = reverse;
+ element('budgetField').hidden = !reverse;
+ update();
+}
+element('sizeMode').addEventListener('click', () => setMode(false));
+element('limitMode').addEventListener('click', () => setMode(true));
+element('language').addEventListener('click', () => {
+ chinese = !chinese;
+ document.documentElement.lang = chinese ? 'zh-CN' : 'en';
+ element('language').lang = chinese ? 'en' : 'zh-CN';
+ element('language').textContent = chinese ? 'English' : '简体中文';
+ staticText.forEach(([node,english]) => {node.textContent = chinese ? cn[node.dataset.t] : english;});
+ document.querySelector('[data-label]').setAttribute('aria-label',chinese ? cn.mode : 'Calculation mode');
+ update();
+});
+document.querySelector('.fields').addEventListener('input',update);
+update();
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/how-many-times-afc175/"><span class="ghub-tag">Tools</span><span>实用工具：围绕「How Many Times Should an」的交互工作台</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/thysrael-horizon-0c9630/"><span class="ghub-tag">Tools</span><span>实用工具：围绕「Thysrael/Horizon」的交互工作台</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/json-pointer-playground/"><span class="ghub-tag">Tools</span><span>JSON Pointer 路径试验台</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>
