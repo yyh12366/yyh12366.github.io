@@ -1,0 +1,263 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>HTTP Cache-Control Simulator | Cache Freshness Timeline</title>
+<meta name="description" content="Simulate HTTP Cache-Control for private and shared caches. Enter max-age, s-maxage, Age, and elapsed time to check storage, remaining freshness, and revalidation. Works offline in English and Chinese.">
+<style>
+:root{color-scheme:light;--bg:#f7f6f2;--paper:#fff;--ink:#201d32;--muted:#5c586b;--line:#e3e0e8;--violet:#5742a0;--wash:#eee8fd;--past:#785ac0;--left:#c9b6f3;--accent:#ffd581;--mono:ui-monospace,Consolas,monospace}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,sans-serif}
+.wrap{width:min(1120px,calc(100% - 48px));margin:auto}
+header .wrap{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-block:19px}
+header{border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:10px;font-weight:750}
+.mark{display:grid;place-items:center;width:32px;height:32px;border-radius:9px;background:var(--ink);color:var(--accent);font:700 17px var(--mono)}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--violet);outline-offset:3px}
+.lang{border:1px solid var(--line);background:var(--paper);border-radius:30px;padding:6px 14px;font-size:.85rem;font-weight:700}
+.hero{padding:40px 0 30px}
+h1,h2,p{margin:0}
+h1{font-size:clamp(2.2rem,5vw,4.3rem);letter-spacing:-.06em;line-height:1.06;font-weight:800}
+h1 span{color:var(--violet)}
+html[lang="zh-CN"] h1{letter-spacing:-.03em}
+.hero p{color:var(--muted);margin-top:15px;max-width:65ch}
+.layout{display:grid;grid-template-columns:minmax(0, .84fr) minmax(0, 1.25fr);gap:18px;align-items:start}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:21px;padding:23px;min-width:0;box-shadow:0 4px 14px #201d3208}
+h2{font-size:1.13rem;letter-spacing:-.02em}
+.fields{display:grid;gap:17px;margin-top:18px}
+label,legend{display:block;font-weight:700;font-size:.86rem}
+input:not([type=radio]){width:100%;padding:10px;border:1px solid #d2ccd9;border-radius:9px;background:#faf9fc;margin-top:5px;font: .86rem var(--mono);min-height:43px}
+input[aria-invalid=true]{border-color:#a42e35}
+.pair,.metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+fieldset{padding:0;border:0;margin:0;min-width:0}
+.options{display:flex;margin-top:5px;padding:3px;background:#f1eef5;border-radius:10px;gap:3px}
+.options label{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;cursor:pointer;padding:6px;border-radius:7px}
+.options label:has(input:checked){background:white;color:var(--violet);box-shadow:0 1px 4px #201d321a}
+input[type=radio]{accent-color:var(--violet);margin:0}
+.reset{justify-self:start;background:none;border:0;padding:0;color:var(--violet);font-weight:700;font-size:.85rem}
+.results{background:#252039;color:#fff;border-color:#252039}
+.result-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:13px;flex-wrap:wrap}
+.status{background:var(--accent);color:#30233b;padding:3px 10px;border-radius:20px;font-weight:750;font-size:.77rem}
+.timeline{background:#332c4b;border:1px solid #504662;border-radius:13px;padding:13px;margin-bottom:12px}
+.axis,.legend{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:.76rem;color:#e1d8ee}
+.track{height:14px;background:#5d536f;border-radius:24px;overflow:hidden;display:flex;margin:9px 0}
+.track span{height:100%}
+#age-bar{background:#a38ccf}
+#elapsed-bar{background:var(--past)}
+#left-bar{background:var(--left)}
+.legend{justify-content:flex-start;column-gap:15px;margin-top:9px}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px}
+.metrics>div{background:#332c4b;padding:10px 12px;border-radius:10px}
+.metrics small{color:#e1d8ee;display:block;font-size:.75rem}
+.metrics strong{display:block;font-size:1.1rem;overflow-wrap:anywhere}
+#reason{color:#e1d8ee;font-size:.79rem;margin-top:13px}
+#notice{font-size:.8rem;color:#922b39}
+#notice:empty{display:none}
+details{margin:17px 0 30px;background:#eeebf2;border-radius:13px;padding:12px 16px;font-size:.86rem;color:var(--muted)}
+summary{cursor:pointer;font-weight:750;color:var(--ink)}
+details p{margin-top:8px}
+@media(max-width:760px){.layout{grid-template-columns:1fr}.hero{padding:29px 0 22px}}
+@media(max-width:420px){.wrap{width:calc(100% - 28px)}.card{padding:16px}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/http-cache-timeline/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="HTTP Cache-Control Simulator | Cache Freshness Timeline">
+<meta property="og:description" content="Simulate HTTP Cache-Control for private and shared caches. Enter max-age, s-maxage, Age, and elapsed time to check storage, remaining freshness, and revalida…">
+<meta property="og:url" content="https://yyh12366.github.io/tools/http-cache-timeline/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="HTTP Cache-Control Simulator | Cache Freshness Timeline">
+<meta name="twitter:description" content="Simulate HTTP Cache-Control for private and shared caches. Enter max-age, s-maxage, Age, and elapsed time to check storage, remaining freshness, and revalida…">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<header><div class="wrap"><div class="brand"><span class="mark" aria-hidden="true">↦</span><span data-i="brand">HTTP Cache Lab</span></div><button class="lang" id="language" type="button" lang="zh-CN">简体中文</button></div></header>
+<main class="wrap">
+<section class="hero"><h1><span>HTTP</span> <span data-i="heading" style="color:inherit">Cache-Control Simulator</span></h1><p data-i="intro">See how long one response stays fresh and when a cache must validate it before reuse.</p></section>
+<div class="layout">
+<section class="card" aria-labelledby="inputs">
+<h2 id="inputs" data-i="inputs">Response inputs</h2>
+<div class="fields">
+<label>Cache-Control<input id="control" type="text" spellcheck="false" autocomplete="off" value="max-age=60, s-maxage=120"></label>
+<div class="pair">
+<label><span data-i="age">Age at receipt (s)</span><input id="age" type="text" inputmode="numeric" value="20" aria-describedby="notice"></label>
+<label><span data-i="elapsed">Time since receipt (s)</span><input id="elapsed" type="text" inputmode="numeric" value="30" aria-describedby="notice"></label>
+</div>
+<fieldset><legend data-i="type">Cache type</legend><div class="options">
+<label><input name="cache" type="radio" value="shared" checked><span data-i="shared">Shared</span></label>
+<label><input name="cache" type="radio" value="private"><span data-i="private">Private</span></label>
+</div></fieldset>
+<p id="notice" role="status"></p>
+<button class="reset" type="button" id="reset" data-i="reset">Reset example</button>
+</div>
+</section>
+<section class="card results" aria-labelledby="decision" aria-live="polite" aria-atomic="true">
+<div class="result-head"><h2 id="decision" data-i="decision">Freshness timeline</h2><span class="status" id="status"></span></div>
+<div class="timeline">
+<div class="axis"><span data-i="origin">Response age · 0 s</span><span id="end"></span></div>
+<div class="track" aria-hidden="true"><span id="age-bar"></span><span id="elapsed-bar"></span><span id="left-bar"></span></div>
+<div class="axis"><span id="now"></span><span id="expiry"></span></div>
+<div class="legend" aria-hidden="true">
+<span><i class="dot" style="background:#a38ccf"></i><span data-i="legendAge">Age at receipt</span></span>
+<span><i class="dot" style="background:var(--past)"></i><span data-i="legendElapsed">Time since receipt</span></span>
+<span><i class="dot" style="background:var(--left)"></i><span data-i="legendLeft">Fresh time left</span></span>
+</div></div>
+<div class="metrics">
+<div><small data-i="storage">Storable</small><strong id="storage"></strong></div>
+<div><small data-i="lifetime">Freshness lifetime</small><strong id="lifetime"></strong></div>
+<div><small data-i="remaining">Fresh time left</small><strong id="remaining"></strong></div>
+<div><small data-i="validation">Validate before reuse</small><strong id="validation"></strong></div>
+</div>
+<p id="reason"></p>
+</section>
+</div>
+<details><summary data-i="assumptions">Simulation assumptions</summary><p data-i="model">One complete, normally cacheable GET response. Current age is the supplied Age plus time since receipt. The model omits Date, Expires, transit delay, heuristic freshness, request directives, and stale-serving exceptions. Field-qualified private and no-cache apply to the whole response here.</p></details>
+<noscript>Enable JavaScript to run the simulator offline. 请启用 JavaScript 以离线运行模拟器。</noscript>
+</main>
+<script>
+'use strict';
+const byId = id => document.getElementById(id);
+const limit = 2147483648;
+const seconds = value => /^[0-9]+$/.test(value) ? Math.min(limit, Number(value)) : null;
+const chinese = {
+brand:'HTTP 缓存实验室',heading:'Cache-Control 模拟器',intro:'查看单个响应能保持新鲜多久，以及缓存何时必须在复用前验证。',
+inputs:'响应参数',age:'收到时的 Age（秒）',elapsed:'收到后经过的时间（秒）',type:'缓存类型',shared:'共享缓存',private:'私有缓存',reset:'重置示例',
+decision:'缓存新鲜度时间轴',origin:'响应年龄 · 0 秒',legendAge:'收到时的年龄',legendElapsed:'收到后经过的时间',legendLeft:'剩余新鲜时间',
+storage:'可存储性',lifetime:'有效新鲜期',remaining:'剩余新鲜时间',validation:'复用前验证',assumptions:'模拟假设',
+model:'假设单个完整且通常可缓存的 GET 响应。当前年龄为输入的 Age 加上收到后经过的时间。模型忽略 Date、Expires、传输延迟、启发式新鲜期、请求指令和允许复用陈旧响应的例外。带字段名的 private 和 no-cache 在此按整个响应处理。'
+};
+const english = {};
+document.querySelectorAll('[data-i]').forEach(node => { english[node.dataset.i] = node.textContent; });
+let zh = false;
+const tr = (en, cn) => zh ? cn : en;
+const duration = n => n.toLocaleString(zh ? 'zh-CN' : 'en') + tr(' s',' 秒');
+
+function parse(header) {
+  const directives = new Map();
+  const terms = header.match(/(?:[^",]|"(?:[^"\\]|\\.)*")+/g) || [];
+  for (const term of terms) {
+    const match = /^([^=\s]+)\s*(?:=\s*([\s\S]*))?$/.exec(term.trim());
+    if (!match) continue;
+    const name = match[1].toLowerCase();
+    if (!directives.has(name)) directives.set(name, []);
+    directives.get(name).push(match[2] ?? '');
+  }
+  return directives;
+}
+
+function simulate(header, age, elapsed, shared) {
+  const d = parse(header);
+  const blocked = d.has('no-store') ? 'no-store' : shared && d.has('private') ? 'private' : '';
+  const source = shared && d.has('s-maxage') ? 's-maxage' : d.has('max-age') ? 'max-age' : '';
+  const values = d.get(source) || [];
+  const parsed = values.length === 1 ? seconds(values[0].replace(/^"([0-9]+)"$/, '$1')) : null;
+  const lifetime = parsed ?? 0;
+  const current = age + elapsed;
+  const remaining = Math.max(0, lifetime - current);
+  const stale = current >= lifetime;
+  return {blocked, source, invalid: Boolean(source && parsed === null), lifetime, current, remaining, stale,
+    noCache:d.has('no-cache'), must:d.has('must-revalidate')};
+}
+
+function render() {
+  const age = seconds(byId('age').value.trim());
+  const elapsed = seconds(byId('elapsed').value.trim());
+  byId('age').setAttribute('aria-invalid', String(age === null));
+  byId('elapsed').setAttribute('aria-invalid', String(elapsed === null));
+  const valid = age !== null && elapsed !== null;
+  byId('notice').textContent = valid ? '' : tr('Enter a whole number of seconds (0 or more).','请输入大于或等于 0 的整数秒。');
+  const shared = document.querySelector('input[name="cache"]:checked').value === 'shared';
+  const r = valid ? simulate(byId('control').value, age, elapsed, shared) : null;
+  const usable = r && !r.blocked;
+  const dash = '—';
+  const set = (id, value) => { byId(id).textContent = value; };
+  set('storage', !r ? dash : usable ? tr('Yes','可以') : tr('No','不可'));
+  set('lifetime', usable ? duration(r.lifetime) : dash);
+  set('remaining', usable ? duration(r.remaining) : dash);
+  set('validation', usable ? r.noCache || r.stale ? tr('Required','需要') : tr('Not required','无需') : dash);
+  set('status', !r ? tr('Check inputs','检查输入') : !usable ? tr('Not storable','不可存储') : r.stale ? tr('Stale','已陈旧') : r.noCache ? tr('Fresh · validate','新鲜 · 需验证') : tr('Fresh','新鲜'));
+  const extent = usable ? Math.max(r.current, r.lifetime, 1) : 1;
+  set('end', usable ? duration(Math.max(r.current, r.lifetime)) : dash);
+  set('now', usable ? tr('Current age · ','当前年龄 · ') + duration(r.current) : dash);
+  set('expiry', usable ? tr('Freshness ends · ','新鲜期结束 · ') + duration(r.lifetime) : dash);
+  for (const [id, value] of [['age-bar',age],['elapsed-bar',elapsed],['left-bar',r?.remaining]]) {
+    byId(id).style.width = (usable ? value / extent * 100 : 0) + '%';
+  }
+  let reason = '';
+  if (r?.blocked) {
+    reason = r.blocked === 'private' ? tr('private blocks storage in shared caches.','private 禁止共享缓存存储。') : tr('no-store blocks storage.','no-store 禁止存储。');
+  } else if (usable) {
+    const freshness = r.invalid ? tr(r.source + ' is invalid or repeated, so freshness is zero.',r.source + ' 无效或重复，新鲜期为零。') :
+      r.source ? tr('Lifetime from ' + r.source + '.', '新鲜期由 ' + r.source + ' 决定。') : tr('No applicable explicit lifetime.','没有适用的显式新鲜期。');
+    let reuse = '';
+    if (r.noCache) reuse = tr('no-cache requires validation even while fresh.','no-cache 要求即使在新鲜期内也进行验证。');
+    else if (r.stale && r.must) reuse = tr('must-revalidate requires validation once stale.','must-revalidate 要求陈旧后先验证。');
+    else if (r.stale && r.source === 's-maxage') reuse = tr('s-maxage requires shared caches to validate once stale.','s-maxage 要求共享缓存在响应陈旧后先验证。');
+    else if (r.stale) reuse = tr('Stale responses require validation in this model.','本模型要求复用陈旧响应前先验证。');
+    set('reason', [freshness,reuse].filter(Boolean).join(' '));
+    return;
+  }
+  set('reason', reason);
+}
+document.querySelectorAll('input').forEach(input => input.addEventListener('input', render));
+byId('reset').addEventListener('click', () => {
+  byId('control').value = 'max-age=60, s-maxage=120';
+  byId('age').value = '20';
+  byId('elapsed').value = '30';
+  document.querySelector('input[value="shared"]').checked = true;
+  render();
+});
+byId('language').addEventListener('click', () => {
+  zh = !zh;
+  document.documentElement.lang = zh ? 'zh-CN' : 'en';
+  byId('language').lang = zh ? 'en' : 'zh-CN';
+  byId('language').textContent = zh ? 'English' : '简体中文';
+  document.querySelectorAll('[data-i]').forEach(node => { node.textContent = (zh ? chinese : english)[node.dataset.i]; });
+  render();
+});
+render();
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/llm-kv-cache/"><span class="ghub-tag">Tools</span><span>大模型 KV 缓存容量计算器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/embedding-storage-calculator/"><span class="ghub-tag">Tools</span><span>向量嵌入存储容量计算器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/annual-bonus-tax-calculator/"><span class="ghub-tag">Tools</span><span>年终奖个税计算器：单独计税还是并入综合所得</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>

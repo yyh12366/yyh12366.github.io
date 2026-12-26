@@ -1,0 +1,264 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>npm SemVer Range Checker — Test Versions Against npm Ranges</title>
+<meta name="description" content="Check multiple versions against an npm SemVer range. See how caret, tilde, wildcard, comparator, hyphen and OR ranges match, including npm prerelease rules. Works offline.">
+<style>
+:root{color-scheme:light;--ink:#192b26;--muted:#4d635a;--line:#ccd8d0;--green:#185941;--paper:#f5f7f1;font:16px/1.5 system-ui,sans-serif}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink)}
+main{width:min(1120px,calc(100% - 40px));margin:auto}
+header{display:flex;align-items:center;justify-content:space-between;padding:22px 0;border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:10px;font-weight:750}.mark{background:var(--green);color:white;border-radius:9px;padding:4px 10px;font-family:monospace}
+button{font:inherit;cursor:pointer;border:1px solid var(--line);border-radius:9px;padding:8px 14px;color:var(--ink);background:white;font-weight:650}
+button:hover{border-color:var(--green);background:#e8f3eb}
+:focus-visible{outline:3px solid #388e68;outline-offset:3px}
+.hero{padding:42px 0 28px}h1{font-size:clamp(2.15rem,6vw,4.1rem);line-height:1.05;letter-spacing:-.055em;margin:0 0 14px}p{margin:0;color:var(--muted)}
+.layout{display:grid;grid-template-columns:minmax(0,.82fr) minmax(0,1.18fr);gap:18px;align-items:start}
+.panel{min-width:0;border:1px solid var(--line);border-radius:17px;background:#fff;padding:22px;box-shadow:0 6px 22px #253b2810}
+h2{margin:0 0 16px;font-size:1.23rem}label{display:block;font-size:.9rem;font-weight:720;margin:14px 0 6px}
+input,textarea{display:block;width:100%;background:#f6f8f4;border:1px solid var(--line);border-radius:9px;padding:10px 12px;font:inherit;font-family:ui-monospace,monospace;color:var(--ink)}textarea{min-height:144px;resize:vertical}
+small{color:var(--muted)}.actions{margin-top:18px}.primary{background:var(--green);border-color:var(--green);color:white}.primary:hover{background:#114531}
+.results{border-top:4px solid var(--green)}#summary{font-size:.88rem;margin-bottom:12px}.row{border-top:1px solid var(--line);padding:10px 0}.row:last-child{padding-bottom:2px}.row-head{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}.row-head code, .explanation{overflow-wrap:anywhere}
+.badge{font-size:.76rem;padding:2px 8px;border-radius:20px;white-space:nowrap;background:#e6f3e9;color:#18533b;font-weight:750}.miss{background:#f2eee4;color:#6c4b20}.invalid{background:#fae8e4;color:#8b3427}.explanation{font-size:.84rem;color:var(--muted);margin-top:4px}
+footer{padding:20px 0 30px;font-size:.87rem;color:var(--muted)}code{font-family:ui-monospace,monospace}
+@media(max-width:720px){main{width:calc(100% - 28px)}.layout{grid-template-columns:1fr}.hero{padding:30px 0 22px}.panel{padding:17px}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/semver-range-checker/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="npm SemVer Range Checker — Test Versions Against npm Ranges">
+<meta property="og:description" content="Check multiple versions against an npm SemVer range. See how caret, tilde, wildcard, comparator, hyphen and OR ranges match, including npm prerelease rules.…">
+<meta property="og:url" content="https://yyh12366.github.io/tools/semver-range-checker/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="npm SemVer Range Checker — Test Versions Against npm Ranges">
+<meta name="twitter:description" content="Check multiple versions against an npm SemVer range. See how caret, tilde, wildcard, comparator, hyphen and OR ranges match, including npm prerelease rules.…">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<main>
+<header><div class="brand"><span class="mark" aria-hidden="true">^~</span>SemVer</div><button id="language" type="button" lang="zh-Hans">简体中文</button></header>
+<section class="hero"><h1 data-copy="title">npm SemVer Range Checker</h1><p data-copy="intro">Test a list of versions against one npm range and see what decides each match.</p></section>
+<div class="layout">
+<form class="panel" id="checker">
+<h2 data-copy="inputs">Range and versions</h2>
+<label for="range" data-copy="range">Version range</label>
+<input id="range" value="^1.2.3" spellcheck="false" autocomplete="off" aria-describedby="range-help">
+<small id="range-help" data-copy="rangeHelp">Blank means *.</small>
+<label for="versions" data-copy="versions">Candidate versions</label>
+<textarea id="versions" spellcheck="false" aria-describedby="version-help">1.2.3
+1.2.3+build.7
+1.2.9
+1.3.0-beta.1
+2.0.0</textarea>
+<small id="version-help" data-copy="versionHelp">One version per line. Blank lines are ignored.</small>
+<div class="actions"><button class="primary" type="submit" data-copy="check">Check versions</button></div>
+</form>
+<section class="panel results" aria-labelledby="results-title"><h2 id="results-title" data-copy="results">Results</h2><p id="summary" role="status"></p><div id="rows"></div></section>
+</div>
+<footer><span data-copy="syntax">Range syntax</span> <code>1.2.3 · &gt;=1.2.3 · ^1.2.3 · ~1.2.3 · 1.2.x · 1.2.3 - 2.0.0 · ^1 || ^2</code></footer>
+</main>
+<script>
+'use strict';
+const number = '0|[1-9][0-9]*';
+const identifier = '[0-9A-Za-z-]+';
+const suffix = '(?:-(' + identifier + '(?:\\.' + identifier + ')*))?(?:\\+(' + identifier + '(?:\\.' + identifier + ')*))?';
+const exact = new RegExp('^v?(' + number + ')\\.(' + number + ')\\.(' + number + ')' + suffix + '$');
+const field = '(' + number + '|[xX*])';
+const partial = new RegExp('^v?' + field + '(?:\\.' + field + '(?:\\.' + field + suffix + ')?)?$');
+const digits = /^[0-9]+$/;
+const limit = BigInt(Number.MAX_SAFE_INTEGER);
+function parseVersion(value, allowPartial = false) {
+  const match = (allowPartial ? partial : exact).exec(value);
+  if (!match) throw Error();
+  const core = match.slice(1, 4).map(part => part && digits.test(part) ? BigInt(part) : null);
+  if (core.some(part => part !== null && part > limit)) throw Error();
+  const pre = match[4]?.split('.') ?? [];
+  if (pre.some(part => digits.test(part) && part.length > 1 && part[0] === '0')) throw Error();
+  if (!allowPartial && value.length > 256) throw Error();
+  const wildcard = core.indexOf(null);
+  const size = wildcard < 0 ? 3 : wildcard;
+  return { core: core.map((part, index) => index < size ? part : 0n), pre: size === 3 ? pre : [], size };
+}
+function compare(a, b) {
+  for (let i = 0; i < 3; i++) {
+    if (a.core[i] !== b.core[i]) return a.core[i] < b.core[i] ? -1 : 1;
+  }
+  if (!a.pre.length || !b.pre.length) return Math.sign(Number(!a.pre.length) - Number(!b.pre.length));
+  for (let i = 0; i < Math.min(a.pre.length, b.pre.length); i++) {
+    const x = a.pre[i], y = b.pre[i];
+    if (x === y) continue;
+    const xn = digits.test(x), yn = digits.test(y);
+    if (xn && yn) return BigInt(x) < BigInt(y) ? -1 : 1;
+    if (xn !== yn) return xn ? -1 : 1;
+    return x < y ? -1 : 1;
+  }
+  return Math.sign(a.pre.length - b.pre.length);
+}
+function bump(version, index) {
+  if (version.core[index] === limit) throw Error();
+  return { core: version.core.map((n, i) => i < index ? n : i === index ? n + 1n : 0n), pre: ['0'] };
+}
+const condition = (op, version) => ({ op, version });
+const impossible = () => [condition('<', { core: [0n, 0n, 0n], pre: ['0'] })];
+function expand(op, version) {
+  const { size, core } = version;
+  if (!size) return op === '>' || op === '<' ? impossible() : [];
+  const lower = condition('>=', version);
+  if (op === '^' || op === '~' || op === '~>') {
+    let index = size === 1 ? 0 : 1;
+    if (op === '^') index = core[0] || size === 1 ? 0 : core[1] || size === 2 ? 1 : 2;
+    return [lower, condition('<', bump(version, index))];
+  }
+  if (size === 3) return [condition(op || '=', version)];
+  if (op === '>=') return [lower];
+  if (op === '<') return [condition('<', { ...version, pre: ['0'] })];
+  if (op === '>') return [condition('>=', { ...bump(version, size - 1), pre: [] })];
+  const upper = condition('<', bump(version, size - 1));
+  return op === '<=' ? [upper] : [lower, upper];
+}
+function parseRange(input) {
+  const groups = input.split('||').map(branch => {
+    const value = branch.trim();
+    const hyphen = /^(\S+)\s+-\s+(\S+)$/.exec(value);
+    if (hyphen) {
+      const start = parseVersion(hyphen[1], true), end = parseVersion(hyphen[2], true);
+      return [
+        ...(start.size ? [condition('>=', start)] : []),
+        ...(end.size === 3 ? [condition('<=', end)] : end.size ? [condition('<', bump(end, end.size - 1))] : [])
+      ];
+    }
+    if (!value) return [];
+    const comparisons = value.replace(/([<>]=?|=|\^|~>?)\s+/g, '$1').split(/\s+/).flatMap(token => {
+      const [, op, version] = /^(>=|<=|>|<|=|\^|~>|~)?(.*)$/.exec(token);
+      const operand = op === '^' || op?.startsWith('~') ? version.replace(/^=/, '') : version;
+      return expand(op, parseVersion(operand, true));
+    });
+    return comparisons.filter(({op, version}) => !(op === '>=' && !version.pre.length && version.core.every(n => n === 0n)));
+  });
+  // npm collapses an OR range containing an unrestricted branch to *.
+  return groups.some(group => !group.length) ? [[]] : groups;
+}
+function evaluate(version, group) {
+  const checks = group.map(({op, version: bound}) => {
+    const order = compare(version, bound);
+    const pass = { '=': order === 0, '>': order > 0, '<': order < 0, '>=': order >= 0, '<=': order <= 0 }[op];
+    const name = bound.core.join('.') + (bound.pre.length ? '-' + bound.pre.join('.') : '');
+    return { pass, label: op + name };
+  });
+  const preAllowed = !version.pre.length || group.some(({version: bound}) =>
+    bound.pre.length && bound.core.every((part, i) => part === version.core[i]));
+  return { checks, preAllowed, match: preAllowed && checks.every(check => check.pass) };
+}
+const copy = {
+  en: { title:'npm SemVer Range Checker', intro:'Test a list of versions against one npm range and see what decides each match.', inputs:'Range and versions', range:'Version range', rangeHelp:'Blank means *.', versions:'Candidate versions', versionHelp:'One version per line. Blank lines are ignored.', check:'Check versions', results:'Results', syntax:'Range syntax', match:'Match', miss:'No match', invalid:'Invalid version', invalidRange:'Invalid range. Enter a valid npm SemVer range.', empty:'Enter at least one candidate version.', any:'Any version (*)', pre:'npm excludes this prerelease because the branch has no prerelease comparator for the same major.minor.patch.', passed:'passes', failed:'fails', branch:'Branch', summary:(m,n,i)=>m+' matched · '+n+' unmatched · '+i+' invalid' },
+  zh: { title:'npm SemVer 版本范围检查器', intro:'输入一个 npm 版本范围和一组候选版本，查看匹配结果及其比较条件。', inputs:'范围与版本', range:'版本范围', rangeHelp:'留空等同于 *。', versions:'候选版本', versionHelp:'每行一个版本，自动忽略空行。', check:'检查版本', results:'检查结果', syntax:'范围语法', match:'匹配', miss:'不匹配', invalid:'版本无效', invalidRange:'范围无效，请输入合法的 npm SemVer 范围。', empty:'请输入至少一个候选版本。', any:'任意版本 (*)', pre:'此分支没有主、次、补丁版本号相同的预发布比较条件，npm 默认排除此预发布版本。', passed:'通过', failed:'未通过', branch:'分支', summary:(m,n,i)=>m+' 匹配 · '+n+' 不匹配 · '+i+' 无效' }
+};
+let language = 'en';
+const get = id => document.getElementById(id);
+function render() {
+  const t = copy[language], rows = get('rows'), summary = get('summary'), range = get('range');
+  rows.replaceChildren();
+  let groups;
+  try { groups = parseRange(range.value); } catch {
+    range.setAttribute('aria-invalid', 'true');
+    summary.textContent = t.invalidRange;
+    return;
+  }
+  range.removeAttribute('aria-invalid');
+  const candidates = get('versions').value.split(/\r\n|\n|\r/).map(line => line.trim()).filter(Boolean);
+  let matched = 0, unmatched = 0, invalid = 0;
+  const fragment = document.createDocumentFragment();
+  for (const candidate of candidates) {
+    const row = document.createElement('div'), heading = document.createElement('div');
+    row.className = 'row';
+    heading.className = 'row-head';
+    const code = document.createElement('code'), badge = document.createElement('span');
+    code.textContent = candidate;
+    heading.append(code, badge);
+    row.append(heading);
+    badge.className = 'badge';
+    let version;
+    try { version = parseVersion(candidate); } catch {
+      invalid++;
+      badge.classList.add('invalid');
+      badge.textContent = t.invalid;
+      fragment.append(row);
+      continue;
+    }
+    const branches = groups.map(group => evaluate(version, group));
+    if (branches.some(branch => branch.match)) {
+      matched++;
+      badge.textContent = t.match;
+    } else {
+      unmatched++;
+      badge.textContent = t.miss;
+      badge.classList.add('miss');
+    }
+    branches.forEach(({checks, preAllowed}, index) => {
+      const line = document.createElement('p');
+      line.className = 'explanation';
+      const conditions = checks.map(({pass, label}) => label + ' ' + (pass ? t.passed : t.failed));
+      line.textContent = (branches.length > 1 ? t.branch + ' ' + (index + 1) + ' · ' : '') +
+        (conditions.join(' · ') || t.any) + (preAllowed ? '' : ' · ' + t.pre);
+      row.append(line);
+    });
+    fragment.append(row);
+  }
+  rows.append(fragment);
+  summary.textContent = candidates.length ? t.summary(matched, unmatched, invalid) : t.empty;
+}
+get('checker').addEventListener('submit', event => { event.preventDefault(); render(); });
+get('language').addEventListener('click', () => {
+  language = language === 'en' ? 'zh' : 'en';
+  document.documentElement.lang = language === 'en' ? 'en' : 'zh-Hans';
+  const button = get('language');
+  button.textContent = language === 'en' ? '简体中文' : 'English';
+  button.lang = language === 'en' ? 'zh-Hans' : 'en';
+  document.querySelectorAll('[data-copy]').forEach(element => { element.textContent = copy[language][element.dataset.copy]; });
+  render();
+});
+render();
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/ai-5b75e4/"><span class="ghub-tag">Tools</span><span>实用工具：围绕「最前线丨AI烹饪品牌虎一科技收购纽交所上市公司旗」的交互工作台</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/ai-dev-specs-b8f4c5/"><span class="ghub-tag">Tools</span><span>实用工具：围绕「AI Dev: Specs Don&#x27;t Work」的交互工作台</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/robots-rule-simulator/"><span class="ghub-tag">Tools</span><span>robots.txt 抓取规则模拟器</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>
