@@ -1,0 +1,264 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="查询哪些年份的公历与目标年份完全相同，查看闰年和元旦星期，并排比较两个月历，切换每周起始日并打印全年对照。">
+<title>同款日历查询器｜哪些年份的公历完全一样</title>
+<style>
+:root{color-scheme:light;--ink:#222137;--sub:#605e73;--accent:#5238ae;--line:#e6e2ed;--paper:#fff;--wash:#f8f7fb;--lime:#e8f5ae}
+*{box-sizing:border-box}
+body{margin:0;background:var(--wash);color:var(--ink);font:16px/1.55 system-ui,sans-serif}
+button,input,select{font:inherit;color:inherit}button,select{cursor:pointer}
+:focus-visible{outline:3px solid #7256dc;outline-offset:3px}
+.wrap{width:min(1100px,calc(100% - 40px));margin:auto}
+.site{border-bottom:1px solid var(--line);background:#fff}
+.site .wrap{display:flex;align-items:center;justify-content:space-between;min-height:63px;gap:12px}
+.brand{display:flex;gap:10px;align-items:center;font-weight:800}.mark{display:grid;place-items:center;width:30px;height:30px;border-radius:9px;background:#eee7ff;color:var(--accent);font-size:19px}.site small{color:var(--sub)}
+.hero{margin-top:28px;border-radius:25px;background:#302463;color:#fff;padding:clamp(25px,5vw,53px);display:grid;grid-template-columns:1fr auto;align-items:center;gap:25px;overflow:hidden}
+.hero h1{margin:0;font-size:clamp(30px,5vw,55px);line-height:1.16;letter-spacing:-.045em}.hero p{margin:14px 0 0;color:#e2daf8}
+.art{display:flex;align-items:center;gap:10px;color:#dccaff;font-weight:900}.tile{display:grid;place-items:center;width:82px;height:87px;border-radius:13px;background:#493783;border:1px solid #7560a9;font-size:24px;transform:rotate(-8deg);box-shadow:0 10px 24px #1a133a55}.tile:last-child{transform:rotate(8deg);background:var(--lime);color:#2d3444;border-color:transparent}
+.panel{margin-top:22px;padding:clamp(15px,3vw,28px);border:1px solid var(--line);border-radius:20px;background:var(--paper);box-shadow:0 5px 20px #30246308}
+h2{margin:0;font-size:23px;line-height:1.25;letter-spacing:-.025em}
+.muted{color:var(--sub);margin:7px 0 0;font-size:14px}
+.form{display:grid;grid-template-columns:1.25fr 1fr 1fr;gap:14px;margin-top:17px}
+label{display:block;font-size:14px;font-weight:700}
+input,select{border:1px solid #d9d3e5;background:#fff;border-radius:9px;padding:8px 10px;min-height:42px;max-width:100%}
+.form input{width:100%;display:block;margin-top:5px}
+.examples,.controls,.heading{display:flex;align-items:center;flex-wrap:wrap;gap:9px}
+.examples{margin-top:14px;color:var(--sub);font-size:14px}
+button{border:1px solid var(--line);border-radius:9px;background:#fff;padding:5px 11px;font-weight:700}
+button:hover{background:#eee8fa}button:disabled{opacity:.45;cursor:default}
+.heading{justify-content:space-between;align-items:flex-start}
+.badge{background:var(--lime);color:#313b22;border-radius:100px;padding:3px 10px;font-size:13px;font-weight:800}
+.results{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:8px;margin-top:14px;max-height:226px;overflow:auto;padding:4px}
+.results button{text-align:left;padding:8px 10px;background:#faf8fe}.results button:hover,.results button[aria-pressed=true]{background:#eee6ff;border-color:#8066c7;color:#3e2789}
+.results strong,.results small{display:block}.results small{font-weight:500;color:var(--sub);font-size:12px}
+.controls{margin-top:15px;gap:10px}.controls label{display:flex;align-items:center;gap:6px}.print{margin-left:auto;background:var(--accent);color:white;border-color:var(--accent);min-height:42px}.print:hover{background:#3e2789}
+.calendars{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:15px}
+.cal{overflow:hidden;border:1px solid var(--line);border-radius:12px}
+table{border-collapse:collapse;table-layout:fixed;width:100%;text-align:center;font-variant-numeric:tabular-nums}
+caption{padding:10px 3px;background:#eee8fa;color:#432a99;font-weight:800}
+.cal:nth-child(even) caption{background:#edf5ce;color:#35401e}
+th,td{height:31px;padding:0;font-size:13px}th{color:var(--sub);font-weight:700;border-bottom:1px solid var(--line)}.weekend{color:var(--accent)}td:empty{background:#faf9fc}
+footer{padding:20px 0 32px;color:var(--sub);font-size:13px}.print-only{display:none}
+@media(max-width:580px){.wrap{width:calc(100% - 24px)}.hero{grid-template-columns:1fr;margin-top:14px;gap:14px}.art{display:none}.form{gap:8px}.form label{font-size:12px}.calendars{gap:7px}th,td{font-size:11px;height:27px}.print{margin-left:0}}
+@media print{body{background:white;color:black}.wrap{width:100%}.site,.hero,#query,#matches,footer,.controls,#preview,#compare .heading{display:none!important}#compare{padding:0;margin:0;border:0;box-shadow:none}.print-only{display:block}.print-pair{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:10px 0;break-inside:avoid}.cal{border-color:#aaa}th,td{height:20px;font-size:10px}caption{padding:3px}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/calendar-year-match/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="同款日历查询器｜哪些年份的公历完全一样">
+<meta property="og:description" content="查询哪些年份的公历与目标年份完全相同，查看闰年和元旦星期，并排比较两个月历，切换每周起始日并打印全年对照。">
+<meta property="og:url" content="https://yyh12366.github.io/tools/calendar-year-match/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="同款日历查询器｜哪些年份的公历完全一样">
+<meta name="twitter:description" content="查询哪些年份的公历与目标年份完全相同，查看闰年和元旦星期，并排比较两个月历，切换每周起始日并打印全年对照。">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<header class="site"><div class="wrap"><div class="brand"><span class="mark" aria-hidden="true">▦</span>同款日历</div><small>公历工具 · 离线可用</small></div></header>
+<main class="wrap">
+<section class="hero"><div><h1>哪些年份的公历<br>完全一样？</h1><p>从元旦到年末，找到每个日期都落在同一星期的年份。</p></div><div class="art" aria-hidden="true"><span class="tile">2027</span>＝<span class="tile">2038</span></div></section>
+<section class="panel" id="query" aria-labelledby="query-title">
+<h2 id="query-title">查询年份</h2>
+<div class="form">
+<label>目标年份<input id="year" type="number" min="1" max="9999" step="1" value="2027" required></label>
+<label>向前查询（年）<input id="before" type="number" min="0" max="9998" step="1" value="30" required></label>
+<label>向后查询（年）<input id="after" type="number" min="0" max="9998" step="1" value="30" required></label>
+</div>
+<div class="examples"><span>快速示例</span><button type="button" data-example="2027">2027</button><button type="button" data-example="2021">2021</button></div>
+</section>
+<section class="panel" id="matches" aria-labelledby="matches-title">
+<div class="heading"><h2 id="matches-title">匹配年份</h2><span class="badge" id="count"></span></div>
+<p class="muted" id="status" role="status"></p>
+<div class="results" id="results" aria-label="选择要对照的匹配年份"></div>
+</section>
+<section class="panel" id="compare" aria-labelledby="compare-title">
+<div class="heading"><div><h2 id="compare-title">月历对照</h2><p class="muted" id="comparison"></p></div></div>
+<div class="controls">
+<label>月份<select id="month" aria-label="月份"></select></label>
+<label>周起始日<select id="week"><option value="1">周一</option><option value="0">周日</option></select></label>
+<button type="button" id="print" class="print">打印全年对照</button>
+</div>
+<div class="calendars" id="preview"></div>
+<div class="print-only" id="printout"></div>
+</section>
+</main>
+<footer class="wrap">匹配条件是闰年状态和元旦星期均相同。支持公历 1–9999 年，并将现行公历规则向前推算。</footer>
+<script>
+'use strict';
+const get = id => document.getElementById(id);
+const inputs = ['year', 'before', 'after'].map(get);
+const weekdays = ['日','一','二','三','四','五','六'];
+
+function isLeap(year) {
+  return year % 4 === 0 && (year % 100 !== 0 || year % 400 === 0);
+}
+
+function januaryFirst(year) {
+  const previous = year - 1;
+  const leapDays = Math.floor(previous / 4) - Math.floor(previous / 100) + Math.floor(previous / 400);
+  return (previous + leapDays + 1) % 7;
+}
+
+function yearLabel(year) {
+  return (isLeap(year) ? '闰年' : '平年') + ' · 元旦周' + weekdays[januaryFirst(year)];
+}
+
+function matchingYears(target, start, end) {
+  const leap = isLeap(target);
+  const first = januaryFirst(target);
+  const years = [];
+  for (let year = start; year <= end; year++) {
+    if (year !== target && isLeap(year) === leap && januaryFirst(year) === first) years.push(year);
+  }
+  return years;
+}
+
+function calendar(year, month, weekStart) {
+  const lengths = [31, isLeap(year) ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+  const precedingDays = lengths.slice(0, month).reduce((sum, days) => sum + days, 0);
+  const offset = (januaryFirst(year) + precedingDays - weekStart + 7) % 7;
+  const weekday = column => (column + weekStart) % 7;
+  const weekend = column => [0, 6].includes(weekday(column)) ? ' class="weekend"' : '';
+  let html = '<div class="cal"><table><caption>' + year + ' 年 ' + (month + 1) + ' 月</caption><thead><tr>';
+  for (let column = 0; column < 7; column++) {
+    html += '<th scope="col"' + weekend(column) + '>周' + weekdays[weekday(column)] + '</th>';
+  }
+  html += '</tr></thead><tbody>';
+  for (let row = 0; row < Math.ceil((offset + lengths[month]) / 7); row++) {
+    html += '<tr>';
+    for (let column = 0; column < 7; column++) {
+      const day = row * 7 + column - offset + 1;
+      html += '<td' + weekend(column) + '>' + (day > 0 && day <= lengths[month] ? day : '') + '</td>';
+    }
+    html += '</tr>';
+  }
+  return html + '</tbody></table></div>';
+}
+
+let target = null;
+let selected = null;
+const months = Array.from({length: 12}, (_, index) => index);
+get('month').replaceChildren(...months.map(month => new Option((month + 1) + ' 月', month)));
+
+function renderComparison() {
+  const ready = selected !== null;
+  const weekStart = Number(get('week').value);
+  get('compare').hidden = !ready;
+  get('printout').replaceChildren();
+  if (!ready) {
+    get('preview').replaceChildren();
+    return;
+  }
+  get('comparison').textContent = target + ' 年与 ' + selected + ' 年';
+  const month = Number(get('month').value);
+  get('preview').innerHTML = calendar(target, month, weekStart) + calendar(selected, month, weekStart);
+}
+
+function update() {
+  get('results').replaceChildren();
+  if (inputs.some(input => !input.validity.valid)) {
+    target = selected = null;
+    get('count').textContent = '等待有效输入';
+    get('status').textContent = '请输入整数。目标年份为 1–9999，查询跨度为 0–9998。';
+    renderComparison();
+    return;
+  }
+  const [year, before, after] = inputs.map(input => input.valueAsNumber);
+  const start = Math.max(1, year - before);
+  const end = Math.min(9999, year + after);
+  const matches = matchingYears(year, start, end);
+  if (target !== year || !matches.includes(selected)) {
+    selected = matches.find(match => match > year) ?? matches.at(-1) ?? null;
+  }
+  target = year;
+  get('count').textContent = matches.length + ' 个匹配';
+  get('status').textContent = year + ' 年 · ' + yearLabel(year) + ' ｜ 查询范围 ' + start + '–' + end + ' 年'
+    + (matches.length ? '，选择年份查看对照。' : '，范围内没有其他匹配年份。');
+  const fragment = document.createDocumentFragment();
+  for (const match of matches) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.dataset.year = match;
+    button.setAttribute('aria-pressed', String(match === selected));
+    button.innerHTML = '<strong>' + match + ' 年</strong><small>' + yearLabel(match) + '</small>';
+    fragment.append(button);
+  }
+  get('results').append(fragment);
+  renderComparison();
+}
+
+function preparePrint() {
+  if (selected === null) return;
+  const weekStart = Number(get('week').value);
+  get('printout').innerHTML = '<h2>' + target + ' 年与 ' + selected + ' 年全年日历对照</h2><p>'
+    + yearLabel(target) + ' ｜ 每周从周' + weekdays[weekStart] + '开始</p>'
+    + months.map(month => '<div class="print-pair">' + calendar(target, month, weekStart)
+      + calendar(selected, month, weekStart) + '</div>').join('');
+}
+
+inputs.forEach(input => input.addEventListener('input', update));
+document.querySelectorAll('[data-example]').forEach(button => button.addEventListener('click', () => {
+  get('year').value = button.dataset.example;
+  get('before').value = get('after').value = '30';
+  update();
+}));
+get('results').addEventListener('click', event => {
+  const button = event.target.closest('[data-year]');
+  if (!button) return;
+  get('results').querySelector('[aria-pressed="true"]')?.setAttribute('aria-pressed', 'false');
+  button.setAttribute('aria-pressed', 'true');
+  selected = Number(button.dataset.year);
+  renderComparison();
+});
+get('month').addEventListener('change', renderComparison);
+get('week').addEventListener('change', renderComparison);
+get('print').addEventListener('click', () => {
+  preparePrint();
+  window.print();
+});
+window.addEventListener('beforeprint', preparePrint);
+update();
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/message-queue-backlog-calculator/"><span class="ghub-tag">Tools</span><span>消息队列积压计算器：多久清完，要几个消费者</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/llm-eval-regression-calculator/"><span class="ghub-tag">Tools</span><span>大模型评测对比计算器：通过率与回归项</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/search-report-total-reconciliation/"><span class="ghub-tag">Tools</span><span>搜索报告总数与页面明细对账器</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>
