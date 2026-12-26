@@ -1,0 +1,375 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<link rel="icon" href="data:,">
+<title>LLM API Cost Calculator – Compare Token Pricing &amp; Monthly Spend</title>
+<meta name="description" content="Estimate LLM API costs per request, day, and billing month. Compare two scenarios using input, cache read, cache write, output, and reasoning tokens.">
+<style>
+:root{font-family:system-ui,sans-serif;color:#17253a;background:#f3f6fa;line-height:1.5;--muted:#4c5d72;--line:#d9e2ef;--blue:#1d4ed8;--teal:#08786a}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0}
+.wrap{width:min(1120px,calc(100% - 48px));margin-inline:auto}
+.hero{color:white;background:radial-gradient(ellipse at 89% 0%,#253b75,transparent 62%),#101d3a;padding:30px 0 78px}
+.mast,.section-head,.card-head,.actions{display:flex;align-items:center;justify-content:space-between;gap:14px}
+.brand{display:flex;align-items:center;gap:11px;font-weight:650;font-size:.88rem}
+.mark{display:grid;align-items:center;justify-content:center;grid-auto-flow:column;gap:3px;width:32px;height:32px;border:1px solid #566b9d;border-radius:9px;background:#223561}
+.mark i{width:3px;border-radius:3px;background:#a8c4ff;height:7px;align-self:end;margin-bottom:9px}
+.mark i:nth-child(2){height:13px}.mark i:nth-child(3){height:10px}
+.offline{display:flex;align-items:center;gap:8px;font-size:.78rem;color:#d6e3ff}
+.offline::before,.dot{content:"";width:8px;height:8px;border-radius:50%;background:#70e0ba;flex:none}
+h1,h2,h3,p{margin:0}
+h1{margin-top:27px;font-size:clamp(2rem,5.4vw,3.65rem);line-height:1.08;letter-spacing:-.055em}
+.hero p{color:#d4e0fa;margin-top:13px;max-width:610px;font-size:1rem}
+main{position:relative;margin-top:-42px!important}
+.panel,.card{background:white;border:1px solid var(--line);border-radius:17px;box-shadow:0 5px 18px #152b4b0a}
+.panel{padding:22px 25px}
+h2{font-size:1.18rem;letter-spacing:-.025em}
+.subtitle,.hint,.status,footer{font-size:.83rem;color:var(--muted)}
+.actions{justify-content:flex-end;flex-wrap:wrap}
+button,input,select,textarea{font:inherit}
+button{cursor:pointer;background:#fff;color:#193b89;border:1px solid #c6d5ed;border-radius:8px;padding:8px 12px;font-weight:650;font-size:.83rem}
+button.primary{background:#214cb3;color:#fff;border-color:#214cb3}
+button:hover:not(:disabled){filter:brightness(.95)}
+button:disabled{opacity:.55;cursor:default}
+:focus-visible{outline:2px solid #3562e2;outline-offset:3px}
+.days{display:flex;align-items:center;gap:8px;font-size:.83rem;font-weight:650}
+.days input{width:70px}
+.totals,.split,.cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.totals{grid-template-columns:repeat(3,minmax(0,1fr));margin-top:16px}
+.tile{border-radius:11px;padding:12px 15px;background:#eef3ff;--accent:var(--blue)}
+.tile.b{background:#e9f7f3;--accent:var(--teal)}
+.tile.delta{background:#f1f4f8;--accent:#43546e}
+.tile span,.tile small{display:block;font-size:.78rem;color:var(--muted)}
+.tile span{font-weight:650}
+.tile strong{display:block;color:var(--accent);font-size:clamp(1.12rem,3vw,1.8rem);letter-spacing:-.04em;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.status{margin-top:8px}
+.status:empty{display:none}
+section.workspace{margin-top:24px}
+.workspace>.section-head{margin-bottom:10px}
+.cards{gap:18px;align-items:start}
+.card{--accent:var(--blue);--tint:#eef3ff;overflow:hidden}
+.card.b{--accent:var(--teal);--tint:#e9f7f3}
+.card-head{border-top:3px solid var(--accent);padding:15px 19px;background:var(--tint)}
+.card-head h3{font-size:1rem;display:flex;align-items:center;gap:8px}
+.card-head .dot{background:var(--accent)}
+.card-head .hint{font-size:.76rem}
+.card-body{padding:15px 19px}
+fieldset{min-width:0;border:0;padding:0;margin:0 0 14px}
+legend{padding:0;font-weight:700;font-size:.88rem;margin-bottom:6px}
+label.field{display:grid;gap:4px;font-size:.78rem;font-weight:600;color:#34455b}
+.split+.split,label.field[data-reasoning]{margin-top:8px}
+input,select,textarea{width:100%;min-width:0;background:#fbfcff;border:1px solid #c5d1e2;border-radius:7px;padding:7px 9px;color:#17253a;font-variant-numeric:tabular-nums;font-size:.88rem}
+input:invalid,input[aria-invalid="true"]{border-color:#b84444}
+.hint{margin-top:5px}
+.output-fields{margin-top:8px}
+.outputs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;border-block:1px solid var(--line);margin-top:10px;padding:10px 0}
+.outputs span{display:block;font-size:.73rem;color:var(--muted)}
+.outputs strong{font-size:.95rem;color:var(--accent);overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.error{font-size:.82rem;color:#9a2727}
+.error:empty{display:none}
+details{margin-top:10px}
+summary{cursor:pointer;font-size:.84rem;font-weight:650;color:#24437c}
+table{width:100%;border-collapse:collapse;margin-top:7px;font-size:.78rem;font-variant-numeric:tabular-nums;table-layout:fixed}
+th,td{text-align:right;padding:5px 0 5px 4px;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
+th:first-child,td:first-child{text-align:left;padding-left:0;width:37%}
+#manual{margin-top:10px}
+footer{padding:20px 0 30px}
+@media(max-width:740px){.wrap{width:calc(100% - 30px)}.hero{padding-top:19px}.panel{padding:15px}.panel>.section-head{align-items:flex-start;flex-direction:column}.actions{justify-content:flex-start}.cards{grid-template-columns:1fr}.tile{padding:8px}.tile small{font-size:.72rem}}
+@media(max-width:375px){.totals{gap:6px}.tile span{font-size:.71rem}.card-body,.card-head{padding-inline:12px}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/llm-api-cost/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="LLM API Cost Calculator – Compare Token Pricing &amp; Monthly Spend">
+<meta property="og:description" content="Estimate LLM API costs per request, day, and billing month. Compare two scenarios using input, cache read, cache write, output, and reasoning tokens.">
+<meta property="og:url" content="https://yyh12366.github.io/tools/llm-api-cost/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="LLM API Cost Calculator – Compare Token Pricing &amp; Monthly Spend">
+<meta name="twitter:description" content="Estimate LLM API costs per request, day, and billing month. Compare two scenarios using input, cache read, cache write, output, and reasoning tokens.">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<header class="hero">
+  <div class="wrap">
+    <div class="mast">
+      <div class="brand"><span class="mark" aria-hidden="true"><i></i><i></i><i></i></span> Token Pricing</div>
+      <span class="offline">Works offline</span>
+    </div>
+    <h1>LLM API Cost Calculator</h1>
+    <p>Estimate token spend per request, per day, and per billing month. Compare two pricing or usage scenarios side by side.</p>
+  </div>
+</header>
+<main class="wrap">
+  <section class="panel" aria-labelledby="summary-title">
+    <div class="section-head">
+      <div><h2 id="summary-title">Monthly comparison</h2><p class="subtitle">Estimated spend in USD</p></div>
+      <div class="actions">
+        <label class="days" for="days">Billing days <input id="days" type="number" min="1" step="1" value="30" required></label>
+        <button type="button" class="primary" id="copy" disabled>Copy cost breakdown</button>
+      </div>
+    </div>
+    <div class="totals" id="totals" aria-live="polite">
+      <div class="tile"><span>Scenario A</span><strong id="month-a">—</strong></div>
+      <div class="tile b"><span>Scenario B</span><strong id="month-b">—</strong></div>
+      <div class="tile delta"><span>Monthly difference</span><strong id="gap">—</strong><small id="winner"></small></div>
+    </div>
+    <p class="status" id="status" role="status"></p>
+    <textarea id="manual" aria-label="Cost breakdown to copy manually" rows="8" readonly hidden></textarea>
+  </section>
+  <section class="workspace" aria-labelledby="scenario-title">
+    <div class="section-head"><div><h2 id="scenario-title">Scenario inputs</h2><p class="subtitle">Example values are editable. Enter provider rates in USD per 1M tokens.</p></div></div>
+    <noscript><p class="error">Enable JavaScript to calculate costs in this browser.</p></noscript>
+    <div class="cards" id="cards"></div>
+  </section>
+  <footer>Estimates cover token charges only. Check your provider’s cache and reasoning billing definitions before entering usage.</footer>
+</main>
+<template id="scenario">
+  <article class="card">
+    <div class="card-head"><h3><span class="dot" aria-hidden="true"></span><span data-name></span></h3><span class="hint">USD · editable estimate</span></div>
+    <div class="card-body">
+      <fieldset>
+        <legend>Rates per 1M tokens</legend>
+        <div class="split">
+          <label class="field">Standard input<input data-key="inputRate" type="number" min="0" step="any" required></label>
+          <label class="field">Cache read<input data-key="readRate" type="number" min="0" step="any" required></label>
+        </div>
+        <div class="split">
+          <label class="field">Cache write<input data-key="writeRate" type="number" min="0" step="any" required></label>
+          <label class="field">Output<input data-key="outputRate" type="number" min="0" step="any" required></label>
+        </div>
+      </fieldset>
+      <fieldset>
+        <legend>Usage</legend>
+        <div class="split">
+          <label class="field">Total input tokens / request<input data-key="input" type="number" min="0" step="any" required></label>
+          <label class="field">Output tokens / request<input data-key="output" type="number" min="0" step="any" required></label>
+        </div>
+        <div class="split">
+          <label class="field">Cache read tokens / request<input data-key="read" type="number" min="0" step="any" required></label>
+          <label class="field">Cache write tokens / request<input data-key="write" type="number" min="0" step="any" required></label>
+        </div>
+        <p class="hint" data-input-hint>Cache reads and writes must be disjoint subsets of total input. The rest is standard input.</p>
+        <div class="split output-fields">
+          <label class="field">Requests / day<input data-key="requests" type="number" min="0" step="any" required></label>
+          <label class="field">Reasoning tokens in output<select data-key="reasoningMode"><option value="included">Already included</option><option value="extra">Add separately</option></select></label>
+        </div>
+        <label class="field" data-reasoning hidden>Extra reasoning tokens / request<input data-key="reasoning" type="number" min="0" step="any" value="0" required disabled></label>
+        <p class="hint">Separate reasoning tokens use the output rate. Usage fields accept per-request or daily averages.</p>
+      </fieldset>
+      <p class="error" role="status"></p>
+      <div class="outputs">
+        <div><span>Per request</span><strong data-total="request">—</strong></div>
+        <div><span>Per day</span><strong data-total="day">—</strong></div>
+        <div><span>Per month</span><strong data-total="month">—</strong></div>
+      </div>
+      <details>
+        <summary>Token cost breakdown</summary>
+        <table>
+          <thead><tr><th scope="col">Billing item</th><th scope="col">Tokens / req.</th><th scope="col">Cost / req.</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </details>
+    </div>
+  </article>
+</template>
+<script>
+"use strict";
+
+const fields = ["inputRate", "readRate", "writeRate", "outputRate", "input", "output", "read", "write", "requests"];
+const labels = ["Standard input", "Cache read", "Cache write", "Output incl. reasoning"];
+const examples = [
+  [2.5, 0.5, 3.125, 10, 4000, 800, 0, 0, 1000],
+  [2.5, 0.5, 3.125, 10, 4000, 800, 2800, 400, 1000]
+];
+const byId = id => document.getElementById(id);
+const moneyFormat = new Intl.NumberFormat("en-US", {
+  style: "currency", currency: "USD", maximumFractionDigits: 8
+});
+const numberFormat = new Intl.NumberFormat("en-US", {maximumFractionDigits: 12});
+const money = value => value > 0 && (value < 1e-8 || value >= 1e12)
+  ? "$" + value.toExponential(5) : moneyFormat.format(value);
+const displayNumber = value => value > 0 && (value < 1e-12 || value >= 1e12)
+  ? value.toExponential(5) : numberFormat.format(value);
+const days = byId("days");
+const copy = byId("copy");
+const status = byId("status");
+const manual = byId("manual");
+let report = "";
+
+function makeScenario(values, index) {
+  const card = byId("scenario").content.firstElementChild.cloneNode(true);
+  const suffix = index === 0 ? "a" : "b";
+  const name = "Scenario " + suffix.toUpperCase();
+  const heading = card.querySelector("[data-name]");
+  heading.textContent = name;
+  heading.id = "scenario-" + suffix;
+  card.setAttribute("aria-labelledby", heading.id);
+  card.classList.add(suffix);
+  const inputs = Object.fromEntries(Array.from(card.querySelectorAll("[data-key]"), field => [field.dataset.key, field]));
+  fields.forEach((key, i) => { inputs[key].value = values[i]; });
+  const hint = card.querySelector("[data-input-hint]");
+  hint.id = "input-hint-" + suffix;
+  for (const key of ["input", "read", "write"]) inputs[key].setAttribute("aria-describedby", hint.id);
+  byId("cards").append(card);
+  return {card, inputs, name, suffix};
+}
+
+const scenarios = examples.map(makeScenario);
+
+function calculate(inputs) {
+  const extra = inputs.reasoningMode.value === "extra";
+  const keys = extra ? [...fields, "reasoning"] : fields;
+  if (keys.some(key => !inputs[key].validity.valid || !Number.isFinite(inputs[key].valueAsNumber))) {
+    return {error: "Enter a non-negative number in each visible field."};
+  }
+  const v = Object.fromEntries(keys.map(key => [key, inputs[key].valueAsNumber]));
+  const cached = v.read + v.write;
+  const tolerance = Number.EPSILON * v.input;
+  if (cached > v.input && (!Number.isFinite(cached) || cached - v.input > tolerance)) {
+    return {error: "Cache reads plus writes exceed total input tokens.", invalidCache: true};
+  }
+  const tokens = [Math.max(0, v.input - cached), v.read, v.write, v.output + (v.reasoning ?? 0)];
+  const rates = [v.inputRate, v.readRate, v.writeRate, v.outputRate];
+  const costs = tokens.map((count, index) => count / 1e6 * rates[index]);
+  const request = costs.reduce((total, cost) => total + cost, 0);
+  const day = request * v.requests;
+  const month = days.validity.valid ? day * days.valueAsNumber : null;
+  if (![...tokens, request, day, month ?? 0].every(Number.isFinite)) {
+    return {error: "These values exceed the calculator’s numeric range."};
+  }
+  return {tokens, rates, costs, request, day, month, usage: v, extra};
+}
+
+function renderScenario(scenario) {
+  const {card, inputs, suffix} = scenario;
+  const extra = inputs.reasoningMode.value === "extra";
+  card.querySelector("[data-reasoning]").hidden = !extra;
+  inputs.reasoning.disabled = !extra;
+  const result = calculate(inputs);
+  card.querySelector(".error").textContent = result.error ?? "";
+  for (const key of ["read", "write"]) {
+    if (result.invalidCache) inputs[key].setAttribute("aria-invalid", "true");
+    else inputs[key].removeAttribute("aria-invalid");
+  }
+  for (const key of ["request", "day", "month"]) {
+    card.querySelector('[data-total="' + key + '"]').textContent = result[key] == null ? "—" : money(result[key]);
+  }
+  const table = card.querySelector("tbody");
+  table.replaceChildren();
+  labels.forEach((label, index) => {
+    const row = table.insertRow();
+    row.insertCell().textContent = label;
+    row.insertCell().textContent = result.tokens ? displayNumber(result.tokens[index]) : "—";
+    row.insertCell().textContent = result.costs ? money(result.costs[index]) : "—";
+  });
+  byId("month-" + suffix).textContent = result.month == null ? "—" : money(result.month);
+  return result;
+}
+
+function reportScenario(name, result) {
+  const {usage, extra, rates, tokens, costs, request, day, month} = result;
+  return [
+    name + " · " + displayNumber(usage.requests) + " requests/day",
+    "Total input: " + displayNumber(usage.input) + " tokens/request",
+    extra
+      ? "Output: " + displayNumber(usage.output) + " reported + " + displayNumber(usage.reasoning) + " separate reasoning tokens/request"
+      : "Output: " + displayNumber(usage.output) + " tokens/request (reasoning already included)",
+    ...labels.map((label, i) => label + ": " + displayNumber(tokens[i]) + " tokens/request × " + money(rates[i]) + "/1M = " + money(costs[i]) + "/request"),
+    "Per request: " + money(request) + " | Per day: " + money(day) + " | Per month: " + money(month)
+  ].join("\n");
+}
+
+function update() {
+  manual.hidden = true;
+  manual.value = "";
+  status.textContent = days.validity.valid ? "" : "Enter at least one whole billing day.";
+  const [a, b] = scenarios.map(renderScenario);
+  const ready = a.month != null && b.month != null;
+  const gap = ready ? Math.abs(a.month - b.month) : null;
+  const tied = gap != null && gap <= Number.EPSILON * Math.max(a.month, b.month) * 4;
+  const winner = !ready ? "" : tied ? "Same monthly cost"
+    : (a.month < b.month ? "Scenario A" : "Scenario B") + " costs less";
+  byId("gap").textContent = ready ? money(tied ? 0 : gap) : "—";
+  byId("winner").textContent = winner;
+  copy.disabled = !ready;
+  report = ready ? [
+    "LLM API cost breakdown (USD) · " + days.valueAsNumber + " billing days",
+    reportScenario(scenarios[0].name, a),
+    reportScenario(scenarios[1].name, b),
+    "Monthly difference: " + money(tied ? 0 : gap) + " · " + winner
+  ].join("\n\n") : "";
+}
+
+function selectReport(value) {
+  manual.value = value;
+  manual.hidden = false;
+  manual.focus();
+  manual.select();
+}
+
+copy.addEventListener("click", async () => {
+  const value = report;
+  try {
+    await navigator.clipboard.writeText(value);
+    if (report === value) status.textContent = "Cost breakdown copied.";
+  } catch {
+    if (report !== value) return;
+    selectReport(value);
+    let copied = false;
+    try { copied = document.execCommand("copy"); } catch { /* Keep the text selected. */ }
+    manual.hidden = copied;
+    if (copied) copy.focus();
+    status.textContent = copied ? "Cost breakdown copied." : "Copy the selected text using your device’s Copy command.";
+  }
+});
+
+document.addEventListener("input", event => {
+  if (event.target.matches("input, select")) update();
+});
+update();
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/semver-range-checker/"><span class="ghub-tag">Tools</span><span>npm SemVer 版本范围检查器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/http-cache-timeline/"><span class="ghub-tag">Tools</span><span>HTTP 缓存新鲜度时间轴</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/hdr-playback-checker/"><span class="ghub-tag">Tools</span><span>4K HDR 播放兼容性自检：黑屏、偏灰与无声</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>
