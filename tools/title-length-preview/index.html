@@ -1,0 +1,281 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="逐行批量检查 SEO 标题，实时统计可见字符、估算中英文像素宽度并提示重复。支持手机与桌面截断预览，离线使用。">
+<title>SEO 标题长度检测器｜字符计数与截断预览</title>
+<style>
+:root{color-scheme:light;--ink:#182922;--muted:#52675d;--line:#dce6de;--accent:#125740;--paper:#f2f6ef}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.6 system-ui,sans-serif}
+.wrap{width:min(1120px,calc(100% - 36px));margin:auto}
+header{background:#102d22;color:#f3fff5;padding:24px 0 77px;background-image:radial-gradient(ellipse at 90% 10%,#25543e,transparent 62%)}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;color:#c7ebd5}
+.mark{display:inline-grid;place-items:center;width:30px;height:30px;border:1px solid #6ca589;border-radius:8px;color:#d2f8a6}
+h1{font-size:clamp(32px,6vw,59px);line-height:1.12;letter-spacing:-.045em;margin:27px 0 12px}
+header p{margin:0;color:#cee5d7}
+main.wrap{margin-top:-37px}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:16px}
+.card{background:#fff;border:1px solid var(--line);border-radius:17px;padding:22px;min-width:0;box-shadow:0 8px 24px #1734270a}
+h2{margin:0;font-size:20px;letter-spacing:-.02em}
+.hint,footer{color:var(--muted);font-size:13px}
+.hint{margin:4px 0 14px}
+textarea,select,input,button{font:inherit;color:inherit}
+textarea,select,input[type=number]{background:#f7faf6;border:1px solid #ccd9cf;border-radius:9px;padding:8px 10px}
+textarea{display:block;width:100%;height:153px;resize:vertical}
+button{cursor:pointer;border:1px solid #cddad0;border-radius:8px;background:white;padding:6px 11px}
+button:hover{background:#edf5ed}
+button[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:white}
+:focus-visible{outline:2px solid #317755;outline-offset:2px}
+.actions,.settings,.summary{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.actions{margin-top:12px}
+.settings{margin:12px 0}
+.settings label{margin-left:auto;font-size:13px}
+input[type=number]{width:80px}
+select{width:100%;text-overflow:ellipsis}
+.mock{margin-top:12px;border:1px solid var(--line);background:#fbfcfa;border-radius:11px;padding:12px}
+.mock small{color:var(--muted)}
+.snippet{display:block;max-width:100%;font:20px Arial,sans-serif;color:#234e96;margin:5px 0;overflow-wrap:anywhere;white-space:pre-wrap}
+.results{margin-top:16px}
+.summary{justify-content:space-between;margin-bottom:10px}
+#totals{font-size:13px;color:var(--muted)}
+.rows{display:grid;gap:7px}
+.row{display:grid;grid-template-columns:45px minmax(0,1fr) auto;align-items:center;gap:8px;text-align:left;width:100%;padding:9px 10px;white-space:normal}
+.row[aria-current=true]{border-color:#478064;background:#f1f8f1}
+.line{font-size:12px;color:var(--muted)}
+.row-title{overflow-wrap:anywhere;white-space:pre-wrap}
+.stats{font-size:12px;color:var(--muted);text-align:right}
+strong.warning{color:#91421f}
+mark{background:#ffe5ce;color:#763413;border-radius:3px}
+footer{padding:18px 0 27px}
+@media(max-width:720px){.grid{grid-template-columns:1fr}.card{padding:16px}header{padding-bottom:64px}}
+@media(max-width:420px){.row{grid-template-columns:36px minmax(0,1fr)}.stats{grid-column:2;text-align:left}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/title-length-preview/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="SEO 标题长度检测器｜字符计数与截断预览">
+<meta property="og:description" content="逐行批量检查 SEO 标题，实时统计可见字符、估算中英文像素宽度并提示重复。支持手机与桌面截断预览，离线使用。">
+<meta property="og:url" content="https://yyh12366.github.io/tools/title-length-preview/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="SEO 标题长度检测器｜字符计数与截断预览">
+<meta name="twitter:description" content="逐行批量检查 SEO 标题，实时统计可见字符、估算中英文像素宽度并提示重复。支持手机与桌面截断预览，离线使用。">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<header><div class="wrap">
+<div class="brand"><span class="mark" aria-hidden="true">⌕</span> SEO 编辑工具</div>
+<h1>SEO 标题长度检测器</h1>
+<p>发布前逐行检查字符数、像素宽度与重复标题。</p>
+</div></header>
+<main class="wrap">
+<div class="grid">
+<section class="card">
+<h2><label for="titles">批量输入标题</label></h2>
+<p class="hint" id="input-help">每行一个标题，自动忽略空行与首尾空白。</p>
+<textarea id="titles" aria-describedby="input-help" autocomplete="off" spellcheck="false" placeholder="在这里粘贴网页标题"></textarea>
+<div class="actions"><button id="sample" type="button">载入样例</button><button id="clear" type="button">清空</button></div>
+</section>
+<section class="card">
+<h2>搜索结果预览</h2>
+<div class="settings">
+<div role="group" aria-label="预览设备"><button type="button" data-device="mobile" aria-pressed="false">手机</button> <button type="button" data-device="desktop" aria-pressed="true">桌面</button></div>
+<label for="limit">宽度上限 <input id="limit" type="number" min="24" max="2000" step="1" value="580"> px</label>
+</div>
+<select id="selection" aria-label="选择预览标题"></select>
+<div class="mock"><small>虚构站点 · 搜索结果示意</small><span class="snippet" id="preview"></span><small id="cut"></small></div>
+</section>
+</div>
+<section class="card results" aria-labelledby="results-heading">
+<div class="summary"><h2 id="results-heading">逐行检测</h2><span id="totals" role="status"></span></div>
+<p class="hint">按可见字符计数，像素宽度基于本机字体估算。点击一行查看预览，橙色标出超限部分。</p>
+<div class="rows" id="rows"></div>
+</section>
+<footer>实际搜索结果可能改写标题，显示宽度也会随设备和字体变化。输入仅在当前页面内存处理，不上传、不留存。</footer>
+</main>
+<script>
+'use strict';
+const byId = id => document.getElementById(id);
+const titles = byId('titles');
+const limit = byId('limit');
+const selection = byId('selection');
+const preview = byId('preview');
+const rows = byId('rows');
+const segmenter = new Intl.Segmenter('zh', { granularity: 'grapheme' });
+const context = document.createElement('canvas').getContext('2d');
+context.font = '20px Arial, sans-serif';
+const measure = title => context.measureText(title).width;
+const samples = [
+  '松塔小镇手记｜四季步道与周末地图',
+  'Paper Lantern Almanac: A Weekend Guide to Imaginary Gardens',
+  '云朵茶屋 ☕️｜亲子手作 👨‍👩‍👧‍👦 与彩虹贴纸 🌈',
+  '松塔小镇手记｜四季步道与周末地图'
+];
+const widths = { desktop: 580, mobile: 360 };
+let device = 'desktop';
+let selected = null;
+
+function analyze(title, cap) {
+  const characters = Array.from(segmenter.segment(title));
+  const width = measure(title);
+  let fit = characters.length;
+  if (width > cap) {
+    let low = 0;
+    let high = fit - 1;
+    while (low < high) {
+      const middle = Math.ceil((low + high) / 2);
+      const prefix = title.slice(0, characters[middle].index);
+      if (measure(prefix + '…') <= cap) low = middle;
+      else high = middle - 1;
+    }
+    fit = low;
+  }
+  const offset = characters[fit]?.index ?? title.length;
+  return { count: characters.length, width, fit, head: title.slice(0, offset), tail: title.slice(offset) };
+}
+
+function render() {
+  const cap = Math.min(2000, Math.max(24, Math.round(limit.valueAsNumber || widths[device])));
+  const entries = [];
+  const frequencies = new Map();
+  titles.value.split(/\r?\n/).forEach((text, index) => {
+    const title = text.trim();
+    if (!title) return;
+    const key = title.normalize('NFC');
+    frequencies.set(key, (frequencies.get(key) || 0) + 1);
+    entries.push({ title, line: index + 1, key, ...analyze(title, cap) });
+  });
+  const active = entries.find(entry => entry.line === selected) || entries[0];
+  selected = active?.line ?? null;
+  selection.replaceChildren(...entries.map(entry => new Option(`第 ${entry.line} 行 · ${entry.title}`, entry.line)));
+  selection.disabled = !active;
+  if (active) selection.value = selected;
+  preview.style.width = cap + 'px';
+  preview.textContent = active ? active.head + (active.tail ? '…' : '') : '输入标题后显示预览';
+  byId('cut').textContent = active?.tail ? `第 ${active.fit + 1} 个字符起省略（计入省略号宽度）` : active ? '在当前宽度内完整显示' : '';
+  let over = 0;
+  let repeats = 0;
+  const fragment = document.createDocumentFragment();
+  for (const entry of entries) {
+    const duplicate = frequencies.get(entry.key) > 1;
+    if (entry.tail) over++;
+    if (duplicate) repeats++;
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'row';
+    button.dataset.line = entry.line;
+    if (entry === active) button.setAttribute('aria-current', 'true');
+    const line = document.createElement('span');
+    line.className = 'line';
+    line.textContent = `第 ${entry.line} 行`;
+    const name = document.createElement('span');
+    name.className = 'row-title';
+    name.textContent = entry.head;
+    if (entry.tail) {
+      const mark = document.createElement('mark');
+      mark.textContent = entry.tail;
+      name.append(mark);
+    }
+    const stats = document.createElement('span');
+    stats.className = 'stats';
+    stats.textContent = `${entry.count} 字符 · ≈ ${entry.width.toFixed(1)} px`;
+    if (entry.tail || duplicate) {
+      const warning = document.createElement('strong');
+      warning.className = 'warning';
+      warning.textContent = (entry.tail ? ' · 超限' : '') + (duplicate ? ' · 重复' : '');
+      stats.append(warning);
+    }
+    button.append(line, name, stats);
+    fragment.append(button);
+  }
+  rows.replaceChildren(fragment);
+  byId('totals').textContent = `${entries.length} 条标题 · ${over} 条超限 · ${repeats} 条重复`;
+}
+titles.addEventListener('input', render);
+limit.addEventListener('input', render);
+limit.addEventListener('change', () => {
+  limit.value = Math.min(2000, Math.max(24, Math.round(limit.valueAsNumber || widths[device])));
+  render();
+});
+selection.addEventListener('change', () => {
+  selected = Number(selection.value);
+  render();
+});
+rows.addEventListener('click', event => {
+  const row = event.target.closest('[data-line]');
+  if (!row) return;
+  selected = Number(row.dataset.line);
+  render();
+  rows.querySelector('[aria-current=true]').focus({ preventScroll: true });
+  byId('selection').scrollIntoView({ block: 'nearest' });
+});
+document.querySelectorAll('[data-device]').forEach(button => {
+  button.addEventListener('click', () => {
+    widths[device] = Number(limit.value);
+    device = button.dataset.device;
+    limit.value = widths[device] || (device === 'desktop' ? 580 : 360);
+    document.querySelectorAll('[data-device]').forEach(option => {
+      option.setAttribute('aria-pressed', String(option === button));
+    });
+    render();
+  });
+});
+byId('sample').addEventListener('click', () => {
+  titles.value = samples.join('\n');
+  selected = null;
+  render();
+  titles.focus();
+});
+byId('clear').addEventListener('click', () => {
+  titles.value = '';
+  render();
+  titles.focus();
+});
+window.addEventListener('pagehide', () => {
+  titles.value = '';
+  render();
+});
+titles.value = samples.join('\n');
+render();
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/business-rule-code-map/"><span class="ghub-tag">Tools</span><span>业务规则与代码入口双向索引生成器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/vps-peak-hour-ping-comparison/"><span class="ghub-tag">Tools</span><span>VPS 三网高峰延迟与丢包对比器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/payment-idempotency-simulator/"><span class="ghub-tag">Tools</span><span>支付幂等模拟器：重试与重复扣款自检</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>

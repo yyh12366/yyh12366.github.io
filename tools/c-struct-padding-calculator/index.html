@@ -1,0 +1,323 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>C 语言结构体大小计算器：对齐与填充</title>
+<meta name="description" content="在线或离线计算 C 语言结构体的字段偏移、对齐、内部与尾部填充。支持 32 位和 64 位 ABI、数组与拖动排序，并逐字节对比两种字段顺序。">
+<style>
+:root{color-scheme:light;--ink:#152b28;--muted:#4e655f;--line:#d7e2dc;--mint:#d9fae7;--green:#09624e;--paper:#f4f7f2;--mono:ui-monospace,Consolas,monospace}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.6 system-ui,sans-serif}main,.top,footer{width:min(1180px,calc(100% - 48px));margin:auto}.top{display:flex;justify-content:space-between;align-items:center;padding:21px 0;font-weight:750}.mark{display:inline-grid;place-items:center;background:#153c33;color:#c9ffdf;border-radius:8px;width:34px;height:34px;margin-right:10px;font-family:var(--mono)}a{color:var(--green)}.hero{display:grid;grid-template-columns:1fr auto;align-items:end;gap:20px;background:#123c33;color:#fff;padding:32px 36px;border-radius:20px;margin:7px 0 22px}.hero h1{font-size:clamp(27px,4vw,46px);line-height:1.15;margin:0 0 12px;letter-spacing:-.045em}.hero p{color:#d4ebe1;margin:0}.examples,.actions,.layout-tools,.legend{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.hero button{background:#235246;color:white;border-color:#639285}.grid{display:grid;grid-template-columns:1.1fr 1fr;gap:18px;align-items:start}.card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:19px;min-width:0}.card h2{font-size:19px;margin:0 0 4px}.card p{margin:3px 0 14px;color:var(--muted)}.controls{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:16px 0}button,select,input{font:inherit;color:inherit}button,select{border:1px solid #b9cdc3;background:white;border-radius:8px;padding:5px 9px}button{cursor:pointer}button:hover{border-color:var(--green);background:#eaf6ef}.hero button:hover,.primary:hover{background:#2c705c}.primary{background:var(--green);color:white;border-color:var(--green)}button:disabled{opacity:.45;cursor:default}input:focus,button:focus-visible,select:focus-visible,summary:focus-visible{outline:2px solid #14856c;outline-offset:2px}.fields{display:grid;gap:7px}.field,.head{display:grid;grid-template-columns:27px minmax(84px,1.4fr) repeat(3,minmax(43px,.65fr)) minmax(79px,auto);gap:6px;align-items:center}.head{color:var(--muted);font-size:12px;margin-bottom:6px;padding-inline:4px}.field{padding:5px 4px;background:#f2f7f3;border-radius:8px}.field input,.field select{min-width:0;width:100%;padding:4px;border:1px solid #bdcfc5;border-radius:6px;background:#fff}.field input:disabled{background:#e9f0eb;color:#465c52}.drag{cursor:grab;text-align:center;color:var(--green);font-weight:800}.drop{outline:2px solid #16866a}.row-buttons{display:flex;gap:3px}.row-buttons button{padding:2px 5px}.actions{margin-top:13px}.metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;margin:14px 0}.metric{background:#eff6f0;border-radius:9px;padding:8px;overflow-wrap:anywhere}.metric:first-child{background:var(--mint)}.metric small{display:block;color:var(--muted)}.metric strong{font:700 clamp(16px,2vw,25px)/1.2 var(--mono)}.table-wrap{overflow:auto}table{width:100%;border-collapse:collapse;text-align:left;white-space:nowrap}th,td{padding:5px 7px;border-bottom:1px solid #e5eee7}th{font-size:12px;color:var(--muted)}td:not(:first-child){font-family:var(--mono)}.compare,.notes{margin-top:18px}.compare-head{display:flex;justify-content:space-between;align-items:start;gap:12px;flex-wrap:wrap}.legend{font-size:12px;margin:12px 0}.legend span,.byte{border-radius:5px;padding:2px 6px}.data{background:#d9f6e6}.internal{background:#f8e3a9}.tail{background:#e7dff9}.blank{background:#f2f5f1;color:#617269}.byte-grid{display:grid;grid-template-columns:repeat(16,minmax(0,1fr));gap:4px}.byte{padding:5px 0;text-align:center;font:12px/1.45 var(--mono)}.byte small{display:block;font-size:10px;overflow-wrap:anywhere}.map-title{margin:12px 0 5px;font-size:14px}.layout-tools{margin-top:12px}.notes details{border-top:1px solid var(--line);padding:9px 0}.notes summary{cursor:pointer;font-weight:650}.notes pre{overflow:auto;background:#123c33;color:#e6fff0;border-radius:10px;padding:14px;font:13px/1.6 var(--mono)}footer{padding:18px 0 26px;color:var(--muted);font-size:13px}.error{color:#922b23!important}
+@media(max-width:900px){.hero,.grid{grid-template-columns:1fr}.hero{align-items:start}.byte-grid{grid-template-columns:repeat(8,minmax(0,1fr))}}
+@media(max-width:470px){main,.top,footer{width:calc(100% - 20px)}.hero{padding:22px 15px}.card{padding:12px}.field,.head{gap:4px;grid-template-columns:18px minmax(65px,1fr) repeat(3,minmax(38px,.6fr)) 70px}.row-buttons button{padding:3px}.metric{padding:6px}.top a{font-size:13px}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/c-struct-padding-calculator/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="C 语言结构体大小计算器：对齐与填充">
+<meta property="og:description" content="在线或离线计算 C 语言结构体的字段偏移、对齐、内部与尾部填充。支持 32 位和 64 位 ABI、数组与拖动排序，并逐字节对比两种字段顺序。">
+<meta property="og:url" content="https://yyh12366.github.io/tools/c-struct-padding-calculator/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="C 语言结构体大小计算器：对齐与填充">
+<meta name="twitter:description" content="在线或离线计算 C 语言结构体的字段偏移、对齐、内部与尾部填充。支持 32 位和 64 位 ABI、数组与拖动排序，并逐字节对比两种字段顺序。">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<header class="top"><span><span class="mark" aria-hidden="true">{ }</span>C 结构体工具</span><a href="#verification">计算规则与验证 ↓</a></header>
+<main>
+<section class="hero">
+<div><h1>C 语言结构体大小计算器</h1><p>查看字段偏移、对齐与填充，逐字节比较两种字段顺序。</p></div>
+<div class="examples"><button id="example32">加载 32 位示例</button><button id="example64">加载 64 位示例</button></div>
+</section>
+<div class="grid">
+<section class="card" aria-labelledby="fields-title">
+<h2 id="fields-title">结构体字段</h2>
+<p>拖动手柄或使用 ↑ ↓ 调整顺序。大小和对齐均以字节计。</p>
+<div class="controls"><label for="abi">ABI 预设</label><select id="abi"><option value="x64">x86-64 System V · LP64</option><option value="x86">i386 System V · ILP32</option><option value="win">Windows x64 · MSVC LLP64</option></select></div>
+<div class="head" aria-hidden="true"><span>排序</span><span>类型</span><span>大小</span><span>对齐</span><span>长度</span><span>操作</span></div>
+<div class="fields" id="fields"></div>
+<div class="actions"><button class="primary" id="add">＋ 添加字段</button><button id="snapshot">保存为对照顺序</button></div>
+<p id="status" role="status"></p>
+</section>
+<section class="card" aria-labelledby="result-title">
+<h2 id="result-title">当前布局</h2>
+<p>偏移从 0 开始。区间含起始字节，结束位置为下一个字节。</p>
+<div class="metrics" id="metrics" aria-live="polite"></div>
+<div class="table-wrap"><table aria-label="字段偏移与填充"><thead><tr><th scope="col">字段</th><th scope="col">偏移</th><th scope="col">区间</th><th scope="col">大小</th><th scope="col">前置填充</th></tr></thead><tbody id="offsets"></tbody></table></div>
+</section>
+</div>
+<section class="card compare" aria-labelledby="map-title">
+<div class="compare-head"><div><h2 id="map-title">逐字节对比</h2><p id="comparison-result"></p></div><label>对照顺序 <select id="mode"><option value="aligned">按对齐降序</option><option value="saved">已保存的顺序</option></select></label></div>
+<div class="legend"><span class="data">F 编号 · 字段数据</span><span class="internal">内 · 内部填充</span><span class="tail">尾 · 尾部填充</span><span class="blank">— · 超出总大小</span></div>
+<div id="maps"></div>
+<div class="layout-tools"><button id="prev">上一段</button><span id="pages"></span><button id="next">下一段</button><label for="jump">跳到字节</label><input id="jump" type="number" min="0" step="1" style="width:8em"><button id="go">跳转</button></div>
+</section>
+<section class="card notes" id="verification" aria-labelledby="verify-title">
+<h2 id="verify-title">计算规则与验证</h2>
+<details open><summary>对齐与 ABI 假设</summary><p>普通 C 结构体依声明顺序布局。每个字段放在下一个满足其对齐值的偏移处，字段之间的空隙是内部填充。结构体对齐取字段对齐的最大值，总大小向上取整到该对齐的倍数，末尾补齐的字节是尾部填充。</p><p>数组大小等于元素大小乘以长度，数组沿用元素对齐。选择「自定义」可输入大小与对齐，对齐须为 2 的幂，元素大小须为对齐的倍数。所有长度须为正整数。Windows 预设采用 MSVC 的默认类型布局。位字段、柔性数组、空结构体、打包指令与显式对齐属性不在模型内。</p></details>
+<details open><summary>用 sizeof 和 offsetof 核对内置示例</summary><p>示例对应 i386 System V 和 x86-64 System V。两种 ABI 下，原序的字段偏移依次为 0、4、8、12 和 0、8、16、20，总大小分别是 16 和 24 字节。按对齐降序后，总大小分别是 12 和 16 字节。保存代码为 layout.c，在备有对应目标工具链的环境中运行 <code>cc -std=c11 -m32 layout.c -o layout &amp;&amp; ./layout</code>，或将 <code>-m32</code> 换成 <code>-m64</code>。</p>
+<pre><code>#include &lt;stddef.h&gt;
+#include &lt;stdio.h&gt;
+
+struct Original { char tag; void *ptr; char flags[3]; int count; };
+struct Reordered { void *ptr; int count; char tag; char flags[3]; };
+
+#define SHOW(T) printf(#T " size=%zu align=%zu tag=%zu ptr=%zu flags=%zu count=%zu\n", \
+    sizeof(struct T), _Alignof(struct T), offsetof(struct T, tag), \
+    offsetof(struct T, ptr), offsetof(struct T, flags), offsetof(struct T, count))
+
+int main(void) {
+    SHOW(Original);
+    SHOW(Reordered);
+    return 0;
+}</code></pre></details>
+</section>
+</main>
+<footer>离线运行 · 仅在当前页面处理字段类型和数值，刷新后重置。</footer>
+<script>
+'use strict';
+const byId = id => document.getElementById(id);
+const types = ['char','short','int','long','long long','float','double','long double','void *','size_t','自定义'];
+const presets = {
+  x64: [[1,1],[2,2],[4,4],[8,8],[8,8],[4,4],[8,8],[16,16],[8,8],[8,8]],
+  x86: [[1,1],[2,2],[4,4],[4,4],[8,4],[4,4],[8,4],[12,4],[4,4],[4,4]],
+  win: [[1,1],[2,2],[4,4],[4,4],[8,8],[4,4],[8,8],[8,8],[8,8],[8,8]]
+};
+const pageSize = 32;
+let fields = [], nextId = 1, saved = [], page = 0, dragged = null, mapLength = 0;
+const makeField = (type, length = '1') => ({id:nextId++,type,length,size:'1',align:'1'});
+const dimensions = field => field.type === '自定义'
+  ? [field.size,field.align] : presets[byId('abi').value][types.indexOf(field.type)];
+const positive = value => Number.isSafeInteger(Number(value)) && Number(value) > 0 && /^\d+$/.test(String(value));
+const pad = (offset, align) => (align - offset % align) % align;
+
+function calculate(items) {
+  let end = 0, alignment = 1, internal = 0;
+  const rows = items.map(field => {
+    const [size, align] = dimensions(field).map(Number);
+    const bytes = size * Number(field.length);
+    const before = pad(end, align);
+    const start = end + before;
+    end = start + bytes;
+    if (!Number.isSafeInteger(end)) throw Error('布局大小超出可精确计算的范围。');
+    alignment = Math.max(alignment, align);
+    internal += before;
+    return {field, start, bytes, end, before};
+  });
+  const tail = pad(end, alignment);
+  if (!Number.isSafeInteger(end + tail)) throw Error('布局大小超出可精确计算的范围。');
+  return {rows, alignment, internal, tail, end, total:end + tail};
+}
+
+function move(from, to, focus) {
+  if (from === to || from < 0 || to < 0 || to >= fields.length) return;
+  const [field] = fields.splice(from, 1);
+  fields.splice(to, 0, field);
+  drawFields();
+  if (focus) {
+    const row = byId('fields').children[to];
+    const button = row.querySelector(focus);
+    (button.disabled ? row.querySelector('select') : button).focus();
+  }
+  refresh();
+}
+
+function drawFields() {
+  byId('fields').innerHTML = fields.map((field,index) => {
+    const [size,align] = dimensions(field);
+    const disabled = field.type === '自定义' ? '' : 'disabled';
+    return `<div class="field" data-id="${field.id}">
+      <span class="drag" draggable="true" title="拖动 F${field.id} 排序" aria-hidden="true">⠿</span>
+      <select aria-label="F${field.id} 类型" title="F${field.id} 类型">${types.map(type => `<option${type === field.type ? ' selected' : ''}>${type}</option>`).join('')}</select>
+      <input type="number" min="1" step="1" aria-label="F${field.id} 元素大小" ${disabled}>
+      <input type="number" min="1" step="1" aria-label="F${field.id} 对齐" ${disabled}>
+      <input type="number" min="1" step="1" aria-label="F${field.id} 数组长度">
+      <div class="row-buttons"><button class="up" aria-label="上移 F${field.id}" ${index ? '' : 'disabled'}>↑</button><button class="down" aria-label="下移 F${field.id}" ${index + 1 < fields.length ? '' : 'disabled'}>↓</button><button class="remove" aria-label="删除 F${field.id}">×</button></div></div>`;
+  }).join('');
+  [...byId('fields').children].forEach((row,index) => {
+    const field = fields[index];
+    const select = row.querySelector('select');
+    const inputs = row.querySelectorAll('input');
+    const [size, align] = dimensions(field);
+    [size,align,field.length].forEach((value,i) => { inputs[i].value = value; });
+    select.onchange = () => {
+      if (select.value === '自定义') [field.size,field.align] = dimensions(field).map(String);
+      field.type = select.value;
+      drawFields();
+      byId('fields').children[index].querySelector('select').focus();
+      refresh();
+    };
+    ['size','align','length'].forEach((key,i) => { inputs[i].oninput = () => { field[key] = inputs[i].value; refresh(); }; });
+    row.querySelector('.up').onclick = () => move(index,index-1,'.up');
+    row.querySelector('.down').onclick = () => move(index,index+1,'.down');
+    row.querySelector('.remove').onclick = () => {
+      fields.splice(index,1);
+      drawFields();
+      const next = byId('fields').children[Math.min(index,fields.length-1)];
+      (next ? next.querySelector('.remove') : byId('add')).focus();
+      refresh();
+    };
+    const handle = row.querySelector('.drag');
+    handle.ondragstart = event => {
+      dragged = field.id;
+      event.dataTransfer.setData('text/plain', String(field.id));
+      event.dataTransfer.effectAllowed = 'move';
+    };
+    handle.ondragend = () => { dragged = null; row.classList.remove('drop'); };
+    row.ondragover = event => {
+      if (dragged === null || dragged === field.id) return;
+      event.preventDefault();
+      event.dataTransfer.dropEffect = 'move';
+      row.classList.add('drop');
+    };
+    row.ondragleave = event => { if (!row.contains(event.relatedTarget)) row.classList.remove('drop'); };
+    row.ondrop = event => {
+      event.preventDefault();
+      if (dragged !== null) move(fields.findIndex(item => item.id === dragged),index);
+      dragged = null;
+    };
+  });
+}
+
+function map(title, layout, count) {
+  const cells = Array.from({length:count},(_,i) => {
+    const offset = page * pageSize + i;
+    const row = layout.rows.find(item => offset >= item.start && offset < item.end);
+    const [kind,label,description] = row ? ['data','F'+row.field.id,'字段 F'+row.field.id]
+      : offset >= layout.total ? ['blank','—','超出总大小']
+      : offset >= layout.end ? ['tail','尾','尾部填充'] : ['internal','内','内部填充'];
+    return `<div class="byte ${kind}" title="字节 ${offset} · ${description}" aria-label="字节 ${offset} · ${description}"><small>${offset}</small>${label}</div>`;
+  });
+  return `<h3 class="map-title">${title} · ${layout.total} B</h3><div class="byte-grid">${cells.join('')}</div>`;
+}
+
+function refresh() {
+  const status = byId('status');
+  status.classList.remove('error');
+  status.textContent = '';
+  byId('snapshot').disabled = !fields.length;
+  byId('mode').options[1].disabled = !saved.length;
+  try {
+    if (!fields.length) throw Error('添加字段后即可计算布局。');
+    for (const field of fields) {
+      const [size,align] = dimensions(field);
+      if (![size,align,field.length].every(positive)) throw Error(`F${field.id} 的大小、对齐和长度须为可精确表示的正整数。`);
+      const alignment = BigInt(align);
+      if ((alignment & (alignment - 1n)) !== 0n || Number(size) % Number(align) !== 0) {
+        throw Error(`F${field.id} 的对齐须为 2 的幂，元素大小须为对齐的倍数。`);
+      }
+    }
+    const current = calculate(fields);
+    const sorted = [...fields];
+    if (byId('mode').value === 'saved') {
+      const rank = new Map(saved.map((id,index) => [id,index]));
+      sorted.sort((a,b) => (rank.get(a.id) ?? Infinity) - (rank.get(b.id) ?? Infinity));
+    } else {
+      sorted.sort((a,b) => Number(dimensions(b)[1]) - Number(dimensions(a)[1]));
+    }
+    const comparison = calculate(sorted);
+    byId('metrics').innerHTML = [['总大小',current.total],['结构体对齐',current.alignment],['内部填充',current.internal],['尾部填充',current.tail]]
+      .map(([label,value]) => `<div class="metric"><small>${label}</small><strong>${value}</strong> B</div>`).join('');
+    byId('offsets').innerHTML = current.rows.map(({field,start,end,bytes,before}) =>
+      `<tr><td>F${field.id} · ${field.type}</td><td>${start}</td><td>[${start}, ${end})</td><td>${bytes}</td><td>${before}</td></tr>`).join('');
+    const delta = comparison.total - current.total;
+    byId('comparison-result').textContent = delta === 0 ? '两种顺序的总大小相同。'
+      : `对照顺序比当前顺序${delta < 0 ? '少' : '多'} ${Math.abs(delta)} B。`;
+    mapLength = Math.max(current.total, comparison.total);
+    page = Math.min(page, Math.floor((mapLength-1)/pageSize));
+    const first = page * pageSize;
+    const count = Math.min(pageSize, mapLength-first);
+    byId('maps').innerHTML = map('A · 当前顺序',current,count) + map('B · 对照顺序',comparison,count);
+    byId('pages').textContent = `字节 ${first}–${first+count-1} / ${mapLength} B`;
+    byId('prev').disabled = page === 0;
+    byId('next').disabled = first+count >= mapLength;
+    byId('jump').max = mapLength-1;
+    byId('jump').disabled = byId('go').disabled = false;
+  } catch (error) {
+    status.textContent = error.message;
+    status.classList.toggle('error',fields.length > 0);
+    byId('snapshot').disabled = true;
+    for (const id of ['metrics','offsets','comparison-result','maps','pages']) byId(id).textContent = '';
+    for (const id of ['prev','next','jump','go']) byId(id).disabled = true;
+    mapLength = 0;
+  }
+}
+
+function example(abi) {
+  byId('abi').value = abi;
+  nextId = 1;
+  fields = [makeField('char'),makeField('void *'),makeField('char','3'),makeField('int')];
+  page = 0;
+  saved = [];
+  byId('mode').value = 'aligned';
+  drawFields();
+  refresh();
+}
+byId('abi').onchange = () => { drawFields(); refresh(); };
+byId('mode').onchange = () => { page = 0; refresh(); };
+byId('example32').onclick = () => example('x86');
+byId('example64').onclick = () => example('x64');
+byId('add').onclick = () => {
+  fields.push(makeField('char'));
+  drawFields();
+  byId('fields').lastElementChild.querySelector('select').focus();
+  refresh();
+};
+byId('snapshot').onclick = () => {
+  saved = fields.map(field => field.id);
+  byId('mode').options[1].disabled = false;
+  byId('mode').value = 'saved';
+  refresh();
+  byId('status').textContent = '已保存当前顺序。调整字段顺序后即可对比。';
+};
+byId('prev').onclick = () => { page--; refresh(); };
+byId('next').onclick = () => { page++; refresh(); };
+byId('go').onclick = () => {
+  const input = byId('jump');
+  if (!input.value || !input.reportValidity() || !mapLength) return;
+  page = Math.floor(Number(input.value)/pageSize);
+  refresh();
+};
+byId('jump').onkeydown = event => { if (event.key === 'Enter') byId('go').click(); };
+example('x64');
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/calendar-year-match/"><span class="ghub-tag">Tools</span><span>同款日历查询器：哪些年份的公历完全一样</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/readme-template-builder/"><span class="ghub-tag">Tools</span><span>GitHub README 生成器：按项目类型组装模板</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/data-lineage-impact-checker/"><span class="ghub-tag">Tools</span><span>数据血缘影响分析器：改一张表会影响哪些报表</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>
