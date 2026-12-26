@@ -1,0 +1,247 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>两种产品怎么排产？产量组合计算器</title>
+<meta name="description" content="输入两种产品的单件资源消耗、贡献利润和可用工时及原料上限，计算最优整数产量组合，查看资源余量与并列方案，并复制到 Excel。">
+<style>
+:root{color-scheme:light;--ink:#192b27;--muted:#50635c;--line:#dce4dd;--paper:#f5f6ef;--green:#174c3d;--lime:#dfefaf;font:16px/1.55 system-ui,sans-serif}
+*{box-sizing:border-box}body{margin:0;color:var(--ink);background:var(--paper)}button,input,textarea{font:inherit}.wrap{width:min(1140px,calc(100% - 48px));margin:auto}.mast{border-bottom:1px solid var(--line)}.mast .wrap{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:66px}.brand{display:flex;align-items:center;gap:10px;font-weight:750}.mark{display:grid;place-items:center;width:30px;height:30px;border-radius:8px;background:var(--green);color:var(--lime);font-size:19px}.local{font-size:.82rem;color:var(--muted)}.local::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:#4b8068;margin-right:7px}
+.hero{position:relative;overflow:hidden;background:#153d32;color:#fff;border-radius:24px;margin:30px 0 24px;padding:42px 44px;min-height:240px;display:flex;align-items:center;justify-content:space-between;gap:24px}.hero h1{font-size:clamp(2rem,5vw,3.55rem);line-height:1.13;letter-spacing:-.04em;margin:10px 0 16px}.hero p{margin:0;color:#d9e8de}.hero .eyebrow{font-weight:700;color:var(--lime);letter-spacing:.13em;font-size:.78rem}.hero svg{width:230px;flex:none;height:auto}.layout{display:grid;grid-template-columns:1fr 1fr;gap:22px;align-items:start}.card{min-width:0;background:#fff;border:1px solid var(--line);border-radius:19px;padding:24px;box-shadow:0 6px 22px #1c3b2610}.head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:16px}.head h2{margin:0;font-size:1.24rem}.hint,small{font-size:.83rem;color:var(--muted)}.hint{margin:12px 0 0}.fields{display:grid;grid-template-columns:1fr 1fr;gap:12px}.field{display:grid;gap:5px;min-width:0}label{font-size:.86rem;font-weight:650}input,textarea{width:100%;min-width:0;border:1px solid #bccdc2;border-radius:8px;padding:8px 10px;color:var(--ink);background:#fcfdfa}input:focus,textarea:focus,button:focus-visible{outline:2px solid #368266;outline-offset:2px}.products{margin-top:17px;display:grid;grid-template-columns:1fr 1fr;gap:12px}fieldset{border:1px solid var(--line);border-radius:12px;margin:0;padding:10px;min-width:0;display:grid;gap:8px}legend{padding:0 6px;font-size:.88rem;font-weight:750;color:var(--green)}button{cursor:pointer;border:1px solid #c5d6ca;border-radius:8px;background:#f5faf4;color:var(--green);font-weight:700;padding:7px 10px;font-size:.83rem}button:hover{background:#e8f2e7}.primary{margin-top:16px;width:100%;padding:10px;background:var(--green);color:white;border:0;font-size:.95rem}.primary:hover{background:#20634e}.metrics{background:#edf4e4;border-radius:12px;padding:14px 16px}.metrics strong{font-size:clamp(1.4rem,4vw,2rem);display:block;line-height:1.25;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}.metrics small{display:block;margin-bottom:3px}.scroll{overflow:auto;margin-top:12px}table{width:100%;border-collapse:collapse;text-align:right;font-size:.82rem;font-variant-numeric:tabular-nums}th,td{padding:8px 5px;border-bottom:1px solid var(--line);white-space:nowrap}th{color:var(--green);background:#f3f7f1}th:first-child,td:first-child{text-align:left}.notes{margin:20px 0 28px;border-top:1px solid var(--line);padding-top:12px}.notes p{margin:4px 0}.status{color:#853821;margin:10px 0 0;font-size:.9rem}.actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:12px}[hidden]{display:none!important}textarea{margin-top:10px;min-height:110px}
+@media(max-width:760px){.wrap{width:calc(100% - 28px)}.layout{grid-template-columns:1fr}.hero{margin-top:16px;padding:23px;min-height:0}.hero svg{display:none}.card{padding:16px}.mast .wrap{min-height:54px}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/two-product-mix-calculator/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="两种产品怎么排产？产量组合计算器">
+<meta property="og:description" content="输入两种产品的单件资源消耗、贡献利润和可用工时及原料上限，计算最优整数产量组合，查看资源余量与并列方案，并复制到 Excel。">
+<meta property="og:url" content="https://yyh12366.github.io/tools/two-product-mix-calculator/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="两种产品怎么排产？产量组合计算器">
+<meta name="twitter:description" content="输入两种产品的单件资源消耗、贡献利润和可用工时及原料上限，计算最优整数产量组合，查看资源余量与并列方案，并复制到 Excel。">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<header class="mast"><div class="wrap"><div class="brand"><span class="mark" aria-hidden="true">▦</span>生产计划工具</div><span class="local">离线计算 · 输入仅在本页使用</span></div></header>
+<main class="wrap">
+<section class="hero">
+<div><p class="eyebrow">整数排产 / 双产品</p><h1>两种产品怎么排产？</h1><p>在有限工时和原料下，找到贡献利润最高的产量组合。</p></div>
+<svg viewBox="0 0 240 155" aria-hidden="true">
+<defs><pattern id="grid" width="22" height="22" patternUnits="userSpaceOnUse"><path d="M 22 0 L 0 0 0 22" fill="none" stroke="#6b9685" stroke-opacity=".5"/></pattern></defs>
+<rect x="7" y="5" width="226" height="144" rx="12" fill="url(#grid)" stroke="#638b7d"/>
+<path d="M28 34v94h183" fill="none" stroke="#adc7b7" stroke-width="2"/>
+<path d="M29 52 92 66 158 105 189 127H29Z" fill="#9ac78e" opacity=".24"/>
+<path d="m29 52 63 14 66 39 31 22" fill="none" stroke="#dfefaf" stroke-width="3"/>
+<circle cx="92" cy="66" r="8" fill="#dfefaf"/><circle cx="158" cy="105" r="5" fill="#a3cb99"/>
+<path d="m122 45 46-19m-14-1 14 1-8 11" stroke="#dfefaf" stroke-width="2" fill="none"/>
+</svg>
+</section>
+<div class="layout">
+<form class="card" id="form" autocomplete="off">
+<div class="head"><h2>排产输入</h2><button type="button" id="example">载入虚构示例</button></div>
+<div class="fields">
+<div class="field"><label for="hours">可用工时（小时）</label><input id="hours" type="number" inputmode="decimal" min="0" max="1000000" step="0.001" required></div>
+<div class="field"><label for="material">原料上限（千克）</label><input id="material" type="number" inputmode="decimal" min="0" max="1000000" step="0.001" required></div>
+</div>
+<div class="products">
+<fieldset><legend>产品 A</legend>
+<div class="field"><label for="ah">单件工时（小时）</label><input id="ah" type="number" inputmode="decimal" min="0" max="1000000" step="0.001" required></div>
+<div class="field"><label for="am">单件原料（千克）</label><input id="am" type="number" inputmode="decimal" min="0" max="1000000" step="0.001" required></div>
+<div class="field"><label for="ap">单件贡献利润（元）</label><input id="ap" type="number" inputmode="decimal" min="-1000000" max="1000000" step="0.01" required></div>
+</fieldset>
+<fieldset><legend>产品 B</legend>
+<div class="field"><label for="bh">单件工时（小时）</label><input id="bh" type="number" inputmode="decimal" min="0" max="1000000" step="0.001" required></div>
+<div class="field"><label for="bm">单件原料（千克）</label><input id="bm" type="number" inputmode="decimal" min="0" max="1000000" step="0.001" required></div>
+<div class="field"><label for="bp">单件贡献利润（元）</label><input id="bp" type="number" inputmode="decimal" min="-1000000" max="1000000" step="0.01" required></div>
+</fieldset>
+</div>
+<p class="hint" id="scenario" hidden>虚构示例 · 青禾工厂用同一批工时和原料制作收纳盒（A）与置物架（B）。</p>
+<button class="primary" type="submit">计算最优组合</button>
+</form>
+<section class="card" aria-labelledby="result-title">
+<div class="head"><h2 id="result-title">最优排产结果</h2></div>
+<div id="message" role="status"></div>
+<div id="results" hidden>
+<div class="metrics"><small>最高总贡献利润</small><strong id="profit"></strong></div>
+<p id="summary" class="hint"></p>
+<div class="scroll" tabindex="0" role="region" aria-label="最优组合结果表">
+<table aria-label="最优产量组合"><thead><tr><th scope="col">产品 A（件）</th><th scope="col">产品 B（件）</th><th scope="col">余工时（小时）</th><th scope="col">余原料（千克）</th><th scope="col">利润（元）</th></tr></thead><tbody id="rows"></tbody></table>
+</div>
+<div class="actions"><button type="button" id="copy">复制结果表到 Excel</button><span id="copyStatus" class="hint" role="status"></span></div>
+<textarea id="manual" aria-label="手动复制用的制表符分隔结果" readonly hidden></textarea>
+</div>
+</section>
+</div>
+<section class="notes hint" aria-label="计算规则">
+<p>产量为非负整数，两种产品合计至少生产 1 件。每种产品至少消耗一种资源，单件贡献利润可以为负。</p>
+<p>资源最多 3 位小数，利润最多 2 位小数。先按资源算出 A、B 各自的单产上限，再检查候选总数（含 0 件组合），最多枚举 250,000 组。</p>
+</section>
+</main>
+<script>
+"use strict";
+const byId = (id) => document.getElementById(id);
+const form = byId("form");
+const ids = ["hours", "material", "ah", "am", "ap", "bh", "bm", "bp"];
+const headings = ["产品 A（件）", "产品 B（件）", "余工时（小时）", "余原料（千克）", "利润（元）"];
+const limit = 250000;
+const previewLimit = 20;
+const number = new Intl.NumberFormat("zh-CN");
+let exportVersion = 0;
+let exportRows = [];
+
+function solve(hours, material, ah, am, ap, bh, bm, bp) {
+  if ((!ah && !am) || (!bh && !bm)) {
+    return { error: "每种产品的单件工时和原料至少有一项大于 0。" };
+  }
+  const maxA = Math.floor(Math.min(ah ? hours / ah : Infinity, am ? material / am : Infinity));
+  const maxB = Math.floor(Math.min(bh ? hours / bh : Infinity, bm ? material / bm : Infinity));
+  if (maxA === 0 && maxB === 0) {
+    return { error: "无可行解。现有资源不足以生产任一产品的 1 件。" };
+  }
+  const candidates = (maxA + 1) * (maxB + 1);
+  if (candidates > limit) {
+    return { error: `候选数超过 250,000 组枚举上限（A 单产上限 ${number.format(maxA)} 件，B 单产上限 ${number.format(maxB)} 件）。请缩小本次计算的资源范围。` };
+  }
+  let best = -Infinity;
+  let rows = [];
+  for (let a = 0; a <= maxA; a++) {
+    for (let b = 0; b <= maxB; b++) {
+      if (a + b === 0) continue;
+      const hoursLeft = hours - a * ah - b * bh;
+      const materialLeft = material - a * am - b * bm;
+      if (hoursLeft < 0 || materialLeft < 0) continue;
+      const profit = a * ap + b * bp;
+      if (profit < best) continue;
+      if (profit > best) {
+        best = profit;
+        rows = [];
+      }
+      rows.push([a, b, hoursLeft, materialLeft, profit]);
+    }
+  }
+  return { best, rows, candidates };
+}
+
+function clearResults(message) {
+  exportVersion++;
+  exportRows = [];
+  byId("results").hidden = true;
+  byId("manual").hidden = true;
+  byId("manual").value = "";
+  byId("copyStatus").textContent = "";
+  byId("message").textContent = message;
+}
+
+function formatRow([a, b, hours, material, profit]) {
+  return [a, b, hours / 1000, material / 1000, (profit / 100).toFixed(2)];
+}
+
+function calculate() {
+  clearResults("");
+  const inputs = ids.map((id) => {
+    const scale = id.endsWith("p") ? 100 : 1000;
+    return Math.round(byId(id).valueAsNumber * scale);
+  });
+  const answer = solve(...inputs);
+  if (answer.error) {
+    byId("message").textContent = answer.error;
+    byId("message").className = "status";
+    return;
+  }
+  const { best, rows, candidates } = answer;
+  exportRows = rows;
+  byId("profit").textContent = `¥ ${(best / 100).toLocaleString("zh-CN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  const count = rows.length > 1 ? `${number.format(rows.length)} 组并列最优` : "1 组最优";
+  const preview = rows.length > previewLimit ? `。预览前 ${previewLimit} 组，复制可获取全部` : "";
+  byId("summary").textContent = `枚举 ${number.format(candidates)} 组候选 · ${count}${preview}`;
+  byId("rows").replaceChildren(...rows.slice(0, previewLimit).map((values) => {
+    const row = document.createElement("tr");
+    for (const value of formatRow(values)) row.insertCell().textContent = value;
+    return row;
+  }));
+  byId("results").hidden = false;
+  byId("message").className = "";
+  byId("message").textContent = `计算完成，${count}。`;
+}
+
+function loadExample() {
+  const values = [40, 36, 2, 3, 70, 3, 2, 80];
+  ids.forEach((id, index) => { byId(id).value = values[index]; });
+  byId("scenario").hidden = false;
+  calculate();
+}
+
+form.addEventListener("submit", (event) => {
+  event.preventDefault();
+  calculate();
+});
+form.addEventListener("input", () => {
+  byId("scenario").hidden = true;
+  byId("message").className = "";
+  clearResults("输入已更新，点击计算查看结果。");
+});
+byId("example").addEventListener("click", loadExample);
+byId("copy").addEventListener("click", async () => {
+  const version = exportVersion;
+  const tsv = [headings.join("\t"), ...exportRows.map((row) => formatRow(row).join("\t"))].join("\n");
+  const status = byId("copyStatus");
+  try {
+    await navigator.clipboard.writeText(tsv);
+    if (version === exportVersion) {
+      byId("manual").hidden = true;
+      byId("manual").value = "";
+      status.textContent = "已复制，打开 Excel 粘贴即可。";
+    }
+  } catch {
+    if (version !== exportVersion) return;
+    const manual = byId("manual");
+    manual.value = tsv;
+    manual.hidden = false;
+    manual.focus();
+    manual.select();
+    status.textContent = "已选中结果，请使用系统复制命令。";
+  }
+});
+loadExample();
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/local-llm-inference-time/"><span class="ghub-tag">Tools</span><span>本地大模型推理耗时计算器：首字与生成速度</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/hreflang-reciprocity-checker/"><span class="ghub-tag">Tools</span><span>hreflang 检查器：多语言页面互链自检</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/llm-token-estimator/"><span class="ghub-tag">Tools</span><span>大模型 Token 与上下文余量估算器</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>
