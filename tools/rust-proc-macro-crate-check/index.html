@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="离线排查 Rust 过程宏找不到 crate：按 cargo check 或 IDE、操作系统、工作区和交叉编译情况生成检查清单，复制只读命令与最小 Cargo.toml 示例。">
+<title>Rust 过程宏找不到 crate 排查器 | Cargo 与 IDE 诊断</title>
+<style>
+:root{color-scheme:light;--paper:#f8f7f3;--ink:#222039;--muted:#5d596e;--line:#ddd9e6;--accent:#5941a9;--lav:#eee8ff;--dark:#221e36}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.65 system-ui,sans-serif}header,main,footer{max-width:1152px;margin:auto;padding-inline:28px}header{display:flex;justify-content:space-between;align-items:center;gap:12px;padding-block:21px;border-bottom:1px solid var(--line)}.brand{font-weight:800}.brand b{display:inline-grid;place-items:center;width:29px;height:29px;margin-right:8px;background:var(--dark);color:white;border-radius:8px;font:700 14px monospace}.offline{color:#38584a;background:#e5efe7;border-radius:20px;padding:3px 10px;font-size:12px;white-space:nowrap}.hero{padding-block:48px 34px}.kicker,.chip{font:700 12px/1.5 ui-monospace,monospace;letter-spacing:.07em;color:var(--accent)}h1{font-size:clamp(31px,5.4vw,59px);line-height:1.13;letter-spacing:-.055em;margin:10px 0 14px}.hero p{margin:0;color:var(--muted)}.grid{display:grid;grid-template-columns:minmax(255px, .78fr) minmax(0,1.45fr);gap:22px;align-items:start}.panel{border:1px solid var(--line);border-radius:19px;background:#fff;overflow:hidden}.settings{padding:23px}.panel h2{font-size:21px;margin:0 0 12px}fieldset{border:0;border-top:1px solid var(--line);margin:18px 0 0;padding:12px 0 0;min-inline-size:0}legend{padding:0 8px 0 0;font-weight:750}.choices{display:flex;flex-wrap:wrap;gap:7px}.choices label{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:9px;padding:5px 9px;cursor:pointer}.choices label:has(input:checked){background:var(--lav);border-color:#9c88d5;color:#3c277b}input{accent-color:var(--accent);margin:0}small{display:block;color:var(--muted);margin-top:9px}.head{background:var(--dark);color:white;padding:21px 24px}.head h2{margin:6px 0 0}.head .chip{color:#d7c8ff}.head p{color:#e2dbf1;margin:4px 0 0}.body{padding:21px 24px}ol{list-style:none;counter-reset:step;margin:0;padding:0}ol li{counter-increment:step;position:relative;padding:0 0 16px 44px;margin-bottom:15px;border-bottom:1px solid var(--line)}ol li::before{content:counter(step,decimal-leading-zero);position:absolute;left:0;top:0;color:var(--accent);background:var(--lav);border-radius:8px;padding:4px 7px;font:700 13px/1.5 monospace}h3{font-size:16px;margin:0 0 4px}li p{margin:0;color:var(--muted)}.block{margin-top:17px}.bar{display:flex;gap:10px;align-items:center;justify-content:space-between;margin-bottom:6px}button{font:inherit;font-size:13px;font-weight:700;color:#493289;background:var(--lav);border:1px solid #c6b8ea;border-radius:8px;padding:4px 10px;cursor:pointer;white-space:nowrap}button:hover{background:#e4d9ff}button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:3px}pre{background:#f5f3fa;border:1px solid var(--line);border-radius:10px;margin:0;padding:11px 13px;overflow:auto;font:13px/1.55 ui-monospace,monospace}footer{color:var(--muted);padding-block:23px;font-size:13px}.notice{margin:0;color:var(--muted)}
+@media(max-width:690px){header,main,footer{padding-inline:16px}.hero{padding-block:33px 24px}.grid{grid-template-columns:1fr;gap:14px}.settings,.head,.body{padding:17px}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/rust-proc-macro-crate-check/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="Rust 过程宏找不到 crate 排查器 | Cargo 与 IDE 诊断">
+<meta property="og:description" content="离线排查 Rust 过程宏找不到 crate：按 cargo check 或 IDE、操作系统、工作区和交叉编译情况生成检查清单，复制只读命令与最小 Cargo.toml 示例。">
+<meta property="og:url" content="https://yyh12366.github.io/tools/rust-proc-macro-crate-check/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="Rust 过程宏找不到 crate 排查器 | Cargo 与 IDE 诊断">
+<meta name="twitter:description" content="离线排查 Rust 过程宏找不到 crate：按 cargo check 或 IDE、操作系统、工作区和交叉编译情况生成检查清单，复制只读命令与最小 Cargo.toml 示例。">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<header><div class="brand"><b aria-hidden="true">::</b> Rust 排查工具</div><span class="offline">● 离线可用</span></header>
+<main>
+<section class="hero">
+<div class="kicker">CARGO / PROC MACRO</div>
+<h1>过程宏找不到 crate？</h1>
+<p>选中与你的项目相符的情况，获取按优先级排列的检查步骤。</p>
+</section>
+<div class="grid">
+<form class="panel settings" id="settings" autocomplete="off">
+<h2>复现条件</h2>
+<fieldset><legend>哪里报错</legend><div class="choices">
+<label><input type="radio" name="source" value="cargo" checked>cargo check</label>
+<label><input type="radio" name="source" value="ide">仅 IDE</label>
+</div></fieldset>
+<fieldset><legend>运行环境</legend><div class="choices">
+<label><input type="radio" name="os" value="linux" checked>Linux</label>
+<label><input type="radio" name="os" value="mac">macOS</label>
+<label><input type="radio" name="os" value="win">Windows</label>
+</div><small>远程 IDE 或 WSL 请选 Cargo 实际运行的系统。</small></fieldset>
+<fieldset><legend>工作区结构</legend><div class="choices">
+<label><input type="radio" name="layout" value="single" checked>独立包</label>
+<label><input type="radio" name="layout" value="workspace">多包工作区</label>
+</div></fieldset>
+<fieldset><legend>宏 crate 的 Cargo.toml</legend><div class="choices">
+<label><input type="radio" name="decl" value="unknown" checked>未确认</label>
+<label><input type="radio" name="decl" value="yes">已有 proc-macro = true</label>
+<label><input type="radio" name="decl" value="no">缺少声明</label>
+</div></fieldset>
+<fieldset><legend>编译目标</legend><div class="choices">
+<label><input type="checkbox" name="cross">使用与宿主不同的目标</label>
+</div></fieldset>
+</form>
+<section class="panel" aria-labelledby="result-title">
+<div class="head"><div class="chip">诊断清单</div><h2 id="result-title" aria-live="polite"></h2><p id="result-note"></p></div>
+<div class="body">
+<noscript><p>请启用浏览器 JavaScript 以生成排查清单。</p></noscript>
+<ol id="steps"></ol>
+<div class="block" id="checks"><div class="bar"><h3>只读检查命令</h3><button type="button" data-copy="commands" aria-label="复制只读检查命令">复制</button></div><pre tabindex="0"><code id="commands"></code></pre><small>从调用包目录运行。命令输出可能包含本机路径，请只在本机查看。</small></div>
+<div class="block" id="examples"></div>
+<p class="notice" id="status" role="status"></p>
+</div>
+</section>
+</div>
+</main>
+<footer>选项仅在当前页面内处理。页面不收集日志、源码或本机路径。</footer>
+<script>
+'use strict';
+const settings = document.getElementById('settings');
+const byId = (id) => document.getElementById(id);
+
+function sample(title, id, content) {
+  const block = document.createElement('section');
+  block.className = 'block';
+  const bar = document.createElement('div');
+  bar.className = 'bar';
+  const heading = document.createElement('h3');
+  heading.textContent = title;
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.dataset.copy = id;
+  button.setAttribute('aria-label', '复制 ' + title);
+  button.textContent = '复制';
+  bar.append(heading, button);
+  const pre = document.createElement('pre');
+  pre.tabIndex = 0;
+  const code = document.createElement('code');
+  code.id = id;
+  code.textContent = content;
+  pre.append(code);
+  block.append(bar, pre);
+  return block;
+}
+
+function render() {
+  const options = new FormData(settings);
+  const ide = options.get('source') === 'ide';
+  const workspace = options.get('layout') === 'workspace';
+  const declared = options.get('decl');
+  const cross = options.has('cross');
+  const windows = options.get('os') === 'win';
+  const macro = declared === 'no'
+    ? ['补上过程宏库声明', '在宏包自己的 Cargo.toml 中加入 [lib] 和 proc-macro = true。宏入口放在 src/lib.rs，并使用相应的 #[proc_macro]、#[proc_macro_derive] 或 #[proc_macro_attribute]。']
+    : ['核对过程宏库与构建错误', '确认宏包自己的 Cargo.toml 在 [lib] 下声明 proc-macro = true。若现有 Cargo 输出显示宏包先报错，从第一条错误查起，并核对 src/lib.rs 的宏入口。'];
+  const dependency = ['核对调用包的直接依赖', '检查调用包的 [dependencies] 是否声明宏包，或是否依赖提供宏重导出的库。直接使用 demo-macros 时，Rust 中写 demo_macros；若显式重命名依赖，使用依赖键对应的 Rust 名称，并核对 package 与宏包名。'];
+  const location = workspace
+    ? ['确认成员与依赖路径', '对照根清单的 members 和调用包的清单。path 相对于声明它的 Cargo.toml。使用 [workspace.dependencies] 时，调用包还需显式声明 workspace = true。']
+    : ['确认 Cargo 选中的清单', '用 cargo locate-project 确认当前调用包的清单。以该清单所在目录为基准核对本地 path 依赖。'];
+  const target = ['区分宿主机和目标平台', '过程宏编译并运行在宿主机上。用 rustc -vV 查看 host，对照 --target、CARGO_BUILD_TARGET 或 Cargo 配置中的 build.target。核对宏及其构建依赖所需的宿主工具链和系统库。'];
+  const ideStep = ['检查 IDE 中的过程宏加载', '确认 IDE 打开正确的项目根，rust-analyzer 启用了 procMacro.enable 和 cargo.buildScripts.enable。查看扩展日志中最早的 Cargo 或过程宏加载错误，核对 IDE 与终端的工具链及目标设置。修正后可在 IDE 中重载工作区。'];
+  let steps;
+  if (ide) {
+    byId('result-title').textContent = '优先检查 IDE 加载';
+    byId('result-note').textContent = '适用于同一工具链和目标下 cargo check 已通过的情况。';
+    steps = [ideStep, location, ...(cross ? [target] : []), macro, dependency];
+  } else if (declared === 'no' || (declared === 'unknown' && cross)) {
+    byId('result-title').textContent = '优先检查宏构建';
+    byId('result-note').textContent = '先核对宏库声明，再沿着调用包的依赖链检查。';
+    steps = [macro, ...(cross ? [target] : []), location, dependency];
+  } else {
+    byId('result-title').textContent = '优先检查依赖解析';
+    byId('result-note').textContent = '先确认清单位置，再核对依赖名和宏库构建。';
+    steps = [location, dependency, ...(cross ? [target] : []), macro];
+  }
+  byId('steps').replaceChildren(...steps.map(([title, detail]) => {
+    const item = document.createElement('li');
+    const heading = document.createElement('h3');
+    const paragraph = document.createElement('p');
+    heading.textContent = title;
+    paragraph.textContent = detail;
+    item.append(heading, paragraph);
+    return item;
+  }));
+  const read = windows ? 'Get-Content -LiteralPath ' : 'cat ';
+  byId('commands').textContent = [
+    'cargo locate-project --message-format plain',
+    ...(workspace ? ['cargo locate-project --workspace --message-format plain'] : []),
+    read + 'Cargo.toml',
+    read + '../demo-macros/Cargo.toml',
+    'rustc -vV',
+    ...(cross ? [windows ? '$env:CARGO_BUILD_TARGET' : 'printenv CARGO_BUILD_TARGET'] : []),
+    ...(ide ? ['cargo -V'] : [])
+  ].join('\n');
+  byId('checks').querySelector('small').textContent = '从含 Cargo.toml 的调用包目录运行（' + (windows ? 'PowerShell' : '终端') + '）。demo-macros 是示例目录，请在本机调整。输出可能包含本机路径，请只在本机查看。';
+  const examples = [];
+  if (workspace) {
+    examples.push(sample('工作区根 Cargo.toml', 'workspace-toml', '[workspace]\nmembers = ["demo-app", "demo-macros"]\nresolver = "2"'));
+  }
+  examples.push(sample('调用包 · demo-app/Cargo.toml', 'app-toml', '[package]\nname = "demo-app"\nversion = "0.1.0"\nedition = "2021"\n\n[dependencies]\ndemo-macros = { path = "../demo-macros" }'));
+  examples.push(sample('宏包 · demo-macros/Cargo.toml', 'macro-toml', '[package]\nname = "demo-macros"\nversion = "0.1.0"\nedition = "2021"\n\n[lib]\nproc-macro = true'));
+  byId('examples').replaceChildren(...examples);
+  byId('status').textContent = '';
+}
+
+settings.addEventListener('change', render);
+document.addEventListener('click', async (event) => {
+  const button = event.target.closest('button[data-copy]');
+  if (!button) return;
+  const code = byId(button.dataset.copy);
+  const status = byId('status');
+  let copied = false;
+  try {
+    await navigator.clipboard.writeText(code.textContent);
+    copied = true;
+  } catch {
+    const selection = window.getSelection();
+    if (selection) {
+      const range = document.createRange();
+      range.selectNodeContents(code);
+      selection.removeAllRanges();
+      selection.addRange(range);
+      try { copied = document.execCommand('copy'); } catch {}
+      if (copied) selection.removeAllRanges();
+    }
+  }
+  status.textContent = copied ? '已复制到剪贴板。' : '自动复制不可用，请手动复制代码块。';
+  if (copied) {
+    button.textContent = '已复制';
+    window.setTimeout(() => { button.textContent = '复制'; }, 1500);
+  }
+});
+render();
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/json-pointer-playground/"><span class="ghub-tag">Tools</span><span>JSON Pointer 路径试验台</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/calendar-year-match/"><span class="ghub-tag">Tools</span><span>同款日历查询器：哪些年份的公历完全一样</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/readme-template-builder/"><span class="ghub-tag">Tools</span><span>GitHub README 生成器：按项目类型组装模板</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>
