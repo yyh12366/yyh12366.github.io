@@ -1,0 +1,394 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>短视频比例裁切预览与字幕安全区 | 画幅工作台</title>
+<meta name="description" content="用内置样片离线预览横屏转竖屏，切换 9:16、16:9、1:1、4:5，拖动裁切与字幕框，自定义安全边距并复制像素裁切参数。">
+<style>
+:root{color-scheme:dark;--page:#141413;--panel:#1d1c1a;--line:#38352f;--muted:#aaa59b;--ink:#f5f0e7;--accent:#ffac72;--good:#bde6bc;--bad:#ff9b9b;font-family:system-ui,sans-serif}
+*{box-sizing:border-box}
+body{margin:0;background:var(--page);color:var(--ink)}
+button,input,textarea{font:inherit}
+button{cursor:pointer}
+button:focus-visible,input:focus-visible,[tabindex]:focus-visible,textarea:focus-visible{outline:2px solid #fff;outline-offset:3px}
+.shell{width:min(1320px,calc(100% - 80px));margin:auto}
+header{border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;justify-content:space-between;min-height:72px}
+.wordmark{display:flex;align-items:center;gap:12px;font-weight:700}
+.mark{display:grid;place-items:center;width:32px;height:32px;background:var(--accent);color:#25180e;border-radius:8px;font-size:23px;line-height:1}
+.meta,.eyebrow,.mono,.frame-tag,dt{font-family:ui-monospace,monospace}
+.meta,.eyebrow{font-size:12px;letter-spacing:.09em;color:var(--muted)}
+.intro{padding:40px 0 30px}
+.eyebrow{color:var(--accent);margin:0 0 12px}
+h1{font-size:clamp(30px,5vw,53px);letter-spacing:-.05em;line-height:1.14;margin:0}
+.intro p:last-child{margin:14px 0 0;color:var(--muted);line-height:1.65}
+.workspace{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:18px;align-items:start}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;min-width:0}
+.stage-head,.stage-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:16px 18px;flex-wrap:wrap}
+h2{font-size:16px;margin:0}
+.stage-head span,.stage-foot,.hint,.field label{font-size:12px;color:var(--muted)}
+.viewport{display:grid;place-items:center;background:#100f0e;padding:20px;overflow:hidden}
+.scene{position:relative;isolation:isolate;width:100%;overflow:hidden;background:#9e5e42;max-height:470px}
+canvas{display:block;width:100%;height:100%}
+.crop,.safe,.caption{position:absolute}
+.crop{border:2px solid var(--accent);box-shadow:0 0 0 200vmax rgb(9 8 8 / .63);cursor:grab;touch-action:none}
+.caption{display:grid;place-items:center;overflow:hidden;white-space:nowrap;border:1px solid #f5eee1;background:#221710b8;color:white;font-weight:700;cursor:grab;touch-action:none}
+.caption[data-out=true]{border-color:var(--bad);color:var(--bad)}
+.crop:active,.caption:active{cursor:grabbing}
+.safe{border:1px dashed var(--good);pointer-events:none}
+.frame-tag{position:absolute;top:0;left:0;background:var(--accent);color:#241508;padding:2px 6px;font-size:10px;font-weight:bold;pointer-events:none}
+.legend{display:flex;gap:13px;flex-wrap:wrap}
+.legend span{display:flex;align-items:center;gap:6px}
+.legend i{width:10px;height:8px;border:1px solid var(--accent)}
+.legend span:nth-child(2) i{border:1px dashed var(--good)}
+.legend span:nth-child(3) i{border-color:var(--ink)}
+.controls{padding:18px}
+.group+.group{border-top:1px solid var(--line);margin-top:16px;padding-top:16px}
+.group h2{margin-bottom:12px}
+.fields,.ratios{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.ratios{grid-template-columns:repeat(4,minmax(0,1fr))}
+.field label{display:block;margin-bottom:6px}
+input,textarea,.ratios button,.reset{border:1px solid var(--line);border-radius:7px;background:#151412;color:var(--ink)}
+input,textarea{width:100%;padding:8px 9px}
+.ratios button{min-height:38px;padding:4px;font-weight:700;font-size:13px}
+.ratios button[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:#241508}
+.ratios button:hover,.reset:hover{border-color:var(--accent)}
+.reset{padding:6px 10px;font-size:12px}
+.hint{margin:8px 0 0;line-height:1.55}
+.results{margin-top:12px;display:grid;grid-template-columns:1fr 1fr;gap:10px 14px}
+.results div{min-width:0}
+dt{color:var(--muted);font-size:11px}
+dd{margin:4px 0 0;font-weight:700;overflow-wrap:anywhere}
+.status{padding:8px 10px;background:#243127;color:var(--good);border-radius:7px;font-size:12px;margin:12px 0 0}
+.status[data-out=true]{background:#412827;color:var(--bad)}
+.copy{width:100%;min-height:42px;margin-top:12px;border:0;border-radius:8px;background:var(--accent);color:#241508;font-weight:750}
+.copy:hover{background:#ffbd8d}
+.feedback:empty{display:none}
+textarea{margin-top:10px}
+footer{padding:21px 0 26px;color:var(--muted);font-size:12px}
+@media(max-width:850px){.shell{width:calc(100% - 36px)}.workspace{grid-template-columns:minmax(0,1fr) 285px}.viewport{padding:12px}}
+@media(max-width:680px){.workspace{grid-template-columns:minmax(0,1fr)}.shell{width:calc(100% - 28px)}.brand{min-height:58px}.intro{padding:28px 0 20px}.stage-head,.stage-foot,.controls{padding:13px}.viewport{padding:8px}.meta{font-size:10px}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/video-aspect-crop-preview/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="短视频比例裁切预览与字幕安全区 | 画幅工作台">
+<meta property="og:description" content="用内置样片离线预览横屏转竖屏，切换 9:16、16:9、1:1、4:5，拖动裁切与字幕框，自定义安全边距并复制像素裁切参数。">
+<meta property="og:url" content="https://yyh12366.github.io/tools/video-aspect-crop-preview/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="短视频比例裁切预览与字幕安全区 | 画幅工作台">
+<meta name="twitter:description" content="用内置样片离线预览横屏转竖屏，切换 9:16、16:9、1:1、4:5，拖动裁切与字幕框，自定义安全边距并复制像素裁切参数。">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<header><div class="shell brand"><div class="wordmark"><span class="mark" aria-hidden="true">⌗</span>画幅工作台</div><span class="meta">视频工具 / 离线预览</span></div></header>
+<main class="shell">
+  <section class="intro">
+    <p class="eyebrow">FRAME / CROP PREVIEW</p>
+    <h1>短视频比例裁切预览</h1>
+    <p>拖动裁切框重新构图，再移动字幕确认安全区。</p>
+  </section>
+  <div class="workspace">
+    <section class="card" aria-labelledby="preview-title">
+      <div class="stage-head"><h2 id="preview-title">构图预览</h2><span>内置样片 · 落日公路</span></div>
+      <div class="viewport" id="viewport">
+        <div class="scene" id="scene">
+          <canvas id="art" width="1200" height="675" aria-hidden="true"></canvas>
+          <div class="crop" id="crop" tabindex="0" role="group" aria-label="裁切框，可用方向键移动" aria-describedby="move-help"><span class="frame-tag" id="frame-tag"></span></div>
+          <div class="safe" id="safe" aria-hidden="true"></div>
+          <div class="caption" id="caption" tabindex="0" role="group" aria-label="字幕框，可用方向键移动" aria-describedby="move-help">驶向落日</div>
+        </div>
+      </div>
+      <div class="stage-foot">
+        <div class="legend"><span><i></i>裁切框</span><span><i></i>字幕安全区</span><span><i></i>字幕框</span></div>
+        <button type="button" class="reset" id="reset">重置位置</button>
+      </div>
+      <p class="hint" id="move-help" style="padding:0 18px 15px;margin:0">拖动框体移动 · 键盘方向键微调，按住 Shift 加速</p>
+    </section>
+    <aside class="card controls" aria-label="裁切设置与结果">
+      <section class="group">
+        <h2>源画幅</h2>
+        <div class="fields">
+          <div class="field"><label for="source-width">宽度（px）</label><input type="number" id="source-width" min="1" max="32768" step="1" value="1920"></div>
+          <div class="field"><label for="source-height">高度（px）</label><input type="number" id="source-height" min="1" max="32768" step="1" value="1080"></div>
+        </div>
+        <p class="hint" id="size-error" role="status" hidden>宽高须为 1–32768 的整数，预览暂用上次有效画幅。</p>
+      </section>
+      <section class="group">
+        <h2>目标比例</h2>
+        <div class="ratios" id="ratios">
+          <button type="button" aria-pressed="true">9:16</button>
+          <button type="button" aria-pressed="false">16:9</button>
+          <button type="button" aria-pressed="false">1:1</button>
+          <button type="button" aria-pressed="false">4:5</button>
+        </div>
+      </section>
+      <section class="group">
+        <h2>字幕安全边距</h2>
+        <div class="fields">
+          <div class="field"><label for="margin-x">左 / 右（%）</label><input type="number" id="margin-x" min="0" max="49" value="10" step="any"></div>
+          <div class="field"><label for="margin-y">上 / 下（%）</label><input type="number" id="margin-y" min="0" max="49" value="12" step="any"></div>
+        </div>
+        <p class="hint">按裁切框宽高计算，每侧可设 0–49%。</p>
+        <p class="hint" id="margin-error" role="status" hidden>输入超出范围或为空，预览暂用上次有效边距。</p>
+      </section>
+      <section class="group">
+        <h2>裁切参数</h2>
+        <dl class="results">
+          <div><dt>X / Y（px）</dt><dd class="mono" id="position"></dd></div>
+          <div><dt>宽 × 高（px）</dt><dd class="mono" id="size"></dd></div>
+          <div><dt>保留面积</dt><dd class="mono" id="retained"></dd></div>
+          <div><dt>目标画幅</dt><dd class="mono" id="target"></dd></div>
+        </dl>
+        <p class="status" id="status" role="status"></p>
+        <button class="copy" id="copy" type="button">复制裁切参数</button>
+        <p class="hint feedback" id="feedback" role="status"></p>
+        <textarea id="manual-copy" aria-label="裁切参数，可手动复制" readonly hidden rows="4"></textarea>
+      </section>
+    </aside>
+  </div>
+  <footer>样片内置 · 无需上传媒体 · 所有计算均在本地完成</footer>
+</main>
+<script>
+'use strict';
+const byId = id => document.getElementById(id);
+const scene = byId('scene');
+const crop = byId('crop');
+const caption = byId('caption');
+const sizeInputs = [byId('source-width'), byId('source-height')];
+const marginInputs = [byId('margin-x'), byId('margin-y')];
+const ratioButtons = [...byId('ratios').querySelectorAll('button')];
+const state = {width:1920,height:1080,ratio:'9:16',marginX:.10,marginY:.12};
+const center = {crop:{x:.5,y:.5},caption:{x:.5,y:.75}};
+const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
+let geometry;
+
+function getGeometry() {
+  const {width,height,ratio,marginX,marginY} = state;
+  const [rw,rh] = ratio.split(':').map(Number);
+  const scale = Math.min(width/rw,height/rh);
+  const w = rw*scale, h = rh*scale;
+  const cropBox = {w,h,x:clamp(center.crop.x*width-w/2,0,width-w),y:clamp(center.crop.y*height-h/2,0,height-h)};
+  const sw = w*.65, sh = h*.095;
+  const subtitle = {w:sw,h:sh,x:clamp(center.caption.x*width-sw/2,0,width-sw),y:clamp(center.caption.y*height-sh/2,0,height-sh)};
+  const safe = {x:cropBox.x+w*marginX,y:cropBox.y+h*marginY,w:w*(1-2*marginX),h:h*(1-2*marginY)};
+  return {crop:cropBox,caption:subtitle,safe};
+}
+
+function positionBox(element, box) {
+  const {width,height} = state;
+  element.style.left = (100*box.x/width)+'%';
+  element.style.top = (100*box.y/height)+'%';
+  element.style.width = (100*box.w/width)+'%';
+  element.style.height = (100*box.h/height)+'%';
+}
+const pixels = value => Number(value.toFixed(4));
+function render() {
+  geometry = getGeometry();
+  const {width,height,ratio} = state;
+  const {crop:box,caption:subtitle,safe} = geometry;
+  const available = byId('viewport').clientWidth;
+  const padding = parseFloat(getComputedStyle(byId('viewport')).paddingLeft)*2;
+  const sceneWidth = Math.min(Math.max(1,available-padding),470*width/height);
+  scene.style.width = sceneWidth+'px';
+  scene.style.height = (sceneWidth*height/width)+'px';
+  positionBox(crop,box);
+  positionBox(byId('safe'),safe);
+  positionBox(caption,subtitle);
+  const bounds = scene.getBoundingClientRect();
+  caption.style.fontSize = Math.min(19,bounds.width*subtitle.w/width/5,bounds.height*subtitle.h/height*.64)+'px';
+  byId('frame-tag').textContent = ratio;
+  byId('frame-tag').hidden = bounds.width*box.w/width < 38 || bounds.height*box.h/height < 16;
+  byId('position').textContent = pixels(box.x)+' / '+pixels(box.y);
+  byId('size').textContent = pixels(box.w)+' × '+pixels(box.h);
+  byId('target').textContent = ratio;
+  byId('retained').textContent = (100*box.w*box.h/(width*height)).toFixed(2)+'%';
+  const outside = [];
+  const epsilon = 1e-8;
+  if (subtitle.x < safe.x-epsilon) outside.push('左');
+  if (subtitle.x+subtitle.w > safe.x+safe.w+epsilon) outside.push('右');
+  if (subtitle.y < safe.y-epsilon) outside.push('上');
+  if (subtitle.y+subtitle.h > safe.y+safe.h+epsilon) outside.push('下');
+  const status = byId('status');
+  const message = outside.length ? '字幕超出安全区（'+outside.join('、')+'）' : '字幕位于安全区内';
+  if (status.textContent !== message) status.textContent = message;
+  status.dataset.out = caption.dataset.out = String(outside.length > 0);
+  byId('feedback').textContent = '';
+  byId('manual-copy').hidden = true;
+}
+
+function readSettings() {
+  const sizeValid = sizeInputs.every(input => input.validity.valid && Number.isInteger(input.valueAsNumber));
+  const marginsValid = marginInputs.every(input => input.validity.valid && Number.isFinite(input.valueAsNumber));
+  byId('size-error').hidden = sizeValid;
+  byId('margin-error').hidden = marginsValid;
+  if (sizeValid) [state.width,state.height] = sizeInputs.map(input => input.valueAsNumber);
+  if (marginsValid) [state.marginX,state.marginY] = marginInputs.map(input => input.valueAsNumber/100);
+  byId('copy').disabled = !(sizeValid && marginsValid);
+  render();
+}
+[...sizeInputs,...marginInputs].forEach(input => input.addEventListener('input',readSettings));
+ratioButtons.forEach(button => button.addEventListener('click',() => {
+  state.ratio = button.textContent;
+  ratioButtons.forEach(option => option.setAttribute('aria-pressed',String(option === button)));
+  render();
+}));
+byId('reset').addEventListener('click',() => {
+  center.crop = {x:.5,y:.5};
+  center.caption = {x:.5,y:.75};
+  render();
+});
+
+function move(name,x,y) {
+  const box = geometry[name];
+  center[name] = {
+    x:clamp(x,box.w/2,state.width-box.w/2)/state.width,
+    y:clamp(y,box.h/2,state.height-box.h/2)/state.height
+  };
+  render();
+}
+
+function enableMovement(element,name) {
+  let drag;
+  element.addEventListener('pointerdown',event => {
+    if (!event.isPrimary || event.button !== 0) return;
+    const box = geometry[name];
+    drag = {id:event.pointerId,x:event.clientX,y:event.clientY,cx:box.x+box.w/2,cy:box.y+box.h/2};
+    element.setPointerCapture(event.pointerId);
+  });
+  element.addEventListener('pointermove',event => {
+    if (!drag || event.pointerId !== drag.id) return;
+    const bounds = scene.getBoundingClientRect();
+    move(name,drag.cx+(event.clientX-drag.x)*state.width/bounds.width,drag.cy+(event.clientY-drag.y)*state.height/bounds.height);
+  });
+  element.addEventListener('lostpointercapture',() => { drag = null; });
+  element.addEventListener('keydown',event => {
+    const vectors = {ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]};
+    const vector = vectors[event.key];
+    if (!Array.isArray(vector)) return;
+    event.preventDefault();
+    const step = event.shiftKey ? 10 : 1;
+    const box = geometry[name];
+    move(name,box.x+box.w/2+vector[0]*step,box.y+box.h/2+vector[1]*step);
+  });
+}
+enableMovement(crop,'crop');
+enableMovement(caption,'caption');
+
+byId('copy').addEventListener('click',async () => {
+  const box = geometry.crop;
+  const value = JSON.stringify({
+    x:pixels(box.x),y:pixels(box.y),width:pixels(box.w),height:pixels(box.h),
+    sourceWidth:state.width,sourceHeight:state.height,aspectRatio:state.ratio,
+    safeMarginPercent:{left:pixels(state.marginX*100),right:pixels(state.marginX*100),top:pixels(state.marginY*100),bottom:pixels(state.marginY*100)}
+  },null,2);
+  const field = byId('manual-copy');
+  const feedback = byId('feedback');
+  try {
+    await navigator.clipboard.writeText(value);
+    feedback.textContent = '已复制裁切参数';
+  } catch {
+    field.value = value;
+    field.hidden = false;
+    field.select();
+    if (document.execCommand && document.execCommand('copy')) {
+      field.hidden = true;
+      byId('copy').focus();
+      feedback.textContent = '已复制裁切参数';
+    } else {
+      feedback.textContent = '参数已选中，可手动复制。';
+    }
+  }
+});
+
+function drawSample() {
+  const context = byId('art').getContext('2d');
+  const sky = context.createLinearGradient(0,0,0,490);
+  sky.addColorStop(0,'#292c48');
+  sky.addColorStop(.55,'#b65d58');
+  sky.addColorStop(1,'#f4a261');
+  context.fillStyle = sky;
+  context.fillRect(0,0,1200,675);
+  const haze = context.createRadialGradient(625,254,16,625,254,410);
+  haze.addColorStop(0,'#ffb96b');
+  haze.addColorStop(1,'#ffb96b00');
+  context.fillStyle = haze;
+  context.fillRect(0,0,1200,530);
+  context.beginPath();
+  context.arc(625,244,79,0,Math.PI*2);
+  context.fillStyle = '#ffe1a2';
+  context.fill();
+
+  function shape(color,points) {
+    context.beginPath();
+    points.forEach(([x,y],index) => index ? context.lineTo(x,y) : context.moveTo(x,y));
+    context.closePath();
+    context.fillStyle = color;
+    context.fill();
+  }
+
+  shape('#ad625d',[[0,337],[115,266],[230,291],[337,227],[465,339],[543,310],[612,353],[719,298],[817,330],[954,217],[1054,251],[1200,196],[1200,675],[0,675]]);
+  shape('#774650',[[0,284],[95,303],[217,385],[305,348],[392,368],[461,348],[602,396],[687,374],[792,354],[884,308],[1030,333],[1131,277],[1200,287],[1200,675],[0,675]]);
+  shape('#512f3d',[[0,351],[121,376],[254,414],[394,414],[530,435],[664,430],[790,405],[929,389],[1039,345],[1200,330],[1200,675],[0,675]]);
+  shape('#392a32',[[0,476],[145,460],[290,492],[415,466],[568,454],[672,450],[770,468],[945,441],[1054,456],[1200,424],[1200,675],[0,675]]);
+  shape('#7f5650',[[642,448],[663,448],[733,484],[934,675],[245,675],[526,504]]);
+  shape('#302a32',[[645,448],[660,448],[722,485],[890,675],[284,675],[534,504]]);
+  shape('#e7ab79',[[640,454],[644,454],[630,467],[623,467]]);
+  shape('#e7ab79',[[610,479],[618,479],[592,500],[580,500]]);
+  shape('#e7ab79',[[558,520],[575,520],[524,566],[493,566]]);
+  shape('#e7ab79',[[452,599],[490,599],[418,675],[350,675]]);
+  let noise = 412;
+  for(let index=0;index<24000;index++) {
+    noise = (Math.imul(noise,1664525)+1013904223)>>>0;
+    const x = noise%1200;
+    noise = (Math.imul(noise,1664525)+1013904223)>>>0;
+    const y = (noise>>>8)%675;
+    context.fillStyle = index%2 ? '#ffdfae15' : '#160d1e19';
+    context.fillRect(x,y,index%3+1,1);
+  }
+}
+drawSample();
+render();
+window.addEventListener('resize',render);
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/curl-to-fetch/"><span class="ghub-tag">Tools</span><span>cURL 转 Fetch 离线转换器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/container-query-compare/"><span class="ghub-tag">Tools</span><span>容器查询与媒体查询对比页</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/csv-export-example/"><span class="ghub-tag">Tools</span><span>原生 JavaScript CSV 导出案例</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>

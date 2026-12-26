@@ -1,0 +1,274 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="离线计算两个日期之间的工作日，或从交付日期倒推开工日。支持自定义周休、节假日、补班与起止日口径，并在月历上逐日查看结果。">
+<title>工作日计算器｜日期区间计数与交付日期倒推</title>
+<style>
+:root{color-scheme:light;--paper:#f5f4ec;--card:#fffefa;--ink:#212c26;--muted:#59655d;--line:#d9ded4;--green:#174a37;--mint:#e0eddf;--gold:#f8ebc8;--red:#f7e5de;font-family:system-ui,-apple-system,sans-serif}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);line-height:1.5}button,input,textarea{font:inherit}button{cursor:pointer}button:disabled{cursor:default;opacity:.4}button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid #548e76;outline-offset:2px}[hidden]{display:none!important}
+.wrap{width:min(1184px,calc(100% - 48px));margin:auto}.top{border-bottom:1px solid var(--line)}.top .wrap{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:60px;font-size:.82rem}.brand{display:flex;align-items:center;gap:10px;font-weight:750;letter-spacing:.08em}.mark{display:grid;place-items:center;width:30px;height:30px;background:var(--green);color:white;border-radius:8px}.mark svg{width:17px}.privacy{color:var(--muted)}
+.hero{padding:40px 0 27px;display:flex;align-items:end;justify-content:space-between;gap:16px}.hero h1{font-size:clamp(2.1rem,5vw,3.7rem);letter-spacing:-.06em;line-height:1.08;margin:0 0 12px}.hero p{margin:0;color:var(--muted)}.ghost,.nav button,.months button{background:var(--card);border:1px solid var(--line);color:var(--green);border-radius:8px;padding:8px 12px}.ghost{white-space:nowrap}.ghost:hover,.nav button:hover:not(:disabled){background:var(--mint)}
+.layout{display:grid;grid-template-columns:minmax(0,360px) minmax(0,1fr);gap:20px;align-items:start}.panel{background:var(--card);border:1px solid var(--line);border-radius:16px;box-shadow:0 5px 18px #29332408}.form{padding:20px}.tabs{display:grid;grid-template-columns:1fr 1fr;background:#eeefe7;border-radius:9px;padding:4px;gap:4px}.tabs button{border:0;background:transparent;border-radius:6px;padding:9px 5px;color:var(--muted);font-weight:650}.tabs [aria-pressed=true]{background:var(--green);color:white}.pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin-top:17px}.field span,.field-title{display:block;font-size:.86rem;font-weight:700;margin:0 0 6px}input[type=date],input[type=number],textarea{width:100%;min-width:0;border:1px solid var(--line);background:#fafaf5;border-radius:7px;padding:8px;color:var(--ink)}input[type=date],input[type=number]{height:41px}textarea{display:block;resize:vertical;min-height:43px;font-size:.85rem}.settings{border-top:1px solid var(--line);padding-top:12px;margin-top:14px}.week,.checks{display:flex;gap:6px;flex-wrap:wrap}.week label{position:relative}.week input{position:absolute;opacity:0}.week span{display:grid;place-items:center;width:34px;height:33px;border:1px solid var(--line);border-radius:7px;font-size:.84rem;cursor:pointer}.week :checked+span{background:var(--mint);border-color:#81a892;color:var(--green);font-weight:750}.week :focus-visible+span{outline:3px solid #548e76;outline-offset:2px}.checks{gap:14px;font-size:.83rem;margin-top:12px}.checks label{display:flex;align-items:center;gap:4px}input[type=checkbox]{accent-color:var(--green)}.hint{font-size:.76rem;color:var(--muted);margin:6px 0 0}.submit{width:100%;margin-top:15px;background:var(--green);border:0;border-radius:8px;color:white;padding:10px;font-weight:750}.submit:hover{background:#236148}.error{color:#932e1d;font-size:.83rem;margin:9px 0 0}
+.results{min-width:0}.summary{border-radius:15px 15px 0 0;background:var(--green);color:#fffef5;padding:16px 21px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.summary p{margin:0;color:#d8eadc;font-size:.83rem}.summary strong{font-size:clamp(1.65rem,4vw,2.45rem);line-height:1.2;font-variant-numeric:tabular-nums}.summary .stats{font-size:.86rem;text-align:right}.calendar{padding:17px 20px 19px}.cal-head,.nav{display:flex;align-items:center;gap:7px}.cal-head{justify-content:space-between;flex-wrap:wrap;margin-bottom:10px}.cal-head h2{margin:0;font-size:1.23rem}.nav button{padding:4px 9px}.nav input{height:32px;width:78px;font-size:.8rem}.nav select{height:32px;font:inherit;font-size:.8rem;border:1px solid var(--line);border-radius:7px;background:var(--card);color:var(--ink)}.grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}.weekday{text-align:center;font-size:.76rem;color:var(--muted);padding:4px}.day{min-width:0;min-height:53px;border-radius:6px;padding:4px 6px;border:1px solid transparent;background:#f0f0e8;font-size:.85rem;display:flex;flex-direction:column;align-items:start}.day small{font-size:.69rem;line-height:1.3;margin-top:1px}.day.out{background:transparent;border-color:#eceee7;color:#727a71}.day.blank{visibility:hidden}.day.work,.key.work{background:var(--mint);color:#193e2d}.day.rest,.key.rest{background:#eeeee5}.day.holiday,.key.holiday{background:var(--red);color:#77392d}.day.extra,.key.extra{background:var(--gold);color:#624711}.day.edge,.key.edge{border:1px dashed #767e72;background:#fffefa;color:#4e5c51}.legend{display:flex;gap:5px 12px;flex-wrap:wrap;padding-top:12px;font-size:.75rem;color:var(--muted)}.legend span{display:inline-flex;align-items:center;gap:4px}.key{width:12px;height:12px;border-radius:3px}.foot{padding:17px 0 24px;color:var(--muted);font-size:.8rem}
+@media(max-width:800px){.layout{grid-template-columns:minmax(0,1fr)}.wrap{width:min(680px,calc(100% - 28px))}.hero{padding-top:28px}.form{padding:16px}}
+@media(max-width:450px){.hero{align-items:start;flex-direction:column}.hero p{font-size:.88rem}.calendar{padding:12px 9px}.summary{padding:13px}.summary .stats{text-align:left}.grid{gap:3px}.day{min-height:47px;padding:3px}.day small{font-size:.63rem}.top .wrap{min-height:49px}.privacy{font-size:.69rem}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/workday-deadline-calculator/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="工作日计算器｜日期区间计数与交付日期倒推">
+<meta property="og:description" content="离线计算两个日期之间的工作日，或从交付日期倒推开工日。支持自定义周休、节假日、补班与起止日口径，并在月历上逐日查看结果。">
+<meta property="og:url" content="https://yyh12366.github.io/tools/workday-deadline-calculator/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="工作日计算器｜日期区间计数与交付日期倒推">
+<meta name="twitter:description" content="离线计算两个日期之间的工作日，或从交付日期倒推开工日。支持自定义周休、节假日、补班与起止日口径，并在月历上逐日查看结果。">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<header class="top"><div class="wrap"><div class="brand"><span class="mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18m-14 5h4m3 0h3"/></svg></span>排期工具</div><span class="privacy">离线计算 · 输入仅在当前页面使用</span></div></header>
+<main class="wrap">
+<div class="hero"><div><h1>工作日计算器</h1><p>数清两个日期之间的工作日，或从交付日倒推开工日。</p></div><button type="button" class="ghost" id="example">载入 2027 匿名示例</button></div>
+<div class="layout">
+<form class="panel form" id="calculator" autocomplete="off" aria-label="排期设置" novalidate>
+<div class="tabs" role="group" aria-label="计算模式"><button type="button" id="range" aria-pressed="true">日期区间计数</button><button type="button" id="reverse" aria-pressed="false">交付日期倒推</button></div>
+<div class="pair">
+<label class="field" id="startField"><span>起始日期</span><input type="date" id="start" min="0001-01-01" max="9999-12-31" value="2027-01-04"></label>
+<label class="field" id="endField"><span id="endLabel">结束日期</span><input type="date" id="end" min="0001-01-01" max="9999-12-31" value="2027-01-22"></label>
+<label class="field" id="targetField" hidden><span>所需工作日</span><input type="number" id="target" min="1" max="3660000" step="1" value="10"></label>
+</div>
+<div class="settings"><div class="field-title" id="weekTitle">每周休息日</div><div id="week" class="week" role="group" aria-labelledby="weekTitle"></div>
+<div class="checks"><label><input id="includeStart" type="checkbox" checked><span id="startCheck">计入起始日</span></label><label><input id="includeEnd" type="checkbox" checked><span id="endCheck">计入结束日</span></label></div></div>
+<div class="settings"><label class="field"><span>增补节假日</span><textarea id="holidays" rows="1" placeholder="例如 2027-01-11"></textarea></label>
+<label class="field" style="display:block;margin-top:9px"><span>补班日</span><textarea id="extras" rows="1" placeholder="例如 2027-01-16"></textarea></label><p class="hint">按 YYYY-MM-DD 录入，用空格、逗号或换行分隔。同日冲突时，补班优先。</p></div>
+<button class="submit" type="submit">计算工作日</button><p class="error" id="error" role="alert" hidden></p><p class="hint" id="exampleHint" hidden>匿名示例使用虚构的节假日与补班安排。</p>
+</form>
+<section class="panel results" id="results" aria-label="计算结果">
+<div class="summary" aria-live="polite"><div><p id="resultLabel">区间工作日</p><strong id="resultValue"></strong><p id="resultRange"></p></div><div class="stats" id="stats"></div></div>
+<div class="calendar"><div class="cal-head"><h2 id="monthTitle"></h2><div class="nav" aria-label="月份导航"><button type="button" id="prev" aria-label="上个月">‹</button><input type="number" id="year" aria-label="查看年份" min="1" max="9999" step="1"><select id="month" aria-label="查看月份"></select><button type="button" id="next" aria-label="下个月">›</button></div></div>
+<div id="calendar" class="grid" aria-labelledby="monthTitle"></div>
+<div class="legend"><span><i class="key work"></i>工作日</span><span><i class="key rest"></i>周休</span><span><i class="key holiday"></i>节假日</span><span><i class="key extra"></i>补班</span><span><i class="key edge"></i>端点未计</span></div>
+</div></section>
+</div>
+<footer class="foot">按公历日期计算。节假日和调休补班由你录入。</footer>
+</main>
+<script>
+'use strict';
+const dayMs = 86400000;
+const get = id => document.getElementById(id);
+const weekdays = ['一','二','三','四','五','六','日'];
+function civilDay(year, month, day) {
+  const date = new Date(0);
+  date.setUTCFullYear(year, month - 1, day);
+  return date.getTime() / dayMs;
+}
+function dateText(day) {
+  return new Date(day * dayMs).toISOString().slice(0, 10);
+}
+function parseDate(value, label) {
+  if (/^\d{4}-\d{2}-\d{2}$/.test(value)) {
+    const [year, month, day] = value.split('-').map(Number);
+    const serial = civilDay(year, month, day);
+    if (year > 0 && dateText(serial) === value) return serial;
+  }
+  throw new Error(label + '包含无效日期' + (value ? '（' + value + '）' : ''));
+}
+function readDates(id, label) {
+  const values = get(id).value.trim().split(/[\s,，;；、]+/).filter(Boolean);
+  return new Set(values.map(value => parseDate(value, label)));
+}
+const minDay = civilDay(1, 1, 1);
+const maxDay = civilDay(9999, 12, 31);
+const weekday = day => ((day + 3) % 7 + 7) % 7;
+function kindOf(day, rules) {
+  if (rules.extras.has(day)) return 'extra';
+  if (rules.holidays.has(day)) return 'holiday';
+  return rules.rest[weekday(day)] ? 'rest' : 'work';
+}
+const isWork = kind => kind === 'work' || kind === 'extra';
+function solve({mode, start, end, target, includeStart, includeEnd, rules}) {
+  if (mode === 'reverse') {
+    let remaining = target;
+    let day = end - Number(!includeEnd);
+    for (; day >= minDay; day--) {
+      if (isWork(kindOf(day, rules)) && --remaining === 0) break;
+    }
+    start = day - Number(!includeStart);
+    if (start < minDay) throw new Error('可用工作日不足，无法在公元 1 年及之后倒推出开工日。');
+  }
+  if (start > end) throw new Error('起始日期应早于或等于结束日期。');
+  const counts = {work:0, extra:0, rest:0, holiday:0};
+  for (let day = start + Number(!includeStart); day <= end - Number(!includeEnd); day++) {
+    counts[kindOf(day, rules)]++;
+  }
+  return {start, end, counts, rules, includeStart, includeEnd, mode};
+}
+
+let mode = 'range';
+let result;
+let viewedMonth;
+const restInputs = weekdays.map((name, index) => {
+  const label = document.createElement('label');
+  const input = document.createElement('input');
+  input.type = 'checkbox';
+  input.checked = index >= 5;
+  input.setAttribute('aria-label','周' + name + '休息');
+  const span = document.createElement('span');
+  span.textContent = name;
+  label.append(input, span);
+  get('week').append(label);
+  return input;
+});
+for (let month = 1; month <= 12; month++) get('month').add(new Option(month + '月', month));
+const labels = {work:'工作日', extra:'补班', rest:'周休', holiday:'节假日', edge:'未计入'};
+function renderCalendar() {
+  const year = Math.floor(viewedMonth / 12);
+  const month = viewedMonth % 12 + 1;
+  const first = civilDay(year, month, 1);
+  const length = civilDay(year, month + 1, 1) - first;
+  get('year').value = year;
+  get('month').value = month;
+  get('monthTitle').textContent = year + '年' + month + '月';
+  get('prev').disabled = viewedMonth === 12;
+  get('next').disabled = viewedMonth === 119999;
+  const fragment = document.createDocumentFragment();
+  for (const name of weekdays) {
+    const heading = document.createElement('div');
+    heading.className = 'weekday';
+    heading.textContent = name;
+    fragment.append(heading);
+  }
+  for (let index = 0; index < weekday(first); index++) {
+    const empty = document.createElement('div');
+    empty.className = 'day blank';
+    empty.setAttribute('aria-hidden','true');
+    fragment.append(empty);
+  }
+  for (let number = 1; number <= length; number++) {
+    const day = first + number - 1;
+    const cell = document.createElement('div');
+    const inside = day >= result.start && day <= result.end;
+    const excluded = (day === result.start && !result.includeStart) || (day === result.end && !result.includeEnd);
+    const kind = inside ? (excluded ? 'edge' : kindOf(day, result.rules)) : 'out';
+    cell.className = 'day ' + kind;
+    cell.textContent = number;
+    if (inside) {
+      const status = document.createElement('small');
+      status.textContent = labels[kind];
+      cell.append(status);
+    }
+    cell.title = dateText(day) + ' · ' + (labels[kind] || '区间外');
+    fragment.append(cell);
+  }
+  get('calendar').replaceChildren(fragment);
+}
+function calculate() {
+  const error = get('error');
+  try {
+    const start = mode === 'range' ? parseDate(get('start').value, '起始日期') : null;
+    const end = parseDate(get('end').value, mode === 'range' ? '结束日期' : '交付日期');
+    const target = get('target').valueAsNumber;
+    if (mode === 'reverse' && (!Number.isInteger(target) || target < 1 || target > maxDay - minDay + 1)) {
+      throw new Error('所需工作日请输入 1 到 ' + (maxDay - minDay + 1) + ' 之间的整数。');
+    }
+    result = solve({mode, start, end, target,
+      includeStart:get('includeStart').checked, includeEnd:get('includeEnd').checked,
+      rules:{rest:restInputs.map(input => input.checked), holidays:readDates('holidays','增补节假日'), extras:readDates('extras','补班日')}});
+    const {counts} = result;
+    get('resultLabel').textContent = mode === 'range' ? '区间工作日' : '倒推开工日';
+    get('resultValue').textContent = mode === 'range' ? (counts.work + counts.extra) + ' 天' : dateText(result.start);
+    get('resultRange').textContent = dateText(result.start) + ' 至 ' + dateText(result.end);
+    get('stats').textContent = (counts.work + counts.extra) + ' 工作日 · ' + (counts.rest + counts.holiday) + ' 休息日';
+    const focusDate = new Date(result.start * dayMs);
+    viewedMonth = focusDate.getUTCFullYear() * 12 + focusDate.getUTCMonth();
+    renderCalendar();
+    error.hidden = true;
+    get('results').hidden = false;
+  } catch (issue) {
+    error.textContent = issue.message;
+    error.hidden = false;
+    get('results').hidden = true;
+  }
+}
+function setMode(nextMode) {
+  mode = nextMode;
+  const range = mode === 'range';
+  get('range').setAttribute('aria-pressed', range);
+  get('reverse').setAttribute('aria-pressed', !range);
+  get('startField').hidden = !range;
+  get('targetField').hidden = range;
+  get('endLabel').textContent = range ? '结束日期' : '交付日期';
+  get('startCheck').textContent = range ? '计入起始日' : '计入开工日';
+  get('endCheck').textContent = range ? '计入结束日' : '计入交付日';
+  get('calculator').querySelector('.submit').textContent = range ? '计算工作日' : '倒推开工日';
+  calculate();
+}
+get('calculator').addEventListener('submit', event => { event.preventDefault(); calculate(); });
+get('calculator').addEventListener('input', () => { get('exampleHint').hidden = true; });
+get('range').onclick = () => setMode('range');
+get('reverse').onclick = () => setMode('reverse');
+get('prev').onclick = () => { viewedMonth--; renderCalendar(); };
+get('next').onclick = () => { viewedMonth++; renderCalendar(); };
+function jumpMonth() {
+  const year = get('year').valueAsNumber;
+  const month = Number(get('month').value);
+  if (Number.isInteger(year) && year >= 1 && year <= 9999) viewedMonth = year * 12 + month - 1;
+  renderCalendar();
+}
+get('year').onchange = jumpMonth;
+get('month').onchange = jumpMonth;
+get('example').onclick = () => {
+  get('start').value = '2027-01-04';
+  get('end').value = '2027-01-22';
+  get('target').value = '15';
+  get('holidays').value = '2027-01-11';
+  get('extras').value = '2027-01-16';
+  get('includeStart').checked = true;
+  get('includeEnd').checked = true;
+  restInputs.forEach((input, index) => { input.checked = index >= 5; });
+  get('exampleHint').hidden = false;
+  calculate();
+};
+calculate();
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/annual-review-prompt-builder/"><span class="ghub-tag">Tools</span><span>年终工作总结提纲与AI提示词生成器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/wcag-contrast-checker/"><span class="ghub-tag">Tools</span><span>WCAG 网页配色对比度检测器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/function-call-schema-validator/"><span class="ghub-tag">Tools</span><span>AI Function Call 参数校验器</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>
