@@ -1,0 +1,314 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Core Web Vitals Threshold Checker | LCP, INP &amp; CLS</title>
+<meta name="description" content="Check 75th-percentile LCP, INP and CLS against Core Web Vitals thresholds. Enter values or import a local CSV to compare device groups privately and offline.">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<style>
+:root{color-scheme:light;--ink:#152921;--muted:#50635a;--line:#dce5df;--green:#145e43;--paper:#f4f7f3;--white:#fff}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.5 system-ui,-apple-system,sans-serif}
+button,input,select{font:inherit}
+button,select,input[type=file]{cursor:pointer}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #258961;outline-offset:3px}
+[hidden]{display:none!important}
+.wrap{width:min(1120px,calc(100% - 48px));margin:auto}
+header{background:#102f25;color:#fff;border-bottom:1px solid #3b594e}
+.brand,.hero-inner,.report-head{display:flex;align-items:center;justify-content:space-between;gap:16px}
+.brand{min-height:65px;font-weight:750;letter-spacing:-.02em}
+.brand-name{display:flex;align-items:center;gap:10px}
+.logo{display:grid;place-items:center;width:32px;height:32px;border-radius:9px;background:#b9edcd;color:#123a2b;font-size:20px}
+.privacy{font-size:12px;color:#d4eddf;border:1px solid #507667;border-radius:30px;padding:4px 11px;white-space:nowrap}
+.hero{background:#102f25;color:#fff}
+.hero-inner{position:relative;padding:38px 0 62px;overflow:hidden}
+.hero h1{position:relative;z-index:1;margin:0;font-size:clamp(32px,5vw,53px);line-height:1.06;letter-spacing:-.055em;max-width:740px}
+.hero p{position:relative;z-index:1;color:#c9e2d4;margin:14px 0 0;max-width:55ch}
+.rings{position:absolute;right:14px;top:20px;width:220px;height:220px;border-radius:50%;border:1px solid #315948;box-shadow:0 0 0 20px #102f25,0 0 0 21px #315948,0 0 0 41px #102f25,0 0 0 42px #315948;pointer-events:none}
+main.wrap{position:relative;margin-top:-25px;display:grid;grid-template-columns:308px minmax(0,1fr);gap:20px;align-items:start}
+.panel,.metric{background:var(--white);border:1px solid var(--line);border-radius:16px;box-shadow:0 5px 18px #193c2510}
+.panel{padding:20px}
+h2,h3,p{margin-top:0}
+h2{font-size:19px;letter-spacing:-.025em;margin-bottom:4px}
+.helper,.eyebrow,.meta{font-size:13px;color:var(--muted)}
+.helper{margin-bottom:16px}
+.switch{display:grid;grid-template-columns:1fr 1fr;gap:3px;padding:4px;background:#edf3ee;border-radius:10px;margin-bottom:18px}
+.switch button{background:transparent;border:0;border-radius:7px;color:var(--muted);font-weight:650;padding:7px 3px;font-size:13px}
+.switch button[aria-pressed=true]{background:#fff;color:var(--green);box-shadow:0 1px 4px #133f2420}
+label{display:block;font-size:13px;font-weight:700;margin-bottom:5px}
+.field{margin-bottom:12px}
+input,select{max-width:100%;min-width:0;border:1px solid #cddbd2;border-radius:8px;background:#fff;color:var(--ink);padding:8px 10px}
+.field input{width:100%;font-variant-numeric:tabular-nums}
+.primary{width:100%;background:var(--green);color:white;border:0;border-radius:8px;padding:9px 12px;font-weight:700}
+.primary:hover{background:#104c37}
+.note{border-top:1px solid var(--line);padding-top:12px;margin:14px 0 0;font-size:12px;color:var(--muted)}
+.report-head{background:#e7f1e9;border:1px solid #d4e4d8;border-radius:14px;padding:12px 16px;margin-bottom:11px;flex-wrap:wrap}
+.report-head label{margin:0}
+.group-select{min-width:0;max-width:100%}
+.metric{padding:12px 16px;margin-bottom:9px;min-width:0}
+.metric-top{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:6px}
+.metric h3{margin:0;font-size:15px;letter-spacing:-.02em}
+abbr{text-decoration:none;color:var(--green);font-weight:800;margin-right:5px}
+.value{font-weight:800;font-size:22px;letter-spacing:-.045em;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.badge{display:inline-block;font-size:11px;letter-spacing:0;font-weight:750;border-radius:20px;padding:3px 8px;vertical-align:middle}
+.good{background:#e1f4e7;color:#175833}.mid{background:#fcebc9;color:#704400}.poor{background:#fbe2dc;color:#8b3429}.missing{background:#edf0ee;color:#4d5e55}
+.bar{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));position:relative;gap:3px}
+.segment{height:7px;border-radius:10px}
+.segment.good{background:#80cba0}.segment.mid{background:#e8ba60}.segment.poor{background:#e79889}
+.marker{position:absolute;top:-3px;width:13px;height:13px;background:#20382d;border:2px solid white;box-shadow:0 0 0 1px #20382d;border-radius:50%;transform:translateX(-50%)}
+.scale{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;margin-top:5px;font-size:11px;color:var(--muted)}
+.scale span{display:block;font-weight:750;color:var(--ink)}
+.meta{margin:6px 0 0;font-size:11px}
+.error{color:#8b3429;font-size:13px;margin:10px 0 0;overflow-wrap:anywhere}
+.foot{margin:12px 0 22px;color:var(--muted);font-size:12px}
+code{overflow-wrap:anywhere}
+@media(max-width:735px){.wrap{width:calc(100% - 28px)}main.wrap{grid-template-columns:minmax(0,1fr);gap:14px}.hero-inner{padding:29px 0 49px}.rings{opacity:.55;right:-105px}.panel{padding:15px}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/web-vitals-checker/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="Core Web Vitals Threshold Checker | LCP, INP &amp; CLS">
+<meta property="og:description" content="Check 75th-percentile LCP, INP and CLS against Core Web Vitals thresholds. Enter values or import a local CSV to compare device groups privately and offline.">
+<meta property="og:url" content="https://yyh12366.github.io/tools/web-vitals-checker/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="Core Web Vitals Threshold Checker | LCP, INP &amp; CLS">
+<meta name="twitter:description" content="Check 75th-percentile LCP, INP and CLS against Core Web Vitals thresholds. Enter values or import a local CSV to compare device groups privately and offline.">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<header><div class="wrap brand"><div class="brand-name"><span class="logo" aria-hidden="true">↗</span> Web Vitals Checker</div><div class="privacy">Works offline</div></div></header>
+<section class="hero"><div class="wrap hero-inner"><div class="rings" aria-hidden="true"></div><div><h1>Core Web Vitals<br>Threshold Checker</h1><p>See where your 75th-percentile LCP, INP and CLS land against Google’s Core Web Vitals thresholds.</p></div></div></section>
+<main class="wrap">
+<section class="panel" aria-labelledby="inputs-title">
+<h2 id="inputs-title">Measurement inputs</h2>
+<p class="helper">Enter p75 values or calculate them from a local CSV.</p>
+<div class="switch" role="group" aria-label="Input method">
+<button type="button" id="manual-mode" aria-pressed="true">Manual entry</button>
+<button type="button" id="csv-mode" aria-pressed="false">Import CSV</button>
+</div>
+<form id="manual">
+<div class="field"><label for="lcp">LCP (ms)</label><input id="lcp" type="number" min="0" step="any" value="2500" placeholder="Missing"></div>
+<div class="field"><label for="inp">INP (ms)</label><input id="inp" type="number" min="0" step="any" value="320" placeholder="Missing"></div>
+<div class="field"><label for="cls">CLS (unitless)</label><input id="cls" type="number" min="0" step="any" value="0.08" placeholder="Missing"></div>
+<button class="primary">Check thresholds</button>
+</form>
+<form id="csv" hidden>
+<label for="file">Local CSV file</label>
+<div class="field"><input id="file" type="file" accept=".csv,text/csv" required></div>
+<p class="helper">Use <code>device</code> and any of <code>lcp</code>, <code>inp</code>, <code>cls</code>. Use milliseconds for LCP and INP and unitless values for CLS.</p>
+<button class="primary">Calculate p75 by device</button>
+<p id="error" class="error" role="alert" hidden></p>
+</form>
+<p class="note">Blank inputs and missing CSV measurements appear as Missing. Files are processed in this browser.</p>
+</section>
+<section aria-labelledby="results-title">
+<div class="report-head">
+<div><h2 id="results-title">Threshold report</h2><div id="source" class="eyebrow"></div></div>
+<div id="group-control" class="group-select" hidden><label for="group">Device group</label><select id="group"></select></div>
+</div>
+<div id="results" aria-live="polite" aria-atomic="true"></div>
+<p class="foot">Good includes the lower threshold. Needs improvement includes the upper threshold. Range lengths are illustrative.</p>
+</section>
+</main>
+<script>
+'use strict';
+const metrics = [
+  {key:'lcp', name:'Largest Contentful Paint', unit:'ms', low:2500, high:4000},
+  {key:'inp', name:'Interaction to Next Paint', unit:'ms', low:200, high:500},
+  {key:'cls', name:'Cumulative Layout Shift', unit:'unitless', low:0.10, high:0.25}
+];
+const get = id => document.getElementById(id);
+const format = (value, unit) => unit === 'ms' ? value.toLocaleString('en-US', {maximumSignificantDigits:21}) : String(value);
+const bands = ['Good', 'Needs improvement', 'Poor'];
+const colors = ['good', 'mid', 'poor'];
+let groups = [];
+let importAttempt = 0;
+
+function render(values, source) {
+  get('source').textContent = source;
+  get('results').innerHTML = metrics.map(({key,name,unit,low,high}, index) => {
+    const {value, count} = values[index];
+    const missing = value === null;
+    const band = value <= low ? 0 : value <= high ? 1 : 2;
+    const position = band === 0 ? value / low : band === 1
+      ? 1 + (value - low) / (high - low)
+      : 2 + Math.min(1, (value - high) / (high - low));
+    const limits = [low, high].map(limit => format(limit, unit) + (unit === 'ms' ? ' ms' : ''));
+    const label = missing ? 'Missing' : bands[band];
+    const algorithm = count === null ? 'p75 supplied manually · Algorithm and sample size unknown'
+      : 'p75 via nearest rank, ceil(0.75 × n) · n = ' + count;
+    return `<article class="metric">
+      <div class="metric-top"><h3><abbr>${key.toUpperCase()}</abbr> ${name}</h3>
+      <div class="value">${missing ? '' : format(value, unit) + (unit === 'ms' ? ' ms' : '')}
+      <span class="badge ${missing ? 'missing' : colors[band]}">${label}</span></div></div>
+      <div class="bar" aria-hidden="true">${colors.map(color => `<div class="segment ${color}"></div>`).join('')}
+      ${missing ? '' : `<div class="marker" style="left:clamp(6px,${position / 3 * 100}%,calc(100% - 6px))"></div>`}</div>
+      <div class="scale"><div><span>Good</span>≤ ${limits[0]}</div>
+      <div><span>Needs improvement</span>&gt; ${limits[0]} to ${limits[1]}</div>
+      <div><span>Poor</span>&gt; ${limits[1]}</div></div>
+      <p class="meta">${algorithm} · ${unit === 'unitless' ? 'Unitless score' : 'Milliseconds'}</p>
+    </article>`;
+  }).join('');
+}
+
+function manualReport(source) {
+  get('group-control').hidden = true;
+  render(metrics.map(({key}) => ({value: Number.isFinite(get(key).valueAsNumber) ? get(key).valueAsNumber : null, count:null})), source);
+}
+
+function parseCSV(text) {
+  const rows = [];
+  let row = [], field = '', quoted = false, closed = false;
+  text = text.replace(/^\uFEFF/, '');
+  for (let i = 0; i < text.length; i++) {
+    const char = text[i];
+    if (quoted) {
+      if (char === '"' && text[i + 1] === '"') { field += '"'; i++; }
+      else if (char === '"') { quoted = false; closed = true; }
+      else field += char;
+    } else if (char === ',' || char === '\n' || char === '\r') {
+      row.push(field);
+      field = '';
+      closed = false;
+      if (char !== ',') {
+        rows.push(row);
+        row = [];
+        if (char === '\r' && text[i + 1] === '\n') i++;
+      }
+    } else if (char === '"' && !field && !closed) {
+      quoted = true;
+    } else {
+      if (closed || char === '"') throw new Error('Invalid CSV quoting.');
+      field += char;
+    }
+  }
+  if (quoted) throw new Error('A quoted CSV field is incomplete.');
+  if (row.length || field || closed) rows.push([...row, field]);
+  return rows.filter(cells => cells.length > 1 || cells[0].trim() !== '');
+}
+
+function readGroups(text) {
+  const [header, ...rows] = parseCSV(text);
+  if (!header || !rows.length) throw new Error('Include a header and at least one measurement row.');
+  const columns = header.map(cell => cell.trim().toLowerCase());
+  const device = columns.indexOf('device');
+  const indexes = metrics.map(({key}) => columns.indexOf(key));
+  if (device === -1) throw new Error('The CSV needs a device column.');
+  for (const key of ['device', ...metrics.map(metric => metric.key)]) {
+    if (columns.indexOf(key) !== columns.lastIndexOf(key)) throw new Error('Duplicate column ' + key + '.');
+  }
+  const byDevice = new Map();
+  rows.forEach((row, index) => {
+    const name = row[device]?.trim().toLowerCase();
+    if (row.length > columns.length || !name) throw new Error('Check the device and column count in data record ' + (index + 1) + '.');
+    if (!byDevice.has(name)) byDevice.set(name, {name, rows:0, samples:metrics.map(() => [])});
+    const group = byDevice.get(name);
+    group.rows++;
+    indexes.forEach((column, metricIndex) => {
+      const raw = row[column]?.trim();
+      if (!raw) return;
+      const value = Number(raw);
+      if (!/^[+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?$/i.test(raw) || !Number.isFinite(value) || value < 0) {
+        throw new Error('Invalid ' + metrics[metricIndex].key.toUpperCase() + ' in data record ' + (index + 1) + '. Use a nonnegative number or leave the field blank.');
+      }
+      group.samples[metricIndex].push(value);
+    });
+  });
+  return [...byDevice.values()].map(({name,rows,samples}) => ({
+    name, rows, values:samples.map(sample => {
+      sample.sort((a,b) => a - b);
+      return {value:sample[Math.ceil(.75 * sample.length) - 1] ?? null, count:sample.length};
+    })
+  }));
+}
+
+function groupReport() {
+  const group = groups[get('group').selectedIndex];
+  if (group) render(group.values, 'Local CSV · ' + group.rows + (group.rows === 1 ? ' device row' : ' device rows'));
+  else render(metrics.map(() => ({value:null,count:0})), 'Awaiting local CSV');
+  get('group-control').hidden = !group;
+}
+
+function setMode(csv) {
+  importAttempt++;
+  get('manual-mode').setAttribute('aria-pressed', String(!csv));
+  get('csv-mode').setAttribute('aria-pressed', String(csv));
+  get('manual').hidden = csv;
+  get('csv').hidden = !csv;
+  if (csv) groupReport();
+  else if (get('manual').checkValidity()) manualReport(manualSource);
+  else render(metrics.map(() => ({value:null,count:null})), 'Check manual inputs');
+}
+
+let manualSource = 'Manual entry · Example values';
+get('manual-mode').onclick = () => setMode(false);
+get('csv-mode').onclick = () => setMode(true);
+get('manual').oninput = () => { manualSource = 'Manual entry'; };
+get('manual').onsubmit = event => {
+  event.preventDefault();
+  manualSource = 'Manual entry';
+  manualReport(manualSource);
+};
+get('group').onchange = groupReport;
+get('csv').onsubmit = async event => {
+  event.preventDefault();
+  const attempt = ++importAttempt;
+  const error = get('error');
+  error.hidden = true;
+  try {
+    const imported = readGroups(await get('file').files[0].text());
+    if (attempt !== importAttempt) return;
+    groups = imported;
+    get('group').replaceChildren(...groups.map(({name}, index) => new Option(name, index)));
+  } catch (failure) {
+    if (attempt !== importAttempt) return;
+    groups = [];
+    get('group').replaceChildren();
+    error.textContent = failure.message;
+    error.hidden = false;
+  }
+  groupReport();
+};
+manualReport(manualSource);
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/sse-stream-playground/"><span class="ghub-tag">Tools</span><span>SSE 流式响应调试器：分包、空行与结束标记</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/stm32-timer-calculator/"><span class="ghub-tag">Tools</span><span>STM32 定时器计算器：PSC、ARR 与 PWM 频率</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/json-lines-validator/"><span class="ghub-tag">Tools</span><span>JSONL 校验与 JSON 数组转换器</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>
