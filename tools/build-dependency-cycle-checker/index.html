@@ -1,0 +1,406 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>构建依赖循环检测器 · 模块依赖与迁移顺序</title>
+<meta name="description" content="离线检测匿名模块的构建依赖循环，定位实际闭环，试删依赖边并按依赖优先导出迁移批次。所有分析均在当前浏览器内完成。">
+<style>
+:root{color-scheme:light;--bg:#f2f3ed;--paper:#fff;--ink:#172c26;--muted:#52645b;--line:#dce3d9;--green:#245941;--lime:#e2f5ae;--pink:#fceae1;--red:#8d3825}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.65 system-ui,sans-serif}button,textarea,select{font:inherit}button,select{cursor:pointer}button,a,select,textarea{outline-offset:4px}a{color:inherit}.bar,.wrap{max-width:1260px;margin:auto;padding-inline:clamp(16px,4vw,48px)}header{border-bottom:1px solid var(--line)}.bar{min-height:64px;display:flex;align-items:center;justify-content:space-between;gap:12px}.brand{font-weight:800;display:flex;align-items:center;gap:10px}.mark{display:grid;place-items:center;background:var(--ink);color:var(--lime);width:32px;height:32px;border-radius:9px}.privacy{font-size:13px;color:var(--muted)}.hero{position:relative;overflow:hidden;margin:26px 0 20px;padding:clamp(24px,5vw,57px);background:#18372c;color:#fff;border-radius:22px;min-height:230px;display:flex;align-items:center}.hero div{position:relative;z-index:1}.hero small{color:var(--lime);font-weight:750;letter-spacing:.13em}.hero h1{font-size:clamp(29px,5.3vw,60px);line-height:1.12;letter-spacing:-.045em;margin:10px 0 15px}.hero p{margin:0;color:#d4e4d9;max-width:470px}.hero svg{position:absolute;right:0;top:0;width:40%;height:100%;opacity:.65}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:18px}.stat{padding:12px clamp(10px,2.1vw,24px);background:#e7ede2;border:1px solid var(--line);border-radius:13px;display:flex;align-items:center;justify-content:space-between;gap:8px}.stat span{color:var(--muted);font-size:13px}.stat strong{font-size:25px;font-variant-numeric:tabular-nums}.grid{display:grid;grid-template-columns:minmax(0,1.04fr) minmax(0,1fr);gap:16px;align-items:start}.stack{display:grid;gap:16px;min-width:0}.card{background:var(--paper);border:1px solid var(--line);border-radius:17px;padding:clamp(15px,2.6vw,25px);min-width:0}.head,.actions,.edge{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}.head{margin-bottom:10px}h2{font-size:20px;margin:0;line-height:1.3}h3{font-size:15px;margin:0 0 6px}.hint{color:var(--muted);font-size:13px;margin:0 0 12px}.hint:last-child{margin-bottom:0}code,textarea,.path{font-family:ui-monospace,monospace}textarea{width:100%;min-height:225px;resize:vertical;display:block;margin-bottom:13px;border:1px solid var(--line);border-radius:10px;padding:13px;background:#f7f9f4;color:var(--ink);line-height:1.7}button,select{background:#fff;border:1px solid #cdd9cf;border-radius:8px;color:var(--ink);padding:6px 11px;font-size:13px;min-height:36px}button:hover:enabled{background:#edf3e9}button:disabled{opacity:.55;cursor:default}.primary{background:var(--green);color:#fff;border-color:var(--green)}.primary:hover:enabled{background:#194630}select{max-width:100%}.pill{border-radius:99px;background:var(--lime);padding:3px 10px;color:#2f4c2b;font-size:12px;font-weight:750}.warn{background:var(--pink);color:var(--red)}.group,.batch,.notice{padding:10px 12px;border-radius:9px;background:#f1f5ee;margin-top:8px;overflow-wrap:anywhere}.group{background:#fdf3ee;border-left:3px solid #c8755a}.path{margin:7px 0 0;color:var(--red);font-size:13px}.notice{font-size:13px;color:var(--red);background:var(--pink)}.chips{display:flex;gap:6px;flex-wrap:wrap}.chips button{min-height:30px;padding:2px 8px;overflow-wrap:anywhere;max-width:100%}.chips button[aria-pressed=true]{background:var(--lime);border-color:#99b16f}.details{display:grid;gap:12px;margin-top:12px}.edge{border-top:1px solid var(--line);padding:7px 0;overflow-wrap:anywhere}.edge span{min-width:0}.edge button{margin-left:auto}.scroll{max-height:240px;overflow:auto}.scroll:empty{display:none}footer{padding:25px 0;color:var(--muted);font-size:13px;text-align:center}details summary{cursor:pointer;color:var(--green);font-weight:700}details[open] summary{margin-bottom:8px}
+@media(max-width:760px){.grid{grid-template-columns:1fr}.hero svg{opacity:.19;width:65%}.hero p{max-width:350px}.stat{display:grid;gap:0}.stat strong{font-size:22px}.hero{min-height:0}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/build-dependency-cycle-checker/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="构建依赖循环检测器 · 模块依赖与迁移顺序">
+<meta property="og:description" content="离线检测匿名模块的构建依赖循环，定位实际闭环，试删依赖边并按依赖优先导出迁移批次。所有分析均在当前浏览器内完成。">
+<meta property="og:url" content="https://yyh12366.github.io/tools/build-dependency-cycle-checker/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="构建依赖循环检测器 · 模块依赖与迁移顺序">
+<meta name="twitter:description" content="离线检测匿名模块的构建依赖循环，定位实际闭环，试删依赖边并按依赖优先导出迁移批次。所有分析均在当前浏览器内完成。">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<header><div class="bar"><div class="brand"><span class="mark" aria-hidden="true">↳</span> 构建工具箱</div><span class="privacy">● 本地运行 · 离线可用</span></div></header>
+<main class="wrap">
+<section class="hero" aria-labelledby="title">
+<div><small>构建分析 / 依赖拓扑</small><h1 id="title">构建依赖循环检测器</h1><p>沿依赖边找到模块闭环，试删依赖后查看影响，无环时导出依赖优先的迁移批次。</p></div>
+<svg viewBox="0 0 440 240" aria-hidden="true"><g fill="none" stroke="#77a587" stroke-width="1.5"><path d="M8 177h78l50-69h83l57-62h148M86 177l50 37h145l54-75h105M136 108V47h83l57 91h59M219 108l57 30-37 51h-54zM335 139V46M281 214h159"/><circle cx="86" cy="177" r="5"/><circle cx="136" cy="47" r="5"/><circle cx="281" cy="214" r="5"/><circle cx="335" cy="139" r="5"/></g><g fill="#c9f080"><circle cx="219" cy="108" r="5"/><circle cx="276" cy="138" r="5"/><circle cx="239" cy="189" r="5"/><circle cx="185" cy="189" r="5"/><circle cx="335" cy="46" r="4"/></g></svg>
+</section>
+<section class="stats" aria-label="分析统计">
+<div class="stat"><span>模块数</span><strong id="moduleCount">0</strong></div>
+<div class="stat"><span>有效依赖边</span><strong id="edgeCount">0</strong></div>
+<div class="stat"><span>循环模块组</span><strong id="groupCount">0</strong></div>
+</section>
+<div class="grid">
+<div class="stack">
+<section class="card">
+<div class="head"><h2><label for="source">依赖输入</label></h2><button id="sample" type="button">载入示例</button></div>
+<p class="hint" id="format">每行一条边，例如 <code>M01 → M02</code>，也支持 <code>-&gt;</code>。模块编号由字母前缀和数字组成。</p>
+<textarea id="source" aria-describedby="format" spellcheck="false" autocomplete="off" autocapitalize="off" placeholder="M01 → M02"></textarea>
+<div class="actions"><button class="primary" id="analyze" type="button">分析依赖</button><button id="clear" type="button">清空输入</button></div>
+<div id="validation" class="scroll" aria-live="polite"></div>
+</section>
+<section class="card">
+<details><summary>临时调整依赖边 <span id="removedCount" class="pill">0</span></summary>
+<p class="hint">试删边后即时重算，可逐条恢复。重新分析时以输入框内容为准。</p>
+<div class="head"><h3>依赖边</h3><button id="restore" type="button">恢复全部</button></div>
+<div id="edges" class="scroll"></div>
+</details>
+</section>
+</div>
+<div class="stack">
+<section class="card">
+<div class="head"><h2>循环定位</h2><span id="status" class="pill" role="status"></span></div>
+<div id="cycles"></div>
+</section>
+<section class="card">
+<div class="head"><h2><label for="module">模块详情</label></h2><select id="module" aria-label="点选模块"></select></div>
+<div id="moduleDetails" class="details"></div>
+</section>
+<section class="card">
+<div class="head"><h2>迁移顺序</h2><button id="export" type="button" disabled>导出 CSV</button></div>
+<div id="batches"></div>
+</section>
+</div>
+</div>
+<footer>仅在当前页面处理匿名模块编号 · 无网络请求</footer>
+</main>
+<script>
+"use strict";
+
+function parseInput(source) {
+  const modules = new Set();
+  const edges = new Map();
+  const notices = [];
+  let invalid = false;
+  source.split(/\r\n?|\n/).forEach((line, index) => {
+    if (!line.trim()) return;
+    const match = line.trim().match(/^([A-Za-z]{1,4}[0-9]{1,8})\s*(?:→|->)\s*([A-Za-z]{1,4}[0-9]{1,8})$/);
+    if (!match) {
+      notices.push(`第 ${index + 1} 行格式无效，请使用匿名编号，例如 M01 → M02。`);
+      invalid = true;
+      return;
+    }
+    const [, from, to] = match;
+    modules.add(from);
+    modules.add(to);
+    const key = from + '→' + to;
+    if (edges.has(key)) {
+      notices.push(`第 ${index + 1} 行重复，与第 ${edges.get(key).line} 行相同，已合并。`);
+      return;
+    }
+    edges.set(key, { key, from, to, line: index + 1 });
+    if (from === to) notices.push(`第 ${index + 1} 行为自依赖。`);
+  });
+  return { modules: [...modules].sort(), edges: [...edges.values()], notices, invalid };
+}
+
+function reachable(start, links) {
+  const seen = new Set([start]);
+  const queue = [start];
+  for (const node of queue) {
+    for (const next of links.get(node)) {
+      if (seen.has(next)) continue;
+      seen.add(next);
+      queue.push(next);
+    }
+  }
+  return queue.slice(1);
+}
+
+function findGroups(modules, forward, reverse) {
+  const finished = [];
+  const seen = new Set();
+  // Store each DFS frame's iterator so deep graphs do not use the call stack.
+  for (const start of modules) {
+    if (seen.has(start)) continue;
+    seen.add(start);
+    const stack = [[start, forward.get(start).values()]];
+    while (stack.length) {
+      const [node, neighbors] = stack[stack.length - 1];
+      const next = neighbors.next();
+      if (next.done) {
+        finished.push(node);
+        stack.pop();
+      } else if (!seen.has(next.value)) {
+        seen.add(next.value);
+        stack.push([next.value, forward.get(next.value).values()]);
+      }
+    }
+  }
+  const groups = [];
+  seen.clear();
+  for (const start of finished.reverse()) {
+    if (seen.has(start)) continue;
+    seen.add(start);
+    const members = [start];
+    for (const node of members) {
+      for (const next of reverse.get(node)) {
+        if (seen.has(next)) continue;
+        seen.add(next);
+        members.push(next);
+      }
+    }
+    if (members.length > 1 || forward.get(start).has(start)) groups.push(members.sort());
+  }
+  return groups.sort((a, b) => a[0].localeCompare(b[0]));
+}
+
+function findCycle(members, forward) {
+  const start = members[0];
+  if (members.length === 1) return [start, start];
+  const allowed = new Set(members);
+  const parents = new Map([[start, null]]);
+  const queue = [start];
+  for (const node of queue) {
+    for (const next of forward.get(node)) {
+      if (next === start && node !== start) {
+        const path = [node];
+        while (path[path.length - 1] !== start) path.push(parents.get(path[path.length - 1]));
+        return [...path.reverse(), start];
+      }
+      if (!allowed.has(next) || parents.has(next)) continue;
+      parents.set(next, node);
+      queue.push(next);
+    }
+  }
+}
+
+function migrationBatches(modules, forward, reverse) {
+  const remaining = new Map(modules.map(node => [node, forward.get(node).size]));
+  const batches = [];
+  let ready = modules.filter(node => remaining.get(node) === 0);
+  while (ready.length) {
+    batches.push(ready.sort());
+    const nextBatch = [];
+    for (const node of ready) {
+      for (const dependent of reverse.get(node)) {
+        const count = remaining.get(dependent) - 1;
+        remaining.set(dependent, count);
+        if (count === 0) nextBatch.push(dependent);
+      }
+    }
+    ready = nextBatch;
+  }
+  return batches;
+}
+
+function inspect(data, removed) {
+  const forward = new Map(data.modules.map(node => [node, new Set()]));
+  const reverse = new Map(data.modules.map(node => [node, new Set()]));
+  for (const { key, from, to } of data.edges) {
+    if (removed.has(key)) continue;
+    forward.get(from).add(to);
+    reverse.get(to).add(from);
+  }
+  const groups = findGroups(data.modules, forward, reverse);
+  const batches = groups.length || data.invalid ? [] : migrationBatches(data.modules, forward, reverse);
+  return { forward, reverse, groups, batches };
+}
+
+const sample = 'M01 → M02\nM02 → M03\nM03 → M01\nM04 → M02\nM04 → M05\nM05 → M06\nM07 → M07';
+const byId = id => document.getElementById(id);
+const source = byId('source');
+const moduleSelect = byId('module');
+const removed = new Set();
+let data;
+let graph;
+let selected = '';
+let analyzedSource = '';
+
+function element(tag, content, className) {
+  const node = document.createElement(tag);
+  if (content !== undefined) node.textContent = content;
+  if (className) node.className = className;
+  return node;
+}
+
+function selectModule(module) {
+  selected = module;
+  moduleSelect.value = module;
+  renderModule();
+}
+
+function moduleLinks(modules) {
+  if (!modules.length) return element('p', '无', 'hint');
+  const links = element('div', undefined, 'chips');
+  for (const module of modules) {
+    const button = element('button', module);
+    button.type = 'button';
+    button.setAttribute('aria-pressed', String(selected === module));
+    button.onclick = () => {
+      selectModule(module);
+      moduleSelect.focus();
+    };
+    links.append(button);
+  }
+  return links;
+}
+
+function renderModule() {
+  const details = byId('moduleDetails');
+  details.replaceChildren();
+  if (!selected) {
+    details.append(element('p', '分析后可点选模块查看依赖。', 'hint'));
+    return;
+  }
+  const lists = [
+    ['直接依赖', [...graph.forward.get(selected)].sort()],
+    ['受影响模块（直接或间接依赖当前模块）', reachable(selected, graph.reverse).sort()]
+  ];
+  for (const [label, modules] of lists) {
+    const section = element('div');
+    section.append(element('h3', label), moduleLinks(modules));
+    details.append(section);
+  }
+}
+
+function renderEdges() {
+  const container = byId('edges');
+  container.replaceChildren();
+  if (!data.edges.length) container.append(element('p', '暂无依赖边。', 'hint'));
+  for (const { key, from, to } of data.edges) {
+    const inactive = removed.has(key);
+    const row = element('div', undefined, 'edge');
+    const button = element('button', inactive ? '恢复' : '移除');
+    button.type = 'button';
+    button.setAttribute('aria-label', `${button.textContent} ${from} → ${to}`);
+    const position = container.childElementCount;
+    button.onclick = () => {
+      if (inactive) removed.delete(key);
+      else removed.add(key);
+      const scrollTop = container.scrollTop;
+      render();
+      container.children[position].lastElementChild.focus({ preventScroll: true });
+      container.scrollTop = scrollTop;
+    };
+    row.append(element('span', `${from} → ${to}${from === to ? ' · 自依赖' : ''}${inactive ? ' · 已移除' : ''}`), button);
+    container.append(row);
+  }
+  byId('removedCount').textContent = removed.size;
+  byId('restore').disabled = removed.size === 0;
+}
+
+function render() {
+  graph = inspect(data, removed);
+  byId('moduleCount').textContent = data.modules.length;
+  byId('edgeCount').textContent = data.edges.length - removed.size;
+  byId('groupCount').textContent = graph.groups.length;
+  const status = byId('status');
+  status.classList.toggle('warn', data.invalid || graph.groups.length > 0);
+  status.textContent = data.invalid ? '输入有误' : graph.groups.length ? '存在循环' : data.modules.length ? '无环' : '等待输入';
+  const cycles = byId('cycles');
+  cycles.replaceChildren();
+  if (!graph.groups.length) {
+    cycles.append(element('p', data.invalid ? '请修正格式错误后重新分析。' : data.modules.length ? '当前依赖图无环。' : '输入依赖边以检查模块循环。', 'hint'));
+  }
+  for (const [index, members] of graph.groups.entries()) {
+    const group = element('div', undefined, 'group');
+    group.append(
+      element('h3', members.length === 1 ? '自依赖' : `模块组 ${index + 1} · ${members.length} 个模块`),
+      moduleLinks(members),
+      element('p', '闭环  ' + findCycle(members, graph.forward).join(' → '), 'path')
+    );
+    cycles.append(group);
+  }
+  const batchList = byId('batches');
+  batchList.replaceChildren();
+  if (!graph.batches.length) {
+    const message = data.invalid ? '修正输入后可计算迁移批次。' : graph.groups.length ? '移除循环后即可生成迁移批次。' : '无环时可导出依赖优先的迁移批次。';
+    batchList.append(element('p', message, 'hint'));
+  }
+  for (const [index, batch] of graph.batches.entries()) {
+    const row = element('div', undefined, 'batch');
+    row.append(element('h3', `第 ${index + 1} 批`), element('div', batch.join('、')));
+    batchList.append(row);
+  }
+  updateExport();
+  renderModule();
+  renderEdges();
+}
+
+function updateExport() {
+  const pending = source.value !== analyzedSource;
+  byId('export').disabled = pending || !graph.batches.length;
+  byId('analyze').textContent = pending ? '重新分析依赖' : '分析依赖';
+}
+
+function analyze() {
+  analyzedSource = source.value;
+  data = parseInput(analyzedSource);
+  removed.clear();
+  if (!data.modules.includes(selected)) selected = data.modules[0] || '';
+  moduleSelect.replaceChildren();
+  if (!selected) moduleSelect.append(element('option', '暂无模块'));
+  for (const module of data.modules) moduleSelect.append(element('option', module));
+  moduleSelect.disabled = !selected;
+  moduleSelect.value = selected;
+  const notices = document.createDocumentFragment();
+  for (const message of data.notices) notices.append(element('p', message, 'notice'));
+  byId('validation').replaceChildren(notices);
+  render();
+}
+
+source.oninput = updateExport;
+byId('analyze').onclick = analyze;
+byId('sample').onclick = () => { source.value = sample; analyze(); };
+byId('clear').onclick = () => { source.value = ''; analyze(); source.focus(); };
+byId('restore').onclick = () => { removed.clear(); render(); byId('edges').closest('details').querySelector('summary').focus(); };
+moduleSelect.onchange = () => selectModule(moduleSelect.value);
+byId('export').onclick = () => {
+  const rows = graph.batches.flatMap((batch, index) => batch.map(module => `${index + 1},${module}`));
+  const csv = ['批次,模块编号', ...rows].join('\r\n') + '\r\n';
+  const url = URL.createObjectURL(new Blob(['\uFEFF', csv], { type: 'text/csv;charset=utf-8' }));
+  const link = element('a');
+  link.href = url;
+  link.download = 'migration-order.csv';
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+};
+source.value = sample;
+analyze();
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/pull-request-review-checklist/"><span class="ghub-tag">Tools</span><span>PR 代码审查清单生成器：按改动类型生成</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/property-test-case-generator/"><span class="ghub-tag">Tools</span><span>属性测试用例生成器：边界值、随机种子与复现</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/ai-5b75e4/"><span class="ghub-tag">Tools</span><span>实用工具：围绕「最前线丨AI烹饪品牌虎一科技收购纽交所上市公司旗」的交互工作台</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>
