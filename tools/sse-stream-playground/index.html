@@ -1,0 +1,264 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SSE 流式响应调试器 · SSE Stream Playground</title>
+<meta name="description" content="离线逐步调试合成 SSE 响应，观察 UTF-8 分包、事件边界和 [DONE] 标记。Inspect synthetic SSE chunks, event boundaries, and application completion offline.">
+<style>
+:root{color-scheme:light;--paper:#f4f3ed;--white:#fffefa;--ink:#191e2c;--muted:#555d6e;--line:#d8d9d3;--blue:#253fd2;--lime:#dffc86;--navy:#191f31;font:15px/1.55 system-ui,sans-serif}*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink)}button,input{font:inherit}button{cursor:pointer}button:disabled{cursor:default;opacity:.48}button:focus-visible,input:focus-visible,pre:focus-visible{outline:3px solid #5179ff;outline-offset:3px}.shell{width:min(1280px,calc(100% - 64px));margin:auto}.top{border-bottom:1px solid var(--line)}.top .shell{min-height:66px;display:flex;justify-content:space-between;align-items:center}.brand{display:flex;align-items:center;gap:10px;font-weight:800;letter-spacing:.02em}.logo{display:grid;place-items:center;background:var(--blue);color:white;border-radius:8px;width:32px;height:32px;font:700 16px ui-monospace,monospace}.hero{display:grid;grid-template-columns:1fr 260px;align-items:end;gap:28px;padding:38px 0 29px}.kicker,.tag,.index{font:700 12px ui-monospace,monospace;letter-spacing:.07em}.kicker{color:var(--blue);margin:0 0 12px}h1{font-size:clamp(32px,5.5vw,67px);letter-spacing:-.055em;line-height:1.06;margin:0}p{margin:0}.subtitle{margin-top:15px;color:var(--muted)}.diagram{border-left:1px solid var(--line);padding:5px 0 5px 20px;display:grid;gap:9px;font:13px ui-monospace,monospace}.diagram span::before{content:"↳ ";color:var(--blue)}.box{background:var(--white);border:1px solid var(--line);border-radius:15px;overflow:hidden}.controls{padding:16px 19px;display:flex;gap:14px;flex-wrap:wrap;align-items:center;justify-content:space-between}.group,.actions,.step-size{display:flex;gap:7px;align-items:center;flex-wrap:wrap}.label{color:var(--muted);font-size:13px;margin-right:4px}.btn{background:var(--white);color:var(--ink);padding:7px 12px;border:1px solid var(--line);border-radius:8px;font-weight:650}.btn:hover:not(:disabled){border-color:var(--blue)}.mode[aria-pressed=true]{background:#e8ecff;border-color:#c0c9ff;color:#2036ad}.primary{background:var(--blue);color:white;border-color:var(--blue)}input{width:76px;border:1px solid var(--line);border-radius:8px;padding:6px 8px;background:white}.progress-row{border-top:1px solid var(--line);padding:10px 19px;display:flex;align-items:center;gap:14px;color:var(--muted);font-size:13px}progress{flex:1;min-width:30px;height:9px;appearance:none;border:0;border-radius:9px;overflow:hidden;background:#e8e9e4}progress::-webkit-progress-bar{background:#e8e9e4}progress::-webkit-progress-value{background:var(--blue)}progress::-moz-progress-bar{background:var(--blue)}.status{font-family:ui-monospace,monospace}.grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px;margin:15px 0}.panel{min-width:0;display:flex;flex-direction:column}.panel header{padding:15px 16px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:10px}.index{display:grid;place-items:center;border-radius:6px;background:#e8ecff;color:#2539ab;width:28px;height:25px}.panel h2{font-size:16px;margin:0}.panel .inside{padding:13px 16px 16px;flex:1}.dark{background:var(--navy);color:#f4f6ff;border-color:var(--navy)}.dark header{border-color:#3c4356}.dark .index{background:var(--lime);color:var(--ink)}.dark .label{color:#c1c9dc}.label.block{display:block;margin:0 0 4px}.readout{background:#f1f2ee;border-radius:7px;padding:8px 10px;margin:0 0 11px;min-height:36px}.dark .readout{background:#252d42;color:var(--lime)}pre{font:13px/1.55 ui-monospace,SFMono-Regular,Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere;max-height:220px;overflow:auto}.readout:last-child{margin-bottom:0}.tall{min-height:142px}.tag{display:inline-block;padding:4px 8px;border-radius:5px;background:#e7edff;color:#2539ab;margin-bottom:9px}.tag.done{background:var(--lime);color:var(--ink)}.note{color:var(--muted);font-size:13px;margin-top:9px}.sample{display:grid;grid-template-columns:1fr 1fr;gap:18px;padding:15px 17px;margin-bottom:24px}.sample h2{margin:0 0 4px;font-size:17px}.sample .btn{margin-top:10px}.sample pre{margin:0}.copy-status{display:block;margin-top:6px;color:var(--muted);font-size:13px}[hidden]{display:none!important}@media(max-width:800px){.grid{grid-template-columns:1fr 1fr}.panel:last-child{grid-column:1/-1}.hero{grid-template-columns:1fr}.diagram{display:none}}@media(max-width:540px){.shell{width:calc(100% - 24px)}.hero{padding:24px 0 20px}.grid,.sample{grid-template-columns:1fr}.panel:last-child{grid-column:auto}.controls{padding:12px;gap:10px}.progress-row{padding:9px 12px}.btn{padding:6px 9px}.sample pre{max-height:150px}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/sse-stream-playground/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="SSE 流式响应调试器 · SSE Stream Playground">
+<meta property="og:description" content="离线逐步调试合成 SSE 响应，观察 UTF-8 分包、事件边界和 [DONE] 标记。Inspect synthetic SSE chunks, event boundaries, and application completion offline.">
+<meta property="og:url" content="https://yyh12366.github.io/tools/sse-stream-playground/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="SSE 流式响应调试器 · SSE Stream Playground">
+<meta name="twitter:description" content="离线逐步调试合成 SSE 响应，观察 UTF-8 分包、事件边界和 [DONE] 标记。Inspect synthetic SSE chunks, event boundaries, and application completion offline.">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<header class="top"><div class="shell"><div class="brand"><span class="logo" aria-hidden="true">≋</span>SSE Playground</div><button class="btn" id="language" type="button" lang="en">English</button></div></header>
+<main class="shell">
+<section class="hero">
+<div><p class="kicker" data-i="kicker"></p><h1 data-i="title"></h1><p class="subtitle" data-i="intro"></p></div>
+<div class="diagram" aria-hidden="true"><span data-i="bytes"></span><span data-i="events"></span><span data-i="output"></span></div>
+</section>
+<section class="box" aria-labelledby="mode-label">
+<div class="controls">
+<div class="group" role="group" aria-labelledby="mode-label"><span class="label" id="mode-label" data-i="mode"></span><button class="btn mode" data-mode="byte" data-i="byte" type="button"></button><button class="btn mode" data-mode="fixed" data-i="fixed" type="button"></button><button class="btn mode" data-mode="manual" data-i="manual" type="button"></button></div>
+<div class="actions"><label class="step-size" id="size-wrap"><span class="label" id="size-label"></span><input id="size" type="number" min="1" step="1" value="12" required></label><button class="btn" id="reset" data-i="reset" type="button"></button><button class="btn" id="all" data-i="all" type="button"></button><button class="btn primary" id="next" type="button"></button></div>
+</div>
+<div class="progress-row"><progress id="progress" data-a="progress"></progress><span class="status" id="count"></span></div>
+</section>
+<div class="grid">
+<section class="box panel dark"><header><span class="index" aria-hidden="true">01</span><h2 data-i="bytes"></h2></header><div class="inside"><span class="label block" id="chunk-label" data-i="chunk"></span><pre class="readout" id="chunk" tabindex="0" aria-labelledby="chunk-label"></pre><span class="label block" id="decoded-label" data-i="decoded"></span><pre class="readout" id="decoded" tabindex="0" aria-labelledby="decoded-label"></pre><span class="label block" id="pending-label" data-i="pending"></span><pre class="readout" id="pending" tabindex="0" aria-labelledby="pending-label"></pre></div></section>
+<section class="box panel"><header><span class="index" aria-hidden="true">02</span><h2 data-i="events"></h2></header><div class="inside"><span class="tag" id="event-count"></span><pre class="readout tall" id="events" tabindex="0" data-a="events"></pre><p class="note" data-i="eventNote"></p></div></section>
+<section class="box panel"><header><span class="index" aria-hidden="true">03</span><h2 data-i="output"></h2></header><div class="inside"><span class="tag" id="app-state"></span><pre class="readout tall" id="output" tabindex="0" data-a="output"></pre><p class="note" data-i="outputNote"></p></div></section>
+</div>
+<section class="box sample"><div><h2 id="sample-label" data-i="sample"></h2><p class="note" data-i="sampleNote"></p><button class="btn" id="copy" data-i="copy" type="button"></button><span class="copy-status" id="copy-status" role="status"></span></div><pre class="readout" id="sample" tabindex="0" aria-labelledby="sample-label"></pre></section>
+</main>
+<script>
+'use strict';
+const sample = ': heartbeat\n\ndata: Hello, 世\ndata: 界 🌊\n\ndata: [DONE]\n\ndata: trailing fragment';
+const bytes = new TextEncoder().encode(sample);
+const labels = {
+  zh: {
+    kicker: '离线实验台 / SERVER-SENT EVENTS', title: 'SSE 流式响应调试器',
+    intro: '逐块送入同一份合成响应，观察字节如何变成事件，再拼成文本。',
+    bytes: '接收缓冲区', events: '解析后的事件', output: '拼接文本',
+    mode: '分包方式', byte: '逐字节', fixed: '固定块', manual: '手动分包',
+    fixedSize: '每块字节数', manualSize: '下一块字节数', reset: '重置', all: '运行到末尾',
+    next: '接收下一块', eof: '处理 EOF', ended: '已到流末尾', progress: '接收进度',
+    chunk: '最近接收块 · 十六进制', decoded: '接收缓冲区 · 已解码文本', pending: '事件解析缓冲区 · 待闭合',
+    eventNote: '空行触发事件派发，连续 data 行用换行连接。注释心跳不产生事件，EOF 丢弃未闭合的事件。',
+    outputNote: '应用遇到完整的 [DONE] 事件后停止拼接。SSE 仍可继续解析后续字节。',
+    sample: '合成复现样例', sampleNote: '包含 UTF-8 多字节字符、多行 data、注释心跳和无结尾换行的片段。',
+    copy: '复制样例', copied: '已复制合成 SSE 原文。', failed: '已选中原文，请使用系统复制。',
+    waiting: '等待数据', streaming: '接收中', done: '已收到 [DONE]', noDone: '流结束', empty: '—',
+    count: n => n + ' 个事件'
+  },
+  en: {
+    kicker: 'OFFLINE LAB / SERVER-SENT EVENTS', title: 'SSE Stream Playground',
+    intro: 'Feed one synthetic response chunk by chunk and see how bytes become events and assembled text.',
+    bytes: 'Receive buffer', events: 'Parsed events', output: 'Assembled text',
+    mode: 'Chunk mode', byte: 'Byte by byte', fixed: 'Fixed size', manual: 'Manual',
+    fixedSize: 'Bytes per chunk', manualSize: 'Bytes in next chunk', reset: 'Reset', all: 'Run to end',
+    next: 'Receive next chunk', eof: 'Process EOF', ended: 'End of stream', progress: 'Receive progress',
+    chunk: 'Latest chunk · hex', decoded: 'Receive buffer · decoded text', pending: 'Parser buffer · awaiting boundary',
+    eventNote: 'A blank line dispatches the event. Multiple data lines join with newlines. Comment heartbeats emit no event. EOF discards any unfinished event.',
+    outputNote: 'The app stops appending after a complete [DONE] event. The SSE parser can still process later bytes.',
+    sample: 'Synthetic reproduction', sampleNote: 'Includes multibyte UTF-8, multiline data, a comment heartbeat, and a fragment without a final newline.',
+    copy: 'Copy sample', copied: 'Copied the raw synthetic SSE sample.', failed: 'Sample selected. Use your system copy shortcut.',
+    waiting: 'Waiting for data', streaming: 'Receiving', done: '[DONE] received', noDone: 'Stream ended', empty: '—',
+    count: n => n + (n === 1 ? ' event' : ' events')
+  }
+};
+const byId = id => document.getElementById(id);
+let locale = 'zh';
+let mode = 'fixed';
+let copyStatus = '';
+let decoder, position, ended, lastChunk, received, line, skipLF, data, pending, events, output, done;
+
+function reset() {
+  decoder = new TextDecoder();
+  position = 0;
+  ended = false;
+  lastChunk = '';
+  received = '';
+  line = '';
+  skipLF = false;
+  data = [];
+  pending = [];
+  events = [];
+  output = '';
+  done = false;
+  render();
+}
+
+function parse(text) {
+  received += text;
+  for (const character of text) {
+    if (skipLF) {
+      skipLF = false;
+      if (character === '\n') continue;
+    }
+    if (character !== '\r' && character !== '\n') {
+      line += character;
+      continue;
+    }
+    skipLF = character === '\r';
+    if (line === '') {
+      if (data.length) {
+        const payload = data.join('\n');
+        events.push(payload);
+        if (payload === '[DONE]') done = true;
+        if (!done) output += payload;
+      }
+      data = [];
+      pending = [];
+    } else if (line === 'data' || line.startsWith('data:')) {
+      data.push(line.slice(5).replace(/^ /, ''));
+      pending.push(line);
+    }
+    line = '';
+  }
+}
+
+function advance(size) {
+  if (ended) return;
+  if (position === bytes.length) {
+    parse(decoder.decode());
+    line = '';
+    pending = [];
+    data = [];
+    ended = true;
+    return;
+  }
+  const chunk = bytes.subarray(position, position + size);
+  lastChunk = Array.from(chunk, byte => byte.toString(16).padStart(2, '0')).join(' ');
+  position += chunk.length;
+  parse(decoder.decode(chunk, {stream: true}));
+}
+
+function render() {
+  const t = labels[locale];
+  document.documentElement.lang = locale === 'zh' ? 'zh-CN' : 'en';
+  document.querySelectorAll('[data-i]').forEach(element => { element.textContent = t[element.dataset.i]; });
+  document.querySelectorAll('[data-a]').forEach(element => element.setAttribute('aria-label', t[element.dataset.a]));
+  document.querySelectorAll('[data-mode]').forEach(button => button.setAttribute('aria-pressed', button.dataset.mode === mode));
+  byId('language').textContent = locale === 'zh' ? 'English' : '中文';
+  byId('language').lang = locale === 'zh' ? 'en' : 'zh-CN';
+  byId('size-wrap').hidden = mode === 'byte';
+  byId('size-label').textContent = mode === 'manual' ? t.manualSize : t.fixedSize;
+  byId('progress').max = bytes.length;
+  byId('progress').value = position;
+  byId('count').textContent = position + ' / ' + bytes.length + ' B';
+  byId('next').textContent = ended ? t.ended : position === bytes.length ? t.eof : t.next;
+  byId('next').disabled = ended;
+  byId('all').disabled = ended;
+  byId('chunk').textContent = lastChunk || t.empty;
+  byId('decoded').textContent = received ? JSON.stringify(received) : t.empty;
+  const buffer = pending.map(value => value + '\n').join('') + line;
+  byId('pending').textContent = buffer ? JSON.stringify(buffer) : t.empty;
+  byId('event-count').textContent = t.count(events.length);
+  byId('events').textContent = events.map((payload, index) => '#' + (index + 1) + '  data: ' + JSON.stringify(payload)).join('\n') || t.empty;
+  byId('app-state').textContent = done ? t.done : ended ? t.noDone : position ? t.streaming : t.waiting;
+  byId('app-state').classList.toggle('done', done);
+  byId('output').textContent = output || t.empty;
+  byId('copy-status').textContent = copyStatus ? t[copyStatus] : '';
+}
+
+function chunkSize() {
+  if (mode === 'byte') return 1;
+  const input = byId('size');
+  return input.reportValidity() ? Math.min(input.valueAsNumber, bytes.length) : null;
+}
+
+document.querySelectorAll('[data-mode]').forEach(button => {
+  button.addEventListener('click', () => {
+    mode = button.dataset.mode;
+    render();
+  });
+});
+byId('language').addEventListener('click', () => {
+  locale = locale === 'zh' ? 'en' : 'zh';
+  render();
+});
+byId('reset').addEventListener('click', reset);
+byId('next').addEventListener('click', () => {
+  const size = position === bytes.length ? 1 : chunkSize();
+  if (size === null) return;
+  advance(size);
+  render();
+});
+byId('all').addEventListener('click', () => {
+  const size = position === bytes.length ? 1 : chunkSize();
+  if (size === null) return;
+  while (!ended) advance(size);
+  render();
+});
+byId('sample').textContent = sample;
+byId('copy').addEventListener('click', async () => {
+  try {
+    await navigator.clipboard.writeText(sample);
+    copyStatus = 'copied';
+  } catch {
+    const range = document.createRange();
+    range.selectNodeContents(byId('sample'));
+    const selection = window.getSelection();
+    selection.removeAllRanges();
+    selection.addRange(range);
+    try {
+      copyStatus = document.execCommand('copy') ? 'copied' : 'failed';
+    } catch {
+      copyStatus = 'failed';
+    }
+    if (copyStatus === 'copied') selection.removeAllRanges();
+  }
+  render();
+});
+reset();
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/local-llm-vram-calculator/"><span class="ghub-tag">Tools</span><span>本地大模型显存计算器：量化与上下文估算</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/mysql-explain-index-check/"><span class="ghub-tag">Tools</span><span>MySQL EXPLAIN 索引自检与慢查询练习台</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/reward-verifier-calculator/"><span class="ghub-tag">Tools</span><span>验证器误放与正奖励污染计算器</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>

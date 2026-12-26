@@ -1,0 +1,274 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>4K HDR 播放兼容性自检 · 黑屏、偏灰与无声 | 4K HDR Playback Checker</title>
+<meta name="description" content="离线自检 MP4、MKV 的解封装、视频解码、HDR 输出与音频解码，按黑屏、偏灰或无声获取排查顺序。Offline 4K HDR playback troubleshooting for black screens, washed-out color and no sound.">
+<style>
+:root{color-scheme:dark;--bg:#091119;--panel:#101d28;--edge:#283e4b;--ink:#edf7f7;--soft:#aabfc9;--mint:#78efc4;--warn:#ffd58a;--bad:#ffaaa5;font-family:system-ui,sans-serif}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);line-height:1.55}button,select{font:inherit}button{cursor:pointer}button,select{border:1px solid var(--edge);border-radius:.55rem;background:#0e1923;color:var(--ink);padding:.57rem .75rem}button:hover,button[aria-pressed=true]{border-color:var(--mint);color:var(--mint)}:focus-visible{outline:2px solid var(--mint);outline-offset:3px}main,header>div,footer{width:min(1160px,calc(100% - 2rem));margin:auto}header{border-bottom:1px solid var(--edge)}header>div{display:flex;align-items:center;justify-content:space-between;gap:1rem;min-height:65px}.brand{font-family:ui-monospace,monospace;color:var(--mint);font-weight:700;letter-spacing:.08em}
+.hero{padding:clamp(2rem,6vw,4.5rem) 0 2rem;background:radial-gradient(ellipse at 82% 5%,#123631,transparent 60%)}h1,h2,p{margin:0}h1{font-size:clamp(1.9rem,5vw,3.6rem);letter-spacing:-.045em;line-height:1.12;max-width:19ch}h1 span{display:block;color:var(--mint);font-size:.61em;margin-top:.5rem;letter-spacing:-.025em}.hero p{max-width:65ch;margin-top:1rem;color:var(--soft)}.examples,.switches,.result-head{display:flex;flex-wrap:wrap;align-items:center;gap:.55rem}.examples{padding-bottom:1.15rem}.examples strong{margin-right:.4rem}.layout{display:grid;grid-template-columns:minmax(0, .85fr) minmax(0,1.15fr);gap:1rem;align-items:start}.panel{background:var(--panel);border:1px solid var(--edge);border-radius:1rem;padding:clamp(1rem,2vw,1.45rem)}h2{font-size:1.25rem}.fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.8rem;margin-top:.85rem}label{display:grid;gap:.3rem;color:var(--soft);font-size:.88rem}select{width:100%;min-width:0}.subhead{border-top:1px solid var(--edge);padding-top:1rem;margin-top:1.2rem}.note,.snapshot,footer{color:var(--soft);font-size:.88rem}.note{margin-top:.35rem}.result-head{justify-content:space-between;margin-bottom:.8rem}.print{background:var(--mint);color:#09251e;border-color:var(--mint);font-weight:700}.print:hover{background:#abf8da;color:#09251e}.snapshot{margin:.6rem 0}.stages{list-style:none;padding:0;margin:1rem 0;display:grid;gap:.52rem}.stages li{border:1px solid var(--edge);border-left:3px solid currentColor;border-radius:.55rem;padding:.6rem .8rem}.stage-head{display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:.2rem .6rem}.stage-head strong{color:var(--ink)}.stage-head span{font-size:.82rem;font-weight:700}.stages p{color:var(--soft);font-size:.88rem;margin-top:.25rem}.yes{color:var(--mint)}.unknown{color:var(--warn)}.no{color:var(--bad)}.na{color:var(--soft)}.steps{padding-inline-start:1.55rem;margin:.5rem 0 0}.steps li{padding-inline-start:.2rem;margin:.4rem 0;color:var(--soft)}.steps strong{color:var(--ink)}footer{padding:1.25rem 0 2rem}
+@media(max-width:750px){.layout{grid-template-columns:1fr}}@media(max-width:365px){.fields{grid-template-columns:1fr}}
+@media print{body,.panel{background:#fff;color:#000;color-scheme:light}header,.hero,.examples,.inputs,.print,.switches,footer{display:none}main{width:100%;margin:0}.layout{display:block}.panel{border:0;padding:0}.stages li{break-inside:avoid}.stages p,.stage-head strong,.steps li,.steps strong,.snapshot,.note,.stages li{color:#000}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/hdr-playback-checker/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="4K HDR 播放兼容性自检 · 黑屏、偏灰与无声 | 4K HDR Playback Checker">
+<meta property="og:description" content="离线自检 MP4、MKV 的解封装、视频解码、HDR 输出与音频解码，按黑屏、偏灰或无声获取排查顺序。Offline 4K HDR playback troubleshooting for black screens, washed-out color and no sound.">
+<meta property="og:url" content="https://yyh12366.github.io/tools/hdr-playback-checker/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="4K HDR 播放兼容性自检 · 黑屏、偏灰与无声 | 4K HDR Playback Checker">
+<meta name="twitter:description" content="离线自检 MP4、MKV 的解封装、视频解码、HDR 输出与音频解码，按黑屏、偏灰或无声获取排查顺序。Offline 4K HDR playback troubleshooting for black screens, washed-out color and no sound.">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<header><div><span class="brand">4K / HDR</span><button type="button" id="lang" lang="en">English</button></div></header>
+<main>
+<section class="hero">
+<h1><span id="heading" style="display:contents"></span><span id="subtitle"></span></h1>
+<p id="intro"></p>
+</section>
+<nav class="examples" id="examples" aria-labelledby="examples-title"><strong id="examples-title"></strong></nav>
+<div class="layout">
+<section class="panel inputs" aria-labelledby="media-title">
+<h2 id="media-title"></h2><div class="fields" id="media"></div>
+<h2 class="subhead" id="device-title"></h2><p class="note" id="device-note"></p><div class="fields" id="device"></div>
+</section>
+<section class="panel" aria-labelledby="results-title">
+<div class="result-head"><h2 id="results-title"></h2><button type="button" class="print" id="print"></button></div>
+<div class="switches" id="symptoms" role="group" aria-label="症状"></div>
+<div id="results" aria-live="polite">
+<p class="snapshot" id="summary"></p><ul class="stages" id="stages"></ul>
+<h2 id="steps-title"></h2><ol class="steps" id="steps"></ol>
+</div>
+<p class="note" id="caveat"></p>
+</section>
+</div>
+</main>
+<footer id="privacy"></footer>
+<script>
+'use strict';
+const copy = {
+ zh:{
+  heading:'4K HDR 播放兼容性自检',subtitle:'黑屏、偏灰与无声',
+  intro:'选择媒体格式和当前播放链路的能力，逐项定位播放卡点，再按症状排查。',
+  title:'4K HDR 播放兼容性自检 · 黑屏、偏灰与无声',examples:'合成案例',media:'媒体格式',device:'播放设备能力',
+  deviceNote:'以当前播放器、设备、输出设置及连接为准。无法确认时请选择「待核验」。',
+  results:'播放诊断',print:'打印结果',steps:'建议排查顺序',
+  caveat:'结果依据所选能力，实际表现还受编码档次、位深、帧率、等级及具体 HDR 配置影响。',
+  privacy:'完全离线，仅使用本页选项。无需上传文件，也不会存储或发送选项。',
+  symptoms:['黑屏','偏灰','无声'],labels:['容器','视频编码','HDR 格式','音频编码'],
+  stages:['解封装','视频解码','HDR 输出','音频解码'],
+  capability:['读取所选容器','解码所选 4K 视频','输出所选 HDR','播放所选音频'],
+  status:{yes:'已确认支持',unknown:'待核验',no:'已确认不支持',na:'不适用'},
+  details:[
+   ['可以读取该容器，继续检查内部音视频流。','查播放器是否能读取该容器并识别内部轨道。','更换支持该容器的播放器，或在目标容器支持这些轨道时重新封装。'],
+   ['已确认当前播放链路支持所选 4K 视频。','核对解码器是否支持该编码的 4K 分辨率、位深、档次及帧率。','换用支持所选 4K 编码规格的设备或播放器，或转码到已确认支持的规格。'],
+   ['已确认链路支持所选 HDR，检查屏幕是否实际进入对应模式。','核对播放器、系统、连接与显示端是否支持并启用了所选 HDR。','改用支持该 HDR 格式的链路，或开启 HDR 转 SDR 色调映射。'],
+   ['已确认可以播放所选音轨，检查音轨选择、静音及输出设备。','核对播放器能否解码为 PCM；若使用直通，核对下游设备能否解码。','选用兼容音轨，或用支持该编码的播放器解码为 PCM 后输出。']
+  ],
+  sdr:'所选片源为 SDR，可检查输出色彩范围与屏幕画面模式。',
+  cases:['黑屏 · 4K HEVC','偏灰 · HDR10','无声 · DTS']
+ },
+ en:{
+  heading:'4K HDR Playback Checker',subtitle:'Black screen, washed-out color and no sound',
+  intro:'Select your media formats and playback capabilities to check each stage and get a troubleshooting order for your symptom.',
+  title:'4K HDR Playback Checker · Black screen, washed-out color and no sound',examples:'Synthetic cases',media:'Media formats',device:'Playback capabilities',
+  deviceNote:'Use the capabilities of your current player, devices, output settings and connections. Choose “Verify” whenever unsure.',
+  results:'Playback diagnosis',print:'Print results',steps:'Troubleshooting order',
+  caveat:'Results reflect your selections. Actual playback also depends on codec profile, bit depth, frame rate, level and the specific HDR configuration.',
+  privacy:'Fully offline. The checker only uses your selections. It never uploads files, stores selections or sends them.',
+  symptoms:['Black screen','Washed-out color','No sound'],labels:['Container','Video codec','HDR format','Audio codec'],
+  stages:['Demuxing','Video decoding','HDR output','Audio decoding'],
+  capability:['Read selected container','Decode selected 4K video','Output selected HDR','Play selected audio'],
+  status:{yes:'Confirmed support',unknown:'Verify',no:'Confirmed unsupported',na:'Not applicable'},
+  details:[
+   ['The player can open this container. Next, check the tracks inside it.','Check whether the player can open this container and recognize its tracks.','Try a player that supports this container, or remux if the destination container supports the tracks.'],
+   ['The current setup supports the selected 4K video.','Check decoder support for the codec at the source resolution, bit depth, profile and frame rate.','Use a device or player that supports these 4K video specs, or transcode to confirmed supported specs.'],
+   ['The chain supports the selected HDR format. Check whether the display enters the expected HDR mode.','Check HDR support and settings across the player, operating system, connection and display.','Use a playback chain that supports this HDR format or enable HDR-to-SDR tone mapping.'],
+   ['This audio track is supported. Check track selection, mute and output device.','Check whether the player can decode to PCM. If using passthrough, check decoding support on the receiving device.','Choose a compatible track or decode to PCM with a player that supports the codec.']
+  ],
+  sdr:'This source is SDR. Check the output color range and the display picture mode.',
+  cases:['Black screen · 4K HEVC','Washed-out · HDR10','No sound · DTS']
+ }
+};
+const formats = [
+ ['MP4','MKV'],
+ ['H.264 / AVC','H.265 / HEVC','VP9','AV1'],
+ ['SDR','HDR10','HDR10+','HLG','Dolby Vision'],
+ ['AAC','AC-3','E-AC-3','DTS','TrueHD','Opus','PCM']
+];
+const statusOptions = ['unknown','yes','no'];
+const orders = [[0,1,2,3],[2,1,0,3],[3,0,1,2]];
+const cases = [
+ [[1,1,1,0],['yes','no','unknown','yes']],
+ [[0,1,1,0],['yes','yes','no','yes']],
+ [[1,3,1,3],['yes','yes','yes','no']]
+];
+let language = 'zh';
+let symptom = 0;
+let media = [0,1,1,0];
+let capability = Array(4).fill('unknown');
+let activeCase = -1;
+const byId = id => document.getElementById(id);
+function node(tag, value, className) {
+ const element = document.createElement(tag);
+ element.textContent = value;
+ if (className) element.className = className;
+ return element;
+}
+function selectField(container, label, options, selected, change) {
+ const field = node('label', label);
+ const select = document.createElement('select');
+ options.forEach(([value, name]) => select.add(new Option(name, value)));
+ select.value = selected;
+ select.addEventListener('change', () => change(select.value));
+ field.append(select);
+ container.append(field);
+ return select;
+}
+function clearCase() {
+ activeCase = -1;
+ updateButtons();
+}
+function updateButtons() {
+ byId('examples').querySelectorAll('button').forEach((button, index) => {
+  button.setAttribute('aria-pressed', index === activeCase);
+ });
+ byId('symptoms').querySelectorAll('button').forEach((button, index) => {
+  button.setAttribute('aria-pressed', index === symptom);
+ });
+}
+function renderResults() {
+ const t = copy[language];
+ const states = capability.map((value, index) => index === 2 && media[2] === 0 ? 'na' : value);
+ byId('summary').textContent = [t.symptoms[symptom], ...media.map((value, index) => formats[index][value])].join(' · ');
+ byId('stages').replaceChildren(...states.map((state, index) => {
+  const item = node('li', '', state);
+  const title = node('div', '', 'stage-head');
+  title.append(node('strong', t.stages[index]), node('span', t.status[state]));
+  item.append(title, node('p', state === 'na' ? t.sdr : t.details[index][['yes','unknown','no'].indexOf(state)]));
+  return item;
+ }));
+ const order = orders[symptom].filter(index => states[index] !== 'na' || symptom === 1);
+ // A confirmed container failure blocks access to every track.
+ if (states[0] === 'no') order.splice(0, order.length, 0, ...order.filter(index => index !== 0));
+ byId('steps').replaceChildren(...order.map(index => {
+  const item = node('li', '');
+  item.append(node('strong', t.stages[index] + (language === 'zh' ? '：' : ' – ')),
+   document.createTextNode(states[index] === 'na' ? t.sdr : t.details[index][['yes','unknown','no'].indexOf(states[index])]));
+  return item;
+ }));
+}
+function render() {
+ const t = copy[language];
+ document.documentElement.lang = language === 'zh' ? 'zh-CN' : 'en';
+ document.title = t.title;
+ byId('lang').textContent = language === 'zh' ? 'English' : '中文';
+ byId('lang').lang = language === 'zh' ? 'en' : 'zh-CN';
+ for (const [id, key] of Object.entries({
+  heading:'heading', subtitle:'subtitle', intro:'intro', 'examples-title':'examples',
+  'media-title':'media', 'device-title':'device', 'device-note':'deviceNote',
+  'results-title':'results', print:'print', 'steps-title':'steps', caveat:'caveat', privacy:'privacy'
+ })) byId(id).textContent = t[key];
+ const mediaFields = byId('media');
+ const deviceFields = byId('device');
+ mediaFields.replaceChildren();
+ deviceFields.replaceChildren();
+ const deviceSelects = t.capability.map((label, index) => selectField(
+  deviceFields, label, statusOptions.map(value => [value,t.status[value]]), capability[index], value => {
+   capability[index] = value;
+   clearCase();
+   renderResults();
+  }
+ ));
+ deviceSelects[2].disabled = media[2] === 0;
+ t.labels.forEach((label, index) => selectField(
+  mediaFields, label, formats[index].map((name, value) => [value,name]), media[index], value => {
+   media[index] = Number(value);
+   capability[index] = 'unknown';
+   deviceSelects[index].value = 'unknown';
+   deviceSelects[2].disabled = media[2] === 0;
+   clearCase();
+   renderResults();
+  }
+ ));
+ const examples = byId('examples');
+ examples.querySelectorAll('button').forEach(button => button.remove());
+ t.cases.forEach((label, index) => {
+  const button = node('button', label);
+  button.type = 'button';
+  button.addEventListener('click', () => {
+   activeCase = symptom = index;
+   media = [...cases[index][0]];
+   capability = [...cases[index][1]];
+   render();
+   examples.querySelectorAll('button')[index].focus();
+  });
+  examples.append(button);
+ });
+ const symptoms = byId('symptoms');
+ symptoms.setAttribute('aria-label', language === 'zh' ? '症状' : 'Symptom');
+ symptoms.replaceChildren(...t.symptoms.map((label, index) => {
+  const button = node('button', label);
+  button.type = 'button';
+  button.addEventListener('click', () => {
+   symptom = index;
+   if (activeCase !== index) clearCase();
+   updateButtons();
+   renderResults();
+  });
+  return button;
+ }));
+ updateButtons();
+ renderResults();
+}
+byId('lang').addEventListener('click', () => {
+ language = language === 'zh' ? 'en' : 'zh';
+ render();
+});
+byId('print').addEventListener('click', () => window.print());
+render();
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/http-404-triage/"><span class="ghub-tag">Tools</span><span>网站404处置决策台</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/url-publish-preview/"><span class="ghub-tag">Tools</span><span>网址编码与发布预检工具</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/agent-session-latency-benchmark/"><span class="ghub-tag">Tools</span><span>多 Agent 会话延迟与工具调用对比台</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>
