@@ -1,0 +1,242 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VS Code 和 Zed 内存占用对比计算器</title>
+<meta name="description" content="比较 VS Code 和 Zed 在空载、打开同一工程及完成索引时的内存占用。每阶段各测三次，换算 MB 与 MiB，查看中位数与差值。">
+<style>
+:root{color-scheme:light;--ink:#202a25;--quiet:#4f6157;--green:#174c39;--line:#d5dfd6;--paper:#f4f6ef;--white:#fff;font-family:system-ui,"PingFang SC",sans-serif;color:var(--ink);background:var(--paper)}
+*{box-sizing:border-box}
+body{margin:0;font-size:16px;line-height:1.6}
+main{max-width:1120px;margin:auto;padding:0 28px 45px}
+header{padding:54px 0 30px;border-bottom:1px solid var(--line);margin-bottom:28px}
+.kicker{color:var(--green);font-weight:700;letter-spacing:.12em;font-size:.82rem;margin:0 0 8px}
+h1,h2,h3,p{margin:0}
+h1{font-size:clamp(2rem,5.7vw,4.2rem);line-height:1.13;letter-spacing:-.035em}
+header p:last-child{color:var(--quiet);margin-top:16px}
+.layout{display:grid;grid-template-columns:minmax(0, 2.22fr) minmax(0, 1fr);gap:22px;align-items:start}
+.panel{background:var(--white);border:1px solid var(--line);border-radius:20px;padding:22px}
+.toolbar,.actions,.stage-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+h2{font-size:1.28rem}
+h3{font-size:1.03rem}
+button,select,input{font:inherit;color:inherit}
+button,select{border:1px solid var(--line);border-radius:9px;background:var(--white);padding:7px 11px}
+button{cursor:pointer}
+button:hover,select:hover{border-color:var(--green)}
+.primary{background:var(--green);color:var(--white);border-color:var(--green)}
+.primary:hover{background:#226449}
+:focus-visible{outline:3px solid #3d8567;outline-offset:2px}
+.hint,.privacy,.status{color:var(--quiet);font-size:.88rem}
+.hint{margin-top:9px}
+.status{margin-top:8px;min-height:1.4em}
+.stage{border-top:1px solid var(--line);padding:17px 0}
+.stage:last-child{padding-bottom:0}
+.stage-head{justify-content:flex-start;margin-bottom:10px}
+.stage-head p{color:var(--quiet);font-size:.84rem}
+.row{display:grid;grid-template-columns:5.5rem repeat(3,minmax(0,1fr));gap:8px;align-items:center;margin-top:8px}
+.row label{min-width:0}
+.row label span{display:block;font-size:.76rem;color:var(--quiet)}
+input{width:100%;min-width:0;padding:6px 8px;border:1px solid #aebeb2;border-radius:8px;background:#fbfcf9;font-variant-numeric:tabular-nums}
+input[aria-invalid=true]{border-color:#a12b24}
+.results{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:12px 0 0;padding:10px 12px;background:#e9f1e8;border-radius:10px}
+dt{font-size:.77rem;color:var(--quiet)}
+dd{margin:0;font-size:.92rem;font-weight:700;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+aside h2{margin-bottom:10px}
+details{padding:10px 0;border-bottom:1px solid var(--line)}
+summary{cursor:pointer;font-weight:700}
+details p,aside > p{font-size:.89rem;color:var(--quiet);margin-top:8px}
+.privacy{margin-top:20px}
+@media(max-width:820px){.layout{grid-template-columns:1fr}}
+@media(max-width:480px){main{padding:0 12px 25px}header{padding:30px 4px 22px;margin-bottom:16px}.panel{padding:14px}.results{grid-template-columns:repeat(2,minmax(0,1fr))}.row{grid-template-columns:4.4rem repeat(3,minmax(0,1fr));gap:5px}input{padding-inline:4px}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/editor-memory-compare/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="VS Code 和 Zed 内存占用对比计算器">
+<meta property="og:description" content="比较 VS Code 和 Zed 在空载、打开同一工程及完成索引时的内存占用。每阶段各测三次，换算 MB 与 MiB，查看中位数与差值。">
+<meta property="og:url" content="https://yyh12366.github.io/tools/editor-memory-compare/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="VS Code 和 Zed 内存占用对比计算器">
+<meta name="twitter:description" content="比较 VS Code 和 Zed 在空载、打开同一工程及完成索引时的内存占用。每阶段各测三次，换算 MB 与 MiB，查看中位数与差值。">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<main>
+<header>
+<p class="kicker">编辑器性能 · 内存</p>
+<h1>VS Code 和 Zed<br>内存占用对比计算器</h1>
+<p>在相同条件下各测三次，比较编辑器在三个阶段的内存占用。</p>
+</header>
+<div class="layout">
+<section class="panel" aria-labelledby="measure-title">
+<div class="toolbar">
+<h2 id="measure-title">录入与结果</h2>
+<div class="actions">
+<button class="primary" id="example" type="button">载入内置样例</button>
+<button id="clear" type="button">清空</button>
+</div>
+</div>
+<p class="hint">录入单位按编辑器分别选择，结果自动更新。</p>
+<div class="actions" style="justify-content:flex-start;margin-top:10px">
+<label>VS Code <select id="v-unit" aria-label="VS Code 录入单位"><option>MiB</option><option>MB</option></select></label>
+<label>Zed <select id="z-unit" aria-label="Zed 录入单位"><option>MiB</option><option>MB</option></select></label>
+<label>结果 <select id="out-unit" aria-label="结果显示单位"><option>MiB</option><option>MB</option></select></label>
+</div>
+<p id="status" class="status" role="status"></p>
+<div id="stages"></div>
+<noscript>请启用 JavaScript 以使用计算器。</noscript>
+</section>
+<aside class="panel" aria-labelledby="guide-title">
+<h2 id="guide-title">测量口径</h2>
+<p>每个平台内使用同一台机器、同一示例工程和相同的扩展启用策略。每轮重新启动，相同阶段等待相同时间再采样。完成索引以编辑器的索引状态结束为准。</p>
+<details open>
+<summary>Windows</summary>
+<p>任务管理器「详细信息」选择同一内存列，例如「内存（活动的专用工作集）」。按已确认的 PID 汇总主进程及纳入范围的子进程。</p>
+</details>
+<details>
+<summary>macOS</summary>
+<p>活动监视器切到「内存」，选择「所有进程（分层显示）」，按同一「内存」列汇总主进程及纳入范围的辅助进程。</p>
+</details>
+<details>
+<summary>Linux</summary>
+<p>用 <code>ps -eo pid,ppid,rss,comm</code> 确认进程树并读取 RSS（KiB），汇总后除以 1024 得到 MiB。RSS 汇总可能重复计入共享页。</p>
+</details>
+<p>两款编辑器采用同一进程范围。开始前约定是否纳入渲染、扩展宿主、语言服务器和集成终端。不同系统的内存列含义可能不同，请在同一平台内比较，并确认系统显示数值所用的换算基数。</p>
+<p>1 MB = 1,000,000 字节，1 MiB = 1,048,576 字节。绝对差为两个中位数之差的绝对值。相对差以 VS Code 为基准，正值表示 Zed 占用更高，负值表示更低。基准为零时相对差无定义。</p>
+</aside>
+</div>
+<p class="privacy">仅录入非负数值。数据只在当前页面计算，页面不上传或保存数据。样例为虚构数值。</p>
+</main>
+<script>
+"use strict";
+const stages = [
+  ["空载", "启动后停留在空白窗口", [300, 320, 310], [210, 195, 200]],
+  ["打开同一示例工程", "打开工程后，在预定时点采样", [450, 470, 460], [280, 290, 285]],
+  ["完成索引", "确认索引结束后采样", [515, 535, 525], [338, 345, 350]]
+];
+const editors = ["VS Code", "Zed"];
+const units = { MB: 1000000, MiB: 1048576 };
+const vUnit = document.getElementById("v-unit");
+const zUnit = document.getElementById("z-unit");
+const outUnit = document.getElementById("out-unit");
+const status = document.getElementById("status");
+const container = document.getElementById("stages");
+const format = new Intl.NumberFormat("zh-CN", { maximumFractionDigits: 2 });
+const scientific = new Intl.NumberFormat("zh-CN", { notation: "scientific", maximumFractionDigits: 2 });
+const display = value => Math.abs(value) >= 1e9 || (value !== 0 && Math.abs(value) < 0.01)
+  ? scientific.format(value) : format.format(value);
+
+const stageNodes = stages.map(([name, description], index) => {
+  const section = document.createElement("section");
+  section.className = "stage";
+  section.setAttribute("aria-labelledby", "stage-" + index);
+  section.innerHTML = `
+    <div class="stage-head"><h3 id="stage-${index}">${name}</h3><p>${description}</p></div>
+    ${editors.map(editor => `<div class="row"><strong>${editor}</strong>
+      ${[1, 2, 3].map(run => `<label><span>第 ${run} 次</span>
+        <input type="number" min="0" step="any" inputmode="decimal" autocomplete="off"
+          aria-label="${name} ${editor} 第 ${run} 次"></label>`).join("")}
+    </div>`).join("")}
+    <dl class="results">
+      <div><dt>VS Code 中位数</dt><dd>—</dd></div>
+      <div><dt>Zed 中位数</dt><dd>—</dd></div>
+      <div><dt>绝对差</dt><dd>—</dd></div>
+      <div><dt>相对差</dt><dd>—</dd></div>
+    </dl>`;
+  container.append(section);
+  return { inputs: [...section.querySelectorAll("input")], values: [...section.querySelectorAll("dd")] };
+});
+
+function read(input) {
+  const value = input.valueAsNumber;
+  const invalid = input.validity.badInput || (input.value !== "" && (!Number.isFinite(value) || value < 0));
+  input.setAttribute("aria-invalid", String(invalid));
+  return invalid ? NaN : input.value === "" ? null : value;
+}
+
+function median(samples, ratio) {
+  if (samples.some(value => !Number.isFinite(value))) return null;
+  return samples.sort((a, b) => a - b)[1] * ratio;
+}
+
+function update(message = "") {
+  let invalid = false;
+  const unit = outUnit.value;
+  for (const { inputs, values } of stageNodes) {
+    const samples = inputs.map(read);
+    invalid ||= samples.some(Number.isNaN);
+    const vscode = median(samples.slice(0, 3), units[vUnit.value] / units[unit]);
+    const zed = median(samples.slice(3), units[zUnit.value] / units[unit]);
+    const complete = vscode !== null && zed !== null;
+    const relative = complete && vscode !== 0 ? ((zed - vscode) / vscode) * 100 : null;
+    const memory = value => value === null ? "—" : Number.isFinite(value) ? display(value) + " " + unit : "超出范围";
+    values[0].textContent = memory(vscode);
+    values[1].textContent = memory(zed);
+    values[2].textContent = complete ? memory(Math.abs(zed - vscode)) : "—";
+    values[3].textContent = !complete ? "—" : relative === null ? "无定义"
+      : !Number.isFinite(relative) ? "超出范围" : (relative > 0 ? "+" : "") + display(relative) + "%";
+  }
+  const hasInput = stageNodes.some(({ inputs }) => inputs.some(input => input.value !== ""));
+  status.textContent = invalid ? "请输入有效的非负数值。" : message || (hasInput
+    ? "每款编辑器填满三次即显示中位数。" : "填写测量值，或载入样例查看结果。");
+}
+
+container.addEventListener("input", () => update());
+[vUnit, zUnit, outUnit].forEach(select => select.addEventListener("change", () => update()));
+document.getElementById("example").addEventListener("click", () => {
+  vUnit.value = "MiB";
+  zUnit.value = "MB";
+  outUnit.value = "MiB";
+  stageNodes.forEach(({ inputs }, index) => {
+    const samples = [...stages[index][2], ...stages[index][3]];
+    inputs.forEach((input, run) => { input.value = samples[run]; });
+  });
+  update("已载入虚构样例，可修改数值或切换结果单位。");
+});
+document.getElementById("clear").addEventListener("click", () => {
+  stageNodes.forEach(({ inputs }) => inputs.forEach(input => { input.value = ""; }));
+  update("已清空测量值。");
+});
+update();
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/llm-kv-cache/"><span class="ghub-tag">Tools</span><span>大模型 KV 缓存容量计算器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/embedding-storage-calculator/"><span class="ghub-tag">Tools</span><span>向量嵌入存储容量计算器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/annual-bonus-tax-calculator/"><span class="ghub-tag">Tools</span><span>年终奖个税计算器：单独计税还是并入综合所得</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>

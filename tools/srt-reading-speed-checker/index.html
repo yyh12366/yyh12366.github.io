@@ -1,0 +1,331 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="离线检查 SRT 字幕的阅读速度、行宽、时间轴重叠、倒序时间和格式错误。可调整阈值并跳转到问题字幕，文件仅在当前页面内存中处理。">
+<title>SRT 字幕校验器｜阅读速度与时间轴重叠检查</title>
+<style>
+:root{color-scheme:light;--ink:#221a39;--muted:#655e79;--line:#e8e3f0;--accent:#5933b8;--paper:#f7f5fb;--dark:#211738}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.6 system-ui,sans-serif}button,input{font:inherit}button{cursor:pointer}button:focus-visible,input:focus-visible,article:focus-visible,summary:focus-visible{outline:3px solid #9e7cff;outline-offset:3px}.wrap{width:min(1160px,calc(100% - 48px));margin:auto}
+header{background:var(--dark);color:#fff}.bar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:19px 0;border-bottom:1px solid #ffffff26}.brand{display:flex;align-items:center;gap:10px;font-weight:750}.logo{display:grid;place-items:center;width:33px;height:31px;border-radius:9px;background:#bfa8ff;color:#271647;font-size:14px}.local{color:#e0d3ff;font-size:13px}.local::before{content:"";display:inline-block;background:#b8f0c9;width:7px;height:7px;border-radius:50%;margin-right:8px}.hero{padding:43px 0 46px;background:radial-gradient(ellipse at 92% 110%,#553888 0%,transparent 58%)}h1,h2,p{margin:0}h1{font-size:clamp(33px,5vw,58px);line-height:1.14;letter-spacing:-.045em}.hero p{margin-top:12px;color:#e0d3ee}.hero strong{color:#d3bbff}
+main{padding:28px 0 48px;display:grid;grid-template-columns:minmax(255px,295px) minmax(0,1fr);gap:22px;align-items:start}.stack{display:grid;gap:17px}.card{background:#fff;border:1px solid var(--line);border-radius:17px;box-shadow:0 3px 16px #29194106;padding:19px}h2{font-size:18px;line-height:1.3}.card p,.hint{color:var(--muted);font-size:13px}.drop{display:grid;gap:10px;margin:14px 0 10px;border:1px dashed #c4afea;border-radius:12px;padding:14px;background:#faf7ff}.drop.active{background:#e9ddff}.primary,.secondary{border-radius:9px;padding:9px 12px;font-weight:700}.primary{background:var(--accent);color:white;border:1px solid var(--accent)}.secondary{background:#fff;color:var(--accent);border:1px solid #ddd1f3;width:100%}.source{margin-top:9px;overflow-wrap:anywhere}.fields{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:13px 0 8px}.fields label{font-size:13px;font-weight:700}.fields input{width:100%;margin-top:4px;border:1px solid #ded6ec;border-radius:8px;padding:7px 9px;color:var(--ink);background:#fff}.summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:11px}.metric{padding:13px 15px}.metric span{display:block;color:var(--muted);font-size:13px}.metric b{font-size:28px;line-height:1.18;font-variant-numeric:tabular-nums}.metric:nth-child(2) b{color:#a12a54}.metric:nth-child(3) b{color:var(--accent)}.toolbar{display:flex;gap:7px;flex-wrap:wrap;margin-top:12px}.filter{border:1px solid var(--line);background:#fff;color:var(--muted);border-radius:20px;padding:5px 10px;font-size:13px}.filter[aria-pressed=true]{background:#ede4ff;color:#4e269e;border-color:#d3bffa;font-weight:750}.result{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;width:100%;text-align:left;padding:9px 0;border:0;border-bottom:1px solid var(--line);background:#fff;color:var(--ink)}.result:hover{color:var(--accent)}.result:last-child{border-bottom:0}.result .arrow{margin-left:auto;color:var(--accent)}.tag{font-size:12px;font-weight:700;border-radius:6px;background:#fbeaf0;color:#912543;padding:2px 6px}.tags{display:flex;flex-wrap:wrap;gap:5px}.empty{margin-top:10px}.list{display:grid;gap:10px;margin-top:12px}article{border:1px solid var(--line);border-radius:12px;padding:13px;scroll-margin-top:14px}article:focus{border-color:#a383ea;background:#faf7ff}.cue-head{display:flex;flex-wrap:wrap;align-items:center;gap:5px 10px}.num{font-weight:800;color:var(--accent)}.time{font:12px/1.5 ui-monospace,monospace;overflow-wrap:anywhere;color:var(--muted)}pre{white-space:pre-wrap;overflow-wrap:anywhere;margin:8px 0;font:inherit}.stats{display:flex;flex-wrap:wrap;gap:3px 14px;color:var(--muted);font-size:12px;font-variant-numeric:tabular-nums}summary{cursor:pointer;font-weight:750}details p{margin-top:8px}footer{padding:0 0 25px;color:var(--muted);font-size:13px}
+@media(max-width:760px){.wrap{width:calc(100% - 28px)}main{grid-template-columns:1fr;gap:16px;padding-top:16px}.hero{padding:34px 0}.card{padding:15px}.metric{padding:10px}.summary{gap:7px}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/srt-reading-speed-checker/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="SRT 字幕校验器｜阅读速度与时间轴重叠检查">
+<meta property="og:description" content="离线检查 SRT 字幕的阅读速度、行宽、时间轴重叠、倒序时间和格式错误。可调整阈值并跳转到问题字幕，文件仅在当前页面内存中处理。">
+<meta property="og:url" content="https://yyh12366.github.io/tools/srt-reading-speed-checker/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="SRT 字幕校验器｜阅读速度与时间轴重叠检查">
+<meta name="twitter:description" content="离线检查 SRT 字幕的阅读速度、行宽、时间轴重叠、倒序时间和格式错误。可调整阈值并跳转到问题字幕，文件仅在当前页面内存中处理。">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<header>
+<div class="wrap bar"><div class="brand"><span class="logo" aria-hidden="true">CC</span>字幕工具</div><span class="local">离线 · 仅本机处理</span></div>
+<div class="hero"><div class="wrap"><h1>SRT 字幕校验器</h1><p>检查<strong>阅读速度、行宽与时间轴</strong>，定位需要调整的字幕。</p></div></div>
+</header>
+<main class="wrap">
+<aside class="stack" aria-label="导入与设置">
+<section class="card"><h2>导入字幕</h2>
+<div class="drop" id="drop"><button class="primary" id="pick" type="button">选择 SRT 文件</button><span class="hint">也可将 UTF-8 SRT 文件拖到这里</span></div>
+<input type="file" id="file" accept=".srt,application/x-subrip" hidden>
+<button class="secondary" id="sample" type="button">载入虚构样例</button>
+<p class="source" id="source" role="status"></p>
+</section>
+<section class="card"><h2>检查阈值</h2>
+<div class="fields"><label for="cps">字符 / 秒<input id="cps" type="number" min="0.1" step="0.1" value="17"></label><label for="width">列 / 行<input id="width" type="number" min="1" step="1" value="42"></label></div>
+<p id="threshold-note" role="status">超过阈值时标记，修改后即时更新。</p>
+</section>
+<details class="card"><summary>中英文计数口径</summary>
+<p>速度按 Unicode 码点计数。中文汉字、英文字母、数字和标点各算 1，空白不计。去除常见 SRT 样式标签后，字符数除以持续秒数。</p>
+<p>行宽按列估算。汉字等宽字符、全角字符和多数 emoji 算 2 列，英文、半角符号和空格算 1 列，制表符算 4 列，组合标记与连接符算 0 列。每条字幕取最宽的一行用于检查。</p>
+<p lang="en">CPS counts non-whitespace Unicode code points after common styling tags are removed. Line width is estimated in columns. Wide characters count as two columns, while Latin letters and spaces count as one.</p>
+<p>一条字幕的结束时间等于下一条的开始时间时，两条字幕可以连续显示。持续时间为零时单独标出，速度显示为「—」。</p>
+</details>
+</aside>
+<div class="stack">
+<section class="summary" aria-label="检查概览">
+<div class="card metric"><span>字幕条目</span><b id="total">0</b></div>
+<div class="card metric"><span>有问题的条目</span><b id="flagged">0</b></div>
+<div class="card metric"><span>最高字符 / 秒</span><b id="peak">—</b></div>
+</section>
+<section class="card"><h2>检查结果</h2><div class="toolbar" id="filters" role="group" aria-label="筛选问题"></div><p class="empty" id="result-count" role="status"></p><div id="results"></div></section>
+<section class="card"><h2>字幕明细</h2><div class="list" id="cues"></div></section>
+</div>
+</main>
+<footer class="wrap">字幕只在当前页面内存中处理。关闭或刷新页面即可清除导入内容。</footer>
+<script>
+'use strict';
+const sample = `1
+00:00:00,000 --> 00:00:03,000
+风把纸船吹过了桥。
+A paper boat drifts past the bridge.
+
+2
+00:00:03,300 --> 00:00:04,000
+快看，船头那盏用星光点亮的小灯还在闪！
+
+3
+00:00:03,850 --> 00:00:07,000
+We could follow it all the way to the old stone bridge.
+
+4
+00:00:09,000 --> 00:00:08,000
+我们在下一座桥见。
+
+5
+00:00:10,000 -> 00:00:12,000
+The lantern is still glowing.
+
+6
+00:00:12,000 --> 00:00:15,000
+河面慢慢平静下来。`;
+const labels = {
+  fast: '阅读过快', wide: '行宽超限', overlap: '时间重叠',
+  reversed: '结束早于开始', format: '格式错误', zero: '零持续时间'
+};
+const stamp = '(\\d{2,}):([0-5]\\d):([0-5]\\d),(\\d{3})';
+const timing = new RegExp('^' + stamp + '[ \\t]+-->[ \\t]+' + stamp +
+  '(?:[ \\t]+X1:\\d+[ \\t]+X2:\\d+[ \\t]+Y1:\\d+[ \\t]+Y2:\\d+)?$');
+const wide = /[\p{Script=Han}\p{Script=Hangul}\p{Extended_Pictographic}\u1100-\u115f\u2e80-\ua4cf\ufe10-\ufe6f\uff01-\uff60\uffe0-\uffe6\u{1f1e6}-\u{1f1ff}]/u;
+const byId = id => document.getElementById(id);
+const el = (tag, value, className) => {
+  const node = document.createElement(tag);
+  if (value !== undefined) node.textContent = value;
+  if (className) node.className = className;
+  return node;
+};
+function milliseconds(parts) {
+  const [hours, minutes, seconds, fraction] = parts.map(Number);
+  return ((hours * 60 + minutes) * 60 + seconds) * 1000 + fraction;
+}
+function columns(line) {
+  let size = 0;
+  for (const char of line) {
+    if (char === '\t') size += 4;
+    else if (!/[\p{M}\p{Cf}]/u.test(char)) size += wide.test(char) ? 2 : 1;
+  }
+  return size;
+}
+function parse(input) {
+  const normalized = input.replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n')
+    .replace(/^(?:[ \t]*\n)+|(?:\n[ \t]*)+$/g, '');
+  const blocks = normalized.split(/\n(?:[ \t]*\n)+/);
+  const cues = normalized.trim() ? blocks.map((block, index) => {
+    const lines = block.split('\n');
+    const hasNumber = /^\d+$/.test(lines[0].trim());
+    const timeIndex = hasNumber ? 1 : (lines[0].includes('-->') ? 0 : 1);
+    const timeline = (lines[timeIndex] || '').trim();
+    const match = timeline.match(timing);
+    const start = match ? milliseconds(match.slice(1, 5)) : NaN;
+    const end = match ? milliseconds(match.slice(5, 9)) : NaN;
+    const validTime = Number.isSafeInteger(start) && Number.isSafeInteger(end);
+    const duration = validTime ? (end - start) / 1000 : NaN;
+    const body = lines.slice(timeIndex + 1).join('\n');
+    const plain = body.replace(/<\/?(?:b|i|u|s|font)(?:\s+[^<>\n]*)?\s*>|\{\\[^{}\n]+\}/gi, '');
+    const widths = plain.split('\n').map(columns);
+    const count = Array.from(plain.replace(/\s/gu, '')).length;
+    const errors = [];
+    if (!hasNumber) errors.push('缺少数字序号');
+    if (!validTime) errors.push('时间行无效');
+    if (!plain.trim()) errors.push('缺少字幕文本');
+    if (plain.split('\n').some(line => timing.test(line.trim()))) errors.push('可能缺少条目间的空行');
+    return {
+      id: index + 1, number: hasNumber ? lines[0].trim() : '—',
+      timeline, body, block, start, end, duration, widths,
+      maxWidth: widths.reduce((max, width) => Math.max(max, width), 0),
+      cps: duration > 0 ? count / duration : NaN, errors, overlap: false
+    };
+  }) : [];
+  const ordered = cues.filter(cue => cue.duration > 0).sort((a, b) => a.start - b.start);
+  let furthest;
+  for (const cue of ordered) {
+    if (furthest && cue.start < furthest.end) {
+      cue.overlap = true;
+      furthest.overlap = true;
+    }
+    if (!furthest || cue.end > furthest.end) furthest = cue;
+  }
+  return cues;
+}
+let cues = [];
+let filter = 'all';
+let loadVersion = 0;
+const limits = {cps: 17, width: 42};
+function tags(issues) {
+  const group = el('span', undefined, 'tags');
+  for (const issue of issues) group.append(el('span', labels[issue], 'tag'));
+  return group;
+}
+function render() {
+  const resultList = document.createDocumentFragment();
+  const cueList = document.createDocumentFragment();
+  const counts = Object.fromEntries(Object.keys(labels).map(key => [key, 0]));
+  let flagged = 0;
+  let shown = 0;
+  let peak = NaN;
+  for (const cue of cues) {
+    const issues = [];
+    if (cue.cps > limits.cps) issues.push('fast');
+    if (cue.maxWidth > limits.width) issues.push('wide');
+    if (cue.overlap) issues.push('overlap');
+    if (cue.duration < 0) issues.push('reversed');
+    if (cue.errors.length) issues.push('format');
+    if (cue.duration === 0) issues.push('zero');
+    if (Number.isFinite(cue.cps)) peak = Math.max(Number.isFinite(peak) ? peak : 0, cue.cps);
+    if (issues.length) flagged++;
+    for (const issue of issues) counts[issue]++;
+    if (issues.length && (filter === 'all' || issues.includes(filter))) {
+      shown++;
+      const button = el('button', undefined, 'result');
+      button.type = 'button';
+      const arrow = el('span', '↘', 'arrow');
+      arrow.setAttribute('aria-hidden', 'true');
+      button.append(el('strong', '第 ' + cue.id + ' 条'), tags(issues), arrow);
+      button.addEventListener('click', () => {
+        const target = byId('cue-' + cue.id);
+        target.focus({preventScroll: true});
+        target.scrollIntoView({block: 'nearest'});
+      });
+      resultList.append(button);
+    }
+    const article = el('article');
+    article.id = 'cue-' + cue.id;
+    article.tabIndex = -1;
+    article.setAttribute('aria-labelledby', 'cue-label-' + cue.id);
+    const head = el('div', undefined, 'cue-head');
+    const heading = el('span', '第 ' + cue.id + ' 条', 'num');
+    heading.id = 'cue-label-' + cue.id;
+    head.append(heading, el('span', 'SRT #' + cue.number, 'hint'), el('span', cue.timeline || '无时间行', 'time'));
+    article.append(head, el('pre', (cue.errors.length ? cue.block : cue.body) || '—'));
+    const stats = el('div', undefined, 'stats');
+    stats.append(
+      el('span', '持续 ' + (Number.isFinite(cue.duration) ? cue.duration.toFixed(3) + ' 秒' : '—')),
+      el('span', '字符 / 秒 ' + (Number.isFinite(cue.cps) ? cue.cps.toFixed(2) : '—')),
+      el('span', '各行宽 ' + (cue.body ? cue.widths.join(' / ') + ' 列' : '—'))
+    );
+    article.append(stats);
+    if (cue.errors.length) article.append(el('p', cue.errors.join(' · ')));
+    cueList.append(article);
+  }
+  byId('total').textContent = cues.length;
+  byId('flagged').textContent = flagged;
+  byId('peak').textContent = Number.isFinite(peak) ? peak.toFixed(2) : '—';
+  byId('results').replaceChildren(resultList);
+  byId('cues').replaceChildren(cueList);
+  byId('result-count').textContent = !cues.length ? '请导入字幕或载入样例。'
+    : shown ? '匹配 ' + shown + ' 条，点击可定位字幕。' : '当前筛选下没有问题条目。';
+  for (const button of byId('filters').children) {
+    const key = button.dataset.filter;
+    button.textContent = key === 'all' ? '全部问题 ' + flagged : labels[key] + ' ' + counts[key];
+    button.setAttribute('aria-pressed', String(filter === key));
+  }
+}
+for (const key of ['all', ...Object.keys(labels)]) {
+  const button = el('button', undefined, 'filter');
+  button.type = 'button';
+  button.dataset.filter = key;
+  button.addEventListener('click', () => { filter = key; render(); });
+  byId('filters').append(button);
+}
+for (const key of Object.keys(limits)) {
+  byId(key).addEventListener('input', () => {
+    const input = byId(key);
+    if (!Number.isFinite(input.valueAsNumber) || !input.validity.valid) {
+      input.setAttribute('aria-invalid', 'true');
+      byId('threshold-note').textContent = '请输入有效阈值。无效输入沿用上次有效值。';
+      return;
+    }
+    input.removeAttribute('aria-invalid');
+    limits[key] = input.valueAsNumber;
+    if (!document.querySelector('[aria-invalid="true"]')) {
+      byId('threshold-note').textContent = '超过阈值时标记，修改后即时更新。';
+    }
+    render();
+  });
+}
+function show(input, message) {
+  cues = parse(input);
+  filter = 'all';
+  byId('source').textContent = message + (cues.length ? '' : ' 文件中没有字幕条目。');
+  render();
+}
+async function importFile(file) {
+  if (!file) return;
+  const version = ++loadVersion;
+  byId('source').textContent = '正在读取本地文件…';
+  try {
+    if (!/\.srt$/i.test(file.name)) throw new Error('extension');
+    const input = new TextDecoder('utf-8', {fatal:true}).decode(await file.arrayBuffer());
+    if (version === loadVersion) show(input, '已载入本地 SRT。');
+  } catch {
+    if (version !== loadVersion) return;
+    show('', '读取失败。请选择 UTF-8 编码的 .srt 文件。');
+  }
+}
+byId('pick').addEventListener('click', () => byId('file').click());
+byId('file').addEventListener('change', event => {
+  importFile(event.target.files[0]);
+  event.target.value = '';
+});
+const drop = byId('drop');
+drop.addEventListener('dragover', event => { event.preventDefault(); drop.classList.add('active'); });
+drop.addEventListener('dragleave', event => {
+  if (!drop.contains(event.relatedTarget)) drop.classList.remove('active');
+});
+drop.addEventListener('drop', event => {
+  event.preventDefault();
+  drop.classList.remove('active');
+  importFile(event.dataTransfer.files[0]);
+});
+function loadSample() {
+  loadVersion++;
+  show(sample, '当前显示虚构样例。');
+}
+byId('sample').addEventListener('click', loadSample);
+loadSample();
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/html-form-data-preview/"><span class="ghub-tag">Tools</span><span>HTML 表单提交预览器：复选框、同名字段与空值</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/ruby-version-upgrade-check/"><span class="ghub-tag">Tools</span><span>Ruby 升级自检：本地、CI 与 Docker 版本一致吗</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/llm-kv-cache/"><span class="ghub-tag">Tools</span><span>大模型 KV 缓存容量计算器</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>
