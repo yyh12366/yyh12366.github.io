@@ -1,0 +1,357 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>排班人力计算器｜每周最低人数、可行排班与班次缺口</title>
+<meta name="description" content="设置一周早中晚班的最低在岗人数、岗位需求和每人班数上限，按匿名编号录入可用班次，计算最低人力、生成排班与逐日缺口，并导出匿名 CSV。">
+<style>
+:root{color-scheme:light;--paper:#f7f6f0;--ink:#182e29;--muted:#52645b;--line:#d9dfd5;--green:#dcedbb;--dark:#173c30;--white:#fffef9;font-family:system-ui,-apple-system,sans-serif;color:var(--ink);background:var(--paper)}
+*{box-sizing:border-box}body{margin:0}button,input{font:inherit}button{cursor:pointer}button:disabled{cursor:default;opacity:.48}button:focus-visible,input:focus-visible,summary:focus-visible,.scroll:focus-visible{outline:3px solid #518556;outline-offset:3px}
+.wrap{width:min(1180px,calc(100% - 48px));margin:auto}.top{height:74px;display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:.88rem;font-weight:700}.brand,.private{display:flex;align-items:center;gap:10px}.mark{display:grid;place-items:center;width:32px;height:32px;background:var(--dark);color:#e4f5b8;border-radius:9px}.private{color:var(--muted)}.dot{width:8px;height:8px;border-radius:50%;background:#5c894c}
+.hero{background:var(--dark);color:#fffef5;border-radius:24px;padding:47px 42px;position:relative;overflow:hidden;isolation:isolate}.hero:after{content:"";position:absolute;inset:0 0 0 60%;z-index:-1;background:repeating-linear-gradient(90deg,transparent 0 34px,#dcedbb24 35px 36px),repeating-linear-gradient(0deg,transparent 0 34px,#dcedbb24 35px 36px);mask-image:linear-gradient(90deg,transparent,#000)}h1{font-size:clamp(2.15rem,5.2vw,4.25rem);line-height:1.1;margin:0 0 17px;letter-spacing:-.055em}.hero p{margin:0;color:#e0ebd9;line-height:1.7}.metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:16px 0 22px}.metric,.card{background:var(--white);border:1px solid var(--line);border-radius:16px}.metric{padding:17px 21px}.metric:last-child{background:#edf4dc}.metric span,.muted,small{color:var(--muted)}.metric strong{display:block;font-size:1.85rem;margin-top:3px;font-variant-numeric:tabular-nums}.workspace{display:grid;grid-template-columns:minmax(0,1.28fr) minmax(0,1fr);align-items:start;gap:16px}.card{padding:22px;margin-bottom:16px;min-width:0}.head,.actions,.person-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}.head h2{margin:0;font-size:1.25rem}.card p{line-height:1.65;margin:8px 0 14px;font-size:.9rem}.scroll{overflow:auto;margin-top:12px}table{border-collapse:collapse;width:100%;font-size:.87rem;text-align:center}th,td{padding:8px 5px;border-bottom:1px solid var(--line)}thead th{white-space:nowrap;background:#eef1e8}tbody th{text-align:left;white-space:nowrap}.demand td{min-width:55px}.demand input,#cap{width:3.15rem;padding:5px 1px 5px 5px;border:1px solid #bccab9;border-radius:6px;color:var(--ink);background:#fff;text-align:center}.demand details{white-space:nowrap}.demand summary{cursor:pointer;color:#355a43;font-size:.74rem;margin-top:5px}.demand details label{display:block;margin:5px 0}.demand details input{display:block;margin:auto}.cap{display:inline-flex;align-items:center;gap:8px;font-size:.88rem;font-weight:650;margin-top:14px}.btn{border:1px solid #c4d0c2;background:#fffef9;color:var(--dark);border-radius:8px;padding:8px 12px;font-weight:700;font-size:.84rem;min-height:38px}.btn:hover:not(:disabled){background:#edf4dc}.primary{background:var(--dark);color:white;border-color:var(--dark);padding:10px 20px}.primary:hover:not(:disabled){background:#295440}.person{margin-top:10px;border:1px solid var(--line);border-radius:11px;padding:10px}.person-head{flex-wrap:nowrap}.person-head summary{flex:1;cursor:pointer;font-weight:750}.roles{display:flex;gap:12px;flex-wrap:wrap;margin:10px 0;font-size:.85rem}.roles label{display:inline-flex;align-items:center;gap:4px}input[type=checkbox]{width:18px;height:18px;accent-color:#2c6548;vertical-align:middle;margin:0}.availability label{display:grid;place-items:center;min-height:25px;cursor:pointer}.availability th,.availability td{padding:4px}.status{margin-top:12px;background:#edf4dc;border-radius:9px;padding:10px 13px;font-size:.9rem}.status[data-kind=warn]{background:#fff0db;color:#733d19}.gap{color:#943c23;font-weight:750}.result-table{min-width:565px}.result-table td{text-align:left;vertical-align:top}.result-table .number{text-align:center}.assignments{overflow-wrap:anywhere}.footer{padding:0 0 25px;color:var(--muted);font-size:.84rem}
+@media(max-width:900px){.workspace{grid-template-columns:1fr}}@media(max-width:500px){.wrap{width:calc(100% - 24px)}.top{height:59px;font-size:.77rem}.hero{padding:32px 19px;border-radius:16px}.metrics{gap:6px}.metric{padding:10px 7px;font-size:.73rem}.metric strong{font-size:1.45rem}.card{padding:14px}.demand td{min-width:48px}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/shift-staffing-calculator/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="排班人力计算器｜每周最低人数、可行排班与班次缺口">
+<meta property="og:description" content="设置一周早中晚班的最低在岗人数、岗位需求和每人班数上限，按匿名编号录入可用班次，计算最低人力、生成排班与逐日缺口，并导出匿名 CSV。">
+<meta property="og:url" content="https://yyh12366.github.io/tools/shift-staffing-calculator/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="排班人力计算器｜每周最低人数、可行排班与班次缺口">
+<meta name="twitter:description" content="设置一周早中晚班的最低在岗人数、岗位需求和每人班数上限，按匿名编号录入可用班次，计算最低人力、生成排班与逐日缺口，并导出匿名 CSV。">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<div class="wrap">
+<header class="top"><div class="brand"><span class="mark" aria-hidden="true">▦</span>运营工具 / 排班计划</div><div class="private"><span class="dot" aria-hidden="true"></span>离线 · 匿名</div></header>
+<main>
+<section class="hero" aria-labelledby="title"><h1 id="title">排班人力计算器</h1><p>从一周的在岗需求出发，估算最低人数，排出可行班表并定位缺口。</p></section>
+<section class="metrics" aria-label="排班指标">
+<div class="metric"><span>总需求人次</span><strong id="total">0</strong></div>
+<div class="metric"><span>最低人数估算</span><strong id="estimate">0</strong></div>
+<div class="metric"><span>已排 / 需求人次</span><strong id="filled">—</strong></div>
+</section>
+<div class="workspace">
+<section class="card"><div class="head"><h2>每周班次需求</h2><button type="button" class="btn" id="demo">载入示例</button></div>
+<p class="muted">填写每个班次最低在岗人数。展开「岗位」可指定其中的岗位人数。</p>
+<div class="scroll" tabindex="0" role="region" aria-label="每周班次需求表"><table class="demand" id="demand"></table></div>
+<label class="cap" for="cap">每人每周最多班数 <input id="cap" type="number" value="5" min="1" max="21" step="1" required></label>
+<p class="muted">最低人数估算 = 总需求人次 ÷ 每人班数上限，向上取整。每人在同一班次只占一个名额。</p>
+</section>
+<section class="card"><div class="head"><h2>匿名人员与可用班次</h2><button type="button" class="btn" id="add">＋ 添加人员</button></div>
+<p class="muted">勾选可承担的岗位与可上的班次。每条记录自动分配匿名编号。</p>
+<div id="people"></div>
+</section>
+</div>
+<section class="card" aria-labelledby="result-heading">
+<div class="head"><h2 id="result-heading">排班结果与逐日缺口</h2><div class="actions"><button type="button" class="btn primary" id="run">计算排班</button><button type="button" class="btn" id="export" disabled>导出匿名 CSV</button></div></div>
+<div class="status" id="status" role="status">填写需求和人员可用情况后开始计算。</div><div id="results"></div>
+</section>
+</main>
+<footer class="footer">数据仅保留在当前页面内存中，刷新即清空。导出的文件由你保管。</footer>
+</div>
+<script>
+"use strict";
+const days = ["周一","周二","周三","周四","周五","周六","周日"];
+const shifts = ["早班","中班","晚班"];
+const roles = ["值班负责人","现场支持","后勤支持"];
+const labels = [...roles,"通用"];
+const $ = id => document.getElementById(id);
+const people = $("people");
+const cap = $("cap");
+const status = $("status");
+const results = $("results");
+let serial = 0;
+let result = null;
+
+function grid(render) {
+  const heading = days.map(day => "<th scope='col'>" + day + "</th>").join("");
+  const body = shifts.map((shift, s) => "<tr><th scope='row'>" + shift + "</th>" +
+    days.map((day, d) => "<td>" + render(d * 3 + s, day + shift) + "</td>").join("") + "</tr>").join("");
+  return "<thead><tr><th scope='col'>班次</th>" + heading + "</tr></thead><tbody>" + body + "</tbody>";
+}
+$("demand").innerHTML = grid((slot, label) =>
+  '<input type="number" min="0" max="999" step="1" value="0" required id="d'+slot+'" aria-label="'+label+'最低在岗人数">' +
+  '<details><summary aria-label="'+label+'岗位需求">岗位</summary>' +
+  roles.map((role, r) => '<label>'+role+'<input type="number" min="0" max="999" step="1" value="0" required id="d'+slot+'r'+r+'" aria-label="'+label+role+'人数"></label>').join("") + '</details>');
+
+function addPerson({available = [], skills = [], open = true} = {}) {
+  const id = "P" + String(++serial).padStart(3, "0");
+  const person = document.createElement("details");
+  person.className = "person";
+  person.dataset.id = id;
+  person.open = open;
+  const header = document.createElement("summary");
+  header.textContent = id;
+  person.append(header);
+  const controls = document.createElement("div");
+  controls.innerHTML = '<div class="person-head"><div class="roles">' +
+    roles.map((role, r) => '<label><input type="checkbox" data-role="'+r+'" '+(skills.includes(r) ? "checked" : "")+'>'+role+'</label>').join("") +
+    '</div><button type="button" class="btn remove" aria-label="移除 '+id+'">移除</button></div>' +
+    '<div class="scroll" tabindex="0" role="region" aria-label="'+id+'可用班次"><table class="availability">' +
+    grid((slot, label) => '<label><input type="checkbox" data-slot="'+slot+'" aria-label="'+id+'可上'+label+'" '+(available.includes(slot) ? "checked" : "")+'></label>') +
+    '</table></div>';
+  person.append(controls);
+  controls.querySelector("button").addEventListener("click", () => {
+    person.remove();
+    invalidate();
+    $("add").focus();
+  });
+  people.append(person);
+  return header;
+}
+
+function readDemand() {
+  return Array.from({length:21}, (_, slot) => {
+    const totalField = $("d"+slot);
+    const fields = roles.map((_, r) => $("d"+slot+"r"+r));
+    const total = totalField.valueAsNumber;
+    const specific = fields.map(field => field.valueAsNumber);
+    const general = total - specific.reduce((sum, n) => sum + n, 0);
+    return {total, counts:[...specific, general], valid:[totalField,...fields].every(field => field.validity.valid) && general >= 0};
+  });
+}
+function setStatus(message, kind = "") {
+  status.textContent = message;
+  status.dataset.kind = kind;
+}
+function invalidate() {
+  const demand = readDemand();
+  const valid = demand.every(item => item.valid);
+  const total = demand.reduce((sum, item) => sum + item.total, 0);
+  $("total").textContent = Number.isFinite(total) && demand.every((_, slot) => $("d"+slot).validity.valid) ? total : "—";
+  $("estimate").textContent = valid && cap.validity.valid ? Math.ceil(total / cap.valueAsNumber) : "—";
+  $("filled").textContent = "—";
+  result = null;
+  results.replaceChildren();
+  $("export").disabled = true;
+  setStatus("当前设置尚未计算。");
+}
+$("demand").addEventListener("input", invalidate);
+cap.addEventListener("input", invalidate);
+people.addEventListener("change", invalidate);
+$("add").addEventListener("click", () => { addPerson().focus(); invalidate(); });
+$("demo").addEventListener("click", () => {
+  people.replaceChildren();
+  serial = 0;
+  cap.value = 5;
+  for (let slot = 0; slot < 21; slot++) {
+    $("d"+slot).value = slot % 3 === 2 || slot >= 15 ? 1 : 2;
+    roles.forEach((_, r) => { $("d"+slot+"r"+r).value = r === 0 && slot % 3 === 0 ? 1 : 0; });
+  }
+  for (let p = 0; p < 7; p++) {
+    const available = Array.from({length:21}, (_, slot) => slot)
+      .filter(slot => slot % 3 === p % 3 && (p !== 6 || slot < 15));
+    addPerson({available, skills:p % 3 === 0 ? [0,1] : [1,2], open:p === 0});
+  }
+  invalidate();
+});
+
+function solve(demand, roster, limit, budget = 650) {
+  const width = labels.length;
+  const graph = [[], []];
+  const node = () => graph.push([]) - 1;
+  function edge(from, to, capacity) {
+    const forward = {to, capacity, reverse:graph[to].length};
+    graph[to].push({to:from, capacity:0, reverse:graph[from].length});
+    graph[from].push(forward);
+    return forward;
+  }
+  const target = demand.reduce((sum, item) => sum + item.total, 0);
+  const deadline = performance.now() + budget;
+  const roleNodes = demand.map(item => item.counts.map(count => {
+    const roleNode = node();
+    edge(roleNode, 1, count);
+    return roleNode;
+  }));
+  const tracked = [];
+  let expired = false;
+  for (const {id, skills, available} of roster) {
+    if (performance.now() >= deadline) { expired = true; break; }
+    const person = node();
+    edge(0, person, limit);
+    for (const slot of available) {
+      const eligible = [...skills,width - 1].filter(r => demand[slot].counts[r] > 0);
+      if (!eligible.length) continue;
+      const placement = node();
+      edge(person, placement, 1);
+      for (const role of eligible) {
+        tracked.push({id, slot, role, link:edge(placement, roleNodes[slot][role], 1)});
+      }
+    }
+  }
+
+  let filled = 0;
+  const level = new Int32Array(graph.length);
+  const cursor = new Int32Array(graph.length);
+  let visits = 0;
+  function timeUp() {
+    if (++visits % 128 === 0 && performance.now() >= deadline) expired = true;
+    return expired;
+  }
+  function send(from, capacity) {
+    if (from === 1) return capacity;
+    const links = graph[from];
+    while (cursor[from] < links.length && !timeUp()) {
+      const link = links[cursor[from]];
+      if (link.capacity && level[link.to] === level[from] + 1) {
+        const sent = send(link.to, Math.min(capacity, link.capacity));
+        if (sent) {
+          link.capacity -= sent;
+          graph[link.to][link.reverse].capacity += sent;
+          return sent;
+        }
+      }
+      cursor[from]++;
+    }
+    return 0;
+  }
+  while (filled < target && !expired) {
+    if (performance.now() >= deadline) { expired = true; break; }
+    level.fill(-1);
+    level[0] = 0;
+    const queue = [0];
+    for (let head = 0; head < queue.length && !expired; head++) {
+      const from = queue[head];
+      for (const link of graph[from]) {
+        if (timeUp()) break;
+        if (link.capacity && level[link.to] < 0) {
+          level[link.to] = level[from] + 1;
+          queue.push(link.to);
+        }
+      }
+    }
+    if (expired || level[1] < 0) break;
+    cursor.fill(0);
+    let sent;
+    while (filled < target && (sent = send(0, target - filled))) filled += sent;
+  }
+  const assigned = demand.map(() => Array.from({length:width}, () => []));
+  for (const {id, slot, role, link} of tracked) {
+    if (!link.capacity) assigned[slot][role].push(id);
+  }
+  return {assigned, filled, target, expired};
+}
+
+function showResult(demand, solved) {
+  const {assigned, filled, target, expired} = solved;
+  $("filled").textContent = filled + " / " + target;
+  const state = expired ? "求解超时" : filled === target ? "可行" : "存在缺口";
+  if (expired) setStatus("求解超时。以下是已找到的排班和暂时缺口，尚未确认缺口能否补齐。", "warn");
+  else if (filled === target) setStatus(target ? "找到可行排班，所有班次和岗位均已满足。" : "本周需求为零，无需排班。");
+  else setStatus("当前可用人员无法覆盖全部需求。下表为覆盖人次最多的排班，尚缺 " + (target - filled) + " 人次。", "warn");
+
+  const rows = [];
+  const csv = [["日期","班次","岗位","需求人次","已排人次","缺口人次","匿名编号","求解状态"]];
+  for (let d = 0; d < days.length; d++) {
+    let dayGap = 0;
+    const dayRows = shifts.map((shift, s) => {
+      const slot = d * shifts.length + s;
+      const counts = demand[slot].counts;
+      const groups = assigned[slot];
+      const covered = groups.reduce((sum, ids) => sum + ids.length, 0);
+      const gap = demand[slot].total - covered;
+      dayGap += gap;
+      const short = [];
+      const allocations = [];
+      labels.forEach((role, r) => {
+        if (!counts[r]) return;
+        const ids = groups[r];
+        const missing = counts[r] - ids.length;
+        csv.push([days[d],shift,role,counts[r],ids.length,missing,ids.join(" "),state]);
+        if (ids.length) allocations.push(role + " " + ids.join("、"));
+        if (missing) short.push(role + " " + missing);
+      });
+      if (!demand[slot].total) csv.push([days[d],shift,"",0,0,0,"",state]);
+      return '<tr><th scope="row">'+days[d]+' '+shift+'</th><td class="number">'+covered+' / '+demand[slot].total+
+        '</td><td class="assignments">'+(allocations.join("<br>") || "—")+'</td><td class="'+(gap ? "gap" : "")+'">'+
+        (short.join("<br>") || "0")+'</td></tr>';
+    });
+    rows.push('<tr><th scope="row" colspan="4">'+days[d]+'合计缺口 <span class="'+(dayGap ? "gap" : "")+'">'+dayGap+' 人次</span></th></tr>', ...dayRows);
+  }
+  results.innerHTML = '<div class="scroll" tabindex="0" role="region" aria-label="逐日排班结果"><table class="result-table">'+
+    '<thead><tr><th scope="col">日期与班次</th><th scope="col">已排 / 需求</th><th scope="col">已排人员</th><th scope="col">缺口（人次）</th></tr></thead>'+
+    '<tbody>'+rows.join("")+'</tbody></table></div>';
+  result = csv;
+  $("export").disabled = false;
+}
+
+$("run").addEventListener("click", () => {
+  const demand = readDemand();
+  if (!cap.validity.valid) {
+    cap.reportValidity();
+    return;
+  }
+  const invalid = demand.findIndex(item => !item.valid);
+  if (invalid >= 0) {
+    const fields = [$("d"+invalid), ...roles.map((_, r) => $("d"+invalid+"r"+r))];
+    const field = fields.find(input => !input.validity.valid);
+    const label = days[Math.floor(invalid / 3)] + shifts[invalid % 3];
+    setStatus(label + (field ? "的人数须为 0 至 999 的整数。" : "的指定岗位人数之和超过最低在岗人数。"), "warn");
+    const focus = field || fields[1];
+    const details = focus.closest("details");
+    if (details) details.open = true;
+    focus.focus();
+    return;
+  }
+  const roster = Array.from(people.children, person => ({
+    id:person.dataset.id,
+    skills:Array.from(person.querySelectorAll("[data-role]:checked"), input => Number(input.dataset.role)),
+    available:Array.from(person.querySelectorAll("[data-slot]:checked"), input => Number(input.dataset.slot))
+  }));
+  showResult(demand, solve(demand, roster, cap.valueAsNumber));
+});
+
+$("export").addEventListener("click", () => {
+  if (!result) return;
+  const csv = result.map(row => row.map(value => '"' + String(value).replaceAll('"','""') + '"').join(",")).join("\r\n");
+  const url = URL.createObjectURL(new Blob(["\uFEFF",csv], {type:"text/csv;charset=utf-8"}));
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = "anonymous-weekly-staffing.csv";
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+});
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/blind-code-review-audit/"><span class="ghub-tag">Tools</span><span>代码审查盲测台：独立复审多发现了什么</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/search-topic-opportunity-planner/"><span class="ghub-tag">Tools</span><span>搜索选题机会计算器：从曝光和点击找方向</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/order-expiry-timeline/"><span class="ghub-tag">Tools</span><span>订单超时关闭模拟器：倒计时与延迟消息</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>
