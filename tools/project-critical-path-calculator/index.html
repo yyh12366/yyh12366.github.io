@@ -1,0 +1,336 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>项目关键路径计算器｜工期、浮动时间与延期影响</title>
+<meta name="description" content="粘贴匿名任务编号、工期和前置依赖，离线计算项目关键路径、最早与最晚开始时间及总浮动，并对比单项工期变化和导出 CSV。">
+<style>
+:root{color-scheme:light;--bg:#f7f8f3;--ink:#172d26;--muted:#52675c;--line:#dce4dc;--green:#175843;--lime:#dbf39b;--white:#fff}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 system-ui,sans-serif}button,input,textarea,select{font:inherit}button,select{cursor:pointer}button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #39836a;outline-offset:3px}button:disabled{opacity:.45;cursor:default}.wrap{width:min(1180px,calc(100% - 48px));margin:auto}
+header{border-bottom:1px solid var(--line)}.top{display:flex;justify-content:space-between;align-items:center;min-height:66px;gap:12px}.brand{font-weight:800}.brand-icon{background:var(--green);color:white;display:inline-grid;place-items:center;width:30px;height:30px;margin-right:8px;border-radius:8px}.offline{font-size:13px;color:var(--muted)}.offline::before{content:"";display:inline-block;width:7px;height:7px;background:#40845a;border-radius:50%;margin-right:7px}
+.hero{margin:28px 0 22px;position:relative;isolation:isolate;overflow:hidden;background:#173b30;color:white;border-radius:22px;padding:36px 38px}.hero h1{font-size:clamp(31px,5vw,52px);letter-spacing:-.055em;margin:0 0 8px;line-height:1.16}.hero p{color:#d9e8da;margin:0;max-width:420px}.hero svg{position:absolute;z-index:-1;width:380px;height:170px;right:8px;bottom:8px;opacity:.72}
+.layout{display:grid;grid-template-columns:minmax(320px,.85fr) minmax(0,1.4fr);gap:18px;align-items:start}.stack{display:grid;gap:16px}.card{background:var(--white);border:1px solid var(--line);border-radius:17px;padding:21px;min-width:0}.heading{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:12px}h2{font-size:19px;letter-spacing:-.025em;margin:0}p{margin:0}.hint,.status,small{font-size:13px;color:var(--muted)}.hint{margin:0 0 10px}label{font-weight:650;font-size:13px;display:block}textarea,input,select{width:100%;color:var(--ink);background:#fbfcf9;border:1px solid #cfdacf;border-radius:8px;padding:8px 10px}textarea{min-height:175px;resize:vertical;font:14px/1.65 ui-monospace,monospace;margin-top:6px;white-space:pre;tab-size:8}button{border:1px solid #d2dfd5;background:white;color:var(--green);font-weight:730;border-radius:8px;padding:8px 12px}button:hover:not(:disabled){background:#edf5ee}.primary{background:var(--green);color:white;border-color:var(--green)}.primary:hover:not(:disabled){background:#124734}.controls{display:flex;gap:10px;align-items:end;justify-content:space-between;margin-top:10px}.controls select{margin-top:4px}.status{margin-top:9px}.error{color:#9b2920;white-space:pre-line}.fields{display:grid;grid-template-columns:1fr 1fr;gap:9px}.fields :is(input,select){margin-top:4px}.delta{margin-top:10px;font-weight:700;color:var(--green);overflow-wrap:anywhere}
+.metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin-bottom:13px}.metric{border-radius:11px;background:#eff4ee;padding:10px 12px}.metric:first-child{background:var(--lime)}.metric span{display:block;color:#3d574a;font-size:12px}.metric strong{font-size:clamp(20px,3vw,30px);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}.metric small{margin-left:4px}.routes{padding:12px 13px;background:#f3f7f0;border-radius:10px}.routes>strong{font-size:13px}.routes ol{padding-left:22px;margin:4px 0}.routes li,.edges{font-size:13px;overflow-wrap:anywhere}.edges{margin-top:6px}.edges span{display:inline-block;background:#e4efdf;border-radius:4px;padding:1px 5px;margin:2px}.tablebox{overflow:auto}table{border-collapse:collapse;width:100%;white-space:nowrap;font-variant-numeric:tabular-nums}th,td{text-align:right;padding:9px 10px;border-bottom:1px solid #e6ece5;font-size:13px}th{color:var(--muted);background:#f4f7f2;font-weight:650}th:first-child,td:first-child{text-align:left}tr.critical td{background:#f1f8e3}tr.critical td:first-child{color:#245737;font-weight:800;box-shadow:inset 3px 0 #75a54a}.badge{font-size:11px;color:#315b30;margin-left:6px}footer{padding:19px 0 25px;color:var(--muted);font-size:12px}.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+@media(max-width:790px){.layout{grid-template-columns:1fr}.hero svg{opacity:.32}}@media(max-width:480px){.wrap{width:calc(100% - 24px)}.hero{padding:27px 18px;margin-top:16px}.hero svg{right:-135px}.card{padding:15px}.metric{padding:8px}.metric small{display:block;margin-left:0}.top{min-height:56px}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/project-critical-path-calculator/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="项目关键路径计算器｜工期、浮动时间与延期影响">
+<meta property="og:description" content="粘贴匿名任务编号、工期和前置依赖，离线计算项目关键路径、最早与最晚开始时间及总浮动，并对比单项工期变化和导出 CSV。">
+<meta property="og:url" content="https://yyh12366.github.io/tools/project-critical-path-calculator/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="项目关键路径计算器｜工期、浮动时间与延期影响">
+<meta name="twitter:description" content="粘贴匿名任务编号、工期和前置依赖，离线计算项目关键路径、最早与最晚开始时间及总浮动，并对比单项工期变化和导出 CSV。">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<header><div class="wrap top"><div class="brand"><span class="brand-icon" aria-hidden="true">↗</span>项目关键路径计算器</div><span class="offline">离线工具</span></div></header>
+<main class="wrap">
+<section class="hero">
+<h1>项目关键路径计算器</h1>
+<p>算出项目最早何时完工，找出没有浮动余量的任务，再试算单项工期变化如何影响完工。</p>
+<svg aria-hidden="true" viewBox="0 0 380 170" fill="none"><path d="M30 87h54l51-50h74l49 50h90M84 87l51 50h74l49-50" stroke="#cbea84" stroke-width="2"/><path d="M135 37v100m74-100v100M30 87V37h105m213 50v50H209" stroke="#81a491" stroke-dasharray="4 6"/><g fill="#dbf39b"><circle cx="30" cy="87" r="6"/><circle cx="84" cy="87" r="5"/><circle cx="135" cy="37" r="6"/><circle cx="209" cy="37" r="6"/><circle cx="135" cy="137" r="6"/><circle cx="209" cy="137" r="6"/><circle cx="258" cy="87" r="5"/><circle cx="348" cy="87" r="7"/></g></svg>
+</section>
+<div class="layout">
+<div class="stack">
+<section class="card">
+<div class="heading"><h2>任务输入</h2><button id="sample" type="button">填入示例</button></div>
+<p class="hint" id="format">从表格粘贴三列：匿名编号、工期、前置编号。多个前置用逗号分隔，无前置时留空。编号格式为 T01 或纯数字。</p>
+<label for="source">任务表</label><textarea id="source" aria-describedby="format" spellcheck="false" autocomplete="off" wrap="off"></textarea>
+<div class="controls"><label>统一时间单位<select id="unit"><option>天</option><option>小时</option><option>分钟</option><option>周</option></select></label><button type="button" class="primary" id="run">计算关键路径</button></div>
+<p class="status" id="status" role="status"></p>
+</section>
+<section class="card">
+<div class="heading"><h2>单项工期影响</h2></div>
+<p class="hint">选一个任务，输入新工期，查看与原计划的完工差值。</p>
+<div class="fields"><label>任务编号<select id="task"></select></label><label>调整后工期 <span id="unitLabel"></span><input id="changed" type="text" inputmode="decimal" autocomplete="off"></label></div>
+<p class="delta" id="delta" role="status"></p>
+</section>
+</div>
+<div class="stack">
+<section class="card">
+<div class="heading"><h2>计算结果</h2><button type="button" id="download">导出 CSV</button></div>
+<div id="overview"></div>
+</section>
+<section class="card">
+<div class="heading"><h2>任务时间明细</h2><span class="status" id="tableUnit"></span></div>
+<p class="hint">从项目开始的第 0 时刻计时。绿色行表示关键任务。</p>
+<div class="tablebox" tabindex="0" role="region" aria-label="任务时间明细表">
+<table><thead><tr><th scope="col">任务</th><th scope="col">工期</th><th scope="col">最早开始</th><th scope="col">最晚开始</th><th scope="col">总浮动</th></tr></thead><tbody id="rows"></tbody></table>
+</div>
+</section>
+</div>
+</div>
+<footer>所有计算均在当前浏览器完成 · 无网络请求</footer>
+</main>
+<script>
+'use strict';
+const el = id => document.getElementById(id);
+const example = ['编号\t工期\t前置依赖','T01\t2','T02\t4\tT01','T03\t4\tT01','T04\t3\tT02,T03','T05\t2\tT01','T06\t1\tT04,T05'].join('\n');
+const scale = 1000000;
+const number = ticks => (ticks / scale).toFixed(6).replace(/\.?0+$/, '');
+const identifier = /^(?:T)?[0-9]{1,12}$/i;
+function duration(value) {
+  if (!/^\d{1,7}(?:\.\d{1,6})?$/.test(value) || Number(value) > 1000000) {
+    throw new Error('工期须在 0 至 1000000 之间，最多 6 位小数。');
+  }
+  return Math.round(Number(value) * scale);
+}
+function parse(source) {
+  const tasks = new Map();
+  let first = true;
+  for (const [index, line] of source.split(/\r\n?|\n/).entries()) {
+    if (!line.trim()) continue;
+    const parts = line.includes('\t') ? line.split('\t') : line.split(/[,，]/);
+    const [rawId, rawTime, ...rest] = parts.map(value => value.trim());
+    if (first && /^(任务编号|编号|id|task)$/i.test(rawId)) {
+      first = false;
+      continue;
+    }
+    first = false;
+    const lineName = '第 ' + (index + 1) + ' 行';
+    if (!identifier.test(rawId)) throw new Error(lineName + '的任务编号须为 T 加数字或纯数字，最多 12 位数字。');
+    const id = rawId.toUpperCase();
+    if (tasks.has(id)) throw new Error(lineName + '的任务编号 ' + id + ' 重复。');
+    let time;
+    try { time = duration(rawTime ?? ''); }
+    catch (error) { throw new Error(lineName + '：' + error.message); }
+    const dependencies = rest.join(',').replace(/^"(.*)"$/, '$1').split(/[,，、;；\s]+/).filter(Boolean);
+    if (dependencies.some(dep => !identifier.test(dep))) throw new Error(lineName + '含无效前置编号。');
+    tasks.set(id, {id, time, deps: [...new Set(dependencies.map(dep => dep.toUpperCase()))]});
+    if (tasks.size > 1000) throw new Error('每次最多可计算 1000 项任务。');
+  }
+  if (!tasks.size) throw new Error('请至少录入一项任务。');
+  const missing = [];
+  for (const task of tasks.values()) {
+    for (const dep of task.deps) if (!tasks.has(dep)) missing.push(task.id + ' 缺少前置 ' + dep);
+  }
+  if (missing.length) throw new Error(missing.slice(0, 8).join('\n') + (missing.length > 8 ? '\n另有 ' + (missing.length - 8) + ' 项缺失依赖。' : ''));
+  return tasks;
+}
+function calculate(tasks, changedId, changedTime) {
+  const records = new Map([...tasks.values()].map(task => [task.id, {
+    ...task, time: task.id === changedId ? changedTime : task.time, next: [], remaining: task.deps.length, early: 0
+  }]));
+  for (const task of records.values()) {
+    for (const id of task.deps) records.get(id).next.push(task);
+  }
+  const order = [...records.values()].filter(task => task.remaining === 0);
+  let finish = 0;
+  for (const task of order) {
+    task.end = task.early + task.time;
+    finish = Math.max(finish, task.end);
+    for (const next of task.next) {
+      next.early = Math.max(next.early, task.end);
+      if (--next.remaining === 0) order.push(next);
+    }
+  }
+  if (order.length !== records.size) {
+    let task = [...records.values()].find(item => item.remaining > 0);
+    const visited = new Map();
+    while (!visited.has(task.id)) {
+      visited.set(task.id, visited.size);
+      task = task.deps.map(id => records.get(id)).find(dep => dep.remaining > 0);
+    }
+    const cycle = [...[...visited.keys()].slice(visited.get(task.id)), task.id].reverse();
+    throw new Error('存在循环依赖：' + cycle.join(' → '));
+  }
+  for (let i = order.length - 1; i >= 0; i--) {
+    const task = order[i];
+    const lateEnd = task.next.reduce((end, next) => Math.min(end, next.late), finish);
+    task.late = lateEnd - task.time;
+    task.slack = task.late - task.early;
+    task.criticalNext = task.slack === 0 ? task.next.filter(next => next.slack === 0 && task.end === next.early) : [];
+    task.pathCount = task.slack === 0 && task.next.length === 0 ? 1n :
+      task.criticalNext.reduce((sum, next) => sum + next.pathCount, 0n);
+  }
+  const starts = order.filter(task => !task.deps.length && task.pathCount > 0n);
+  const pathCount = starts.reduce((sum, task) => sum + task.pathCount, 0n);
+  const paths = [];
+  const pending = starts.slice().reverse().map(task => ({task, previous: null}));
+  while (pending.length && paths.length < 8) {
+    const current = pending.pop();
+    if (current.task.criticalNext.length) {
+      for (const task of current.task.criticalNext.slice().reverse()) pending.push({task, previous: current});
+    } else {
+      const path = [];
+      for (let node = current; node; node = node.previous) path.push(node.task.id);
+      paths.push(path.reverse());
+    }
+  }
+  return {records, finish, paths, pathCount};
+}
+let tasks, baseline, scenario;
+function node(tag, content, className) {
+  const item = document.createElement(tag);
+  if (content !== undefined) item.textContent = content;
+  if (className) item.className = className;
+  return item;
+}
+function render() {
+  const unit = el('unit').value;
+  const overview = el('overview');
+  const rows = el('rows');
+  overview.replaceChildren();
+  rows.replaceChildren();
+  el('download').disabled = !baseline;
+  el('unitLabel').textContent = '（' + unit + '）';
+  el('tableUnit').textContent = '单位：' + unit;
+  if (!baseline) {
+    overview.append(node('p', '录入有效任务后显示计算结果。', 'hint'));
+    return;
+  }
+  const critical = [...baseline.records.values()].filter(task => task.slack === 0);
+  const metrics = node('div', undefined, 'metrics');
+  for (const [label, value, suffix] of [
+    ['最短总工期', number(baseline.finish), unit], ['关键任务', critical.length, '项'], ['关键路径', baseline.pathCount.toString(), '条']
+  ]) {
+    const metric = node('div', undefined, 'metric');
+    const count = node('strong', value);
+    count.append(node('small', suffix));
+    metric.append(node('span', label), count);
+    metrics.append(metric);
+  }
+  const routes = node('div', undefined, 'routes');
+  const list = node('ol');
+  for (const path of baseline.paths) list.append(node('li', path.join(' → ')));
+  routes.append(node('strong', '关键路径'), list);
+  if (baseline.pathCount > BigInt(baseline.paths.length)) {
+    routes.append(node('p', '上方列出前 8 条。展开下方连接可查看全部分支。', 'hint'));
+  }
+  const details = node('details', undefined, 'edges');
+  details.append(node('summary', '查看全部关键连接'));
+  for (const task of critical) {
+    if (!task.deps.length) details.append(node('span', '开始 → ' + task.id));
+    for (const next of task.criticalNext) details.append(node('span', task.id + ' → ' + next.id));
+    if (!task.next.length) details.append(node('span', task.id + ' → 完工'));
+  }
+  routes.append(details);
+  overview.append(metrics, routes);
+  for (const task of baseline.records.values()) {
+    const row = node('tr', undefined, task.slack === 0 ? 'critical' : '');
+    const id = node('td', task.id);
+    if (task.slack === 0) id.append(node('span', '关键', 'badge'));
+    row.append(id, ...[task.time, task.early, task.late, task.slack].map(value => node('td', number(value))));
+    rows.append(row);
+  }
+}
+function compare() {
+  scenario = undefined;
+  const delta = el('delta');
+  delta.classList.remove('error');
+  if (baseline && el('changed').value.trim()) {
+    try {
+      const id = el('task').value;
+      const time = duration(el('changed').value.trim());
+      const result = calculate(tasks, id, time);
+      const diff = result.finish - baseline.finish;
+      const unit = el('unit').value;
+      scenario = {id, time, result, diff};
+      delta.textContent = '完工 ' + number(baseline.finish) + ' → ' + number(result.finish) + ' ' + unit +
+        ' · ' + (diff === 0 ? '无变化' : (diff > 0 ? '延期 ' : '提前 ') + number(Math.abs(diff)) + ' ' + unit);
+    } catch (error) {
+      delta.classList.add('error');
+      delta.textContent = error.message;
+    }
+  } else delta.textContent = '';
+}
+function calculateInput() {
+  const previous = el('task').value;
+  const status = el('status');
+  baseline = undefined;
+  try {
+    tasks = parse(el('source').value);
+    baseline = calculate(tasks);
+    status.textContent = '已校验 ' + tasks.size + ' 项任务。';
+    status.classList.remove('error');
+  } catch (error) {
+    status.textContent = error.message;
+    status.classList.add('error');
+  }
+  const chooser = el('task');
+  chooser.replaceChildren();
+  if (baseline) for (const id of tasks.keys()) chooser.add(node('option', id));
+  if (baseline && tasks.has(previous)) chooser.value = previous;
+  else el('changed').value = '';
+  chooser.disabled = el('changed').disabled = !baseline;
+  render();
+  compare();
+}
+function download() {
+  if (!baseline) return;
+  const unit = el('unit').value;
+  const data = [['任务编号','时间单位','前置编号','工期','最早开始','最晚开始','总浮动','关键任务','关键后继','原总工期']];
+  if (scenario) data[0].push('试算任务编号','调整后工期','试算总工期','完工差值');
+  for (const task of baseline.records.values()) {
+    const row = [task.id,unit,task.deps.join(' '),number(task.time),number(task.early),number(task.late),
+      number(task.slack),task.slack === 0 ? '是' : '否',task.criticalNext.map(next => next.id).join(' '),number(baseline.finish)];
+    if (scenario) row.push(scenario.id,number(scenario.time),number(scenario.result.finish),number(scenario.diff));
+    data.push(row);
+  }
+  const blob = new Blob(['\ufeff', data.map(row => row.join(',')).join('\r\n')], {type:'text/csv;charset=utf-8'});
+  const url = URL.createObjectURL(blob);
+  const link = node('a');
+  link.href = url;
+  link.download = 'critical-path.csv';
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+el('sample').addEventListener('click', () => {
+  el('source').value = example;
+  el('changed').value = '';
+  calculateInput();
+});
+el('source').addEventListener('input', calculateInput);
+el('run').addEventListener('click', calculateInput);
+el('unit').addEventListener('change', () => { render(); compare(); });
+el('task').addEventListener('change', () => { el('changed').value = ''; compare(); });
+el('changed').addEventListener('input', compare);
+el('download').addEventListener('click', download);
+el('source').value = example;
+calculateInput();
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/property-test-case-generator/"><span class="ghub-tag">Tools</span><span>属性测试用例生成器：边界值、随机种子与复现</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/ai-5b75e4/"><span class="ghub-tag">Tools</span><span>实用工具：围绕「最前线丨AI烹饪品牌虎一科技收购纽交所上市公司旗」的交互工作台</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/ai-dev-specs-b8f4c5/"><span class="ghub-tag">Tools</span><span>实用工具：围绕「AI Dev: Specs Don&#x27;t Work」的交互工作台</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>
