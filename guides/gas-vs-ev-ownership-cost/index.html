@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>买油车还是电车？用车总成本计算器与选车清单</title>
+<meta name="description" content="比较油车与纯电车的持有期总成本、每公里费用和成本持平里程，按家充条件与长途频率生成可打印的选车清单。">
+<style>
+:root{color-scheme:light;--ink:#152b25;--muted:#50665e;--paper:#f4f5ed;--line:#d7e0d7;--green:#005e46;--gold:#f9db87}*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.58 system-ui,sans-serif}header{background:#123b32;color:white;padding:clamp(2.5rem,7vw,5.5rem) 1rem 3.5rem;border-bottom:5px solid var(--gold)}.wrap{max-width:1120px;margin:auto}header small{color:var(--gold);font-weight:750;letter-spacing:.15em}h1{font-size:clamp(2.4rem,7vw,5rem);letter-spacing:-.055em;line-height:1.12;margin:.25em 0}header p{color:#dcebe3;margin:0}main{padding:1.5rem 1rem 3rem}.layout{display:grid;grid-template-columns:1.05fr 1fr;gap:1.25rem;align-items:start}.panel{background:#fff;border:1px solid var(--line);border-radius:20px;padding:clamp(1rem,3vw,1.65rem);box-shadow:0 6px 24px #123b3209}h2,h3,p{margin:0 0 .7rem}h2{font-size:1.43rem}h3{font-size:1.05rem}.hint,caption{color:var(--muted);font-size:.89rem}.fields,.cars,.choices,.totals{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.65rem}.cars{margin-top:1rem}.cars fieldset{border:1px solid var(--line);min-width:0;margin:0;padding:.75rem;border-radius:12px}.cars label+label{margin-top:.55rem}legend{font-weight:750;padding:0 .25rem}label{display:block;font-size:.86rem;font-weight:650}input,select,button{font:inherit}input,select{display:block;width:100%;min-width:0;margin-top:.23rem;background:#fafbf7;color:var(--ink);border:1px solid #aabbb1;border-radius:8px;padding:.48rem}button{background:var(--green);color:white;border:0;border-radius:999px;padding:.6rem 1rem;font-weight:750;cursor:pointer}:focus-visible{outline:3px solid #a65b00;outline-offset:3px}.totals article{padding:.8rem;background:#f3f1e8;border-radius:12px}.totals article+article{background:#e0f0e6}.totals strong{display:block;font-size:clamp(1.05rem,2.6vw,1.6rem);overflow-wrap:anywhere;font-variant-numeric:tabular-nums}.totals span{font-size:.85rem}.verdict{margin-top:.9rem;font-weight:750}.break{background:#fff4ce;padding:.85rem;border-radius:12px;margin:1rem 0}.break p:last-child{margin:0}table{width:100%;border-collapse:collapse;font-size:.88rem;font-variant-numeric:tabular-nums}caption{text-align:left;margin-bottom:.3rem}th,td{padding:.38rem .15rem;border-bottom:1px solid var(--line);text-align:right;overflow-wrap:anywhere}th:first-child{text-align:left}.card{margin-top:1.25rem;border-top:5px solid var(--green)}.cardHead{display:flex;justify-content:space-between;align-items:start;gap:.7rem;flex-wrap:wrap}ul{padding-left:1.4rem;margin-bottom:0}li+li{margin-top:.42rem}.card-context{font-weight:750;color:var(--green);margin-top:.8rem}.error{color:#a12116;font-weight:750}details{margin-top:1rem}summary{cursor:pointer;font-weight:700}details p{margin:.6rem 0 0} noscript{display:block;margin-bottom:1rem}
+@media(max-width:760px){.layout{grid-template-columns:1fr}}
+@media print{@page{margin:15mm}body{background:white}header,.layout,.card button,.choices,noscript{display:none!important}main{padding:0}.card{margin:0;box-shadow:none;break-inside:avoid}.card-context{color:black}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/guides/gas-vs-ev-ownership-cost/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="买油车还是电车？用车总成本计算器与选车清单">
+<meta property="og:description" content="比较油车与纯电车的持有期总成本、每公里费用和成本持平里程，按家充条件与长途频率生成可打印的选车清单。">
+<meta property="og:url" content="https://yyh12366.github.io/guides/gas-vs-ev-ownership-cost/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="买油车还是电车？用车总成本计算器与选车清单">
+<meta name="twitter:description" content="比较油车与纯电车的持有期总成本、每公里费用和成本持平里程，按家充条件与长途频率生成可打印的选车清单。">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<header><div class="wrap"><small>购车决策工具</small><h1>买油车还是电车？</h1><p>把买车、用车和卖车放进同一笔账，再用日常出行条件筛选。</p></div></header>
+<main class="wrap">
+<noscript>请启用浏览器 JavaScript，计算和清单会在本页离线运行。</noscript>
+<div class="layout">
+<section class="panel" aria-labelledby="input-title">
+<h2 id="input-title">填入你的用车预算</h2>
+<p class="hint">默认值仅作演示。金额用人民币，落地价按实际支付总额填写。</p>
+<form id="cost" autocomplete="off">
+<div class="fields">
+<label>持有期（年）<input name="years" type="number" required min="0.1" max="100" step="any" value="5"></label>
+<label>年里程（公里）<input name="annual" type="number" required min="0" max="1000000" step="any" value="15000"></label>
+<label>油价（元/升）<input name="fuelPrice" type="number" required min="0" max="1000" step="any" value="7.8"></label>
+<label>家充比例（%）<input name="homeShare" type="number" required min="0" max="100" step="any" value="80"></label>
+<label>家充电价（元/度）<input name="homePrice" type="number" required min="0" max="1000" step="any" value="0.6"></label>
+<label>公共充电价（元/度）<input name="publicPrice" type="number" required min="0" max="1000" step="any" value="1.6"></label>
+</div>
+<div class="cars">
+<fieldset><legend>燃油车</legend>
+<label>落地价（元）<input name="gasBuy" type="number" required min="0" max="100000000" step="any" value="125000"></label>
+<label>油耗（升/百公里）<input name="gasUse" type="number" required min="0" max="1000" step="any" value="7"></label>
+<label>保险（元/年）<input name="gasIns" type="number" required min="0" max="100000000" step="any" value="4200"></label>
+<label>保养（元/年）<input name="gasMaint" type="number" required min="0" max="100000000" step="any" value="1600"></label>
+<label>期末残值（元）<input name="gasResale" type="number" required min="0" max="100000000" step="any" value="50000"></label>
+</fieldset>
+<fieldset><legend>纯电车</legend>
+<label>落地价（元）<input name="evBuy" type="number" required min="0" max="100000000" step="any" value="145000"></label>
+<label>电耗（度/百公里）<input name="evUse" type="number" required min="0" max="1000" step="any" value="16"></label>
+<label>保险（元/年）<input name="evIns" type="number" required min="0" max="100000000" step="any" value="5200"></label>
+<label>保养（元/年）<input name="evMaint" type="number" required min="0" max="100000000" step="any" value="850"></label>
+<label>期末残值（元）<input name="evResale" type="number" required min="0" max="100000000" step="any" value="48000"></label>
+</fieldset>
+</div>
+</form>
+<details><summary>计算口径与适用条件</summary>
+<p>总成本 = 落地价 + 持有年数 ×（年保险 + 年保养）+ 累计里程 × 每公里能源费 − 期末残值。每公里总费用 = 总成本 ÷ 累计里程。</p>
+<p>家充比例按充电电量计算。公共充电价可含服务费，电耗可按实际付费电量估计并计入充电损耗。模型假设单价、能耗、年保险、年保养恒定，且比较里程变化时沿用同一持有期及残值；若高里程影响保养或残值，请更新输入重算。</p>
+<p>模型未计入资金利息、停车、充电桩和意外维修等未填项目。残值请按持有期末预计净卖车收入填写。</p></details>
+</section>
+<section class="panel" aria-labelledby="result-title">
+<h2 id="result-title">持有成本对比</h2>
+<p id="cost-error" class="error" role="status" hidden></p>
+<div id="results">
+<p id="period" class="hint"></p>
+<div class="totals">
+<article>燃油车<strong id="gasTotal"></strong><span id="gasKm"></span></article>
+<article>纯电车<strong id="evTotal"></strong><span id="evKm"></span></article>
+</div>
+<p class="verdict" id="verdict" aria-live="polite"></p>
+<div class="break"><h3>成本持平里程</h3><p id="cross"></p><p class="hint">固定当前持有期、残值和年均固定费用；持平点是累计里程。</p></div>
+<table><caption>持有期费用明细（元）</caption>
+<thead><tr><th scope="col">项目</th><th scope="col">燃油车</th><th scope="col">纯电车</th></tr></thead>
+<tbody id="breakdown"></tbody></table>
+</div>
+</section>
+</div>
+<section class="panel card" aria-labelledby="card-title">
+<div class="cardHead"><h2 id="card-title">选车核对图卡</h2><button type="button" id="print">打印图卡 / 存为 PDF</button></div>
+<div class="choices">
+<label>家充条件<select id="charging" autocomplete="off"><option value="home">有稳定家充</option><option value="away">无稳定家充</option></select></label>
+<label>长途频率<select id="trips" autocomplete="off"><option value="rare">偶尔（少于每月一次）</option><option value="often">频繁（每月一次或以上）</option></select></label>
+</div>
+<p id="card-context" class="card-context"></p>
+<ul id="checklist"></ul>
+</section>
+</main>
+<script>
+'use strict';
+const form = document.querySelector('#cost');
+const byId = id => document.getElementById(id);
+const format = (value, digits = 2) => new Intl.NumberFormat('zh-CN', {maximumFractionDigits: digits}).format(value);
+const yuan = value => format(value) + ' 元';
+const direction = gap => gap > 0 ? '燃油车' : '纯电车';
+const displayDistance = km => km > 0 && km < 0.01 ? '不足 0.01 公里' : format(km) + ' 公里';
+const nearZero = value => Math.abs(value) < 1e-10;
+
+function breakEven(fixedGap, rateGap, years, distance) {
+  if (nearZero(rateGap)) {
+    return nearZero(fixedGap) ? '任意里程均持平。' : '无持平点。两车每公里能源费相同，' + direction(fixedGap) + '始终更省。';
+  }
+  const point = nearZero(fixedGap) ? 0 : -fixedGap / rateGap;
+  if (point < 0) return '无非负持平里程。' + direction(rateGap) + '始终更省。';
+  const side = point === 0 ? '里程大于零时' + direction(rateGap) + '更省。'
+    : '低于该里程，' + direction(fixedGap) + '更省；高于该里程，' + direction(rateGap) + '更省。';
+  const status = Math.abs(distance - point) < 1e-7 ? '达到' : distance < point ? '低于' : '超过';
+  return '累计 ' + displayDistance(point) + '（年均 ' + displayDistance(point / years) + '）。当前预计里程' + status + '持平点。' + side;
+}
+
+function calculate() {
+  const error = byId('cost-error');
+  const invalid = Array.from(form.elements).find(input => !input.validity.valid);
+  byId('results').hidden = Boolean(invalid);
+  error.hidden = !invalid;
+  if (invalid) {
+    error.textContent = invalid.labels[0].textContent.trim() + '：' + invalid.validationMessage;
+    return;
+  }
+  const values = Object.fromEntries(Array.from(new FormData(form), ([key, value]) => [key, Number(value)]));
+  const {years, annual, fuelPrice, homeShare, homePrice, publicPrice} = values;
+  const distance = years * annual;
+  const share = homeShare / 100;
+  const electricityPrice = share * homePrice + (1 - share) * publicPrice;
+  function car(prefix, price) {
+    const buy = values[prefix + 'Buy'];
+    const insurance = years * values[prefix + 'Ins'];
+    const upkeep = years * values[prefix + 'Maint'];
+    const resale = values[prefix + 'Resale'];
+    const rate = values[prefix + 'Use'] * price / 100;
+    const energy = rate * distance;
+    const fixed = buy + insurance + upkeep - resale;
+    return {buy, insurance, upkeep, resale, rate, energy, fixed, total: fixed + energy};
+  }
+  const gas = car('gas', fuelPrice);
+  const ev = car('ev', electricityPrice);
+  byId('period').textContent = format(years) + ' 年 · 累计 ' + displayDistance(distance);
+  for (const [name, model] of [['gas', gas], ['ev', ev]]) {
+    byId(name + 'Total').textContent = yuan(model.total);
+    byId(name + 'Km').textContent = distance ? format(model.total / distance, 4) + ' 元/公里' : '零里程，均价不适用';
+  }
+  const fixedGap = ev.fixed - gas.fixed;
+  const rateGap = ev.rate - gas.rate;
+  const gap = fixedGap + distance * rateGap;
+  byId('verdict').textContent = Math.abs(gap) < 0.005 ? '按当前里程，两车总成本约相同。' : direction(gap) + '预计少花 ' + yuan(Math.abs(gap)) + '。';
+  byId('cross').textContent = breakEven(fixedGap, rateGap, years, distance);
+  const rows = [['落地价', gas.buy, ev.buy], ['保险', gas.insurance, ev.insurance], ['保养', gas.upkeep, ev.upkeep], ['油费 / 电费', gas.energy, ev.energy], ['扣除期末残值', -gas.resale, -ev.resale]];
+  byId('breakdown').replaceChildren(...rows.map(([label, left, right]) => {
+    const row = document.createElement('tr');
+    const heading = document.createElement('th');
+    heading.scope = 'row';
+    heading.textContent = label;
+    row.append(heading);
+    row.insertCell().textContent = format(left || 0);
+    row.insertCell().textContent = format(right || 0);
+    return row;
+  }));
+}
+
+function updateCard() {
+  const charging = byId('charging');
+  const trips = byId('trips');
+  byId('card-context').textContent = charging.selectedOptions[0].text + ' · 长途' + trips.selectedOptions[0].text;
+  const chargingItems = charging.value === 'home'
+    ? ['确认车位和安装条件，核对电表容量、布线报价与峰谷电价。', '按实际可在家补充的电量填写家充比例，遇到搬家或车位变化时重算。']
+    : ['实地查看常用公共充电点，核对服务费、停车费、夜间开放和排队时间。', '无固定家充时可将家充比例设为 0%，按常用站点的实际结算价重算。'];
+  const tripItems = trips.value === 'often'
+    ? ['按冬季、高速和满载场景估算实际续航，预留到站电量。', '用常跑线路核对补能时间、节假日排队与备用站，按门到门时间比较两车。']
+    : ['选一条偶尔会跑的跨城线路，确认目的地和沿途各有可用补能点。', '试驾覆盖日常通勤和停车，顺手核对满载空间与长途坐姿。'];
+  const items = [...chargingItems, ...tripItems, '索取两车同口径的落地价、保险报价和保养计划；核对二手行情、电池质保及其转让条件。'];
+  byId('checklist').replaceChildren(...items.map(item => {
+    const line = document.createElement('li');
+    line.textContent = '□ ' + item;
+    return line;
+  }));
+}
+
+form.addEventListener('input', calculate);
+form.addEventListener('submit', event => event.preventDefault());
+byId('charging').addEventListener('change', updateCard);
+byId('trips').addEventListener('change', updateCard);
+byId('print').addEventListener('click', () => window.print());
+calculate();
+updateCard();
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/guides/fridge-leftovers/"><span class="ghub-tag">Guides</span><span>剩饭剩菜分装贴签指南</span></a><a class="ghub-chip" href="https://yyh12366.github.io/guides/parcel-return-kit/"><span class="ghub-tag">Guides</span><span>网购退货打包取证清单</span></a><a class="ghub-chip" href="https://yyh12366.github.io/guides/water-meter-check/"><span class="ghub-tag">Guides</span><span>水表静置排查漏水</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>

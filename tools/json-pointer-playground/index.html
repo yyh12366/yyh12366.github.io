@@ -1,0 +1,249 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>JSON Pointer Playground | RFC 6901 Evaluator</title>
+<meta name="description" content="Evaluate RFC 6901 JSON Pointers against your own JSON. Try examples for the root, array indices, empty keys, and escaped tokens. Runs offline in your browser.">
+<style>
+:root{color-scheme:light;--paper:#f6f5ef;--ink:#172f26;--muted:#51615a;--edge:#d9ddd3;--green:#164735;--lime:#e6f49f;--mono:ui-monospace,"Cascadia Code",Consolas,monospace}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
+.wrap{width:min(1120px,calc(100% - 48px));margin:auto}
+header{border-bottom:1px solid var(--edge)}
+nav,footer{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:17px 0}
+.brand{display:flex;align-items:center;gap:11px;font-weight:750}
+.mark{background:var(--green);color:var(--lime);border-radius:8px;padding:5px 8px;font:700 15px var(--mono)}
+a{color:inherit;text-underline-offset:4px}
+.hero{padding:45px 0 30px}
+.kicker{font:700 12px var(--mono);letter-spacing:.13em;text-transform:uppercase;color:var(--green)}
+h1{font-size:clamp(2.5rem,7vw,4.55rem);letter-spacing:-.075em;line-height:1.04;margin:9px 0 13px}
+p{margin:0;color:var(--muted)}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(235px,.38fr);gap:18px;align-items:start}
+.card{background:#fffefa;border:1px solid var(--edge);border-radius:17px;padding:22px}
+form{display:grid;gap:9px}
+label,h2,h3{font-weight:750}
+label{font-size:14px}
+textarea,input{width:100%;font:14px/1.55 var(--mono);border:1px solid var(--edge);border-radius:9px;padding:11px 13px;background:#f7f8f4;color:var(--ink)}
+textarea{min-height:208px;resize:vertical;tab-size:2}
+.pointer{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:9px}
+button{cursor:pointer;font:inherit;color:inherit}
+.run{border:0;border-radius:9px;padding:10px 19px;background:var(--green);color:#fff;font-weight:700}
+.run:hover{background:#236049}
+:focus-visible{outline:3px solid #4b8161;outline-offset:3px}
+.hint{font-size:12px}
+.result{background:var(--green);border-radius:10px;color:#fff;margin-top:18px;padding:13px 16px}
+.result h2{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--lime)}
+.result pre{margin:8px 0 0;font:14px/1.55 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere}
+.result[data-error="true"]{background:#6d2725}
+.result[data-error="true"] h2{color:#ffdfd8}
+h2,h3{margin:0}
+.examples h2{font-size:20px;letter-spacing:-.03em}
+.examples p{font-size:13px;margin:2px 0 12px}
+#examples{display:grid;gap:5px}
+.example{text-align:left;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px;background:transparent;border:1px solid transparent;border-radius:8px;padding:8px 9px;font-size:13px;font-weight:650}
+.example:hover,.example[aria-pressed="true"]{background:#edf2e9;border-color:var(--edge)}
+.example code{color:var(--green);font:12px var(--mono)}
+.rules{margin-top:20px;padding:25px 0;border-top:1px solid var(--edge)}
+.rules h2{font-size:24px;letter-spacing:-.035em;margin-bottom:12px}
+.rules dl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:15px;margin:0}
+.rules dl div{border-top:2px solid var(--edge);padding-top:8px}
+dt{font-weight:700}
+dd{margin:4px 0 0;color:var(--muted);font-size:14px}
+footer{border-top:1px solid var(--edge);font-size:13px;color:var(--muted)}
+@media(max-width:720px){.grid{grid-template-columns:1fr}.rules dl{grid-template-columns:1fr 1fr}.hero{padding-top:30px}}
+@media(max-width:420px){.wrap{width:calc(100% - 28px)}.card{padding:14px}.rules dl{grid-template-columns:1fr}.run{padding-inline:11px}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/json-pointer-playground/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="JSON Pointer Playground | RFC 6901 Evaluator">
+<meta property="og:description" content="Evaluate RFC 6901 JSON Pointers against your own JSON. Try examples for the root, array indices, empty keys, and escaped tokens. Runs offline in your browser.">
+<meta property="og:url" content="https://yyh12366.github.io/tools/json-pointer-playground/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="JSON Pointer Playground | RFC 6901 Evaluator">
+<meta name="twitter:description" content="Evaluate RFC 6901 JSON Pointers against your own JSON. Try examples for the root, array indices, empty keys, and escaped tokens. Runs offline in your browser.">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<header><nav class="wrap" aria-label="Main navigation"><div class="brand"><span class="mark" aria-hidden="true">{/}</span> Pointer Playground</div><a href="#rules">Rules ↓</a></nav></header>
+<main class="wrap">
+  <section class="hero" aria-labelledby="page-title">
+    <div class="kicker">RFC 6901 · Developer tool</div>
+    <h1 id="page-title">JSON Pointer Playground</h1>
+    <p>Find the value at a path in any JSON document. Your input stays in this browser.</p>
+  </section>
+  <div class="grid">
+    <section class="card" aria-label="Pointer evaluator">
+      <form id="evaluator">
+        <label for="document">JSON document</label>
+        <textarea id="document" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea>
+        <label for="pointer">JSON Pointer</label>
+        <div class="pointer">
+          <input id="pointer" type="text" spellcheck="false" autocapitalize="off" autocomplete="off" placeholder="/items/0/name" aria-describedby="pointer-help">
+          <button class="run" type="submit">Evaluate <span aria-hidden="true">↗</span></button>
+        </div>
+        <p class="hint" id="pointer-help">Leave blank to select the whole document.</p>
+      </form>
+      <div class="result" id="result" role="status" aria-atomic="true">
+        <h2 id="result-title">Matched value</h2>
+        <pre id="value"></pre>
+      </div>
+    </section>
+    <aside class="card examples" aria-labelledby="examples-title">
+      <h2 id="examples-title">Try an example</h2>
+      <p>Load both inputs and see the result.</p>
+      <div id="examples"></div>
+    </aside>
+  </div>
+  <section class="rules" id="rules" aria-labelledby="rules-title">
+    <h2 id="rules-title">JSON Pointer rules</h2>
+    <dl>
+      <div><dt>Root</dt><dd>The empty pointer selects the entire document. A slash alone selects a key named <code>""</code>.</dd></div>
+      <div><dt>Tokens</dt><dd>Start every non-empty pointer with <code>/</code>. Each slash starts a new token, and empty tokens are valid.</dd></div>
+      <div><dt>Escapes</dt><dd>Write <code>~1</code> for a slash and <code>~0</code> for a tilde. Decode each escape once, so <code>~01</code> becomes <code>~1</code>.</dd></div>
+      <div><dt>Object keys</dt><dd>Keys match exactly, including case and whitespace. Only members present in the object can be selected.</dd></div>
+      <div><dt>Array indices</dt><dd>Use zero-based indices such as <code>0</code> or <code>12</code>. Leading zeroes, out-of-range indices, and <code>-</code> do not select an element.</dd></div>
+      <div><dt>Pointer format</dt><dd>Enter the plain pointer string. Use literal spaces and percent characters when they appear in a key.</dd></div>
+    </dl>
+  </section>
+</main>
+<footer class="wrap"><span>Works offline · No uploads</span><a href="https://www.rfc-editor.org/rfc/rfc6901">Read RFC 6901 ↗</a></footer>
+<script>
+"use strict";
+
+function evaluate(source, pointer) {
+  let value;
+  try {
+    value = JSON.parse(source);
+  } catch {
+    return { error: "Invalid JSON", detail: "Check the document for JSON syntax errors." };
+  }
+
+  if (pointer === "") return { value };
+  if (!pointer.startsWith("/")) {
+    return { error: "Invalid pointer", detail: "A non-empty JSON Pointer must begin with /." };
+  }
+  if (/~(?![01])/.test(pointer)) {
+    return { error: "Invalid escape", detail: "Use ~0 for a tilde and ~1 for a slash." };
+  }
+
+  for (const rawToken of pointer.slice(1).split("/")) {
+    const token = rawToken.replace(/~[01]/g, escape => escape === "~1" ? "/" : "~");
+    const missing = {
+      error: "Path not found",
+      detail: "No matching member or array element for token " + JSON.stringify(token) + "."
+    };
+    if (value === null || typeof value !== "object") return missing;
+    if (Array.isArray(value) && (!/^(?:0|[1-9][0-9]*)$/.test(token) || Number(token) >= value.length)) {
+      return missing;
+    }
+    if (!Object.prototype.hasOwnProperty.call(value, token)) return missing;
+    value = value[token];
+  }
+  return { value };
+}
+
+const sample = {
+  items: [{ name: "Field notes", available: true }, { name: "Pocket atlas", available: false }],
+  "": "empty key",
+  "a/b": "slash key",
+  "m~n": "tilde key",
+  "~1": "decoded once"
+};
+const exampleRows = [
+  ["Nested value", "/items/0/name"],
+  ["Whole document", ""],
+  ["Empty key", "/"],
+  ["Array element", "/items/1"],
+  ["Slash in key", "/a~1b"],
+  ["Tilde in key", "/m~0n"],
+  ["Decode once", "/~01"],
+  ["Missing index", "/items/2"],
+  ["Invalid escape", "/a~2b"]
+];
+const documentInput = document.getElementById("document");
+const pointerInput = document.getElementById("pointer");
+const result = document.getElementById("result");
+const resultTitle = document.getElementById("result-title");
+const resultValue = document.getElementById("value");
+const examples = document.getElementById("examples");
+
+function render() {
+  const outcome = evaluate(documentInput.value, pointerInput.value);
+  result.dataset.error = String(Boolean(outcome.error));
+  resultTitle.textContent = outcome.error || "Matched value";
+  resultValue.textContent = outcome.error ? outcome.detail : JSON.stringify(outcome.value, null, 2);
+}
+
+for (const [label, pointer] of exampleRows) {
+  const button = document.createElement("button");
+  const name = document.createElement("span");
+  const path = document.createElement("code");
+  button.type = "button";
+  button.className = "example";
+  button.setAttribute("aria-pressed", "false");
+  name.textContent = label;
+  path.textContent = pointer === "" ? '""' : pointer;
+  button.append(name, path);
+  button.addEventListener("click", () => {
+    examples.querySelector('[aria-pressed="true"]')?.setAttribute("aria-pressed", "false");
+    button.setAttribute("aria-pressed", "true");
+    documentInput.value = JSON.stringify(sample, null, 2);
+    pointerInput.value = pointer;
+    render();
+  });
+  examples.append(button);
+}
+
+document.getElementById("evaluator").addEventListener("submit", event => {
+  event.preventDefault();
+  render();
+});
+for (const input of [documentInput, pointerInput]) {
+  input.addEventListener("input", () => {
+    examples.querySelector('[aria-pressed="true"]')?.setAttribute("aria-pressed", "false");
+  });
+}
+examples.firstElementChild.click();
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/java-volatile-counter-simulator/"><span class="ghub-tag">Tools</span><span>Java volatile 计数器模拟器：为什么自增会丢</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/blind-code-review-audit/"><span class="ghub-tag">Tools</span><span>代码审查盲测台：独立复审多发现了什么</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/search-topic-opportunity-planner/"><span class="ghub-tag">Tools</span><span>搜索选题机会计算器：从曝光和点击找方向</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>
