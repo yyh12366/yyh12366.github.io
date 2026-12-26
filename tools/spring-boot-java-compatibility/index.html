@@ -1,0 +1,237 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#142625">
+<title>Spring Boot 与 Java 版本兼容性检查器</title>
+<meta name="description" content="比较当前和目标 Spring Boot 的构建与运行 JDK，核对官方 Java 兼容范围，并生成可勾选的升级验证清单。纯静态、离线可用。">
+<style>
+:root{color-scheme:light;--ink:#172c2a;--muted:#526663;--line:#dce6df;--paper:#f3f6ef;--lime:#dcf79b;--dark:#142625;--mono:ui-monospace,Consolas,monospace}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.55 system-ui,sans-serif}a{color:#245d4a;text-underline-offset:3px}button,select,input{font:inherit}a:focus-visible,button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid #468767;outline-offset:3px}
+.wrap{width:min(1120px,calc(100% - 48px));margin:auto}
+header{background:var(--dark);color:#f5f9f0;position:relative;overflow:hidden}
+header::before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,var(--dark) 24%,transparent),repeating-linear-gradient(0deg,transparent 0 31px,#ffffff10 31px 32px),repeating-linear-gradient(90deg,transparent 0 31px,#ffffff10 31px 32px);pointer-events:none}
+header .wrap{position:relative}.top{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:19px 0;border-bottom:1px solid #ffffff26}.brand{display:flex;align-items:center;gap:11px;font-weight:750;letter-spacing:.04em}.mark{display:grid;place-items:center;width:34px;height:34px;background:var(--lime);color:var(--dark);border-radius:8px;font:800 16px var(--mono)}.top a{color:#e1ebdc;font-size:13px}
+.hero{padding:47px 0 51px;display:grid;grid-template-columns:1fr auto;align-items:end;gap:20px}.kicker{color:var(--lime);font:600 12px var(--mono);letter-spacing:.14em}.hero h1{font-size:clamp(28px,5vw,56px);line-height:1.13;letter-spacing:-.045em;margin:12px 0 14px}.hero p{color:#d2dfd5;margin:0}.seal{border:1px solid #ffffff39;border-radius:12px;padding:12px 16px;color:#e4efdf;font-size:13px;background:#142625}.seal b{display:block;color:var(--lime);font:600 15px var(--mono);margin-top:5px}
+main{padding:27px 0 42px}.section-head{display:flex;gap:10px 18px;justify-content:space-between;align-items:center;flex-wrap:wrap;margin-bottom:13px}h2,h3,p{margin-top:0}h2{font-size:22px;letter-spacing:-.025em;margin-bottom:0}h3{font-size:16px;margin:0}.hint{color:var(--muted);font-size:13px;margin:0}.cards{display:grid;grid-template-columns:1fr 1fr;gap:16px}.card,.panel{background:#fff;border:1px solid var(--line);border-radius:15px;box-shadow:0 3px 9px #183a2610}.card{padding:17px 19px}.card.target{border-top:3px solid #8bb74d;padding-top:15px}.card-top{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:13px}.range{background:#edf3e9;color:#365449;padding:3px 8px;border-radius:5px;font:600 12px var(--mono)}.fields{display:grid;grid-template-columns:1.25fr 1fr 1fr;gap:10px}label.field{display:grid;gap:5px;color:var(--muted);font-size:12px;min-width:0}select{width:100%;min-height:42px;padding:6px 5px;border:1px solid #c5d4ca;border-radius:7px;background:#fafcf8;color:var(--ink);font:600 14px var(--mono)}.results{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:13px}.result{border-radius:7px;padding:7px 9px;background:#eff3ee;font-size:13px;overflow-wrap:anywhere}.result[data-status="ok"]{background:#e8f5e9;color:#25583c}.result[data-status="bad"]{background:#fff0db;color:#813b0d}.result b{display:block}.summary{margin:14px 0 26px;padding:11px 14px;border-left:3px solid #91b95a;background:#e8efdf;border-radius:0 8px 8px 0;font-size:14px}
+.panel{padding:17px 19px;margin-bottom:16px}.meter{font:600 13px var(--mono);background:var(--lime);padding:4px 9px;border-radius:6px}.tasks{display:grid;grid-template-columns:1fr 1fr;gap:0 16px}.task{display:flex;gap:9px;align-items:flex-start;border-top:1px solid var(--line);padding:9px 0;font-size:14px;cursor:pointer}.task input{accent-color:#316b49;width:16px;height:16px;flex:none;margin:3px 0 0}.task input:checked+span{color:var(--muted);text-decoration:line-through}
+summary{cursor:pointer;font-weight:750}details .hint{margin:10px 0}.table-scroll{overflow:auto}table{width:100%;border-collapse:collapse;text-align:left;font-size:13px}caption{text-align:left;margin-bottom:6px;color:var(--muted)}th,td{border-bottom:1px solid var(--line);padding:7px 9px}th{background:#edf3e9}td:first-child,td:nth-child(2){font-family:var(--mono);white-space:nowrap}footer{border-top:1px solid var(--line);padding-top:12px;color:var(--muted);font-size:13px}
+@media(max-width:800px){.hero{grid-template-columns:1fr}.seal{justify-self:start}.hero{padding:32px 0}.cards{grid-template-columns:1fr}}
+@media(max-width:500px){.wrap{width:calc(100% - 28px)}.brand{font-size:13px}.card,.panel{padding-left:12px;padding-right:12px}.tasks{grid-template-columns:1fr}.fields{gap:6px}.hero h1 br{display:none}select{font-size:12px}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/spring-boot-java-compatibility/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="Spring Boot 与 Java 版本兼容性检查器">
+<meta property="og:description" content="比较当前和目标 Spring Boot 的构建与运行 JDK，核对官方 Java 兼容范围，并生成可勾选的升级验证清单。纯静态、离线可用。">
+<meta property="og:url" content="https://yyh12366.github.io/tools/spring-boot-java-compatibility/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="Spring Boot 与 Java 版本兼容性检查器">
+<meta name="twitter:description" content="比较当前和目标 Spring Boot 的构建与运行 JDK，核对官方 Java 兼容范围，并生成可勾选的升级验证清单。纯静态、离线可用。">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<header>
+<div class="wrap">
+  <div class="top"><div class="brand"><span class="mark" aria-hidden="true">&gt;_</span> Java 迁移工具</div><a href="#sources">官方版本矩阵 ↓</a></div>
+  <div class="hero">
+    <div><div class="kicker">SPRING BOOT / JAVA</div><h1>Spring Boot 与 Java<br>版本兼容性检查器</h1><p>对照当前与目标环境，核对构建和运行 JDK，按清单验证升级。</p></div>
+    <div class="seal">官方文档核对日期<b><time datetime="2026-12-26">2026-12-26</time></b></div>
+  </div>
+</div>
+</header>
+<main class="wrap">
+<section aria-labelledby="compare">
+  <div class="section-head"><h2 id="compare">环境对照</h2><p class="hint">按所选补丁版本核对 Spring Boot 官方 Java 范围</p></div>
+  <noscript><p>请启用 JavaScript 以使用版本检查与勾选清单。</p></noscript>
+  <div class="cards" id="environments"></div>
+  <p class="summary" id="summary" role="status"></p>
+</section>
+<section class="panel" aria-labelledby="validation">
+  <div class="section-head"><h2 id="validation">升级验证清单</h2><output class="meter" id="progress" aria-label="完成进度"></output></div>
+  <div class="tasks" id="tasks"></div>
+</section>
+<details class="panel" id="sources">
+  <summary>官方版本矩阵与来源</summary>
+  <p class="hint">每行仅适用于列出的补丁版本。新版文档的分支链接可能随维护更新，表内记录的是核对当天页面注明的版本。官方链接供联网复核。</p>
+  <div class="table-scroll"><table><caption>Spring Boot 官方声明的 Java 兼容范围（含边界）</caption><thead><tr><th scope="col">Spring Boot</th><th scope="col">Java</th><th scope="col">官方来源</th></tr></thead><tbody id="matrix"></tbody></table></div>
+</details>
+<footer>版本选择与勾选仅保留在当前页面，不读取项目文件、不上传、不留存。</footer>
+</main>
+<template id="environment-template">
+  <section class="card">
+    <div class="card-top"><h3></h3><span class="range"></span></div>
+    <div class="fields">
+      <label class="field">Spring Boot<select data-field="boot"></select></label>
+      <label class="field">构建 JDK<select data-field="build"></select></label>
+      <label class="field">运行 JDK<select data-field="run"></select></label>
+    </div>
+    <div class="results"><div class="result" data-result="build"></div><div class="result" data-result="run"></div></div>
+  </section>
+</template>
+<script>
+"use strict";
+const matrix = [
+  ["2.7.18", 8, 21, "docs/2.7.18/reference/html/getting-started.html#getting-started.system-requirements"],
+  ["3.0.13", 17, 21, "docs/3.0.13/reference/html/getting-started.html#getting-started.system-requirements"],
+  ["3.1.12", 17, 21, "docs/3.1.12/reference/html/getting-started.html#getting-started.system-requirements"],
+  ["3.2.12", 17, 23, "docs/3.2.12/reference/html/getting-started.html#getting-started.system-requirements"],
+  ["3.3.13", 17, 23, "3.3.13/system-requirements.html"],
+  ["3.4.13", 17, 24, "3.4.13/system-requirements.html"],
+  ["3.5.16", 17, 25, "3.5/system-requirements.html"],
+  ["4.0.10", 17, 27, "4.0/system-requirements.html"],
+  ["4.1.3", 17, 27, "4.1/system-requirements.html"]
+];
+const byId = (id) => document.getElementById(id);
+const fieldNames = {boot: "Spring Boot", build: "构建 JDK", run: "运行 JDK"};
+const jdkOptions = Array.from({length: 22}, (_, i) => [String(i + 6), "Java " + (i + 6)]);
+jdkOptions.push(["", "其他 / 未知"]);
+const bootOptions = [...matrix.map(([version]) => [version, version]), ["", "其他 / 未覆盖"]];
+const environments = [
+  {name: "当前环境", boot: "2.7.18", build: "8", run: "8"},
+  {name: "目标环境", boot: "3.5.16", build: "21", run: "8"}
+];
+
+for (const [index, environment] of environments.entries()) {
+  const card = byId("environment-template").content.firstElementChild.cloneNode(true);
+  card.classList.toggle("target", index === 1);
+  card.querySelector("h3").textContent = environment.name;
+  environment.card = card;
+  for (const select of card.querySelectorAll("select")) {
+    const field = select.dataset.field;
+    select.setAttribute("aria-label", environment.name + " " + fieldNames[field]);
+    for (const [value, label] of field === "boot" ? bootOptions : jdkOptions) {
+      select.add(new Option(label, value, false, value === environment[field]));
+    }
+    select.addEventListener("change", () => {
+      environment[field] = select.value;
+      evaluate();
+    });
+  }
+  byId("environments").append(card);
+}
+
+function renderProgress() {
+  const boxes = [...byId("tasks").querySelectorAll("input")];
+  byId("progress").textContent = boxes.filter(box => box.checked).length + " / " + boxes.length + " 已完成";
+}
+
+function evaluate() {
+  const adjustments = [];
+  const unknown = [];
+  const tasks = [];
+  for (const env of environments) {
+    const range = matrix.find(([version]) => version === env.boot);
+    const limits = range ? "Java " + range[1] + "–" + range[2] : "官方范围未知";
+    env.card.querySelector(".range").textContent = limits;
+    for (const field of ["build", "run"]) {
+      const node = env.card.querySelector('[data-result="' + field + '"]');
+      const name = env.name + " " + fieldNames[field];
+      const jdk = Number(env[field]);
+      let status = "unknown";
+      let message = "待核对";
+      if (range && jdk) {
+        status = jdk >= range[1] && jdk <= range[2] ? "ok" : "bad";
+        message = status === "ok" ? "在官方范围内" : "超出官方范围，需调整";
+      }
+      node.dataset.status = status;
+      const label = document.createElement("b");
+      label.textContent = fieldNames[field] + (jdk ? " · Java " + jdk : "");
+      node.replaceChildren(label, message);
+      if (status === "bad") {
+        adjustments.push(name);
+        tasks.push("将" + name + "调整到 " + limits + "，并确认实际使用的版本。");
+      }
+      if (status === "unknown") {
+        unknown.push(name);
+        tasks.push("核对" + name + "的确切版本及 Spring Boot 官方 Java 范围。");
+      }
+    }
+  }
+  const notes = [];
+  if (adjustments.length) notes.push("需调整：" + adjustments.join("、"));
+  if (unknown.length) notes.push("待核对：" + unknown.join("、"));
+  byId("summary").textContent = notes.length ? notes.join("。") + "。" : "当前与目标环境的构建、运行 JDK 均在官方声明范围内。";
+
+  const [current, target] = environments;
+  if (current.boot.startsWith("2.") && /^[34]\./.test(target.boot)) {
+    tasks.push("核对 Jakarta 迁移，检查受影响的 javax 包、依赖与配置。");
+  }
+  tasks.push(
+    "阅读目标版本发布说明，核对 Maven 或 Gradle、插件与依赖要求。",
+    "在本地和 CI 确认构建 JDK、Toolchain 与编译目标，执行干净构建。",
+    "在目标 JDK 上启动构建产物，验证配置、健康检查与关键接口。",
+    "执行单元测试及集成测试，覆盖数据库、消息和外部服务。",
+    "在预发布环境验证实际镜像与部署配置，并演练回滚。"
+  );
+  const nodes = tasks.map(task => {
+    const label = document.createElement("label");
+    label.className = "task";
+    const box = document.createElement("input");
+    box.type = "checkbox";
+    box.addEventListener("change", renderProgress);
+    const copy = document.createElement("span");
+    copy.textContent = task;
+    label.append(box, copy);
+    return label;
+  });
+  byId("tasks").replaceChildren(...nodes);
+  renderProgress();
+}
+
+for (const [version, min, max, path] of matrix) {
+  const row = byId("matrix").insertRow();
+  row.insertCell().textContent = version;
+  row.insertCell().textContent = min + "–" + max;
+  const link = document.createElement("a");
+  link.href = "https://docs.spring.io/spring-boot/" + path;
+  link.textContent = "System Requirements";
+  link.setAttribute("aria-label", "Spring Boot " + version + " System Requirements");
+  row.insertCell().append(link);
+}
+document.querySelector('.top a').addEventListener('click', () => {
+  byId("sources").open = true;
+});
+evaluate();
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/ai-dev-specs-b8f4c5/"><span class="ghub-tag">Tools</span><span>实用工具：围绕「AI Dev: Specs Don&#x27;t Work」的交互工作台</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/robots-rule-simulator/"><span class="ghub-tag">Tools</span><span>robots.txt 抓取规则模拟器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/redirect-method-selector/"><span class="ghub-tag">Tools</span><span>HTTP 重定向状态码选型器</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>
