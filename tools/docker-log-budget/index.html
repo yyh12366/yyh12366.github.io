@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Docker Log Rotation Calculator | json-file Disk Budget &amp; Retention</title>
+<meta name="description" content="Calculate Docker json-file log disk usage and retention per container and host. Size max-size or max-file for a retention target and copy daemon.json settings offline.">
+<style>
+:root{color-scheme:dark;--bg:#101816;--card:#182320;--line:#33443e;--ink:#edf4ef;--sub:#b8c8bf;--mint:#baf6d4;--mono:ui-monospace,SFMono-Regular,Consolas,monospace}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,sans-serif}main,nav,footer{width:min(1120px,calc(100% - 40px));margin:auto}header{border-bottom:1px solid var(--line)}nav{min-height:68px;display:flex;align-items:center;justify-content:space-between;gap:12px;font:13px var(--mono)}nav strong{display:flex;align-items:center;gap:10px}nav strong span{display:grid;place-items:center;width:29px;height:29px;border-radius:8px;background:var(--mint);color:var(--bg)}nav small{color:var(--mint)}.intro{padding:49px 0 31px}.tag{margin:0;color:var(--mint);font:12px var(--mono);letter-spacing:.12em;text-transform:uppercase}h1{font-size:clamp(2rem,5.7vw,4.4rem);letter-spacing:-.065em;line-height:1.02;margin:15px 0}p{margin:0;color:var(--sub)}.grid{display:grid;grid-template-columns:1fr 1.12fr;gap:18px}.panel{padding:24px;border:1px solid var(--line);border-radius:17px;background:var(--card);min-width:0}h2{font-size:19px;letter-spacing:-.025em;margin:0 0 15px}form,.fields{display:grid;gap:14px}.fields{grid-template-columns:1fr 1fr}label{display:block;font-size:13px;font-weight:650;margin-bottom:5px}input,select,button,textarea{font:inherit}input,select{background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:9px 10px;width:100%;min-width:0}input,select{font-family:var(--mono);font-size:14px}.units{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:7px}:focus-visible{outline:2px solid var(--mint);outline-offset:3px}.note{font-size:13px}.svgbar{height:8px;display:flex;gap:4px;margin-top:12px}.svgbar span{background:#426957;border-radius:5px;flex:1}.svgbar span:first-child{background:var(--mint)}.metrics{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:0 0 14px}.metrics div{border-radius:10px;background:#21322b;padding:12px;min-width:0}.metrics dt{color:var(--sub);font-size:12px}.metrics dd{margin:3px 0 0;font:clamp(16px,2.4vw,25px) var(--mono);color:var(--mint);overflow-wrap:anywhere}.metrics div:last-child{grid-column:1/-1}.target{border-top:1px solid var(--line);margin-top:16px;padding-top:14px}.target h2{margin-bottom:7px}.target p+p{margin-top:5px}.lower{margin-top:18px}.heading{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:12px}.heading h2{margin:0}button{border:0;border-radius:8px;padding:8px 13px;background:var(--mint);color:#13231a;font-size:13px;font-weight:750;cursor:pointer}button:disabled{opacity:.5;cursor:default}textarea{display:block;width:100%;resize:vertical;min-height:155px;border:1px solid var(--line);border-radius:9px;background:var(--bg);padding:12px;color:var(--mint);font:13px/1.5 var(--mono)}#copy-status{min-height:1.55em;margin-top:6px}details{border-top:1px solid var(--line);padding:12px 0}details p{margin-top:6px;font-size:14px}summary{cursor:pointer;font-weight:650}code{font-family:var(--mono)}footer{margin:25px auto;color:var(--sub);font:12px var(--mono)}#error{color:#ffc8b3}#error:empty{display:none}
+@media(max-width:740px){.grid{grid-template-columns:1fr}.intro{padding-top:33px}}@media(max-width:420px){main,nav,footer{width:calc(100% - 24px)}.panel{padding:15px}.fields{gap:9px}.units{gap:4px}input,select{padding-inline:6px}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/docker-log-budget/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="Docker Log Rotation Calculator | json-file Disk Budget &amp; Retention">
+<meta property="og:description" content="Calculate Docker json-file log disk usage and retention per container and host. Size max-size or max-file for a retention target and copy daemon.json setting…">
+<meta property="og:url" content="https://yyh12366.github.io/tools/docker-log-budget/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="Docker Log Rotation Calculator | json-file Disk Budget &amp; Retention">
+<meta name="twitter:description" content="Calculate Docker json-file log disk usage and retention per container and host. Size max-size or max-file for a retention target and copy daemon.json setting…">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<header><nav aria-label="Tool information"><strong><span aria-hidden="true">&gt;_</span> Docker log tools</strong><small>● Offline</small></nav></header>
+<main>
+<section class="intro" aria-labelledby="title">
+<p class="tag">Docker Engine / json-file</p>
+<h1 id="title">Docker Log Rotation Calculator</h1>
+<p>Budget disk space, estimate log retention, and size rotation settings for your host.</p>
+</section>
+<div class="grid">
+<section class="panel" aria-labelledby="settings"><h2 id="settings">Container settings</h2>
+<form id="inputs" novalidate>
+<div class="fields">
+<div><label for="instances">Containers on host</label><input id="instances" type="number" min="1" max="2147483647" value="4" required></div>
+<div><label for="files">max-file</label><input id="files" type="number" min="1" max="2147483647" value="3" required></div>
+</div>
+<div><label for="rate">Log write rate per container</label><div class="units"><input id="rate" type="number" min="0" step="any" value="24" required><select id="rate-unit" aria-label="Write rate unit"><option value="1">B/s</option><option value="1024" selected>KiB/s</option><option value="1048576">MiB/s</option><option value="1073741824">GiB/s</option><option value="1048576/60">MiB/min</option><option value="1073741824/3600">GiB/h</option></select></div></div>
+<div><label for="size">max-size</label><div class="units"><input id="size" type="number" min="1" step="any" value="100" required><select id="size-unit" aria-label="File size unit"><option value="1">B</option><option value="1024">KiB</option><option value="1048576" selected>MiB</option><option value="1073741824">GiB</option></select></div></div>
+<div><label for="duration">Target retention</label><div class="units"><input id="duration" type="number" min="0" step="any" value="3" required><select id="duration-unit" aria-label="Retention unit"><option value="60">Minutes</option><option value="3600">Hours</option><option value="86400" selected>Days</option></select></div></div>
+<p class="note">Use the uncompressed JSON write rate, including Docker’s record metadata.</p>
+<p id="error" class="note" role="status"></p>
+</form></section>
+<section class="panel" aria-labelledby="results"><h2 id="results">Budget &amp; retention</h2>
+<div id="results-live" aria-live="polite">
+<dl class="metrics">
+<div><dt>Per container</dt><dd id="per">—</dd></div>
+<div><dt>All containers</dt><dd id="host">—</dd></div>
+<div><dt>Estimated retention per container</dt><dd id="retention">—</dd></div>
+</dl>
+<p class="note" id="cycle"></p>
+<div class="svgbar" id="file-bar" aria-hidden="true"></div>
+<p class="note" style="margin-top:7px" id="file-caption"></p>
+<div class="target"><h2>Size for your target</h2>
+<p class="note" id="target-size"></p><p class="note" id="target-count"></p>
+</div></div></section>
+</div>
+<div class="grid lower">
+<section class="panel" aria-labelledby="config"><div class="heading"><h2 id="config">daemon.json</h2><button type="button" id="copy">Copy JSON</button></div>
+<textarea id="snippet" aria-label="Docker daemon JSON configuration" readonly spellcheck="false"></textarea>
+<p class="note" id="copy-status" role="status"></p>
+<p class="note">Uses the current inputs. Merge these keys into your existing configuration and recreate containers to apply the defaults.</p></section>
+<section class="panel" aria-labelledby="model"><h2 id="model">How rotation affects the estimate</h2>
+<details open><summary>max-file includes the active file</summary><p>With <code>max-file: 3</code>, Docker keeps the active file and up to two rotated files. Budget = max-size × max-file × containers. Retention fluctuates as old files drop and the active file fills.</p></details>
+<details><summary>Log record size and JSON overhead</summary><p>Docker rotates before a write once the active file has reached the threshold. The previous record can push it past max-size. Each record adds JSON fields, a timestamp, stream metadata, escaping, and a newline. Many short lines can disproportionately increase the write rate.</p></details>
+<details><summary>Compression and disk usage</summary><p>Optional <code>compress: "true"</code> compresses rotated files. The active file stays uncompressed. Space savings depend on the data and do not change the file count or uncompressed rotation threshold.</p></details>
+</section>
+</div>
+</main>
+<footer>Binary units · 1 MiB = 1,048,576 bytes</footer>
+<script>
+'use strict';
+const el = id => document.getElementById(id);
+const SIZE_LIMIT = 2 ** 53 - 1;
+const FILE_LIMIT = 2147483647;
+const units = ['B', 'KiB', 'MiB', 'GiB', 'TiB', 'PiB', 'EiB', 'ZiB', 'YiB'];
+const format = new Intl.NumberFormat('en', { maximumSignificantDigits: 4 });
+const exact = new Intl.NumberFormat('en', { maximumFractionDigits: 0 });
+function sizeText(bytes) {
+  const index = Math.min(units.length - 1, Math.max(0, Math.floor(Math.log2(bytes) / 10)));
+  return format.format(bytes / 1024 ** index) + ' ' + units[index];
+}
+function durationText(seconds) {
+  if (seconds === 0) return '0 s';
+  if (!Number.isFinite(seconds)) return 'Beyond display range';
+  const measure = [[86400, 'd'], [3600, 'h'], [60, 'min'], [1, 's']]
+    .find(([factor]) => seconds >= factor) || [1, 's'];
+  return format.format(seconds / measure[0]) + ' ' + measure[1];
+}
+function dockerSize(bytes) {
+  for (const [factor, suffix] of [[2 ** 30, 'g'], [2 ** 20, 'm'], [2 ** 10, 'k']]) {
+    if (bytes % factor === 0) return bytes / factor + suffix;
+  }
+  return String(bytes);
+}
+function compute() {
+  const instances = el('instances').valueAsNumber;
+  const files = el('files').valueAsNumber;
+  const size = Math.ceil(el('size').valueAsNumber * Number(el('size-unit').value));
+  const [rateScale, interval = 1] = el('rate-unit').value.split('/').map(Number);
+  const rate = el('rate').valueAsNumber * rateScale / interval;
+  const target = el('duration').valueAsNumber * Number(el('duration-unit').value);
+  const valid = [...el('inputs').querySelectorAll('input')].every(input => input.validity.valid)
+    && Number.isSafeInteger(size) && size > 0 && Number.isFinite(rate) && Number.isFinite(target);
+  el('error').textContent = valid ? '' : 'Enter valid values. Container and file counts must be positive integers, and max-size must be within the supported byte range.';
+  el('copy').disabled = !valid;
+  el('copy-status').textContent = '';
+  el('file-bar').replaceChildren();
+  if (!valid) {
+    for (const id of ['per', 'host', 'retention']) el(id).textContent = '—';
+    for (const id of ['cycle', 'file-caption', 'target-size', 'target-count']) el(id).textContent = '';
+    el('snippet').value = '';
+    return;
+  }
+  el('per').textContent = sizeText(size * files);
+  el('host').textContent = sizeText(size * files * instances);
+  el('retention').textContent = rate === 0 ? 'No rotation at 0 B/s' : durationText(size * files / rate);
+  el('cycle').textContent = rate === 0 ? 'No new logs accumulate at this rate.'
+    : 'Nominal range after warm-up: ' + durationText(size * (files - 1) / rate) + ' to ' + durationText(size * files / rate) + '.';
+  for (let i = 0; i < Math.min(files, 12); i++) el('file-bar').append(document.createElement('span'));
+  el('file-caption').textContent = '1 active file · up to ' + exact.format(files - 1) + ' rotated';
+  const targetBytes = target * rate;
+  const requiredSize = Math.max(1, Math.ceil(targetBytes / files));
+  const requiredCount = Math.max(1, Math.ceil(targetBytes / size));
+  el('target-size').textContent = rate === 0 ? 'No capacity needed for new logs at this rate.'
+    : requiredSize > SIZE_LIMIT ? 'Required max-size exceeds the supported range.'
+    : 'Keep max-file at ' + exact.format(files) + ' → max-size ≥ ' + dockerSize(requiredSize) + ' (' + exact.format(requiredSize) + ' B).';
+  el('target-count').textContent = rate === 0 ? '' : requiredCount > FILE_LIMIT ? 'Required max-file exceeds the supported range.'
+    : 'Keep max-size at ' + dockerSize(size) + ' → max-file ≥ ' + exact.format(requiredCount) + '. Targets use the full configured budget.';
+  el('snippet').value = JSON.stringify({'log-driver': 'json-file', 'log-opts': {'max-size': dockerSize(size), 'max-file': String(files)}}, null, 2);
+}
+el('inputs').addEventListener('submit', event => event.preventDefault());
+el('inputs').addEventListener('input', compute);
+el('inputs').addEventListener('change', compute);
+el('copy').addEventListener('click', async () => {
+  const snippet = el('snippet');
+  try {
+    await navigator.clipboard.writeText(snippet.value);
+    el('copy-status').textContent = 'Copied.';
+  } catch {
+    snippet.focus();
+    snippet.select();
+    el('copy-status').textContent = document.execCommand('copy') ? 'Copied.' : 'JSON selected. Press Ctrl+C or ⌘C to copy.';
+  }
+});
+compute();
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/indie-saas-break-even/"><span class="ghub-tag">Tools</span><span>独立开发订阅盈亏平衡计算器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/nextlevelbuilder-ui-ux-c6cf06/"><span class="ghub-tag">Tools</span><span>实用工具：围绕「nextlevelbuilder/ui-ux-p」的交互工作台</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/crawler-origin-load/"><span class="ghub-tag">Tools</span><span>CDN 切换后爬虫回源压力诊断器</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>
