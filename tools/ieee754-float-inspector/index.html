@@ -1,0 +1,340 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="离线检查 IEEE 754 float32 与 float64 的位布局、精确存储值、舍入误差和相邻可表示数，支持十进制、十六进制与逐位翻转。">
+<title>IEEE 754 浮点数转换器｜位布局与舍入误差</title>
+<style>
+:root{color-scheme:dark;--bg:#10141c;--panel:#171e29;--line:#303c4e;--ink:#eef3fa;--muted:#a6b4c7;--mint:#82f2cb;--pink:#ffb2c6;--gold:#ffdb8f;--mono:ui-monospace,Consolas,monospace}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 86% 0%,#203547 0%,transparent 50%),var(--bg);color:var(--ink);font:15px/1.6 system-ui,sans-serif}
+main{width:min(1120px,calc(100% - 36px));margin:auto;padding:42px 0 28px}.top{display:flex;align-items:center;justify-content:space-between;gap:12px;border-bottom:1px solid var(--line);padding-bottom:13px;color:var(--mint);font:600 13px var(--mono);letter-spacing:.12em}.top span:last-child{color:var(--muted);letter-spacing:0}
+header{padding:30px 0 24px}h1{font-size:clamp(29px,5.1vw,58px);line-height:1.12;letter-spacing:-.055em;margin:0}header p{margin:14px 0 0;color:var(--muted)}h2{font-size:18px;margin:0}p{margin:0}.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:20px;min-width:0}.layout{display:grid;grid-template-columns:minmax(0, .85fr) minmax(0, 1.15fr);gap:14px}.panelhead{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:16px}.seg,.presets{display:flex;flex-wrap:wrap;gap:6px}.seg{background:#101620;border-radius:9px;padding:4px}
+button,input{font:inherit;color:inherit}button{cursor:pointer;border:1px solid var(--line);border-radius:8px;background:#202a38;padding:5px 9px}button:hover{border-color:var(--mint)}button[aria-pressed=true]{background:var(--mint);color:#0e2420;border-color:transparent}button:focus-visible,input:focus-visible{outline:2px solid var(--mint);outline-offset:3px}
+label{display:block;color:var(--muted);margin:12px 0 5px}input{display:block;width:100%;background:#0f151f;border:1px solid var(--line);border-radius:9px;padding:10px 12px;font-family:var(--mono)}input[aria-invalid=true]{border-color:var(--pink)}.presets{margin-top:15px}.presets button{font-size:13px}.error{color:var(--pink);font-size:13px;margin-top:7px}.error:empty{display:none}
+.kind{color:var(--mint);border:1px solid #3b625d;border-radius:100px;padding:2px 10px;font-size:13px}.primary{font:600 clamp(18px,2.4vw,26px)/1.45 var(--mono);color:var(--mint);max-height:9em;overflow:auto;overflow-wrap:anywhere}.details{margin:13px 0 0}.details div{border-top:1px solid var(--line);display:grid;grid-template-columns:7.5em minmax(0,1fr);gap:8px;padding:7px 0}.details dt,.muted{color:var(--muted)}.details dd{margin:0;font:14px/1.55 var(--mono);overflow-wrap:anywhere;max-height:9em;overflow:auto}
+.bitscard{margin-top:14px}.groups{display:flex;flex-wrap:wrap;gap:18px}.group{min-width:0}.group:last-child{flex:1 1 50%}.group h3{font-size:14px;margin:0 0 7px;color:var(--field)}.bitrow{display:flex;flex-wrap:wrap;gap:4px}.bit{padding:0;width:29px;height:34px;font:600 15px var(--mono);color:var(--field);background:#121924}.bit[data-one=true]{background:color-mix(in srgb,var(--field) 20%,#121924);border-color:var(--field)}.sign{--field:var(--pink)}.exp{--field:var(--gold)}.frac{--field:var(--mint)}.hint{font-size:13px;color:var(--muted);margin-top:9px;overflow-wrap:anywhere}footer{margin-top:17px;color:var(--muted);font-size:13px}
+@media(max-width:760px){.layout{grid-template-columns:1fr}main{padding-top:23px}.card{padding:15px}.group:last-child{flex-basis:100%}.bit{width:29px;height:36px}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/ieee754-float-inspector/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="IEEE 754 浮点数转换器｜位布局与舍入误差">
+<meta property="og:description" content="离线检查 IEEE 754 float32 与 float64 的位布局、精确存储值、舍入误差和相邻可表示数，支持十进制、十六进制与逐位翻转。">
+<meta property="og:url" content="https://yyh12366.github.io/tools/ieee754-float-inspector/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="IEEE 754 浮点数转换器｜位布局与舍入误差">
+<meta name="twitter:description" content="离线检查 IEEE 754 float32 与 float64 的位布局、精确存储值、舍入误差和相邻可表示数，支持十进制、十六进制与逐位翻转。">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<main>
+<div class="top"><span>IEEE 754 / BINARY</span><span>离线运行</span></div>
+<header><h1>浮点数转换器</h1><p>翻转任意一位，观察浮点数如何改变。</p></header>
+<div class="layout">
+<section class="card" aria-labelledby="input-heading">
+<div class="panelhead"><h2 id="input-heading">输入</h2><div class="seg" role="group" aria-label="浮点格式"><button type="button" data-width="32" aria-pressed="true">float32</button><button type="button" data-width="64" aria-pressed="false">float64</button></div></div>
+<label for="decimal">十进制数</label><input id="decimal" value="0.1" maxlength="2048" spellcheck="false" autocomplete="off" aria-describedby="error">
+<label for="hex" id="hex-label">十六进制位模式</label><input id="hex" maxlength="18" spellcheck="false" autocomplete="off" autocapitalize="off" aria-describedby="error">
+<p id="error" class="error" role="status"></p>
+<div class="presets" aria-label="示例"><button type="button" data-preset="tenth">0.1 舍入</button><button type="button" data-preset="zero">负零</button><button type="button" data-preset="sub">最小次正规数</button><button type="button" data-preset="inf">正无穷</button><button type="button" data-preset="nan">NaN</button></div>
+</section>
+<section class="card" aria-labelledby="value-heading">
+<div class="panelhead"><h2 id="value-heading">实际存储值</h2><span class="kind" id="kind"></span></div>
+<div id="value" class="primary"></div>
+<dl class="details"><div><dt>舍入误差</dt><dd id="error-value"></dd></div><div><dt>下一个较小值</dt><dd id="prev"></dd></div><div><dt>下一个较大值</dt><dd id="next"></dd></div></dl>
+</section>
+</div>
+<section class="card bitscard" aria-labelledby="bits-heading">
+<div class="panelhead"><h2 id="bits-heading">位布局</h2><span class="muted">最高位 → 最低位 · 点击翻转</span></div>
+<div id="groups" class="groups"></div>
+</section>
+<footer>十进制输入按最近值舍入，正好居中时取最低有效位为 0 的候选值。</footer>
+</main>
+<script>
+'use strict';
+const byId = id => document.getElementById(id);
+const formats = {
+  32: { width: 32, exponentBits: 8, fractionBits: 23, bias: 127 },
+  64: { width: 64, exponentBits: 11, fractionBits: 52, bias: 1023 }
+};
+let format = formats[32];
+let bits = 0n;
+let source = 'decimal';
+const signMask = () => 1n << BigInt(format.width - 1);
+const hiddenBit = () => 1n << BigInt(format.fractionBits);
+const infinity = () => ((1n << BigInt(format.exponentBits)) - 1n) * hiddenBit();
+
+function parseDecimal(input) {
+  const match = /^([+-]?)(?:(\d+)(?:\.(\d*))?|\.(\d+))(?:e([+-]?\d+))?$/i.exec(input.trim());
+  if (!match) return null;
+  const fraction = match[3] ?? match[4] ?? '';
+  const digits = ((match[2] ?? '') + fraction).replace(/^0+/, '');
+  const negative = match[1] === '-';
+  if (!digits) return { negative, coefficient: 0n, power: 0 };
+  const power = Number(match[5] ?? 0) - fraction.length;
+  const order = power + digits.length - 1;
+  return { negative, coefficient: BigInt(digits), power, order };
+}
+
+function roundedQuotient(numerator, denominator, shift) {
+  if (shift >= 0) numerator <<= BigInt(shift);
+  else denominator <<= BigInt(-shift);
+  const quotient = numerator / denominator;
+  const twiceRemainder = 2n * (numerator % denominator);
+  return twiceRemainder > denominator || (twiceRemainder === denominator && (quotient & 1n))
+    ? quotient + 1n : quotient;
+}
+
+function encode(decimal) {
+  const { negative, coefficient, power, order } = decimal;
+  const sign = negative ? signMask() : 0n;
+  if (!coefficient || order < -324) return sign;
+  if (order > 308) return sign | infinity();
+  const numerator = power >= 0 ? coefficient * 10n ** BigInt(power) : coefficient;
+  const denominator = power < 0 ? 10n ** BigInt(-power) : 1n;
+  let exponent = numerator.toString(2).length - denominator.toString(2).length;
+  const below = exponent >= 0
+    ? numerator < (denominator << BigInt(exponent))
+    : (numerator << BigInt(-exponent)) < denominator;
+  if (below) exponent--;
+  const minimum = 1 - format.bias;
+  let significand = roundedQuotient(numerator, denominator, format.fractionBits - Math.max(exponent, minimum));
+  if (exponent < minimum) return sign | significand;
+  if (significand === 2n * hiddenBit()) {
+    significand >>= 1n;
+    exponent++;
+  }
+  if (exponent > format.bias) return sign | infinity();
+  return sign | (BigInt(exponent + format.bias) * hiddenBit() + significand - hiddenBit());
+}
+
+function decode(pattern) {
+  const negative = Boolean(pattern & signMask());
+  const magnitude = pattern & (signMask() - 1n);
+  const exponent = Number(magnitude / hiddenBit());
+  const fraction = magnitude % hiddenBit();
+  if (magnitude >= infinity()) return { negative, exponent, fraction, kind: fraction ? 'NaN' : '无穷大' };
+  const binaryPower = (exponent ? exponent - format.bias : 1 - format.bias) - format.fractionBits;
+  let coefficient = (exponent ? hiddenBit() : 0n) + fraction;
+  if (coefficient) coefficient = binaryPower < 0 ? coefficient * 5n ** BigInt(-binaryPower) : coefficient << BigInt(binaryPower);
+  return { negative, exponent, fraction, coefficient, power: Math.min(0, binaryPower),
+    kind: exponent ? '正规数' : fraction ? '次正规数' : negative ? '负零' : '正零' };
+}
+
+function fixed(coefficient, power, negative = false) {
+  const sign = negative ? '−' : '';
+  if (!coefficient) return sign + '0';
+  const digits = coefficient.toString();
+  if (power >= 0) return sign + digits + '0'.repeat(power);
+  const point = digits.length + power;
+  const decimal = point > 0 ? digits.slice(0, point) + '.' + digits.slice(point)
+    : '0.' + '0'.repeat(-point) + digits;
+  return sign + decimal.replace(/0+$/, '').replace(/\.$/, '');
+}
+
+function display(value) {
+  if (value.kind === 'NaN') return 'NaN';
+  if (value.kind === '无穷大') return value.negative ? '−∞' : '+∞';
+  return fixed(value.coefficient, value.power, value.negative);
+}
+
+function adjacent(pattern, upward) {
+  const magnitude = pattern & (signMask() - 1n);
+  const negative = Boolean(pattern & signMask());
+  if (magnitude > infinity() || (magnitude === infinity() && upward !== negative)) return null;
+  if (!magnitude) return upward ? 1n : signMask() | 1n;
+  return pattern + (upward !== negative ? 1n : -1n);
+}
+
+function roundingError(value, decimal) {
+  if (!decimal) return '—';
+  if (value.kind === '无穷大') return value.negative ? '−∞（溢出）' : '+∞（溢出）';
+  if (decimal.order < -324 && !value.coefficient) {
+    if (!Number.isSafeInteger(decimal.power)) return decimal.negative ? '正的非零误差（极小）' : '负的非零误差（极小）';
+    return (decimal.negative ? '+' : '−') + decimal.coefficient + 'e' + decimal.power;
+  }
+  const basePower = Math.min(value.power, decimal.power);
+  const stored = value.coefficient * 10n ** BigInt(value.power - basePower);
+  const input = decimal.coefficient * 10n ** BigInt(decimal.power - basePower);
+  const difference = (value.negative ? -stored : stored) - (decimal.negative ? -input : input);
+  return fixed(difference < 0n ? -difference : difference, basePower, difference < 0n);
+}
+
+function hexText() {
+  return bits.toString(16).toUpperCase().padStart(format.width / 4, '0');
+}
+
+function renderBits(value) {
+  const groups = byId('groups');
+  const fields = [
+    ['sign', '符号位', 1, value && (value.negative ? '负号' : '正号')],
+    ['exp', '指数位', format.exponentBits, value && ('编码 ' + value.exponent +
+      (value.kind === '正规数' ? ' · 实际指数 ' + (value.exponent - format.bias) :
+        value.kind === '次正规数' ? ' · 实际指数 ' + (1 - format.bias) : ''))],
+    ['frac', '尾数位', format.fractionBits, value && ('字段整数 ' + value.fraction +
+      (value.kind === '正规数' ? ' · 隐含前导 1' : value.kind === '次正规数' ? ' · 隐含前导 0' : ''))]
+  ];
+  const activeBit = document.activeElement?.dataset.bit;
+  let position = format.width - 1;
+  groups.replaceChildren();
+  if (!value) {
+    groups.textContent = '输入有效数值后即可查看位布局。';
+    return;
+  }
+  for (const [style, name, size, summary] of fields) {
+    const group = document.createElement('div');
+    group.className = 'group ' + style;
+    const heading = document.createElement('h3');
+    heading.textContent = name + ' · ' + size;
+    const row = document.createElement('div');
+    row.className = 'bitrow';
+    for (let index = 0; index < size; index++, position--) {
+      const button = document.createElement('button');
+      const mask = 1n << BigInt(position);
+      const one = Boolean(bits & mask);
+      button.type = 'button';
+      button.className = 'bit';
+      button.dataset.bit = position;
+      button.dataset.one = one;
+      button.textContent = one ? '1' : '0';
+      button.setAttribute('aria-label', name + '，第 ' + position + ' 位，当前 ' + button.textContent + '，点击翻转');
+      button.addEventListener('click', () => setBits(bits ^ mask));
+      row.append(button);
+    }
+    const hint = document.createElement('p');
+    hint.className = 'hint';
+    hint.textContent = summary;
+    group.append(heading, row, hint);
+    groups.append(group);
+  }
+  if (activeBit !== undefined) groups.querySelector('[data-bit="' + activeBit + '"]')?.focus();
+}
+
+function render(decimal, message = '') {
+  const value = message ? null : decode(bits);
+  byId('error').textContent = message;
+  for (const id of ['decimal', 'hex']) byId(id).setAttribute('aria-invalid', String(Boolean(message) && source === id));
+  byId('kind').textContent = value?.kind ?? '待输入';
+  byId('value').textContent = value ? display(value) : '—';
+  byId('error-value').textContent = value ? roundingError(value, decimal) : '—';
+  for (const [id, upward] of [['prev', false], ['next', true]]) {
+    const neighbor = value ? adjacent(bits, upward) : null;
+    byId(id).textContent = neighbor === null ? '—' : display(decode(neighbor));
+  }
+  renderBits(value);
+}
+
+function readDecimal() {
+  source = 'decimal';
+  const parsed = parseDecimal(byId('decimal').value);
+  if (!parsed) {
+    byId('hex').value = '';
+    render(null, '请输入十进制数，例如 0.1、-0 或 1e-5。');
+    return;
+  }
+  bits = encode(parsed);
+  byId('hex').value = hexText();
+  render(parsed);
+}
+
+function setBits(pattern, keepHex = false) {
+  source = 'hex';
+  bits = pattern;
+  if (!keepHex) byId('hex').value = hexText();
+  const value = decode(bits);
+  byId('decimal').value = value.coefficient === undefined ? '' : display(value).replace('−', '-');
+  render(null);
+}
+
+function readHex() {
+  source = 'hex';
+  const hex = byId('hex').value.trim().replace(/^0x/i, '');
+  if (hex.length !== format.width / 4 || !/^[0-9a-f]+$/i.test(hex)) {
+    byId('decimal').value = '';
+    render(null, '请输入恰好 ' + format.width / 4 + ' 位十六进制字符，可带 0x 前缀。');
+    return;
+  }
+  setBits(BigInt('0x' + hex), true);
+}
+
+const widthButtons = document.querySelectorAll('[data-width]');
+function updateFormat() {
+  byId('hex-label').textContent = '十六进制位模式（' + format.width / 4 + ' 位）';
+  for (const button of widthButtons) button.setAttribute('aria-pressed', String(Number(button.dataset.width) === format.width));
+}
+for (const button of widthButtons) button.addEventListener('click', () => {
+  const nextFormat = formats[button.dataset.width];
+  if (format === nextFormat) return;
+  const previousFormat = format;
+  const value = source === 'hex' && !byId('error').textContent ? decode(bits) : null;
+  format = nextFormat;
+  updateFormat();
+  if (value?.kind === 'NaN') {
+    const shift = BigInt(format.fractionBits - previousFormat.fractionBits);
+    setBits((value.negative ? signMask() : 0n) | infinity() | ((value.fraction << shift) || 1n));
+  } else if (value?.kind === '无穷大') {
+    setBits((value.negative ? signMask() : 0n) | infinity());
+  } else if (value) {
+    setBits(encode(parseDecimal(byId('decimal').value)));
+  } else if (source === 'decimal') {
+    readDecimal();
+  } else {
+    readHex();
+  }
+});
+
+byId('decimal').addEventListener('input', readDecimal);
+byId('hex').addEventListener('input', readHex);
+for (const button of document.querySelectorAll('[data-preset]')) button.addEventListener('click', () => {
+  switch (button.dataset.preset) {
+    case 'tenth': byId('decimal').value = '0.1'; readDecimal(); break;
+    case 'zero': byId('decimal').value = '-0'; readDecimal(); break;
+    case 'sub': setBits(1n); break;
+    case 'inf': setBits(infinity()); break;
+    case 'nan': setBits(infinity() | (hiddenBit() >> 1n)); break;
+  }
+});
+updateFormat();
+readDecimal();
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/crawler-origin-load/"><span class="ghub-tag">Tools</span><span>CDN 切换后爬虫回源压力诊断器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/gear-role-comparison/"><span class="ghub-tag">Tools</span><span>游戏装备改版前后定位对比器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/video-bitrate-file-size/"><span class="ghub-tag">Tools</span><span>视频码率与文件大小计算器：按上传上限反推</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>

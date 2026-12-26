@@ -1,0 +1,352 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>板材切割排料计算器｜型材下料、锯缝与余料计算</title>
+<meta name="description" content="免费离线板材切割排料计算器。输入原料长度、下料规格、锯缝和端部修边，查看逐根切割图、用料根数、利用率与可复用余料，支持打印下料单。">
+<style>
+:root{color-scheme:light;--ink:#182a24;--muted:#52645a;--paper:#f4f5ef;--line:#dce2d7;--green:#245e48;--mint:#dcebe0;--orange:#ffad72}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.6 system-ui,sans-serif}button,input,select{font:inherit}button{cursor:pointer}button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #669c7d;outline-offset:2px}main,.wrap{max-width:1200px;margin:auto;padding-inline:clamp(16px,4vw,48px)}
+header{background:#172e26;color:#f4f7ec;padding:30px 0 38px;border-bottom:4px solid #83ad8b}.brand{display:flex;gap:10px;align-items:center;font-weight:700;color:#c0daca}.mark{width:23px;height:23px;border:1px solid #94bda3;border-radius:6px;background:repeating-linear-gradient(135deg,transparent 0 4px,#94bda3 4px 5px,transparent 5px 8px)}h1{font-size:clamp(30px,5vw,54px);line-height:1.14;letter-spacing:-.045em;margin:24px 0 10px}header p{margin:0;color:#d0ded3}main{padding-top:24px;padding-bottom:40px}.workspace{display:grid;grid-template-columns:minmax(0, .85fr) minmax(0,1.15fr);align-items:start;gap:20px}.card{background:#fff;border:1px solid var(--line);border-radius:17px;padding:clamp(16px,2.4vw,26px);min-width:0}.heading,.actions,.legend{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.heading{justify-content:space-between}h2,h3{line-height:1.25;margin:0}h2{font-size:23px}h3{font-size:16px}p{margin:8px 0}.muted,small{color:var(--muted)}.fields,.spec{display:grid;gap:8px 12px}.fields{grid-template-columns:repeat(2,minmax(0,1fr));margin:14px 0 21px}.spec{grid-template-columns:minmax(0,1fr) minmax(0,.68fr) 40px;align-items:end;margin-top:9px}label{display:grid;gap:4px;font-size:13px;font-weight:650}input,select{width:100%;min-width:0;border:1px solid #cbd5cb;border-radius:8px;padding:8px 9px;background:#fafbf8;color:var(--ink)}button{border:1px solid #cbd5cb;border-radius:8px;padding:7px 11px;background:#fff;color:var(--green);font-weight:700}.primary{color:white;background:var(--green);border-color:var(--green);flex:1;padding:10px}.actions{margin-top:16px}button:disabled{opacity:.45;cursor:default}.remove{height:42px;padding:0}.metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:16px 0}.metric{background:#edf3e9;border-radius:10px;padding:10px;overflow-wrap:anywhere}.metric strong{display:block;font-size:clamp(18px,2.5vw,28px);line-height:1.3}.metric span{font-size:12px;color:var(--muted)}.legend{font-size:12px;color:var(--muted);margin:12px 0}.swatch{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px}.part{background:#81b69b}.cut{background:var(--orange)}.trim{background:#899891}.rest{background:#e2e9ce}.board{border-top:1px solid var(--line);padding:12px 0}.board-head{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:13px}.track{display:flex;overflow:hidden;height:25px;background:#eef1e9;border-radius:5px;margin:7px 0}.segment{min-width:0;display:grid;place-items:center;overflow:hidden;white-space:nowrap;font-size:11px}.sequence{font-size:12px;color:var(--muted);overflow-wrap:anywhere}.notes{margin-top:20px}.notes p{color:var(--muted)}.error{padding:10px 12px;margin-top:13px;background:#fff1e9;border-radius:8px;color:#8a3921;overflow-wrap:anywhere}.error ul{margin:4px 0;padding-left:20px}.remnants{margin-top:14px}.remnants ul{padding-left:21px;margin:6px 0;overflow-wrap:anywhere}[hidden]{display:none!important}
+@media(max-width:780px){.workspace{grid-template-columns:1fr}}
+@media print{@page{margin:12mm}body,.card,.metric{background:white;color:black}main{max-width:none;padding:0}.workspace{display:block}.card{border:0;padding:0}header,form,.notes,#print{display:none!important}.board,.metrics,.remnants{break-inside:avoid}.track,.swatch{print-color-adjust:exact;-webkit-print-color-adjust:exact}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/board-cutting-calculator/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="板材切割排料计算器｜型材下料、锯缝与余料计算">
+<meta property="og:description" content="免费离线板材切割排料计算器。输入原料长度、下料规格、锯缝和端部修边，查看逐根切割图、用料根数、利用率与可复用余料，支持打印下料单。">
+<meta property="og:url" content="https://yyh12366.github.io/tools/board-cutting-calculator/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="板材切割排料计算器｜型材下料、锯缝与余料计算">
+<meta name="twitter:description" content="免费离线板材切割排料计算器。输入原料长度、下料规格、锯缝和端部修边，查看逐根切割图、用料根数、利用率与可复用余料，支持打印下料单。">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<header><div class="wrap"><div class="brand"><span class="mark" aria-hidden="true"></span>下料工作台</div><h1>板材切割排料计算器</h1><p>按长度规划板条、型材和管材的切割顺序，算清锯缝与可复用余料。</p></div></header>
+<main>
+<div class="workspace">
+<form class="card" id="inputs" novalidate>
+<div class="heading"><h2>下料参数</h2><button type="button" id="example">载入示例</button></div>
+<div class="fields">
+<label>全表长度单位<select id="unit"><option value="mm">毫米（mm）</option><option value="cm">厘米（cm）</option><option value="m">米（m）</option></select></label>
+<label>原料长度<input id="stock" inputmode="decimal"></label>
+<label>锯缝宽度<input id="kerf" inputmode="decimal"></label>
+<label>余料复用门槛<input id="minimum" inputmode="decimal"></label>
+<label>首端修边量<input id="start" inputmode="decimal"></label>
+<label>尾端修边量<input id="end" inputmode="decimal"></label>
+</div>
+<div class="heading"><h3>所需规格</h3><button type="button" id="add">＋ 添加规格</button></div>
+<div id="rows"></div>
+<div class="actions"><button class="primary" type="submit">计算切割方案</button></div>
+<p><small>切换单位会换算已填写的有效尺寸。所有数据仅在当前页面内存处理。</small></p>
+</form>
+<section class="card" aria-labelledby="result-title">
+<div class="heading"><h2 id="result-title">切割方案</h2><button id="print" type="button" disabled>打印下料单</button></div>
+<p id="status" class="muted" role="status"></p>
+<div id="errors" role="alert" hidden></div>
+<div id="plan" hidden></div>
+</section>
+</div>
+<section class="card notes" aria-labelledby="rules"><h2 id="rules">锯缝与余料怎么算？</h2>
+<p><strong>修边与锯缝。</strong> 首尾修边量各扣一次，填写包含修边切口在内的总损耗。每件成品后预留一道锯缝。最后一件刚好贴齐有效尾端时，可省去该道锯缝。余料是扣完修边、成品和锯缝后剩下的连续长度。</p>
+<p><strong>利用率。</strong> 成品总长 ÷ 原料总长。只有达到复用门槛的正长度余料才会列入清单。</p>
+<p><strong>排料范围。</strong> 适用于等长原料的一维下料。计算器优先安放长件，并选择放入后剩余最少的已开原料。结果是启发式估算，最少用料根数可能更低。</p></section>
+</main>
+<script>
+'use strict';
+const byId = id => document.getElementById(id);
+const form = byId('inputs');
+const rows = byId('rows');
+const plan = byId('plan');
+const errors = byId('errors');
+const status = byId('status');
+const unit = byId('unit');
+const scale = {mm:1000, cm:10000, m:1000000};
+const dimensionIds = ['stock','kerf','minimum','start','end'];
+const decimal = /^(?:\d+(?:\.\d*)?|\.\d+)$/;
+const numberFormat = new Intl.NumberFormat('zh-CN', {maximumFractionDigits:6, useGrouping:false});
+const lengthLimit = 1000000000;
+let currentUnit = 'mm';
+const lengthText = value => numberFormat.format(value / scale[unit.value]) + ' ' + unit.value;
+
+function addRow(value = '', quantity = '') {
+  const row = document.createElement('div');
+  row.className = 'spec';
+  row.innerHTML = '<label><span>成品长度</span><input class="length" inputmode="decimal"></label><label><span>数量</span><input class="quantity" inputmode="numeric"></label><button type="button" class="remove" aria-label="删除此规格">×</button>';
+  row.querySelector('.length').value = value;
+  row.querySelector('.quantity').value = quantity;
+  row.querySelector('button').addEventListener('click', () => {
+    if (rows.children.length === 1) {
+      row.querySelectorAll('input').forEach(input => { input.value = ''; });
+    } else {
+      row.remove();
+    }
+    invalidate();
+  });
+  rows.append(row);
+  return row.querySelector('.length');
+}
+
+function invalidate() {
+  plan.hidden = true;
+  plan.replaceChildren();
+  errors.hidden = true;
+  errors.replaceChildren();
+  byId('print').disabled = true;
+  status.textContent = '参数已更新，请重新计算。';
+}
+
+function parseLength(input, inputUnit) {
+  const raw = input.value.trim();
+  if (!decimal.test(raw)) return null;
+  const scaled = Number(raw) * scale[inputUnit];
+  const rounded = Math.round(scaled);
+  if (scaled > lengthLimit || Math.abs(scaled - rounded) > 0.000001) return null;
+  return rounded;
+}
+
+function issues(title, messages) {
+  if (!messages.length) return;
+  const box = document.createElement('div');
+  box.className = 'error';
+  const heading = document.createElement('strong');
+  heading.textContent = title;
+  const list = document.createElement('ul');
+  for (const message of messages) {
+    const item = document.createElement('li');
+    item.textContent = message;
+    list.append(item);
+  }
+  box.append(heading, list);
+  errors.append(box);
+  errors.hidden = false;
+}
+
+// Integer micrometres keep exact-end cuts independent of floating-point rounding.
+function place(remaining, size, kerf) {
+  if (remaining === size) return {left:0, loss:0};
+  if (remaining >= size + kerf) return {left:remaining - size - kerf, loss:kerf};
+  return null;
+}
+
+function pack(specs, usable, kerf) {
+  const boards = [];
+  for (const {size, count} of specs.slice().sort((a,b) => b.size - a.size)) {
+    for (let copy = 0; copy < count; copy++) {
+      let best;
+      let placement;
+      for (const board of boards) {
+        if (board.left === 0) continue;
+        const candidate = place(board.left, size, kerf);
+        if (candidate && (!placement || candidate.left < placement.left)) {
+          best = board;
+          placement = candidate;
+          if (candidate.left === 0) break;
+        }
+      }
+      if (!best) {
+        best = {left:usable, parts:[]};
+        placement = place(usable, size, kerf);
+        boards.push(best);
+      }
+      best.parts.push({size, loss:placement.loss});
+      best.left = placement.left;
+    }
+  }
+  return boards;
+}
+
+function calculate() {
+  invalidate();
+  const units = [];
+  const invalid = [];
+  const overlong = [];
+  const labels = ['原料长度','锯缝宽度','余料复用门槛','首端修边量','尾端修边量'];
+  function readLength(input, label, positive = false) {
+    const value = parseLength(input, unit.value);
+    if (value === null) {
+      units.push(label + '：请输入以 ' + unit.value + ' 表示的纯数字，精度至 0.001 mm，且不超过 1000 m。');
+    } else if (positive && value === 0) {
+      invalid.push(label + '必须大于 0。');
+    }
+    return value;
+  }
+  const [stock, kerf, minimum, start, end] = dimensionIds.map((id,i) => readLength(byId(id),labels[i],i === 0));
+  const usable = stock - start - end;
+  const validStock = stock > 0 && start !== null && end !== null && usable > 0;
+  if (stock > 0 && start !== null && end !== null && usable <= 0) invalid.push('首尾修边合计必须小于原料长度。');
+  const specs = [];
+  let total = 0;
+  for (const [index,row] of Array.from(rows.children).entries()) {
+    const length = row.querySelector('.length');
+    const quantity = row.querySelector('.quantity').value.trim();
+    if (!length.value.trim() && !quantity) continue;
+    const label = '第 ' + (index + 1) + ' 行';
+    const size = readLength(length,label + '成品长度',true);
+    const count = Number(quantity);
+    if (!/^\d+$/.test(quantity) || !Number.isSafeInteger(count) || count <= 0) {
+      invalid.push(label + '数量须为正整数。');
+    } else {
+      total += count;
+    }
+    if (validStock && size > usable) {
+      overlong.push(label + '成品 ' + lengthText(size) + '，超过修边后有效长度 ' + lengthText(usable) + '。');
+    } else if (validStock && size > 0 && kerf !== null && !place(usable,size,kerf)) {
+      invalid.push(label + '成品可放入，但剩余长度不足一道锯缝。');
+    }
+    specs.push({size,count});
+  }
+  if (!specs.length) invalid.push('请填写至少一条下料规格。');
+  if (total > 1000) invalid.push('单次最多计算 1000 件。');
+  issues('长度格式或单位错误',units);
+  issues('单件超长',overlong);
+  issues('其他参数问题',invalid);
+  if (units.length || overlong.length || invalid.length) {
+    status.textContent = '请修正下方参数后重新计算。';
+    return;
+  }
+  const boards = pack(specs,usable,kerf);
+  render(boards,{stock,kerf,minimum,start,end,total,specs});
+}
+
+function render(boards, {stock,kerf,minimum,start,end,total,specs}) {
+  const partLength = specs.reduce((sum,spec) => sum + spec.size * spec.count,0);
+  const rate = (100 * partLength / (stock * boards.length)).toFixed(2);
+  const reusable = boards.flatMap((board,i) => board.left > 0 && board.left >= minimum ? [{size:board.left, index:i + 1}] : []);
+  status.textContent = '启发式估算 · 共 ' + total + ' 件';
+  plan.innerHTML = '<div class="metrics"><div class="metric"><strong>' + boards.length + '</strong><span>用料根数</span></div><div class="metric"><strong>' + rate + '%</strong><span>原料利用率</span></div><div class="metric"><strong>' + reusable.length + '</strong><span>可复用余料段数</span></div></div>';
+  const summary = document.createElement('p');
+  summary.className = 'sequence';
+  summary.textContent = '原料 ' + lengthText(stock) + ' · 锯缝 ' + lengthText(kerf) + ' · 首 / 尾修边 ' + lengthText(start) + ' / ' + lengthText(end);
+  plan.append(summary);
+  const legend = document.createElement('div');
+  legend.className = 'legend';
+  legend.innerHTML = '<span><i class="swatch part"></i>成品</span><span><i class="swatch cut"></i>锯缝</span><span><i class="swatch trim"></i>修边</span><span><i class="swatch rest"></i>余料</span>';
+  plan.append(legend);
+  const diagrams = document.createDocumentFragment();
+  boards.forEach((board,i) => {
+    const section = document.createElement('div');
+    section.className = 'board';
+    const heading = document.createElement('div');
+    heading.className = 'board-head';
+    const name = document.createElement('strong');
+    name.textContent = '第 ' + (i + 1) + ' 根';
+    const balance = document.createElement('span');
+    const loss = board.parts.reduce((sum,part) => sum + part.loss,0);
+    balance.textContent = '锯缝 ' + lengthText(loss) + ' · 余料 ' + lengthText(board.left);
+    heading.append(name,balance);
+    const track = document.createElement('div');
+    track.className = 'track';
+    track.setAttribute('aria-hidden','true');
+    function segment(type,size) {
+      if (!size) return;
+      const bar = document.createElement('span');
+      bar.className = 'segment ' + type;
+      bar.style.flex = '0 0 ' + (size / stock * 100) + '%';
+      bar.title = lengthText(size);
+      if ((type === 'part' || type === 'rest') && size / stock >= .12) bar.textContent = numberFormat.format(size / scale[unit.value]);
+      track.append(bar);
+    }
+    segment('trim',start);
+    for (const part of board.parts) {
+      segment('part',part.size);
+      segment('cut',part.loss);
+    }
+    segment('rest',board.left);
+    segment('trim',end);
+    const sequence = document.createElement('div');
+    sequence.className = 'sequence';
+    sequence.textContent = '成品顺序（' + unit.value + '） ' + board.parts.map(part => numberFormat.format(part.size / scale[unit.value])).join(' → ');
+    section.append(heading,track,sequence);
+    diagrams.append(section);
+  });
+  plan.append(diagrams);
+  const remnants = document.createElement('section');
+  remnants.className = 'remnants';
+  remnants.innerHTML = '<h3>可复用余料清单</h3>';
+  const note = document.createElement('p');
+  note.className = 'sequence';
+  note.textContent = '复用门槛 ' + lengthText(minimum) + (reusable.length ? '' : ' · 无符合条件的余料');
+  remnants.append(note);
+  if (reusable.length) {
+    const list = document.createElement('ul');
+    for (const {size,index} of reusable) {
+      const item = document.createElement('li');
+      item.textContent = '第 ' + index + ' 根 · ' + lengthText(size);
+      list.append(item);
+    }
+    remnants.append(list);
+  }
+  plan.append(remnants);
+  plan.hidden = false;
+  byId('print').disabled = false;
+}
+
+function loadExample() {
+  unit.value = currentUnit = 'mm';
+  [6000,3,300,10,10].forEach((value,i) => { byId(dimensionIds[i]).value = value; });
+  rows.replaceChildren();
+  addRow(2350,3);
+  addRow(1480,4);
+  addRow(720,5);
+  calculate();
+}
+
+form.addEventListener('submit',event => { event.preventDefault(); calculate(); });
+form.addEventListener('input',invalidate);
+unit.addEventListener('change',() => {
+  const inputs = [...dimensionIds.map(byId),...rows.querySelectorAll('.length')];
+  for (const input of inputs) {
+    const value = parseLength(input,currentUnit);
+    if (value !== null) input.value = numberFormat.format(value / scale[unit.value]);
+  }
+  currentUnit = unit.value;
+  invalidate();
+});
+byId('add').addEventListener('click',() => { addRow().focus(); invalidate(); });
+byId('example').addEventListener('click',loadExample);
+byId('print').addEventListener('click',() => window.print());
+loadExample();
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/http-404-triage/"><span class="ghub-tag">Tools</span><span>网站404处置决策台</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/url-publish-preview/"><span class="ghub-tag">Tools</span><span>网址编码与发布预检工具</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/agent-session-latency-benchmark/"><span class="ghub-tag">Tools</span><span>多 Agent 会话延迟与工具调用对比台</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>
