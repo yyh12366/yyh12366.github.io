@@ -1,0 +1,284 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ruby 升级自检｜本地、CI 与 Docker 版本一致性检查</title>
+<meta name="description" content="在浏览器离线核对本地 Ruby、.ruby-version、Gemfile、CI 与 Docker 版本，识别约束冲突和浮动标签，生成可复制的 Ruby 升级核对清单。">
+<style>
+:root{color-scheme:light;--ink:#281e28;--muted:#655962;--line:#e7dce1;--rose:#9b2948;--paper:#fffdfc;--back:#f8f1f2}
+*{box-sizing:border-box}
+body{margin:0;background:var(--back);color:var(--ink);font:16px/1.55 system-ui,sans-serif}
+main{max-width:1120px;margin:auto;padding:38px 24px 48px}
+.hero{position:relative;overflow:hidden;background:#311d2b;color:#fff5f6;border-radius:28px;padding:clamp(24px,5vw,56px);border:1px solid #4a293b}
+.hero:before{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at 100% 0%,#752b46,transparent 69%);pointer-events:none}
+.hero>*{position:relative}
+.kicker{font:700 .82rem/1.5 ui-monospace,monospace;letter-spacing:.13em;color:#ffc1d0}
+h1{font-size:clamp(1.9rem,5vw,3.35rem);line-height:1.17;margin:12px 0;letter-spacing:-.035em}
+.hero p{color:#f2d4dd;margin:0;max-width:38rem}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:18px;align-items:start}
+.card{min-width:0;padding:clamp(17px,3vw,27px);border:1px solid var(--line);border-radius:22px;background:var(--paper);box-shadow:0 7px 22px #46213709}
+h2{font-size:1.27rem;margin:0}
+.heading,.actions{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.hint,small{color:var(--muted);font-size:.86rem}
+.hint{margin:6px 0 16px}
+.fields{display:grid;grid-template-columns:1fr 1fr;gap:13px}
+label{display:block;font-size:.9rem;font-weight:700}
+.wide{grid-column:1/-1}
+input,textarea{display:block;width:100%;min-width:0;margin-top:5px;padding:10px;border:1px solid #d7c9d0;border-radius:9px;background:#fff;color:var(--ink);font:inherit}
+input{font: .89rem/1.4 ui-monospace,monospace;min-height:44px}
+input[aria-invalid=true]{border-color:var(--rose)}
+.error{display:block;color:var(--rose)}
+button{cursor:pointer;border:1px solid #dbc6cf;border-radius:9px;padding:8px 12px;min-height:40px;background:#fff8fa;color:#7d213d;font:700 .86rem system-ui,sans-serif}
+button.primary{background:var(--rose);color:white;border-color:var(--rose)}
+:focus-visible{outline:3px solid #b04465;outline-offset:2px}
+.actions{margin-top:16px;justify-content:flex-start}
+.summary{margin:6px 0 10px;color:var(--muted);font-size:.88rem}
+.rows{list-style:none;padding:0;margin:0}
+.rows li{padding:9px 0;border-top:1px solid var(--line);display:grid;grid-template-columns:1fr auto;gap:2px 8px;align-items:center}
+.rows small{grid-column:1/-1}
+.badge{border-radius:20px;padding:3px 9px;font-weight:700;font-size:.78rem;background:#f3edf2;color:#62455e;white-space:nowrap}
+.exact,.pass{background:#e7f2ea;color:#23563d}
+.minor,.pending{background:#fff0d6;color:#74490c}
+.conflict{background:#fce7eb;color:#8a2441}
+.checklist{margin-top:18px}
+textarea{min-height:175px;resize:vertical;font-size:.9rem;line-height:1.65}
+footer{font-size:.82rem;color:var(--muted);margin:16px 2px 0}
+@media(max-width:760px){.grid{grid-template-columns:1fr}}
+@media(max-width:420px){main{padding:15px 12px 28px}.fields{grid-template-columns:1fr}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/ruby-version-upgrade-check/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="Ruby 升级自检｜本地、CI 与 Docker 版本一致性检查">
+<meta property="og:description" content="在浏览器离线核对本地 Ruby、.ruby-version、Gemfile、CI 与 Docker 版本，识别约束冲突和浮动标签，生成可复制的 Ruby 升级核对清单。">
+<meta property="og:url" content="https://yyh12366.github.io/tools/ruby-version-upgrade-check/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="Ruby 升级自检｜本地、CI 与 Docker 版本一致性检查">
+<meta name="twitter:description" content="在浏览器离线核对本地 Ruby、.ruby-version、Gemfile、CI 与 Docker 版本，识别约束冲突和浮动标签，生成可复制的 Ruby 升级核对清单。">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<main>
+<header class="hero">
+<div class="kicker">RUBY / VERSION CHECK</div>
+<h1>Ruby 升级前，版本对齐了吗？</h1>
+<p>用同一个目标核对本地、项目约束、CI 与 Docker，找出仍需处理的版本差异。</p>
+</header>
+<div class="grid">
+<section class="card" aria-labelledby="inputs">
+<div class="heading"><h2 id="inputs">填写版本</h2><button type="button" id="example">载入 Ruby 4.1 示例</button></div>
+<p class="hint" id="help">只填版本或约束字段。Docker 可填官方 Ruby 镜像标签。</p>
+<form id="form" autocomplete="off">
+<div class="fields">
+<label class="wide">升级目标<input id="target" maxlength="40" placeholder="4.1.0" aria-describedby="help target-error"><small class="error" id="target-error"></small></label>
+<label>本地 ruby -v<input id="local" maxlength="40" placeholder="4.0.2" aria-describedby="local-error"><small class="error" id="local-error"></small></label>
+<label>.ruby-version<input id="project" maxlength="40" placeholder="4.1.0" aria-describedby="project-error"><small class="error" id="project-error"></small></label>
+<label class="wide">Gemfile 的 Ruby 约束<input id="gem" maxlength="120" placeholder="&gt;= 4.0, &lt; 4.1" aria-describedby="gem-error"><small class="error" id="gem-error"></small></label>
+<label>CI 版本<input id="ci" maxlength="40" placeholder="4.1" aria-describedby="ci-error"><small class="error" id="ci-error"></small></label>
+<label>Docker 版本<input id="docker" maxlength="80" placeholder="4.1-slim" aria-describedby="docker-error"><small class="error" id="docker-error"></small></label>
+</div>
+<div class="actions"><button class="primary" type="submit">检查一致性</button><button type="reset">清空</button></div>
+</form>
+</section>
+<section class="card" aria-labelledby="results">
+<h2 id="results">版本判定</h2>
+<p class="summary" id="summary" role="status"></p>
+<ul class="rows" id="rows"></ul>
+</section>
+</div>
+<section class="card checklist" aria-labelledby="plan">
+<div class="heading"><h2 id="plan">迁移核对清单</h2><button type="button" id="copy">复制清单</button></div>
+<textarea id="list" readonly aria-label="迁移核对清单" spellcheck="false"></textarea>
+<small id="copy-status" role="status"></small>
+</section>
+<footer>版本字段仅在当前页面处理，无上传、埋点或持久化。Ruby 4.1 示例使用演示数据。</footer>
+</main>
+<script>
+'use strict';
+const byId = id => document.getElementById(id);
+const labels = { target:'升级目标', local:'本地 ruby -v', project:'.ruby-version', gem:'Gemfile Ruby 约束', ci:'CI 版本', docker:'Docker 版本' };
+const names = {exact:'精确匹配', minor:'主次版本匹配', pass:'满足约束', conflict:'约束冲突', pending:'待确认'};
+const example = {target:'4.1.0', local:'4.0.2', project:'4.1.0', gem:'>= 4.0, < 4.1', ci:'4.1', docker:'4.1-slim'};
+const fields = Object.keys(labels);
+const versionPattern = /^(0|[1-9]\d{0,5})(?:\.(0|[1-9]\d{0,5}))?(?:\.(0|[1-9]\d{0,5}))?(?:[.-]?(preview\d{0,4}|rc\d{0,4}|dev))?$/i;
+const floating = /^(?:latest|stable|head|master|main|nightly|(?:\d{1,6}\.){0,2}[x*]|\d{1,6}\.\d{1,6}\.[x*])$/i;
+function parseVersion(value) {
+  const match = value.replace(/^ruby-/i,'').match(versionPattern);
+  if (!match) return null;
+  const count = match[3] !== undefined ? 3 : match[2] !== undefined ? 2 : 1;
+  if (match[4] && count !== 3) return null;
+  return { parts:match.slice(1,4).map(part => Number(part || 0)), count, pre:(match[4] || '').toLowerCase() };
+}
+function compare(a,b) {
+  for (let i=0;i<3;i++) if (a.parts[i] !== b.parts[i]) return a.parts[i]-b.parts[i];
+  if (a.pre === b.pre) return 0;
+  if (!a.pre || !b.pre) return a.pre ? -1 : 1;
+  const kind = value => value.replace(/\d+$/,'');
+  if (kind(a.pre) !== kind(b.pre)) return kind(a.pre) < kind(b.pre) ? -1 : 1;
+  return Number(a.pre.match(/\d+$/)?.[0] || 0) - Number(b.pre.match(/\d+$/)?.[0] || 0);
+}
+function requirement(value) {
+  const clauses = value.split(',').map(piece => {
+    const match = piece.trim().match(/^(~>|>=|<=|!=|=|>|<)?\s*(\S+)$/);
+    const version = match && parseVersion(match[2]);
+    return version && {op:match[1] || '=', version};
+  });
+  return clauses.every(Boolean) ? clauses : null;
+}
+function meets(target,{op,version}) {
+  const order = compare(target,version);
+  switch (op) {
+    case '=': return order === 0;
+    case '!=': return order !== 0;
+    case '>': return order > 0;
+    case '<': return order < 0;
+    case '>=': return order >= 0;
+    case '<=': return order <= 0;
+    case '~>': {
+      const [major,minor] = version.parts;
+      const upper = version.count === 3 ? [major,minor+1,0] : [major+1,0,0];
+      return order >= 0 && compare({...target,pre:''},{parts:upper,pre:''}) < 0;
+    }
+  }
+}
+function read(id,value) {
+  if (!value) return {};
+  if (id === 'gem') {
+    const clauses = requirement(value);
+    return clauses ? {clauses} : {invalid:true};
+  }
+  let tag = value;
+  if (id === 'docker') {
+    tag = tag.replace(/^ruby:/i,'');
+    if (/^(?:ruby|slim|alpine|bookworm|bullseye|trixie)$/i.test(tag)) return {floating:true};
+    const variant = tag.match(/^(.+?)-(?:slim(?:-(?:bookworm|bullseye|trixie))?|alpine(?:\d{1,2}(?:\.\d{1,2})?)?|bookworm|bullseye|trixie)$/i);
+    if (variant) tag = variant[1];
+  }
+  if (floating.test(tag)) return {floating:true};
+  const version = parseVersion(tag);
+  return version ? {version} : {invalid:true};
+}
+function classify(id,item,targetItem) {
+  const version = item.version;
+  const target = targetItem.version;
+  if (item.invalid) return ['pending','字段格式无效或超出支持范围。','修正格式后重新检查。'];
+  if (item.floating) return ['pending','浮动标签无法确定补丁版本。','查明实际运行版本并固定到所需版本。'];
+  if (!version && !item.clauses) return ['pending','缺少版本字段。','补填版本或约束后重新检查。'];
+  if (id === 'target') return version.count === 3
+    ? ['exact','已设为比对基准。','确认目标版本可用于项目环境。']
+    : ['pending','目标缺少主次版本或补丁版本。','选定完整的目标版本。'];
+  if (!target) return ['pending','需要有效的升级目标。','补齐升级目标后重新检查。'];
+  if (id === 'gem') {
+    if (target.count !== 3) return ['pending','需要完整目标版本才能判定约束。','补齐目标补丁版本后复核约束。'];
+    return item.clauses.every(clause => meets(target,clause))
+      ? ['pass','目标版本满足全部约束。','用目标 Ruby 运行 bundle check 和测试。']
+      : ['conflict','目标版本违反至少一条约束。','审核并更新 Gemfile 的 Ruby 约束，再验证依赖。'];
+  }
+  const shared = version.parts.slice(0,Math.min(version.count,target.count));
+  if (shared.some((part,index) => part !== target.parts[index] && index < 2)) {
+    return ['conflict','主版本或次版本不同。','调整版本并核对实际运行环境。'];
+  }
+  if (version.count === 1 || target.count === 1) return ['pending','只有主版本，无法判定主次是否一致。','补齐次版本和补丁版本。'];
+  if (version.count === 3 && target.count === 3 && compare(version,target) === 0) {
+    return ['exact','主、次、补丁及预发布标识一致。','升级后复核实际运行版本。'];
+  }
+  return ['minor','主次版本一致，补丁或预发布标识可能不同。','解析并核对完整版本，必要时固定到目标。'];
+}
+function render() {
+  const items = Object.fromEntries(fields.map(id => [id,read(id,byId(id).value.trim())]));
+  const rows = byId('rows');
+  rows.replaceChildren();
+  const checklist = ['Ruby 迁移核对清单'];
+  let pending = 0;
+  let conflicts = 0;
+  for (const id of fields) {
+    const item = items[id];
+    const [status,detail,action] = classify(id,item,items.target);
+    pending += Number(status === 'pending');
+    conflicts += Number(status === 'conflict');
+    const input = byId(id);
+    input.setAttribute('aria-invalid',String(Boolean(item.invalid)));
+    byId(id+'-error').textContent = item.invalid ? '请仅填写支持的版本字段。' : '';
+    const row = document.createElement('li');
+    const title = document.createElement('strong');
+    const badge = document.createElement('span');
+    const note = document.createElement('small');
+    title.textContent = labels[id];
+    badge.className = 'badge '+status;
+    badge.textContent = names[status];
+    note.textContent = detail;
+    row.append(title,badge,note);
+    rows.append(row);
+    checklist.push('- [ ] '+labels[id]+'（'+names[status]+'）'+action);
+  }
+  if (items.target.version) {
+    const {parts,count,pre} = items.target.version;
+    checklist[0] += ' · '+parts.slice(0,count).join('.')+(pre ? '-'+pre : '');
+  }
+  checklist.push('- [ ] 用目标 Ruby 运行测试，重建 Docker 镜像，并记录回滚版本。');
+  byId('summary').textContent = conflicts+' 项冲突 · '+pending+' 项待确认';
+  byId('list').value = checklist.join('\n');
+  byId('copy-status').textContent = '';
+}
+byId('form').addEventListener('submit',event => { event.preventDefault(); render(); });
+byId('form').addEventListener('input',render);
+byId('form').addEventListener('reset',() => queueMicrotask(render));
+byId('example').addEventListener('click',() => {
+  for (const id of fields) byId(id).value = example[id];
+  render();
+});
+byId('copy').addEventListener('click',async () => {
+  const list = byId('list');
+  const status = byId('copy-status');
+  try {
+    await navigator.clipboard.writeText(list.value);
+    status.textContent = '已复制。';
+  } catch {
+    list.focus();
+    list.select();
+    status.textContent = document.execCommand('copy') ? '已复制。' : '已选中清单，请使用系统复制。';
+  }
+});
+render();
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/reward-verifier-calculator/"><span class="ghub-tag">Tools</span><span>验证器误放与正奖励污染计算器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/http-404-triage/"><span class="ghub-tag">Tools</span><span>网站404处置决策台</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/url-publish-preview/"><span class="ghub-tag">Tools</span><span>网址编码与发布预检工具</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>
