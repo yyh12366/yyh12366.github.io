@@ -1,0 +1,287 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>STM32 定时器计算器 · PSC、ARR 与 PWM 频率 | STM32 Timer Calculator</title>
+<meta name="description" content="离线计算 STM32 边沿对齐 PWM 的 PSC、ARR、CCR、实际频率和占空比分辨率，支持寄存器反算。Offline STM32 timer calculator for PWM frequency, duty resolution and register values.">
+<style>
+:root{color-scheme:dark;--bg:#101419;--panel:#171e25;--line:#303c48;--ink:#eff4f8;--muted:#aebdcc;--mint:#79f1c8;--mono:ui-monospace,SFMono-Regular,Consolas,monospace;--sans:system-ui,-apple-system,"Segoe UI",sans-serif}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 var(--sans)}button,input,select{font:inherit}button,select{cursor:pointer}button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--mint);outline-offset:3px}[hidden]{display:none!important}.shell{width:min(1160px,calc(100% - 48px));margin:auto}header{border-bottom:1px solid var(--line);background:#141a20}.bar{display:flex;justify-content:space-between;align-items:center;min-height:66px;gap:12px}.brand{display:flex;align-items:center;gap:11px;font:700 13px var(--mono);letter-spacing:.08em}.mark{display:grid;place-items:center;width:34px;height:34px;border-radius:8px;background:var(--mint);color:#10251f;font-size:21px}.ghost{background:transparent;color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:7px 12px}.ghost:hover{border-color:var(--mint)}.hero{position:relative;isolation:isolate;overflow:hidden;padding:50px 0 37px}.hero h1{font-size:clamp(32px,5vw,58px);line-height:1.17;margin:9px 0 13px;letter-spacing:-.035em}.hero p{margin:0;color:var(--muted);max-width:640px}.eyebrow{color:var(--mint);font:700 12px var(--mono);letter-spacing:.12em}.wave{position:absolute;z-index:-1;top:22px;right:0;width:38%;height:165px;opacity:.34;background:linear-gradient(90deg,var(--bg),transparent 38%),repeating-linear-gradient(0deg,transparent 0 23px,#435463 23px 24px),repeating-linear-gradient(90deg,transparent 0 23px,#435463 23px 24px);display:flex;align-items:center;justify-content:center}.wave i{width:12%;height:62px;border:2px solid var(--mint);border-bottom:0}.wave i:nth-child(even){border:0;border-bottom:2px solid var(--mint)}.layout{display:grid;grid-template-columns:minmax(270px,320px) minmax(0,1fr);gap:19px;align-items:start}.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px}.control,.results{padding:20px}h2{margin:0;font-size:20px}.modes{display:flex;gap:4px;background:#10161c;padding:4px;border-radius:9px;margin:15px 0}.modes button{flex:1;border:0;background:transparent;color:var(--muted);padding:7px 5px;border-radius:6px}.modes button[aria-pressed=true]{background:#2a3944;color:var(--ink)}label{display:block;margin-top:12px;font-size:13px;color:var(--muted)}input,select{width:100%;min-width:0;color:var(--ink);background:#10161c;border:1px solid var(--line);border-radius:8px;padding:9px 10px;margin-top:4px}input{font-family:var(--mono)}input[aria-invalid=true]{border-color:#ffd28c}.primary{width:100%;border:0;background:var(--mint);color:#10251f;font-weight:750;border-radius:8px;padding:10px;margin-top:17px}.primary:hover{background:#a2ffdf}.help{margin:13px 0 0;color:var(--muted);font-size:12px}.result-head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}.result-head label{margin:0;display:flex;align-items:center;gap:7px}.result-head select{width:auto;margin:0;padding:5px 8px}.metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin-top:16px}.metric{background:#111820;border:1px solid var(--line);border-radius:9px;padding:10px}.metric span{display:block;color:var(--muted);font-size:12px}.metric strong{display:block;margin-top:4px;font:700 clamp(13px,2vw,21px) var(--mono);color:var(--mint);overflow-wrap:anywhere}.status{font-size:13px;color:var(--muted);margin:14px 0 8px}.status.warn{color:#ffd28c}.table-wrap{overflow:auto;border:1px solid var(--line);border-radius:8px}table{border-collapse:collapse;width:100%;white-space:nowrap;text-align:right;font:13px var(--mono)}th,td{padding:10px 9px;border-bottom:1px solid var(--line)}th{background:#212b35;color:#d0dce8;font:650 12px var(--sans)}tbody tr:first-child{color:var(--mint);background:#192b2c}tbody tr:last-child td{border-bottom:0}.pager{display:flex;gap:8px;align-items:center;justify-content:flex-end;margin-top:12px;font-size:12px;color:var(--muted)}.pager button:disabled{opacity:.45;cursor:default}.notes{margin:19px 0 32px;padding:15px 20px}.notes summary{cursor:pointer;font-weight:650}.notes p{color:var(--muted);margin:9px 0}.notes code{color:var(--mint)}@media(max-width:760px){.layout{grid-template-columns:1fr}.shell{width:calc(100% - 28px)}.hero{padding:31px 0 24px}.wave{opacity:.16;width:55%}.control,.results{padding:14px}}@media(max-width:360px){.metrics{grid-template-columns:1fr}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/stm32-timer-calculator/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="STM32 定时器计算器 · PSC、ARR 与 PWM 频率 | STM32 Timer Calculator">
+<meta property="og:description" content="离线计算 STM32 边沿对齐 PWM 的 PSC、ARR、CCR、实际频率和占空比分辨率，支持寄存器反算。Offline STM32 timer calculator for PWM frequency, duty resolution and register values.">
+<meta property="og:url" content="https://yyh12366.github.io/tools/stm32-timer-calculator/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="STM32 定时器计算器 · PSC、ARR 与 PWM 频率 | STM32 Timer Calculator">
+<meta name="twitter:description" content="离线计算 STM32 边沿对齐 PWM 的 PSC、ARR、CCR、实际频率和占空比分辨率，支持寄存器反算。Offline STM32 timer calculator for PWM frequency, duty resolution and register values.">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<header><div class="shell bar"><div class="brand"><span class="mark" aria-hidden="true">∿</span> STM32 / TIMER</div><button type="button" class="ghost" id="language" lang="en">English</button></div></header>
+<main class="shell">
+<section class="hero">
+<div class="wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+<div class="eyebrow" data-t="eyebrow">边沿对齐 / 向上计数 / PWM 模式 1</div>
+<h1 data-t="title">STM32 定时器计算器</h1>
+<p data-t="intro">用目标频率求 PSC、ARR 和 CCR，或用寄存器值反算实际 PWM 参数。</p>
+</section>
+<div class="layout">
+<section class="panel control" aria-labelledby="settings">
+<h2 id="settings" data-t="settings">计算参数</h2>
+<div class="modes"><button type="button" id="forward" aria-pressed="true" data-t="forward">目标频率</button><button type="button" id="reverse" aria-pressed="false" data-t="reverse">寄存器反算</button></div>
+<form id="form" novalidate autocomplete="off">
+<label><span data-t="clock">实际定时器时钟 (Hz)</span><input id="clock" type="number" inputmode="decimal" min="0" step="any" value="72000000" aria-describedby="clock-help"></label>
+<label><span data-t="bits">计数器位宽</span><select id="bits"><option value="16">16-bit</option><option value="32">32-bit</option></select></label>
+<div id="targets">
+<label><span data-t="target">目标频率 (Hz)</span><input id="target" type="number" inputmode="decimal" min="0" step="any" value="20000"></label>
+<label><span data-t="duty">目标占空比 (%)</span><input id="duty" type="number" inputmode="decimal" min="0" max="100" step="any" value="50"></label>
+</div>
+<div id="registers" hidden>
+<label>PSC<input id="psc" type="number" inputmode="numeric" min="0" max="65535" step="1" value="0"></label>
+<label>ARR<input id="arr" type="number" inputmode="numeric" min="0" step="1" value="3599"></label>
+<label>CCR<input id="ccr" type="number" inputmode="numeric" min="0" step="1" value="1800"></label>
+</div>
+<button class="primary" type="submit" data-t="calculate">计算</button>
+<p class="help" id="clock-help" data-t="clockHelp">填写定时器内核时钟 TIMxCLK。请结合对应芯片的时钟树确认 APB 分频与定时器倍频。</p>
+</form>
+</section>
+<section class="panel results" aria-labelledby="results-title">
+<div class="result-head"><h2 id="results-title" data-t="results">计算结果</h2><label id="sort-label"><span data-t="sort">排序</span><select id="sort"><option value="error" data-t="sortError">频率误差最小</option><option value="resolution" data-t="sortResolution">占空比分辨率最高</option></select></label></div>
+<div class="metrics" id="metrics" hidden>
+<div class="metric"><span data-t="actual">实际频率 (Hz)</span><strong id="metric-frequency"></strong></div>
+<div class="metric"><span data-t="actualDuty">实际占空比 (%)</span><strong id="metric-duty"></strong></div>
+<div class="metric"><span data-t="step">占空比步长 (百分点)</span><strong id="metric-step"></strong></div>
+</div>
+<p class="status" id="status" role="status"></p>
+<div class="table-wrap" id="table-wrap" tabindex="0" aria-labelledby="results-title" hidden><table>
+<thead><tr><th scope="col">PSC</th><th scope="col">ARR</th><th scope="col">CCR</th><th scope="col" data-t="actual">实际频率 (Hz)</th><th scope="col" id="error-heading" data-t="error">频差 (Hz / %)</th><th scope="col" data-t="actualDuty">实际占空比 (%)</th><th scope="col" data-t="step">占空比步长 (百分点)</th></tr></thead>
+<tbody id="rows"></tbody></table></div>
+<div class="pager" id="pager" hidden><button type="button" class="ghost" id="prev" data-t="prev">上一页</button><span id="pages"></span><button type="button" class="ghost" id="next" data-t="next">下一页</button></div>
+</section>
+</div>
+<details class="panel notes"><summary data-t="notes">计算公式与适用范围</summary>
+<p><code>fPWM = TIMxCLK / ((PSC + 1) × (ARR + 1))</code><br><code>Duty = min(CCR, ARR + 1) / (ARR + 1) × 100%</code><br><code>Step = 100 / (ARR + 1)</code></p>
+<p data-t="scope">采用边沿对齐向上计数、PWM 模式 1、高电平有效，连续运行。PSC 为 16 位，ARR 和 CCR 采用所选位宽。STM32 定时器在 ARR = 0 时阻塞计数，因此本工具从 ARR = 1 起搜索。</p>
+<p data-t="search">每个 PSC 保留一个频差最小的 ARR，频差相同时优先选较大的 ARR。CCR 四舍五入后限制在寄存器范围内。ARR 达到寄存器上限时，100% 占空比需要强制有效输出模式。</p>
+</details>
+</main>
+<script>
+'use strict';
+const byId = id => document.getElementById(id);
+const english = {
+  eyebrow:'EDGE ALIGNED / UP-COUNTING / PWM MODE 1', title:'STM32 Timer Calculator',
+  intro:'Find PSC, ARR and CCR from a target frequency, or decode the PWM output from register values.',
+  settings:'Calculator inputs', forward:'Target frequency', reverse:'Decode registers', calculate:'Calculate',
+  clock:'Actual timer clock (Hz)', bits:'Counter width', target:'Target frequency (Hz)', duty:'Target duty cycle (%)',
+  clockHelp:'Enter the TIMxCLK kernel clock. Check your chip’s clock tree for the APB prescaler and timer multiplier.',
+  results:'Results', sort:'Sort', sortError:'Lowest frequency error', sortResolution:'Finest duty resolution',
+  actual:'Actual frequency (Hz)', actualDuty:'Actual duty (%)', step:'Duty step (pp)', error:'Error (Hz / %)',
+  prev:'Previous', next:'Next', notes:'Formulas and operating mode',
+  scope:'Edge-aligned, up-counting PWM mode 1, active high, continuous operation. PSC is 16-bit. ARR and CCR use the selected width. STM32 timers block counting at ARR = 0, so the search starts at ARR = 1.',
+  search:'Each PSC keeps the ARR with the smallest frequency error, preferring the larger ARR on a tie. CCR is rounded and clamped to the register range. At maximum ARR, a steady active output requires forced-active mode to reach 100%.'
+};
+const translations = [...document.querySelectorAll('[data-t]')].map(el => [el, el.textContent]);
+const fields = ['clock','target','duty','psc','arr','ccr'].map(byId);
+const pageSize = 8;
+let en = false;
+let reverse = false;
+let page = 0;
+let solutions = [];
+let notices = [];
+let targetFrequency = 0;
+const message = (zh, english) => en ? english : zh;
+const format = value => {
+  if (value === 0) return '0';
+  const magnitude = Math.abs(value);
+  if (magnitude < 0.0001 || magnitude >= 1e12) return value.toExponential(6);
+  return new Intl.NumberFormat(en ? 'en-US' : 'zh-CN', {maximumSignificantDigits: 13}).format(value);
+};
+const signed = value => (value > 0 ? '+' : '') + format(value);
+function makeRow(clock, psc, period, ccr) {
+  return {psc, arr:period - 1, ccr, frequency:clock / ((psc + 1) * period),
+    duty:100 * Math.min(ccr, period) / period, step:100 / period};
+}
+function solve(clock, max, target, duty) {
+  const rows = [];
+  for (let psc = 0; psc <= 65535; psc++) {
+    const ideal = clock / (psc + 1) / target;
+    const lower = Math.max(2, Math.min(max + 1, Math.floor(ideal)));
+    const upper = Math.min(lower + 1, max + 1);
+    const lowError = Math.abs(clock / ((psc + 1) * lower) - target);
+    const highError = Math.abs(clock / ((psc + 1) * upper) - target);
+    const period = highError <= lowError ? upper : lower;
+    const row = makeRow(clock, psc, period, Math.min(max, Math.round(period * (duty / 100))));
+    row.error = row.frequency - target;
+    rows.push(row);
+  }
+  return rows;
+}
+function sortRows() {
+  const resolution = byId('sort').value === 'resolution';
+  solutions.sort((a,b) => {
+    const error = Math.abs(a.error) - Math.abs(b.error);
+    const width = b.arr - a.arr;
+    return (resolution ? width || error : error || width) || a.psc - b.psc;
+  });
+}
+function render() {
+  const first = solutions[0];
+  for (const id of ['metrics','table-wrap']) byId(id).hidden = !first;
+  byId('sort-label').hidden = reverse;
+  byId('error-heading').hidden = reverse;
+  byId('pager').hidden = !first || reverse;
+  const status = byId('status');
+  const parts = notices.map(([zh, english]) => message(zh, english));
+  const hasWarning = parts.length > 0;
+  if (first && !reverse) {
+    if (first.duty < 100 && first.arr === first.ccr && first.ccr === 2 ** Number(byId('bits').value) - 1 && Number(byId('duty').value) === 100) {
+      parts.push(message('首项的 CCR 已达寄存器上限，无法得到精确的 100% 占空比。','The first result reaches the CCR limit and cannot produce exactly 100% duty.'));
+    }
+    parts.push(message('共 65,536 组，每个 PSC 保留最接近目标频率的一组。摘要显示当前排序首项。','65,536 results, one closest-frequency match per PSC. The summary shows the first ranked result.'));
+  }
+  status.classList.toggle('warn', hasWarning || parts.length > 1);
+  status.textContent = parts.join(' ');
+  byId('rows').replaceChildren();
+  if (!first) return;
+  byId('metric-frequency').textContent = format(first.frequency);
+  byId('metric-duty').textContent = format(first.duty);
+  byId('metric-step').textContent = format(first.step);
+  const fragment = document.createDocumentFragment();
+  for (const row of solutions.slice(page * pageSize, (page + 1) * pageSize)) {
+    const tr = document.createElement('tr');
+    const values = [row.psc, row.arr, row.ccr, format(row.frequency)];
+    if (!reverse) values.push(signed(row.error) + ' / ' + signed((row.error / targetFrequency) * 100) + '%');
+    values.push(format(row.duty), format(row.step));
+    for (const value of values) {
+      const cell = tr.insertCell();
+      cell.textContent = value;
+    }
+    fragment.append(tr);
+  }
+  byId('rows').append(fragment);
+  const count = Math.ceil(solutions.length / pageSize);
+  byId('pages').textContent = (page + 1) + ' / ' + count;
+  byId('prev').disabled = page === 0;
+  byId('next').disabled = page + 1 >= count;
+}
+function calculate() {
+  page = 0;
+  solutions = [];
+  notices = [];
+  for (const field of fields) field.removeAttribute('aria-invalid');
+  const max = 2 ** Number(byId('bits').value) - 1;
+  const clock = byId('clock').valueAsNumber;
+  function invalid(id, zh, english) {
+    byId(id).setAttribute('aria-invalid', 'true');
+    notices.push([zh, english]);
+  }
+  if (!Number.isFinite(clock) || clock <= 0 || clock > Number.MAX_SAFE_INTEGER ||
+      clock / (65536 * (max + 1)) === 0) {
+    invalid('clock','实际时钟必须为有效正数且不超过 2^53 − 1 Hz。','Enter a positive timer clock no greater than 2^53 − 1 Hz.');
+  }
+  if (reverse) {
+    const registers = [['psc', 0, 65535], ['arr', 1, max], ['ccr', 0, max]];
+    for (const [id, min, limit] of registers) {
+      const value = byId(id).valueAsNumber;
+      if (!Number.isInteger(value) || value < min || value > limit) {
+        invalid(id, id.toUpperCase() + ' 必须为 ' + min + ' 至 ' + limit + ' 的整数。', id.toUpperCase() + ' must be an integer from ' + min + ' to ' + limit + '.');
+        if (id === 'arr' && value === 0) notices.push(['ARR = 0 时计数器停止。','ARR = 0 blocks the counter.']);
+      }
+    }
+    if (!notices.length) {
+      const period = byId('arr').valueAsNumber + 1;
+      const ccr = byId('ccr').valueAsNumber;
+      solutions = [makeRow(clock, byId('psc').valueAsNumber, period, ccr)];
+      if (ccr >= period) notices.push(['CCR 大于 ARR，输出持续有效。','CCR exceeds ARR, so the output stays active.']);
+    }
+  } else {
+    targetFrequency = byId('target').valueAsNumber;
+    const duty = byId('duty').valueAsNumber;
+    if (!Number.isFinite(targetFrequency) || targetFrequency <= 0) {
+      invalid('target','目标频率必须大于 0 Hz。','Target frequency must be greater than 0 Hz.');
+    }
+    if (!Number.isFinite(duty) || duty < 0 || duty > 100) {
+      invalid('duty','目标占空比必须在 0% 至 100% 之间。','Duty must be between 0% and 100%.');
+    }
+    if (!notices.length) {
+      const minimum = clock / (65536 * (max + 1));
+      const maximum = clock / 2;
+      solutions = solve(clock, max, targetFrequency, duty);
+      if (targetFrequency < minimum || targetFrequency > maximum) {
+        notices.push(['目标超出可达频率范围（' + format(minimum) + ' 至 ' + format(maximum) + ' Hz），下方仍提供近似组合。',
+          'Target is outside the attainable range (' + format(minimum) + ' to ' + format(maximum) + ' Hz). Approximate matches are shown.']);
+      } else if (!solutions.some(row => Math.abs(row.error) / targetFrequency <= Number.EPSILON)) {
+        notices.push(['目标频率无法精确实现，已列出近似组合。','The exact target frequency is unavailable. Approximate matches are shown.']);
+      }
+      sortRows();
+    }
+  }
+  render();
+}
+function setMode(decode) {
+  reverse = decode;
+  byId('forward').setAttribute('aria-pressed', String(!reverse));
+  byId('reverse').setAttribute('aria-pressed', String(reverse));
+  byId('targets').hidden = reverse;
+  byId('registers').hidden = !reverse;
+  calculate();
+}
+byId('form').addEventListener('submit', event => {event.preventDefault(); calculate();});
+byId('forward').addEventListener('click', () => setMode(false));
+byId('reverse').addEventListener('click', () => setMode(true));
+byId('sort').addEventListener('change', () => {page = 0; sortRows(); render();});
+byId('prev').addEventListener('click', () => {page--; render();});
+byId('next').addEventListener('click', () => {page++; render();});
+byId('language').addEventListener('click', () => {
+  en = !en;
+  document.documentElement.lang = en ? 'en' : 'zh-CN';
+  byId('language').lang = en ? 'zh-CN' : 'en';
+  byId('language').textContent = en ? '简体中文' : 'English';
+  for (const [el, zh] of translations) el.textContent = en ? english[el.dataset.t] : zh;
+  calculate();
+});
+calculate();
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/annual-bonus-tax-calculator/"><span class="ghub-tag">Tools</span><span>年终奖个税计算器：单独计税还是并入综合所得</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/design-token-reference-checker/"><span class="ghub-tag">Tools</span><span>设计变量引用检查器：缺失、循环与主题覆盖</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/nas-backup-retention-calculator/"><span class="ghub-tag">Tools</span><span>NAS 备份容量计算器：保留版本要预留多少空间</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>
