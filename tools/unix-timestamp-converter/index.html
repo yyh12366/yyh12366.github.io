@@ -1,0 +1,286 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Unix Timestamp Converter — Epoch Seconds, Milliseconds &amp; ISO 8601</title>
+<meta name="description" content="Convert Unix timestamps in seconds or milliseconds to ISO 8601 dates and back. Compare UTC, browser local time, and any available IANA time zone offline.">
+<meta name="color-scheme" content="dark">
+<link rel="icon" href="data:,">
+<style>
+:root{color-scheme:dark;--page:#101418;--panel:#191f24;--line:#343e45;--ink:#f1f5f2;--muted:#aab9b5;--accent:#b9f681;--mono:ui-monospace,SFMono-Regular,Consolas,monospace}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(ellipse at 78% 0%,#21302a 0%,transparent 45%),var(--page);color:var(--ink);font:1rem/1.55 system-ui,sans-serif}
+.shell{max-width:1152px;padding:0 clamp(18px,5vw,60px);margin:auto}
+header{display:flex;align-items:center;gap:12px;padding:25px 0;border-bottom:1px solid var(--line);font-weight:650}
+.mark{display:grid;place-items:center;width:34px;height:34px;color:var(--accent);border:1px solid #52734a;border-radius:9px;background:#26382a}
+.hero{padding:clamp(38px,7vw,82px) 0 34px}
+h1,h2,p{margin:0}
+h1{font-size:clamp(2.45rem,6.5vw,4.6rem);line-height:1;letter-spacing:-.065em;font-weight:750}
+.hero p{margin-top:19px;color:var(--muted);max-width:58ch;font-size:1.0625rem}
+.layout{display:grid;grid-template-columns:minmax(0,.86fr) minmax(0,1.14fr);gap:16px;align-items:start}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:clamp(17px,3vw,30px);min-width:0}
+h2{font-size:1.25rem;letter-spacing:-.025em}
+fieldset{border:0;padding:0;margin:22px 0 17px;min-width:0}
+label,legend{font-size:.875rem;font-weight:650}
+legend{margin-bottom:7px;padding:0}
+.options{display:grid;grid-template-columns:.9fr 1.2fr 1.15fr;gap:4px;border:1px solid var(--line);padding:4px;border-radius:10px;background:#11171a}
+.options label{position:relative;text-align:center;cursor:pointer;border-radius:6px;padding:7px 2px;color:var(--muted);font-size:.78rem}
+.options input{position:absolute;opacity:0;width:1px;height:1px}
+.options label:has(:checked){background:#303c34;color:var(--accent)}
+.options label:has(:focus-visible),:is(button,input,select):focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+input[type=text],select{width:100%;background:#101619;border:1px solid var(--line);color:var(--ink);border-radius:8px;padding:11px 10px;margin-top:6px;font:inherit}
+input[type=text]{font-family:var(--mono);font-size:.9rem}
+.hint,.zone-id,.foot{color:var(--muted);font-size:.82rem}
+.hint{margin-top:8px}
+.error{color:#ffb5aa;font-size:.88rem;margin-top:8px}
+.actions{display:flex;gap:8px;margin-top:20px}
+button{cursor:pointer;font:inherit;font-size:.875rem;font-weight:680;border:1px solid var(--line);border-radius:8px;padding:9px 14px;background:transparent;color:var(--ink)}
+button:hover{background:#2b3832}
+.primary{background:var(--accent);border-color:var(--accent);color:#14200f;flex:1}
+.primary:hover{background:#d0ffa5}
+.zone{display:block;margin-top:22px}
+.results h2{display:flex;align-items:center;gap:10px}
+.results h2::before{content:"";height:8px;width:8px;border-radius:50%;background:var(--accent)}
+dl{margin:15px 0 0}
+.epochs{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.epochs div{padding:9px 10px;border-radius:8px;background:#101619}
+dt{color:var(--muted);font-size:.78rem;font-weight:650}
+dd{margin:3px 0 0;font: .9rem/1.5 var(--mono);overflow-wrap:anywhere}
+.times div{padding:11px 0;border-top:1px solid var(--line)}
+.times div:last-child{padding-bottom:0}
+.zone-id{display:block;overflow-wrap:anywhere}
+.foot{padding:18px 0 36px}
+@media(max-width:760px){.layout{grid-template-columns:1fr}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/unix-timestamp-converter/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="Unix Timestamp Converter — Epoch Seconds, Milliseconds &amp; ISO 8601">
+<meta property="og:description" content="Convert Unix timestamps in seconds or milliseconds to ISO 8601 dates and back. Compare UTC, browser local time, and any available IANA time zone offline.">
+<meta property="og:url" content="https://yyh12366.github.io/tools/unix-timestamp-converter/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="Unix Timestamp Converter — Epoch Seconds, Milliseconds &amp; ISO 8601">
+<meta name="twitter:description" content="Convert Unix timestamps in seconds or milliseconds to ISO 8601 dates and back. Compare UTC, browser local time, and any available IANA time zone offline.">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<div class="shell">
+<header><span class="mark" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3 2"/></svg></span> Time Utilities</header>
+<main>
+<div class="hero">
+<h1>Unix Timestamp Converter</h1>
+<p>Convert epoch seconds, milliseconds, and ISO 8601 dates. Compare the same instant in UTC, your browser’s time zone, and a time zone you choose.</p>
+</div>
+<div class="layout">
+<form class="panel" id="converter" novalidate>
+<h2>Input</h2>
+<fieldset>
+<legend>Input format</legend>
+<div class="options">
+<label><input type="radio" name="format" value="seconds" checked>Seconds</label>
+<label><input type="radio" name="format" value="milliseconds">Milliseconds</label>
+<label><input type="radio" name="format" value="iso">ISO 8601</label>
+</div>
+</fieldset>
+<label for="entry" id="entry-label">Unix timestamp (seconds)</label>
+<input id="entry" type="text" value="0" autocomplete="off" spellcheck="false" aria-describedby="hint error">
+<p class="hint" id="hint"></p>
+<p class="error" id="error" role="alert" hidden></p>
+<div class="actions"><button class="primary" type="submit">Convert</button><button type="button" id="now">Use current time</button></div>
+<label class="zone" for="zone">IANA time zone</label>
+<select id="zone"></select>
+</form>
+<section class="panel results" aria-labelledby="results-title" aria-live="polite" aria-atomic="true">
+<h2 id="results-title">Conversion results</h2>
+<dl class="epochs">
+<div><dt>Unix seconds</dt><dd id="seconds">—</dd></div>
+<div><dt>Unix milliseconds</dt><dd id="milliseconds">—</dd></div>
+</dl>
+<dl class="times">
+<div><dt>UTC · ISO 8601</dt><dd id="utc">—</dd></div>
+<div><dt>Browser local time</dt><dd><span id="local">—</span><span class="zone-id" id="local-zone"></span></dd></div>
+<div><dt>Selected time zone</dt><dd><span id="selected">—</span><span class="zone-id" id="selected-zone"></span></dd></div>
+</dl>
+</section>
+</div>
+<p class="foot">All conversions run in your browser and work offline.</p>
+</main>
+</div>
+<script>
+'use strict';
+
+const limit = 8640000000000000n;
+const formats = {
+  seconds: ['Unix timestamp (seconds)', 'Up to three decimal places, e.g. -0.001.'],
+  milliseconds: ['Unix timestamp (milliseconds)', 'Enter a whole number, e.g. 1700000000123.'],
+  iso: ['ISO 8601 date and time', 'Include Z or an offset, e.g. 2024-11-03T01:30:00-04:00.']
+};
+
+function parseInput(value, format) {
+  if (format !== 'iso') {
+    const pattern = format === 'seconds' ? /^([+-]?)(\d+)(?:\.(\d{1,3}))?$/ : /^([+-]?)(\d+)$/;
+    const match = pattern.exec(value);
+    if (!match) throw new Error(formats[format][1]);
+    const [, sign, whole, fraction = ''] = match;
+    let ms = BigInt(whole);
+    if (format === 'seconds') ms = ms * 1000n + BigInt(fraction.padEnd(3, '0'));
+    return checkedDate(sign === '-' ? -ms : ms);
+  }
+
+  const match = /^(\d{4}|[+-]\d{6})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::(\d{2})(?:\.(\d{1,3}))?)?(Z|[+-]\d{2}:?\d{2})$/.exec(value);
+  if (!match) throw new Error('Enter an ISO 8601 date and time with Z or an explicit offset and up to three fractional digits.');
+  const [, y, m, d, h, min, sec = '0', fraction = '', offset] = match;
+  const year = Number(y), month = Number(m), day = Number(d);
+  const hour = Number(h), minute = Number(min), second = Number(sec);
+  const leap = year % 4 === 0 && (year % 100 !== 0 || year % 400 === 0);
+  const days = [31, leap ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+  if (y === '-000000' || month < 1 || month > 12 || day < 1 || day > days[month - 1] ||
+      hour > 23 || minute > 59 || second > 59) {
+    throw new Error('Enter a valid calendar date and time.');
+  }
+
+  let offsetMinutes = 0;
+  if (offset !== 'Z') {
+    const hours = Number(offset.slice(1, 3)), minutes = Number(offset.slice(-2));
+    if (hours > 23 || minutes > 59) throw new Error('Enter a valid UTC offset.');
+    offsetMinutes = (hours * 60 + minutes) * (offset[0] === '-' ? -1 : 1);
+  }
+  // Compute from a nearby in-range year so offsets can bring boundary dates into range.
+  const base = new Date(0);
+  const cycle = Math.floor((year - 2000) / 400);
+  base.setUTCFullYear(year - cycle * 400, month - 1, day);
+  base.setUTCHours(hour, minute, second, Number(fraction.padEnd(3, '0')));
+  return checkedDate(BigInt(base.getTime()) + BigInt(cycle) * 12622780800000n - BigInt(offsetMinutes) * 60000n);
+}
+
+function checkedDate(ms) {
+  if (ms < -limit || ms > limit) throw new Error('This instant is outside the supported date range.');
+  return new Date(Number(ms));
+}
+
+function asSeconds(ms) {
+  const value = BigInt(ms);
+  const absolute = value < 0n ? -value : value;
+  return (value < 0n ? '-' : '') + absolute / 1000n + '.' + String(absolute % 1000n).padStart(3, '0');
+}
+
+function inZone(date, zone) {
+  const parts = new Intl.DateTimeFormat('en-GB', {
+    timeZone: zone, calendar: 'iso8601', numberingSystem: 'latn', era: 'short',
+    year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit',
+    second: '2-digit', fractionalSecondDigits: 3, hourCycle: 'h23', timeZoneName: 'longOffset'
+  }).formatToParts(date);
+  const fields = Object.fromEntries(parts.map(({ type, value }) => [type, value]));
+  const year = fields.era === 'BC' ? 1 - Number(fields.year) : Number(fields.year);
+  const displayYear = year >= 0 && year <= 9999 ? String(year).padStart(4, '0') :
+    (year < 0 ? '-' : '+') + String(Math.abs(year)).padStart(6, '0');
+  const offset = fields.timeZoneName === 'GMT' ? '+00:00' : fields.timeZoneName.replace('GMT', '');
+  return displayYear + '-' + fields.month + '-' + fields.day + ' ' + fields.hour + ':' +
+    fields.minute + ':' + fields.second + '.' + fields.fractionalSecond + ' ' + offset;
+}
+
+const byId = id => document.getElementById(id);
+const form = byId('converter');
+const entry = byId('entry');
+const error = byId('error');
+const zone = byId('zone');
+const localZone = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
+const zones = Intl.supportedValuesOf?.('timeZone') ??
+  ['America/Los_Angeles', 'America/New_York', 'Asia/Kolkata', 'Asia/Shanghai', 'Asia/Tokyo',
+    'Australia/Sydney', 'Europe/Berlin', 'Europe/London', 'Pacific/Auckland'];
+for (const name of ['UTC', ...[...new Set([...zones, localZone])].filter(name => name !== 'UTC').sort()]) {
+  zone.add(new Option(name, name));
+}
+zone.value = 'America/New_York';
+byId('local-zone').textContent = localZone;
+
+function render() {
+  const format = form.elements.format.value;
+  byId('entry-label').textContent = formats[format][0];
+  byId('hint').textContent = formats[format][1];
+  byId('selected-zone').textContent = zone.value;
+  let values;
+  try {
+    const date = parseInput(entry.value.trim(), format);
+    values = [asSeconds(date.getTime()), String(date.getTime()), date.toISOString(),
+      inZone(date, localZone), inZone(date, zone.value)];
+  } catch (problem) {
+    error.textContent = problem.message;
+  }
+  error.hidden = Boolean(values);
+  entry.setAttribute('aria-invalid', String(!values));
+  ['seconds', 'milliseconds', 'utc', 'local', 'selected'].forEach((id, index) => {
+    byId(id).textContent = values?.[index] ?? '—';
+  });
+}
+
+form.addEventListener('submit', event => {
+  event.preventDefault();
+  render();
+});
+entry.addEventListener('input', render);
+zone.addEventListener('change', render);
+form.addEventListener('change', event => {
+  if (event.target.name !== 'format') return;
+  try {
+    const date = parseInput(entry.value.trim(), previousFormat);
+    const nextFormat = form.elements.format.value;
+    entry.value = nextFormat === 'iso' ? date.toISOString() :
+      nextFormat === 'seconds' ? asSeconds(date.getTime()) : String(date.getTime());
+  } catch {
+    // Keep invalid input available for correction.
+  }
+  previousFormat = form.elements.format.value;
+  render();
+});
+let previousFormat = form.elements.format.value;
+byId('now').addEventListener('click', () => {
+  const date = new Date();
+  const format = form.elements.format.value;
+  entry.value = format === 'iso' ? date.toISOString() :
+    format === 'seconds' ? asSeconds(date.getTime()) : String(date.getTime());
+  render();
+});
+render();
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/property-test-case-generator/"><span class="ghub-tag">Tools</span><span>属性测试用例生成器：边界值、随机种子与复现</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/ai-5b75e4/"><span class="ghub-tag">Tools</span><span>实用工具：围绕「最前线丨AI烹饪品牌虎一科技收购纽交所上市公司旗」的交互工作台</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/ai-dev-specs-b8f4c5/"><span class="ghub-tag">Tools</span><span>实用工具：围绕「AI Dev: Specs Don&#x27;t Work」的交互工作台</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>
