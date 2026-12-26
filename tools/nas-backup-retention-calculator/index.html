@@ -1,0 +1,260 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NAS 备份容量计算器｜全量版本与增量快照保留空间估算</title>
+<meta name="description" content="输入 NAS 初始数据、每日改写与净增量、保留天数和预警比例，比较全量版本与增量快照占用，查看逐日曲线与首次超出预警日期。支持 TB 和 TiB，纯离线计算。">
+<style>
+:root{color-scheme:light;--ink:#162e2b;--muted:#50645f;--paper:#f3f5ef;--line:#dce5dd;--green:#00765e;--orange:#a24b2c;--warn:#715490;font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
+[hidden]{display:none!important}*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);line-height:1.55}.wrap{width:min(1220px,calc(100% - 64px));margin:auto}
+header{background:#102e2a;color:#f6faf4;padding:29px 0 40px;border-bottom:4px solid #a9e7b2;background-image:radial-gradient(ellipse at 86% 100%,#1d5145,transparent 57%)}.brand{display:flex;align-items:center;gap:10px;font-size:13px;letter-spacing:.13em;color:#c2e7ca}.brand i{width:20px;height:17px;border:1px solid #a9e7b2;border-radius:4px;position:relative}.brand i:after{content:"";position:absolute;inset:5px 3px;border-block:1px solid #a9e7b2}h1{font-size:clamp(32px,5vw,59px);line-height:1.12;letter-spacing:-.055em;margin:20px 0 12px}header p{margin:0;color:#cee1d6;font-size:15px}
+main{padding:26px 0 40px}.layout{display:grid;grid-template-columns:300px minmax(0,1fr);gap:20px;align-items:start}.panel,.card{background:#fff;border:1px solid var(--line);border-radius:17px}.controls{padding:19px 19px 15px}.row{display:flex;justify-content:space-between;align-items:center;gap:8px}h2{font-size:19px;margin:0;letter-spacing:-.025em}.unit{display:flex;background:#edf2ec;padding:3px;border-radius:8px}button{font:inherit;cursor:pointer}.unit button{border:0;border-radius:6px;background:transparent;color:var(--muted);padding:4px 9px;font-size:12px;font-weight:700}.unit button[aria-pressed=true]{background:#173a33;color:white}.fields{display:grid;gap:10px;margin-top:14px}label{display:block;font-weight:650;font-size:13px}.input{display:block;position:relative;margin-top:4px}.input span{position:absolute;right:11px;top:8px;color:var(--muted);font-size:12px;pointer-events:none}input{width:100%;height:36px;border:1px solid #cbd9cf;border-radius:7px;background:#fafcf9;padding:5px 10px;color:var(--ink);font:inherit;font-size:14px;font-variant-numeric:tabular-nums}input[type=number]{padding-right:43px;appearance:textfield}input::-webkit-inner-spin-button{appearance:none}input:focus-visible,button:focus-visible,summary:focus-visible{outline:2px solid #00765e;outline-offset:2px}.note{font-size:12px;color:var(--muted);margin:10px 0 0}.error{color:#902e20;font-size:13px;margin:8px 0 0}
+.results{display:grid;gap:15px;min-width:0}.cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.card{padding:13px 15px;border-top:3px solid var(--tone)}.card span{display:block;font-size:13px;font-weight:650;color:var(--tone)}.card strong{display:block;font-size:clamp(19px,2.65vw,34px);letter-spacing:-.045em;font-variant-numeric:tabular-nums;line-height:1.18;margin:6px 0;overflow-wrap:anywhere}.card small{display:block;color:var(--muted);font-size:12px}.chart{padding:17px 17px 11px}.chart .row{flex-wrap:wrap}.legend{display:flex;flex-wrap:wrap;gap:8px 13px;font-size:12px;color:var(--muted)}.legend span{display:flex;align-items:center;gap:5px}.legend i{width:16px;border-top:2px solid var(--tone)}.legend .dash{border-top-style:dashed}canvas{display:block;width:100%;height:283px;margin-top:8px}.chart .note{margin-top:3px}.details{padding:13px 17px}.details summary{cursor:pointer;font-weight:700;font-size:14px}.details p,.details li{font-size:13px;color:var(--muted)}.details ul{padding-left:19px}.table-wrap{max-height:230px;overflow:auto;margin-top:8px}table{width:100%;border-collapse:collapse;font-size:12px;font-variant-numeric:tabular-nums;text-align:right}caption{text-align:left;font-weight:650;margin-bottom:5px}th,td{padding:6px;border-bottom:1px solid var(--line)}th:first-child,td:first-child{text-align:left}th{position:sticky;top:0;background:white}footer{border-top:1px solid var(--line);padding:14px 0 25px;color:var(--muted);font-size:12px}
+@media(max-width:860px){.wrap{width:calc(100% - 36px)}.layout{grid-template-columns:240px minmax(0,1fr)}.card{padding:10px}}
+@media(max-width:700px){.layout{grid-template-columns:1fr}.fields{grid-template-columns:repeat(2,minmax(0,1fr))}header{padding:22px 0 27px}main{padding-top:16px}.wrap{width:calc(100% - 24px)}.cards{gap:6px}.card small{font-size:11px}.chart{padding:13px 10px}canvas{height:245px}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/nas-backup-retention-calculator/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="NAS 备份容量计算器｜全量版本与增量快照保留空间估算">
+<meta property="og:description" content="输入 NAS 初始数据、每日改写与净增量、保留天数和预警比例，比较全量版本与增量快照占用，查看逐日曲线与首次超出预警日期。支持 TB 和 TiB，纯离线计算。">
+<meta property="og:url" content="https://yyh12366.github.io/tools/nas-backup-retention-calculator/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="NAS 备份容量计算器｜全量版本与增量快照保留空间估算">
+<meta name="twitter:description" content="输入 NAS 初始数据、每日改写与净增量、保留天数和预警比例，比较全量版本与增量快照占用，查看逐日曲线与首次超出预警日期。支持 TB 和 TiB，纯离线计算。">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<header><div class="wrap">
+<div class="brand"><i aria-hidden="true"></i> 存储规划工具</div>
+<h1>NAS 备份容量计算器</h1>
+<p>保留多个历史版本，需要预留多少空间？比较全量备份与增量快照的逐日占用。</p>
+</div></header>
+<main class="wrap layout">
+<section class="panel controls" aria-labelledby="settings">
+<div class="row"><h2 id="settings">备份参数</h2><div class="unit" role="group" aria-label="容量单位"><button type="button" aria-pressed="true" data-unit="TB">TB</button><button type="button" aria-pressed="false" data-unit="TiB">TiB</button></div></div>
+<form class="fields" autocomplete="off">
+<label>初始数据量<span class="input"><input id="initial" type="number" min="0" step="any" required value="4"><span data-cap>TB</span></span></label>
+<label>每日改写量<span class="input"><input id="rewrite" type="number" min="0" step="any" required value="0.12"><span data-cap>TB</span></span></label>
+<label>每日净增量<span class="input"><input id="growth" type="number" min="0" step="any" required value="0.04"><span data-cap>TB</span></span></label>
+<label>保留天数<span class="input"><input id="days" type="number" min="1" max="3650" step="1" required value="30"><span>天</span></span></label>
+<label>备份可用总容量<span class="input"><input id="capacity" type="number" min="0" step="any" required value="12"><span data-cap>TB</span></span></label>
+<label>剩余空间预警比例<span class="input"><input id="reserve" type="number" min="0" max="100" step="any" required value="20"><span>%</span></span></label>
+<label>备份开始日期<span class="input"><input id="start" type="date" required min="0001-01-01" max="9989-12-31"></span></label>
+</form>
+<p class="note">总容量填写分配给备份的空间。保留天数包含当天版本。</p>
+<p id="error" class="error" role="alert" hidden></p>
+</section>
+<div class="results" id="results">
+<section class="cards" aria-label="容量估算汇总" aria-live="polite">
+<div class="card" style="--tone:var(--orange)"><span>全量版本</span><strong id="full"></strong><small id="full-date"></small></div>
+<div class="card" style="--tone:var(--green)"><span>增量快照</span><strong id="snap"></strong><small id="snap-date"></small></div>
+<div class="card" style="--tone:var(--warn)"><span>占用预警线</span><strong id="limit"></strong><small id="reserved"></small></div>
+</section>
+<section class="panel chart" aria-labelledby="trend">
+<div class="row"><h2 id="trend">逐日占用</h2><div class="legend" aria-label="图例"><span><i style="--tone:var(--orange)"></i>全量版本</span><span><i style="--tone:var(--green)"></i>增量快照</span><span><i class="dash" style="--tone:var(--warn)"></i>预警线</span></div></div>
+<canvas id="plot" role="img" aria-label="逐日备份容量曲线，数据见下方估算明细"></canvas>
+<p class="note" id="chart-note"></p>
+</section>
+<details class="panel details"><summary>估算假设与逐日计算明细</summary>
+<ul>
+<li>每天备份一次。第 1 天仅记录初始数据，第 2 天起每天增加净增量，并改写已有数据。每日改写量只计旧数据，最多计至前一天的数据量。</li>
+<li>全量版本占用为当前保留窗口内各版本的数据量之和，每份版本独立存储。</li>
+<li>增量快照占用为当天数据量加上窗口内每次版本切换产生的旧块。净增量已包含在当天数据量中。旧块按改写量累计，同一块跨天多次改写分别计入。</li>
+<li>每天以过期版本清理完成后的占用计算。两种模型均忽略压缩、额外去重、元数据、回收延迟和备份过程中的临时空间。图表显示首个保留周期，数据持续增长时，窗口滚动后仍可能继续超线。</li>
+<li>预警线 = 可用总容量 × (1 − 预警比例)。占用严格大于该值时标为超线。</li>
+</ul>
+<p id="formula"></p>
+<div class="table-wrap" tabindex="0"><table><caption id="table-title">逐日计算明细</caption><thead><tr><th scope="col">日期</th><th scope="col">当天数据</th><th scope="col">累计旧块</th><th scope="col">全量版本</th><th scope="col">增量快照</th></tr></thead><tbody id="daily"></tbody></table></div>
+</details>
+</div>
+</main>
+<footer><div class="wrap">所有计算都在浏览器本地完成。页面只使用备份参数，不读取文件或采集路径。</div></footer>
+<script>
+"use strict";
+const get = id => document.getElementById(id);
+const capacityIds = ["initial", "rewrite", "growth", "capacity"];
+const factors = {TB: 1, TiB: 2 ** 40 / 1e12};
+const colors = {full: "#a24b2c", snap: "#00765e", limit: "#715490"};
+const format = new Intl.NumberFormat("zh-CN", {maximumFractionDigits: 4});
+const number = value => value !== 0 && (Math.abs(value) < 0.0001 || Math.abs(value) >= 1e12) ? value.toExponential(2) : format.format(value);
+const iso = date => date.toISOString().slice(0, 10);
+const today = new Date();
+get("start").value = [String(today.getFullYear()).padStart(4, "0"), String(today.getMonth() + 1).padStart(2, "0"), String(today.getDate()).padStart(2, "0")].join("-");
+const canonical = Object.fromEntries(capacityIds.map(id => [id, get(id).valueAsNumber]));
+let unit = "TB";
+let model;
+const shown = value => number(value / factors[unit]);
+const amount = value => shown(value) + " " + unit;
+const exceeds = (value, limit) => value - limit > Math.max(value, limit) * Number.EPSILON * 8;
+
+function estimate(initial, rewrite, growth, capacity, days, reserve, start) {
+  const rows = [];
+  let full = 0;
+  let history = 0;
+  for (let index = 0; index < days; index++) {
+    const date = iso(new Date(start + index * 86400000));
+    const current = initial + index * growth;
+    if (index > 0) history += Math.min(rewrite, rows[index - 1].current);
+    full += current;
+    rows.push({date, current, history, full, snap: current + history});
+  }
+  const limit = capacity * (1 - reserve / 100);
+  const first = Object.fromEntries(["full", "snap"].map(key => [key, rows.findIndex(row => exceeds(row[key], limit))]));
+  return {rows, limit, first};
+}
+
+function render() {
+  const days = get("days").valueAsNumber;
+  const reserve = get("reserve").valueAsNumber;
+  const start = get("start").valueAsNumber;
+  const [initial, rewrite, growth, capacity] = capacityIds.map(id => canonical[id]);
+  const invalid = [...document.querySelectorAll("input")].some(input => !input.validity.valid)
+    || !capacityIds.every(id => Number.isFinite(canonical[id]) && canonical[id] >= 0)
+    || capacity <= 0 || Math.max(initial, rewrite, growth, capacity) > 1e100;
+  get("error").hidden = !invalid;
+  get("results").hidden = invalid;
+  if (invalid) {
+    model = undefined;
+    get("error").textContent = "请填写有效参数。总容量须大于 0，保留天数为 1–3650 的整数，预警比例为 0–100%，容量参数上限为 10¹⁰⁰ TB。";
+    return;
+  }
+  model = estimate(initial, rewrite, growth, capacity, days, reserve, start);
+  const {rows, limit, first} = model;
+  const last = rows.at(-1);
+  for (const key of ["full", "snap"]) {
+    get(key).textContent = amount(last[key]);
+    get(key + "-date").textContent = first[key] < 0 ? "本周期内未超预警" : "首次超线 " + rows[first[key]].date;
+  }
+  get("limit").textContent = amount(limit);
+  get("reserved").textContent = "预留 " + amount(capacity * reserve / 100) + "（" + number(reserve) + "%）";
+  get("chart-note").textContent = "第 " + days + " 天占用见上方卡片 · 圆点标示各方案首次超线";
+  get("formula").textContent = "第 " + days + " 天（" + last.date + "）：全量版本为 " + days + " 份完整数据之和，共 " + amount(last.full) + "；增量快照为当天数据 " + amount(last.current) + " 加旧块 " + amount(last.history) + "，共 " + amount(last.snap) + "。";
+  get("table-title").textContent = "逐日计算明细（" + unit + "）";
+  get("daily").innerHTML = rows.map(row => "<tr><th scope='row'>" + row.date + "</th>" + ["current", "history", "full", "snap"].map(key => "<td>" + shown(row[key]) + "</td>").join("") + "</tr>").join("");
+  draw();
+}
+
+function draw() {
+  if (!model) return;
+  const canvas = get("plot");
+  const width = canvas.clientWidth;
+  const height = canvas.clientHeight;
+  if (!width || !height) return;
+  const ratio = window.devicePixelRatio || 1;
+  canvas.width = Math.round(width * ratio);
+  canvas.height = Math.round(height * ratio);
+  const ctx = canvas.getContext("2d");
+  ctx.scale(canvas.width / width, canvas.height / height);
+  ctx.font = "11px system-ui, sans-serif";
+  const {rows, limit, first} = model;
+  const last = rows.at(-1);
+  const peak = Math.max(last.full, last.snap, limit);
+  const step = peak ? peak / 4 || peak : factors[unit] / 4;
+  const topValue = step * 4;
+  const left = Math.max(29, ctx.measureText(shown(topValue)).width + 12);
+  const right = width - 13;
+  const top = 26;
+  const bottom = height - 31;
+  const x = index => rows.length === 1 ? (left + right) / 2 : left + (right - left) * index / (rows.length - 1);
+  const y = value => bottom - (bottom - top) * (value / topValue);
+  function line(x1, y1, x2, y2, color) {
+    ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.strokeStyle = color; ctx.stroke();
+  }
+  ctx.fillStyle = "#50645f";
+  ctx.fillText(unit, left, 13);
+  ctx.textAlign = "right";
+  for (let tick = 0; tick <= 4; tick++) {
+    const value = step * tick;
+    line(left, y(value), right, y(value), "#dce5dd");
+    ctx.fillText(shown(value), left - 7, y(value) + 4);
+  }
+  const divisions = Math.min(rows.length - 1, width < 460 ? 2 : 5);
+  for (let tick = 0; tick <= divisions; tick++) {
+    const index = divisions ? Math.round(tick * (rows.length - 1) / divisions) : 0;
+    ctx.textAlign = index === 0 && divisions ? "left" : index === rows.length - 1 && divisions ? "right" : "center";
+    ctx.fillText(rows[index].date.slice(5), x(index), bottom + 19);
+  }
+  ctx.setLineDash([6, 4]);
+  line(left, y(limit), right, y(limit), colors.limit);
+  ctx.setLineDash([]);
+  const dot = (index, key, radius) => {
+    ctx.beginPath(); ctx.arc(x(index), y(rows[index][key]), radius, 0, 2 * Math.PI);
+    ctx.fillStyle = colors[key]; ctx.fill();
+    ctx.strokeStyle = "#fff"; ctx.lineWidth = 1.4; ctx.stroke();
+  };
+  for (const key of ["full", "snap"]) {
+    ctx.beginPath();
+    rows.forEach((row, index) => index ? ctx.lineTo(x(index), y(row[key])) : ctx.moveTo(x(index), y(row[key])));
+    ctx.strokeStyle = colors[key]; ctx.lineWidth = key === "full" ? 3.5 : 2; ctx.lineJoin = "round"; ctx.stroke();
+    if (rows.length === 1 && first[key] < 0) dot(0, key, key === "full" ? 6 : 3.5);
+  }
+  for (const key of ["full", "snap"]) {
+    const index = first[key];
+    if (index < 0) continue;
+    const overlap = key === "snap" && first.full === index && Math.abs(y(rows[index].full) - y(rows[index].snap)) < 3;
+    dot(index, key, overlap ? 3.5 : 6);
+  }
+}
+
+document.querySelector("form").addEventListener("submit", event => event.preventDefault());
+document.querySelector("form").addEventListener("input", event => {
+  const {id, valueAsNumber} = event.target;
+  if (capacityIds.includes(id)) canonical[id] = valueAsNumber * factors[unit];
+  render();
+});
+document.querySelector(".unit").addEventListener("click", event => {
+  const next = event.target.dataset.unit;
+  if (!next || next === unit) return;
+  unit = next;
+  capacityIds.forEach(id => {
+    if (Number.isFinite(canonical[id])) get(id).value = Number((canonical[id] / factors[unit]).toPrecision(12));
+  });
+  document.querySelectorAll("[data-cap]").forEach(label => label.textContent = unit);
+  document.querySelectorAll("[data-unit]").forEach(button => button.setAttribute("aria-pressed", String(button.dataset.unit === unit)));
+  render();
+});
+new ResizeObserver(draw).observe(get("plot"));
+render();
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/payment-idempotency-simulator/"><span class="ghub-tag">Tools</span><span>支付幂等模拟器：重试与重复扣款自检</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/css-clamp-calculator/"><span class="ghub-tag">Tools</span><span>CSS clamp() 计算器：响应式字号与间距</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/pull-request-review-checklist/"><span class="ghub-tag">Tools</span><span>PR 代码审查清单生成器：按改动类型生成</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>
