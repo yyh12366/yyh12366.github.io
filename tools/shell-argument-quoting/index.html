@@ -1,0 +1,242 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bash 参数引号生成器：空格、变量与文件名</title>
+<meta name="description" content="离线生成保留字面值的 Bash 参数写法，逐项检查空格、单引号、美元符号、通配符和空参数的边界，并一键复制。">
+<style>
+:root{color-scheme:light;--ink:#172821;--muted:#4b6458;--paper:#f4f6ef;--line:#d9e3d8;--accent:#b9f17c;--deep:#152c23;--mono:ui-monospace,SFMono-Regular,Consolas,monospace}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.65 system-ui,sans-serif}button,textarea{font:inherit}button{cursor:pointer}button:focus-visible,textarea:focus-visible{outline:3px solid #547e3a;outline-offset:3px}.wrap{width:min(1080px,calc(100% - 40px));margin:auto}
+header{border-bottom:1px solid var(--line)}header .wrap{min-height:58px;display:flex;align-items:center;justify-content:space-between;gap:12px}.brand{font-weight:800;display:flex;align-items:center;gap:10px}.mark{font:700 16px var(--mono);background:var(--deep);color:var(--accent);padding:5px 8px;border-radius:7px}.offline{font-size:13px;color:var(--muted)}.offline::before{content:"";display:inline-block;width:7px;height:7px;background:#4c8035;border-radius:50%;margin-right:7px}
+.hero{margin:28px 0 32px;padding:clamp(24px,5vw,58px);border-radius:23px;background:radial-gradient(ellipse at 100% 0,#2c5137,transparent 65%),var(--deep);color:#f5faef;display:grid;grid-template-columns:1.2fr 1fr;align-items:center;gap:30px}.hero h1{font-size:clamp(30px,5vw,56px);line-height:1.12;letter-spacing:-.04em;margin:0 0 14px}.hero p{margin:0;color:#c5dbc8}.terminal{border:1px solid #52745c;background:#102219;border-radius:13px;padding:16px 18px;min-width:0;font:14px/1.8 var(--mono);overflow-wrap:anywhere}.terminal strong{color:var(--accent)}.terminal small{display:block;color:#b8d2bc;margin-top:8px}
+h2,h3,p{margin:0}h2{font-size:23px}h3{font-size:15px}.examples{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 22px}.btn,.chip{border:1px solid var(--line);border-radius:9px;padding:7px 12px;background:#fff;color:var(--ink);font-weight:650}.btn:hover,.chip:hover,.chip[aria-pressed=true]{background:#e5f2d8;border-color:#a7c297}.primary{background:var(--accent);border-color:#a0d667}.primary:hover{background:#a9e66a}button:disabled{opacity:.55;cursor:default}.toolbar,.card-head,.result-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}.toolbar{margin-bottom:10px}.muted{color:var(--muted);font-size:13px}.cards{display:grid;gap:10px}.card,.result,.lesson{background:#fff;border:1px solid var(--line);border-radius:15px;padding:15px}.card-head{margin-bottom:10px}.actions{display:flex;gap:6px;flex-wrap:wrap}.row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.label{display:block;color:var(--muted);font-size:13px;font-weight:700;margin-bottom:5px}.value{display:block;margin:0;width:100%;min-height:58px;padding:9px 10px;background:#f3f6ef;border:1px solid #dce5d9;border-radius:8px;font:14px/1.45 var(--mono);color:var(--ink);white-space:pre-wrap;overflow-wrap:anywhere;tab-size:4}textarea.value{resize:vertical;background:#fbfcfa}.quoted{background:#edf6e7}.result{margin-top:12px;background:#eaf1e6}.result .value{margin-top:9px;background:#fff;min-height:40px}.status{min-height:25px;margin:5px 0 15px;color:#38533d;font-size:13px}.lessons{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:10px 0 24px}.lesson code{display:block;background:#edf3e9;border-radius:6px;padding:5px 8px;margin:7px 0;font:13px var(--mono);overflow-wrap:anywhere}.lesson p{font-size:13px;color:var(--muted)}footer{border-top:1px solid var(--line);padding:16px 0 24px}
+@media(max-width:700px){.hero{grid-template-columns:1fr;gap:18px}.lessons{grid-template-columns:1fr}}
+@media(max-width:540px){.wrap{width:calc(100% - 24px)}.row{grid-template-columns:1fr}.hero{margin-top:16px}.card,.result{padding:12px}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/shell-argument-quoting/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="Bash 参数引号生成器：空格、变量与文件名">
+<meta property="og:description" content="离线生成保留字面值的 Bash 参数写法，逐项检查空格、单引号、美元符号、通配符和空参数的边界，并一键复制。">
+<meta property="og:url" content="https://yyh12366.github.io/tools/shell-argument-quoting/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="Bash 参数引号生成器：空格、变量与文件名">
+<meta name="twitter:description" content="离线生成保留字面值的 Bash 参数写法，逐项检查空格、单引号、美元符号、通配符和空参数的边界，并一键复制。">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<header><div class="wrap"><div class="brand"><span class="mark" aria-hidden="true">&gt;_</span>Bash 参数引号生成器</div><span class="offline">离线可用</span></div></header>
+<main class="wrap">
+<section class="hero" aria-labelledby="title">
+<div><h1 id="title">给 Bash 参数<br>加上引号</h1><p>保留空格、符号和空值，逐项确认 Bash 收到的参数。</p></div>
+<div class="terminal"><div><strong>$</strong> printf '%s\n' 'demo file.txt' '$DEMO'</div><div>demo file.txt<br>$DEMO</div><small>两个参数值 · 美元符号按字面保留</small></div>
+</section>
+<section aria-labelledby="editor">
+<h2 id="editor">生成参数</h2>
+<p class="muted">请选择示例，或直接编辑原始值。点击示例会替换当前参数。</p>
+<div class="examples" id="examples" role="group" aria-label="选择示例"></div>
+<div class="toolbar"><span id="count" class="muted"></span><button class="btn" id="add" type="button">＋ 添加参数</button></div>
+<div class="cards" id="cards"></div>
+<div class="result"><div class="result-head"><div><h3>合并结果</h3><p class="muted">按卡片顺序拼接，可粘贴到 Bash 命令的参数位置。</p></div><button class="btn primary" type="button" id="copy-all">复制全部</button></div><pre class="value" id="combined"></pre></div>
+<p id="status" class="status" role="status"></p>
+</section>
+<section aria-labelledby="lesson-title">
+<h2 id="lesson-title">省略引号会怎样？</h2>
+<div class="lessons">
+<article class="lesson"><h3>空格与拆词</h3><code>demo file.txt</code><p>直接写入命令会成为两个单词。未引用的变量展开结果也可能按 IFS 拆词。<code>'demo file.txt'</code>保留一个参数。</p></article>
+<article class="lesson"><h3>美元符号与通配符</h3><code>$DEMO *.txt</code><p>在默认设置下，变量会展开，通配符会匹配文件名。<code>'$DEMO' '*.txt'</code>保留两个字面参数。</p></article>
+<article class="lesson"><h3>单引号与空参数</h3><code>'can'\''t' ''</code><p>反斜杠在引号外保留一个单引号，相邻片段拼成一个参数。两个连续单引号保留一个空参数。</p></article>
+</div>
+</section>
+</main>
+<footer><div class="wrap muted">请仅输入脱敏测试值。输入只在页面内转换，无命令执行、上传、埋点或持久化。</div></footer>
+<script>
+'use strict';
+
+const presets = [
+  ['空格', 'demo file.txt'],
+  ['单引号', "can't"],
+  ['美元符号', '$DEMO'],
+  ['通配符', '*.txt'],
+  ['空参数', '']
+];
+const cards = document.querySelector('#cards');
+const examples = document.querySelector('#examples');
+const combined = document.querySelector('#combined');
+const copyAll = document.querySelector('#copy-all');
+const count = document.querySelector('#count');
+const status = document.querySelector('#status');
+const rows = [];
+let activeRow;
+
+function quote(value) {
+  return "'" + value.replaceAll("'", "'\\''") + "'";
+}
+
+function element(tag, className, content) {
+  const node = document.createElement(tag);
+  node.className = className;
+  if (content !== undefined) node.textContent = content;
+  return node;
+}
+
+function button(label, className, action) {
+  const node = element('button', className, label);
+  node.type = 'button';
+  node.addEventListener('click', action);
+  return node;
+}
+
+async function copy(value) {
+  try {
+    await navigator.clipboard.writeText(value);
+    status.textContent = '已复制到剪贴板。';
+  } catch {
+    const backup = element('textarea', 'value');
+    backup.value = value;
+    backup.style.position = 'fixed';
+    backup.style.opacity = '0';
+    const previous = document.activeElement;
+    document.body.append(backup);
+    try {
+      backup.select();
+      if (!document.execCommand('copy')) throw new Error('Copy unavailable');
+      status.textContent = '已复制到剪贴板。';
+    } catch {
+      status.textContent = '复制失败，请选中结果后手动复制。';
+    } finally {
+      backup.remove();
+      previous.focus();
+    }
+  }
+}
+
+function refresh() {
+  const valid = rows.every(row => !row.input.value.includes('\0'));
+  rows.forEach((row, index) => {
+    const value = row.input.value;
+    const invalid = value.includes('\0');
+    row.heading.textContent = '参数 ' + (index + 1);
+    row.card.setAttribute('aria-label', row.heading.textContent);
+    row.input.setAttribute('aria-label', row.heading.textContent + '的原始值');
+    row.input.setAttribute('aria-invalid', String(invalid));
+    row.output.textContent = invalid ? 'Bash 参数不能包含 NUL 字符' : quote(value);
+    row.boundary.textContent = invalid ? '无法表示' : JSON.stringify([value]);
+    row.copy.disabled = invalid;
+    row.remove.disabled = rows.length === 1;
+  });
+  combined.textContent = valid ? rows.map(row => row.output.textContent).join(' ') : '请移除 NUL 字符后再生成。';
+  copyAll.disabled = !valid;
+  count.textContent = rows.length + ' 个参数 · 示例应用到第 ' + (rows.indexOf(activeRow) + 1) + ' 项';
+  Array.from(examples.children).forEach((chip, index) => {
+    chip.setAttribute('aria-pressed', String(activeRow.input.value === presets[index][1]));
+  });
+}
+
+function addRow(value) {
+  const card = element('section', 'card');
+  const head = element('div', 'card-head');
+  const heading = element('h3', '');
+  const actions = element('div', 'actions');
+  const columns = element('div', 'row');
+  const input = element('textarea', 'value');
+  input.rows = 2;
+  input.spellcheck = false;
+  input.placeholder = '空白表示空参数';
+  input.value = value;
+  const output = element('pre', 'value quoted');
+  const boundary = element('pre', 'value');
+  const row = { card, heading, input, output, boundary };
+  row.copy = button('复制', 'btn', () => copy(output.textContent));
+  row.remove = button('移除', 'btn', () => {
+    const index = rows.indexOf(row);
+    rows.splice(index, 1);
+    card.remove();
+    activeRow = rows[Math.min(index, rows.length - 1)];
+    activeRow.input.focus();
+    refresh();
+  });
+  actions.append(row.copy, row.remove);
+  head.append(heading, actions);
+  const original = element('label', '');
+  original.append(element('span', 'label', '原始值'), input);
+  const quoted = element('div', '');
+  quoted.append(element('span', 'label', '引用结果'), output);
+  const expected = element('div', '');
+  expected.append(element('span', 'label', '预期边界 · JSON 数组'), boundary);
+  columns.append(original, quoted, expected);
+  card.append(head, columns);
+  cards.append(card);
+  rows.push(row);
+  activeRow = row;
+  input.addEventListener('input', () => {
+    status.textContent = '';
+    refresh();
+  });
+  card.addEventListener('focusin', () => {
+    activeRow = row;
+    refresh();
+  });
+  return row;
+}
+
+for (const [label, value] of presets) {
+  examples.append(button(label, 'chip', () => {
+    activeRow.input.value = value;
+    status.textContent = '';
+    refresh();
+  }));
+}
+document.querySelector('#add').addEventListener('click', () => {
+  status.textContent = '';
+  addRow('').input.focus();
+});
+copyAll.addEventListener('click', () => copy(combined.textContent));
+
+const firstRow = addRow(presets[0][1]);
+addRow(presets[2][1]);
+addRow(presets[4][1]);
+activeRow = firstRow;
+refresh();
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/payment-idempotency-simulator/"><span class="ghub-tag">Tools</span><span>支付幂等模拟器：重试与重复扣款自检</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/css-clamp-calculator/"><span class="ghub-tag">Tools</span><span>CSS clamp() 计算器：响应式字号与间距</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/pull-request-review-checklist/"><span class="ghub-tag">Tools</span><span>PR 代码审查清单生成器：按改动类型生成</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>

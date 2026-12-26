@@ -1,0 +1,310 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="在浏览器离线预览 HTML 表单生成的有序 FormData，理解复选框、禁用与只读控件、同名字段、空值和提交按钮的区别。">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; form-action 'none'; base-uri 'none'">
+<title>HTML 表单提交预览器 · FormData 工具</title>
+<style>
+:root{color-scheme:light;--paper:#f7f6f2;--ink:#211c30;--muted:#625b71;--purple:#562bbb;--lavender:#ede5ff;--line:#e3deea;--white:#fff;--mono:ui-monospace,Consolas,monospace}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.55 system-ui,sans-serif}
+.wrap{width:min(1160px,calc(100% - 48px));margin:auto}
+header{border-bottom:1px solid var(--line)}
+.bar{min-height:65px;display:flex;justify-content:space-between;align-items:center;gap:12px}
+.brand,.offline{display:flex;align-items:center;gap:9px}
+.brand{font-weight:750}.mark{background:var(--purple);color:white;border-radius:8px;padding:4px 7px;font:700 15px/1.35 var(--mono)}
+.offline{color:var(--muted);font-size:13px}.offline::before{content:"";width:8px;height:8px;background:#39845e;border-radius:50%}
+.hero{margin:36px 0 26px;padding:30px 36px;border-radius:22px;background:var(--lavender);position:relative;overflow:hidden}
+.hero::after{content:"[ ]";position:absolute;right:35px;top:50%;transform:translateY(-50%);font:700 clamp(90px,13vw,174px)/1 var(--mono);letter-spacing:-.17em;color:#ddd0f8;pointer-events:none}
+.hero> *{position:relative;z-index:1}.eyebrow{margin:0;color:var(--purple);font:700 13px/1.5 var(--mono);letter-spacing:.09em}
+h1{font-size:clamp(27px,4.7vw,52px);line-height:1.15;margin:9px 0 12px;letter-spacing:-.04em}
+.hero p:last-child{margin:0;color:#4e4066;max-width:43em}
+.layout{display:grid;grid-template-columns:1fr 1fr;align-items:start;gap:22px;padding-bottom:32px}
+.panel{background:var(--white);border:1px solid var(--line);border-radius:18px;min-width:0;overflow:hidden}
+.panel-head{padding:20px 22px 16px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+h2,h3,p{margin:0}h2{font-size:20px}h3{font-size:15px}
+.form-body,.results{padding:0 22px 20px}
+fieldset{margin:0;padding:12px 0 13px;border:0;border-bottom:1px solid var(--line);min-inline-size:0}
+legend{float:left;width:100%;font-weight:720;padding:0;margin:0 0 7px}
+.edit{display:grid;grid-template-columns:1fr 1fr;gap:8px;clear:both}
+.edit label,.field-label{display:grid;gap:3px;color:var(--muted);font-size:12px;min-width:0}
+input[type=text],select{width:100%;min-width:0;border:1px solid #cdc4db;border-radius:7px;background:white;color:var(--ink);padding:7px 9px;font:14px var(--mono)}
+input:disabled,select:disabled{background:#f1eef5;color:#625b71}
+input[readonly]{background:#faf7ff}
+.opts,.actions{display:flex;flex-wrap:wrap;gap:8px 14px;margin-top:9px;align-items:center;font-size:13px}
+.opts label{display:inline-flex;align-items:center;gap:4px}
+input[type=checkbox]{accent-color:var(--purple);width:16px;height:16px;margin:0}
+button{border:1px solid #d7c9ef;border-radius:8px;background:#f6f1ff;color:#452095;padding:7px 12px;cursor:pointer;font:inherit;font-size:13px;font-weight:700}
+button[aria-pressed=true]{background:var(--purple);border-color:var(--purple);color:white}
+:focus-visible{outline:3px solid #8760e0;outline-offset:3px}
+.actions{margin-top:12px}.hint{color:var(--muted);font-size:13px;margin-top:8px}
+select{min-height:81px}option{padding:2px 5px;border-radius:4px}
+.stats{display:flex;flex-wrap:wrap;gap:6px;margin:15px 0 12px}
+.pill{background:#f0e9ff;color:#462389;padding:3px 8px;border-radius:999px;font-size:12px;font-weight:650}
+.result-table{width:100%;table-layout:fixed;border-collapse:collapse;font-size:13px}
+th,td{text-align:left;padding:8px 5px;border-bottom:1px solid var(--line);vertical-align:top;overflow-wrap:anywhere}
+th{color:var(--muted);background:#f7f4fb}th:first-child{width:37px}th:nth-child(2){width:26%}th:nth-child(3){width:25%}
+code{font-family:var(--mono);white-space:pre-wrap}.empty{color:#775019}.duplicate{color:var(--purple)}
+.audit{margin-top:16px;border-radius:10px;background:#f7f4fb;padding:11px 12px}
+.audit ul{padding-left:18px;margin:6px 0 0;font-size:13px;color:var(--muted);overflow-wrap:anywhere}
+.copybox{margin-top:12px}.copybox summary{cursor:pointer;color:var(--purple)}
+textarea{display:block;width:100%;min-height:112px;margin-top:8px;font:13px var(--mono)}
+footer{border-top:1px solid var(--line);padding:13px 0 23px;color:var(--muted);font-size:13px}
+@media(max-width:760px){.layout{grid-template-columns:1fr}.wrap{width:calc(100% - 28px)}.hero{margin-top:20px;padding:23px 18px}.hero::after{display:none}.panel-head{padding:16px}.form-body,.results{padding-left:16px;padding-right:16px}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/html-form-data-preview/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="HTML 表单提交预览器 · FormData 工具">
+<meta property="og:description" content="在浏览器离线预览 HTML 表单生成的有序 FormData，理解复选框、禁用与只读控件、同名字段、空值和提交按钮的区别。">
+<meta property="og:url" content="https://yyh12366.github.io/tools/html-form-data-preview/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="HTML 表单提交预览器 · FormData 工具">
+<meta name="twitter:description" content="在浏览器离线预览 HTML 表单生成的有序 FormData，理解复选框、禁用与只读控件、同名字段、空值和提交按钮的区别。">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<header><div class="wrap bar"><span class="brand"><span class="mark" aria-hidden="true">{ }</span> 表单实验室</span><span class="offline">离线可用</span></div></header>
+<main class="wrap">
+<section class="hero" aria-labelledby="title">
+<p class="eyebrow">HTML / FORMDATA</p>
+<h1 id="title">表单提交预览器</h1>
+<p>切换控件状态，观察浏览器会收集哪些键值对，以及它们的顺序。</p>
+</section>
+<noscript><p>请启用 JavaScript 以使用实时预览。</p></noscript>
+<div class="layout">
+<section class="panel" aria-labelledby="form-title">
+<div class="panel-head"><h2 id="form-title">编辑示例表单</h2><button type="reset" form="demo">一键重置</button></div>
+<form id="demo" class="form-body" autocomplete="off">
+<fieldset><legend>文本字段 A</legend><div class="edit">
+<label>字段名<input type="text" value="tag" data-name="text-a"></label>
+<label>字段值<input type="text" id="text-a" name="tag" value="demo-alpha"></label>
+</div><div class="opts"><label><input type="checkbox" data-disable="text-a">禁用</label><label><input type="checkbox" data-readonly="text-a">只读</label></div></fieldset>
+<fieldset><legend>文本字段 B</legend><div class="edit">
+<label>字段名<input type="text" value="tag" data-name="text-b"></label>
+<label>字段值<input type="text" id="text-b" name="tag" value=""></label>
+</div><div class="opts"><label><input type="checkbox" data-disable="text-b">禁用</label><label><input type="checkbox" data-readonly="text-b" checked>只读</label></div></fieldset>
+<fieldset><legend>复选框</legend><div class="edit">
+<label>字段名<input type="text" value="extra" data-name="flag"></label>
+<label>字段值<input type="text" value="yes" data-value="flag"></label>
+</div><div class="opts"><label><input type="checkbox" id="flag" name="extra" value="yes">勾选</label><label><input type="checkbox" data-disable="flag">禁用</label></div></fieldset>
+<fieldset><legend>多选列表</legend>
+<div class="edit"><label>字段名<input type="text" value="color" data-name="colors"></label>
+<label>选项（可多选）
+<select id="colors" name="color" multiple size="3">
+<option value="amber" selected>琥珀 · amber</option>
+<option value="mint">薄荷 · mint</option>
+<option value="violet" selected>紫罗兰 · violet</option>
+</select></label></div>
+<div class="opts"><label><input type="checkbox" data-disable="colors">禁用</label><button type="button" id="clear-colors">清空选择</button></div>
+<p class="hint">桌面可用 Ctrl 或 ⌘ 切换单项。</p>
+</fieldset>
+<fieldset><legend>提交按钮</legend>
+<div class="actions"><button type="submit" id="save" name="action" value="save" aria-pressed="true">保存草稿</button><button type="submit" id="publish" name="action" value="publish" aria-pressed="false">预览发布</button><button type="button" id="no-submit" aria-pressed="false">无提交按钮</button></div>
+<p class="hint">点击按钮可预览该按钮参与提交时的结果。</p>
+</fieldset>
+<p class="hint">请使用虚构字段名和值。页面只在本地即时处理输入。</p>
+</form>
+</section>
+<section class="panel" aria-labelledby="result-title">
+<div class="panel-head"><h2 id="result-title">FormData 预览</h2><button type="button" id="copy">复制脱敏示例</button></div>
+<div class="results">
+<div class="stats" id="stats" role="status"></div>
+<table class="result-table"><thead><tr><th scope="col">序</th><th scope="col">键</th><th scope="col">值</th><th scope="col">纳入原因</th></tr></thead><tbody id="rows"></tbody></table>
+<p class="hint"><code>""</code> 表示键存在且值为空。省略项没有对应的键值对。同名键按原顺序各占一行。</p>
+<div class="audit"><h3>省略项</h3><ul id="omitted"></ul></div>
+<p class="hint" id="copy-status" role="status" hidden></p>
+<details class="copybox" id="copy-fallback" hidden><summary>手动复制脱敏示例</summary><textarea id="copy-text" aria-label="脱敏示例文本" readonly></textarea></details>
+</div>
+</section>
+</div>
+</main>
+<footer><div class="wrap">原生 FormData · 无网络提交 · 无本地存储</div></footer>
+<script>
+'use strict';
+const byId = (id) => document.getElementById(id);
+const form = byId('demo');
+const colors = byId('colors');
+const submitButtons = [byId('save'), byId('publish')];
+const noSubmit = byId('no-submit');
+const labels = new Map([
+  [byId('text-a'), '文本字段 A'], [byId('text-b'), '文本字段 B'],
+  [byId('flag'), '复选框'], [colors, '多选列表'],
+  [submitButtons[0], '保存草稿'], [submitButtons[1], '预览发布']
+]);
+let submitter = submitButtons[0];
+const safeExample = JSON.stringify([
+  ['tag', 'demo-alpha'], ['tag', ''], ['color', 'amber'],
+  ['color', 'violet'], ['action', 'save']
+], null, 2);
+
+function syncControls() {
+  for (const editor of form.querySelectorAll('[data-name]')) byId(editor.dataset.name).name = editor.value;
+  for (const toggle of form.querySelectorAll('[data-disable]')) byId(toggle.dataset.disable).disabled = toggle.checked;
+  for (const toggle of form.querySelectorAll('[data-readonly]')) byId(toggle.dataset.readonly).readOnly = toggle.checked;
+  for (const editor of form.querySelectorAll('[data-value]')) byId(editor.dataset.value).value = editor.value;
+  byId('clear-colors').disabled = colors.disabled;
+  for (const button of [...submitButtons, noSubmit]) {
+    button.setAttribute('aria-pressed', String(button === (submitter ?? noSubmit)));
+  }
+}
+
+function describeControls() {
+  const included = [];
+  const omitted = [];
+  for (const [control, label] of labels) {
+    const key = control.name ? '（' + JSON.stringify(control.name) + '）' : '';
+    const omit = (reason) => omitted.push(label + key + ' · ' + reason);
+    if (control.disabled) omit('已禁用');
+    else if (!control.name) omit('字段名为空');
+    else if (control === colors) {
+      for (const option of colors.options) {
+        if (option.selected) included.push(label + ' · 选项已选中');
+        else omit(option.textContent + ' 未选中');
+      }
+    } else if (control.type === 'checkbox') {
+      if (control.checked) included.push(label + ' · 已勾选');
+      else omit('未勾选');
+    } else if (control.type === 'submit') {
+      if (control === submitter) included.push(label + ' · 本次提交按钮');
+      else omit('本次未使用');
+    } else {
+      included.push(label + (control.readOnly ? ' · 只读仍纳入' : ' · 已启用'));
+    }
+  }
+  return { included, omitted };
+}
+
+function render() {
+  syncControls();
+  const pairs = [...new FormData(form, submitter)];
+  const { included, omitted } = describeControls();
+  const counts = new Map();
+  for (const [key] of pairs) counts.set(key, (counts.get(key) ?? 0) + 1);
+  const duplicateCount = [...counts.values()].filter((count) => count > 1).length;
+  const emptyCount = pairs.filter(([, value]) => value === '').length;
+  byId('stats').replaceChildren(...[
+    pairs.length + ' 条键值对', duplicateCount + ' 个同名键', emptyCount + ' 个空值'
+  ].map((label) => {
+    const badge = document.createElement('span');
+    badge.className = 'pill';
+    badge.textContent = label;
+    return badge;
+  }));
+
+  const rows = byId('rows');
+  rows.replaceChildren();
+  pairs.forEach(([key, value], index) => {
+    const row = rows.insertRow();
+    row.insertCell().textContent = index + 1;
+    const keyCode = document.createElement('code');
+    keyCode.textContent = JSON.stringify(key);
+    if (counts.get(key) > 1) keyCode.className = 'duplicate';
+    row.insertCell().append(keyCode);
+    const valueCode = document.createElement('code');
+    valueCode.textContent = JSON.stringify(value);
+    if (value === '') valueCode.className = 'empty';
+    row.insertCell().append(valueCode);
+    row.insertCell().textContent = included[index];
+  });
+  if (!pairs.length) {
+    const cell = rows.insertRow().insertCell();
+    cell.colSpan = 4;
+    cell.textContent = '当前没有可提交的键值对。';
+  }
+  byId('omitted').replaceChildren(...(omitted.length ? omitted : ['当前无省略项。']).map((label) => {
+    const item = document.createElement('li');
+    item.textContent = label;
+    return item;
+  }));
+}
+
+form.addEventListener('submit', (event) => {
+  event.preventDefault();
+  submitter = event.submitter;
+  render();
+});
+form.addEventListener('input', render);
+form.addEventListener('reset', () => {
+  submitter = submitButtons[0];
+  copyStatus.hidden = true;
+  fallback.hidden = true;
+  queueMicrotask(render);
+});
+noSubmit.addEventListener('click', () => {
+  submitter = null;
+  render();
+});
+byId('clear-colors').addEventListener('click', () => {
+  colors.selectedIndex = -1;
+  render();
+});
+
+const copyStatus = byId('copy-status');
+const fallback = byId('copy-fallback');
+const copyText = byId('copy-text');
+byId('copy').addEventListener('click', async () => {
+  copyText.value = safeExample;
+  copyStatus.hidden = false;
+  try {
+    await navigator.clipboard.writeText(safeExample);
+    fallback.hidden = true;
+    copyStatus.textContent = '已复制固定虚构示例。';
+  } catch {
+    fallback.hidden = false;
+    fallback.open = true;
+    copyText.select();
+    if (document.execCommand('copy')) {
+      fallback.hidden = true;
+      copyStatus.textContent = '已复制固定虚构示例。';
+    } else {
+      copyText.focus();
+      copyText.select();
+      copyStatus.textContent = '请手动复制已选中的固定虚构示例。';
+    }
+  }
+});
+render();
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/curl-to-fetch/"><span class="ghub-tag">Tools</span><span>cURL 转 Fetch 离线转换器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/container-query-compare/"><span class="ghub-tag">Tools</span><span>容器查询与媒体查询对比页</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/csv-export-example/"><span class="ghub-tag">Tools</span><span>原生 JavaScript CSV 导出案例</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>
