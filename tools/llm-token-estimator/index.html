@@ -1,0 +1,268 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>LLM Token Estimator &amp; Context Window Calculator | Offline</title>
+  <meta name="description" content="Estimate LLM tokens for English, Chinese, and code. Count Unicode characters and UTF-8 bytes, adjust token ratios, and check remaining context window capacity offline.">
+  <style>
+    :root{color-scheme:light;--paper:#f7f8f2;--surface:#fff;--ink:#17251e;--muted:#506156;--line:#dce3d9;--green:#26553c;--lime:#dcf69c;--mono:"SFMono-Regular",Consolas,monospace}
+    *{box-sizing:border-box}
+    body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.55 system-ui,sans-serif}
+    .shell{max-width:1184px;padding:0 32px;margin:auto}
+    header{border-bottom:1px solid var(--line)}
+    .bar,footer{display:flex;justify-content:space-between;align-items:center;gap:12px;padding-block:16px}
+    .brand{display:flex;align-items:center;gap:10px;font-weight:750;letter-spacing:-.02em}
+    .mark{display:grid;grid-template-columns:repeat(2,5px);gap:3px;padding:8px;background:var(--green);border-radius:8px}
+    .mark i{width:5px;height:5px;background:var(--lime);border-radius:1px}
+    .mark i:last-child{opacity:.45}
+    .offline{font:12px var(--mono);color:var(--green);display:flex;align-items:center;gap:8px}
+    .offline::before{content:"";width:7px;height:7px;border-radius:50%;background:#50772e}
+    main{padding-block:28px}
+    .hero{position:relative;overflow:hidden;display:grid;grid-template-columns:minmax(0,1fr) 220px;align-items:center;gap:16px;padding:29px 36px 32px;background:#1e3d2e;color:#fff;border-radius:20px}
+    h1,h2,p{margin:0}
+    h1{font-size:clamp(36px,5.3vw,66px);font-weight:740;letter-spacing:-.066em;line-height:1.04;margin-bottom:12px}
+    .hero p{color:#e0ebdf;max-width:550px;font-size:16px}
+    .art{height:126px;display:grid;grid-template-columns:repeat(6,1fr);grid-template-rows:repeat(4,1fr);gap:5px;transform:rotate(-9deg);margin:0 10px}
+    .art i{border:1px solid #7b9f80;border-radius:5px;background:#335843}
+    .art i:nth-child(3n){background:#548266}
+    .art i:nth-child(5n),.art i:nth-child(7n){background:var(--lime);border-color:var(--lime)}
+    .art i:nth-child(4n){background:transparent}
+    .layout{display:grid;grid-template-columns:minmax(0,1.44fr) minmax(0,1fr);gap:18px;margin-top:18px;align-items:stretch}
+    .panel,details{background:var(--surface);border:1px solid var(--line);border-radius:16px}
+    .panel{padding:20px}
+    .heading{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px}
+    h2{font-size:20px;letter-spacing:-.035em;line-height:1.2}
+    .muted{color:var(--muted);font-size:13px}
+    button,input,textarea{font:inherit;color:inherit}
+    button{cursor:pointer;background:var(--paper);border:1px solid var(--line);border-radius:7px;padding:5px 9px;font-size:13px}
+    button:hover{background:#eaf2de;border-color:#9eb297}
+    button:focus-visible,input:focus-visible,textarea:focus-visible,summary:focus-visible{outline:2px solid #458153;outline-offset:2px}
+    .samples{display:flex;flex-wrap:wrap;align-items:center;gap:7px;margin:0 0 10px}
+    textarea{display:block;width:100%;min-height:214px;resize:vertical;border:1px solid var(--line);background:#fafbf8;border-radius:10px;padding:12px;font:14px/1.6 var(--mono)}
+    textarea::placeholder{color:#607066}
+    .metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}
+    .metric{padding:10px 11px;border-radius:9px;background:var(--paper);min-width:0}
+    .metric:last-child{background:#e8f5cd}
+    .metric span{display:block;font-size:12px;color:#3f5144}
+    output{display:block;font:700 22px/1.3 var(--mono);overflow-wrap:anywhere}
+    .fields{display:grid;gap:9px;margin:13px 0}
+    .fields label{display:grid;grid-template-columns:minmax(0,1fr) minmax(100px,37%);align-items:center;gap:8px;font-size:13px;font-weight:650}
+    input{width:100%;min-width:0;padding:6px 8px;border:1px solid #cdd9ce;border-radius:7px;background:#fafbf8;font:13px/1.5 var(--mono)}
+    .result{padding:13px;border-radius:10px;background:#edf4e9}
+    .result[data-state="warning"]{background:#fff1cf;color:#604100}
+    .result[data-state="over"]{background:#fae8e4;color:#772b21}
+    .result output{font-size:clamp(20px,3vw,30px);margin:3px 0}
+    .status{font-size:13px;font-weight:700}
+    .track{height:7px;background:#d8e3d6;border-radius:10px;margin-top:13px;position:relative;overflow:hidden}
+    .track i{position:absolute;inset:0 auto 0 0;background:#87a88b}
+    .track i:last-child{background:#406d50}
+    .track-label{margin-top:5px}
+    details{margin-top:18px;padding:13px 20px}
+    summary{font-weight:700;cursor:pointer}
+    .details-body{margin-top:10px}
+    .rates{display:grid;grid-template-columns:minmax(0,1fr) repeat(2,minmax(58px,90px));gap:6px 10px;align-items:center;max-width:580px;margin:10px 0}
+    .formula{margin:8px 0}
+    .error{min-height:0;color:#8a2f22;font-size:13px}
+    .error:not(:empty){margin:6px 0}
+    footer{border-top:1px solid var(--line);color:var(--muted);font-size:13px}
+    @media(max-width:790px){.layout{grid-template-columns:1fr}.hero{grid-template-columns:minmax(0,1fr) 132px}.art{height:86px}}
+    @media(max-width:480px){.shell{padding-inline:14px}.hero{grid-template-columns:1fr;padding:24px 18px}.art{display:none}.panel{padding:14px}.metric{padding:8px 6px}.metric output{font-size:17px}.bar,footer{flex-wrap:wrap}}
+  </style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/llm-token-estimator/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="LLM Token Estimator &amp; Context Window Calculator | Offline">
+<meta property="og:description" content="Estimate LLM tokens for English, Chinese, and code. Count Unicode characters and UTF-8 bytes, adjust token ratios, and check remaining context window capacit…">
+<meta property="og:url" content="https://yyh12366.github.io/tools/llm-token-estimator/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="LLM Token Estimator &amp; Context Window Calculator | Offline">
+<meta name="twitter:description" content="Estimate LLM tokens for English, Chinese, and code. Count Unicode characters and UTF-8 bytes, adjust token ratios, and check remaining context window capacit…">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+  <header><div class="shell bar">
+    <div class="brand"><span class="mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span> Token Estimator</div>
+    <span class="offline">Runs offline</span>
+  </div></header>
+  <main class="shell">
+    <section class="hero" aria-labelledby="title">
+      <div><h1 id="title">LLM Token Estimator</h1><p>Count characters and UTF-8 bytes, estimate tokens, and see how much room is left in your model’s context window.</p></div>
+      <div class="art" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+    </section>
+    <div class="layout">
+      <section class="panel" aria-labelledby="prompt-heading">
+        <div class="heading"><h2 id="prompt-heading"><label for="prompt">Prompt text</label></h2></div>
+        <div class="samples"><span class="muted">Load example</span>
+          <button type="button" data-sample="empty">Empty</button>
+          <button type="button" data-sample="english">English</button>
+          <button type="button" data-sample="mixed">Mixed + code</button>
+        </div>
+        <textarea id="prompt" placeholder="Paste English, 中文, or code here…" spellcheck="false" autocomplete="off"></textarea>
+        <div class="metrics">
+          <div class="metric"><span id="chars-label">Unicode characters</span><output id="chars" aria-labelledby="chars-label">0</output></div>
+          <div class="metric"><span id="bytes-label">UTF-8 bytes</span><output id="bytes" aria-labelledby="bytes-label">0</output></div>
+          <div class="metric"><span id="tokens-label">Estimated tokens</span><output id="tokens" aria-labelledby="tokens-label">0</output></div>
+        </div>
+      </section>
+      <section class="panel" aria-labelledby="budget-heading">
+        <div class="heading"><h2 id="budget-heading">Context budget</h2></div>
+        <p class="muted">Set your model’s context limit and reserve space for output and message overhead.</p>
+        <div class="fields">
+          <label>Context limit <input id="limit" type="number" value="8192" min="1" max="1000000000000" step="1" required></label>
+          <label>Reserved output <input id="reserve" type="number" value="1024" min="0" max="1000000000000" step="1" required></label>
+          <label>Extra message overhead <input id="overhead" type="number" value="0" min="0" max="1000000000000" step="1" required></label>
+        </div>
+        <p class="error" id="budget-error" role="status"></p>
+        <div class="result" id="result">
+          <div class="muted" id="remaining-label">Remaining tokens</div>
+          <output id="remaining" aria-labelledby="remaining-label">7,168</output>
+          <p class="status" id="status" role="status">Within estimated limit</p>
+        </div>
+        <div class="track" aria-hidden="true"><i id="usage-high"></i><i id="usage-low"></i></div>
+        <p class="muted track-label" id="usage">12.5% of context allocated</p>
+      </section>
+    </div>
+    <details>
+      <summary>Estimation settings and formula</summary>
+      <div class="details-body">
+        <p class="muted">Rates are estimated tokens per Unicode code point. Model tokenizers may count the same text differently, especially for code, emoji, and mixed scripts.</p>
+        <div class="rates">
+          <strong>Character group</strong><strong>Low</strong><strong>High</strong>
+          <span>ASCII</span><input id="ascii-low" aria-label="ASCII low rate" type="number" min="0" max="100" step="any" value="0.25" required><input id="ascii-high" aria-label="ASCII high rate" type="number" min="0" max="100" step="any" value="0.4" required>
+          <span>Han script</span><input id="han-low" aria-label="Han script low rate" type="number" min="0" max="100" step="any" value="1" required><input id="han-high" aria-label="Han script high rate" type="number" min="0" max="100" step="any" value="2" required>
+          <span>Other Unicode</span><input id="other-low" aria-label="Other Unicode low rate" type="number" min="0" max="100" step="any" value="0.5" required><input id="other-high" aria-label="Other Unicode high rate" type="number" min="0" max="100" step="any" value="2" required>
+        </div>
+        <p class="error" id="rate-error" role="status"></p>
+        <p class="muted formula">For each endpoint, multiply each group count by its rate, add the products, then round up. Subtract reserved output, extra message overhead, and the estimated input from the context limit. Negative remaining tokens indicate overage.</p>
+        <p class="muted">Character counts use Unicode code points, so a single visible glyph can count as several characters. Newlines in the text box count as LF.</p>
+      </div>
+    </details>
+  </main>
+  <footer class="shell"><span>Text stays in this browser tab.</span><span>Estimates vary by tokenizer.</span></footer>
+  <script>
+    "use strict";
+    const byId = id => document.getElementById(id);
+    const prompt = byId("prompt");
+    const han = /\p{Script=Han}/u;
+    const encoder = new TextEncoder();
+    const numbers = new Intl.NumberFormat("en-US");
+    const percent = new Intl.NumberFormat("en-US", { style: "percent", maximumFractionDigits: 1 });
+    const groups = ["ascii", "han", "other"];
+    const budgetFields = ["limit", "reserve", "overhead"].map(byId);
+    const samples = { empty: "", english: "Hello, world!", mixed: "Hello, 世界!\nconst x = 42;" };
+
+    function range(low, high, format) {
+      return low === high ? format(low) : format(low) + " – " + format(high);
+    }
+
+    function countText(value) {
+      const counts = { ascii: 0, han: 0, other: 0 };
+      for (const character of value) {
+        const group = character.codePointAt(0) < 128 ? "ascii" : han.test(character) ? "han" : "other";
+        counts[group]++;
+      }
+      return counts;
+    }
+
+    function update() {
+      const counts = countText(prompt.value);
+      byId("chars").value = numbers.format(counts.ascii + counts.han + counts.other);
+      byId("bytes").value = numbers.format(encoder.encode(prompt.value).length);
+      let lowSum = 0;
+      let highSum = 0;
+      let validRates = true;
+      for (const group of groups) {
+        const low = byId(group + "-low");
+        const high = byId(group + "-high");
+        const validPair = low.validity.valid && high.validity.valid && low.valueAsNumber <= high.valueAsNumber;
+        low.setAttribute("aria-invalid", String(!validPair));
+        high.setAttribute("aria-invalid", String(!validPair));
+        validRates = validRates && validPair;
+        lowSum += counts[group] * low.valueAsNumber;
+        highSum += counts[group] * high.valueAsNumber;
+      }
+      const lowTokens = Math.ceil(lowSum);
+      const highTokens = Math.ceil(highSum);
+      byId("rate-error").textContent = validRates ? "" : "Enter rates from 0 to 100 with Low no greater than High.";
+      byId("tokens").value = validRates ? range(lowTokens, highTokens, numbers.format) : "—";
+
+      const validBudget = budgetFields.every(field => field.validity.valid);
+      for (const field of budgetFields) field.setAttribute("aria-invalid", String(!field.validity.valid));
+      byId("budget-error").textContent = validBudget ? "" : "Use whole numbers within the allowed range. The context limit must be at least 1.";
+      const result = byId("result");
+      if (!validRates || !validBudget) {
+        result.dataset.state = "warning";
+        byId("remaining").value = "—";
+        byId("status").textContent = validBudget ? "Check estimation settings" : "Check context budget";
+        byId("usage").textContent = "Allocation unavailable";
+        byId("usage-low").style.width = "0%";
+        byId("usage-high").style.width = "0%";
+        return;
+      }
+      const [limit, reserved, overhead] = budgetFields.map(field => field.valueAsNumber);
+      const lowUsed = reserved + overhead + lowTokens;
+      const highUsed = reserved + overhead + highTokens;
+      const remainingLow = limit - highUsed;
+      const remainingHigh = limit - lowUsed;
+      byId("remaining").value = range(remainingLow, remainingHigh, numbers.format);
+      result.dataset.state = remainingHigh < 0 ? "over" : remainingLow < 0 ? "warning" : "ok";
+      byId("status").textContent = remainingHigh < 0 ? "Over limit across the estimated range"
+        : remainingLow < 0 ? "May exceed the context limit"
+        : remainingLow === 0 ? "Reaches the limit at the high estimate"
+        : "Within estimated limit";
+      byId("usage-low").style.width = Math.min(100, 100 * lowUsed / limit) + "%";
+      byId("usage-high").style.width = Math.min(100, 100 * highUsed / limit) + "%";
+      byId("usage").textContent = range(lowUsed / limit, highUsed / limit, percent.format) + " of context allocated";
+    }
+
+    document.addEventListener("input", update);
+    for (const button of document.querySelectorAll("[data-sample]")) {
+      button.addEventListener("click", () => {
+        prompt.value = samples[button.dataset.sample];
+        update();
+        prompt.focus();
+      });
+    }
+    update();
+  </script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/responsive-srcset-calculator/"><span class="ghub-tag">Tools</span><span>响应式图片 srcset 尺寸计算器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/title-length-preview/"><span class="ghub-tag">Tools</span><span>SEO标题长度检测器：字符计数与截断预览</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/c-struct-padding-calculator/"><span class="ghub-tag">Tools</span><span>C语言结构体大小计算器：对齐与填充</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>
