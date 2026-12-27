@@ -1,0 +1,250 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hono 路由匹配与路径参数演练器</title>
+<meta name="description" content="离线演练 Hono 4.11.4 的静态路由、命名路径参数和通配符。拖动注册顺序，切换请求方法，观察匹配、参数与 404。">
+<style>
+:root{color-scheme:light;--ink:#19152b;--muted:#635d75;--line:#e7e2ee;--purple:#5933ba;--soft:#f1eaff;--paper:#fff;--mono:ui-monospace,SFMono-Regular,Consolas,monospace}
+*{box-sizing:border-box}body{margin:0;background:#f8f6fb;color:var(--ink);font:15px/1.55 system-ui,sans-serif}button,select{font:inherit;color:inherit}button,select{border:1px solid var(--line);background:white;border-radius:8px;min-height:40px}button{cursor:pointer;padding:6px 12px}button:hover:not(:disabled){border-color:var(--purple);color:var(--purple)}button:disabled{opacity:.38;cursor:default}:focus-visible{outline:2px solid var(--purple);outline-offset:3px}code,.mono{font-family:var(--mono)}.wrap{width:min(1120px,calc(100% - 48px));margin:auto}
+.top{background:white;border-bottom:1px solid var(--line)}.top .wrap{min-height:64px;display:flex;justify-content:space-between;align-items:center;gap:12px}.brand{display:flex;align-items:center;gap:11px;font-weight:750}.mark{width:34px;height:34px;display:grid;place-items:center;border-radius:10px;background:#623dc5;color:white;font:700 16px var(--mono)}.version{font:12px var(--mono);color:var(--purple);background:var(--soft);padding:7px 10px;border-radius:20px;white-space:nowrap}
+main{padding:30px 0 36px}.hero{position:relative;overflow:hidden;isolation:isolate;border-radius:23px;background:linear-gradient(113deg,#21143b,#372166 72%,#44277f);color:white;padding:32px 38px 36px;margin-bottom:24px}.hero:after{content:"";position:absolute;z-index:-1;width:460px;height:460px;right:-55px;top:-113px;transform:rotate(-24deg);border-radius:50%;background:repeating-radial-gradient(ellipse at center,transparent 0 17px,#c1a2ff26 18px 19px,transparent 20px 32px);mask-image:linear-gradient(90deg,transparent,#000 55%)}.eyebrow{color:#d5c1ff;font:700 12px var(--mono);letter-spacing:.13em;margin:0 0 13px}h1{font-size:clamp(27px,4.3vw,49px);line-height:1.14;letter-spacing:-.045em;margin:0 0 15px}.hero p:last-child{color:#e5daf9;margin:0;max-width:39em}
+.grid{display:grid;grid-template-columns:1.13fr 1fr;gap:20px;align-items:start}.card{min-width:0;background:var(--paper);border:1px solid var(--line);border-radius:17px;padding:21px;box-shadow:0 3px 14px #33204c08}h2{font-size:19px;margin:0}h3{font-size:14px;margin:0}.sub{font-size:13px;color:var(--muted);margin:4px 0 14px}.between{display:flex;justify-content:space-between;align-items:center;gap:10px}.routes,.trace{list-style:none;padding:0;margin:0;display:grid;gap:8px}.route{min-width:0;display:grid;grid-template-columns:auto auto minmax(0,1fr) auto;align-items:center;gap:8px;padding:8px;background:#fcfbfe;border:1px solid var(--line);border-radius:10px}.grip{cursor:grab;color:#675d79;letter-spacing:-2px;padding:4px}.route.over{outline:2px solid var(--purple)}select{padding:4px 8px;max-width:100%;min-width:0}.route select{font:700 12px var(--mono);width:100%}.actions{display:flex;gap:3px}.actions button{min-height:34px;min-width:29px;padding:2px 5px}.add{display:flex;gap:8px;margin-top:13px}.add select{flex:1;font-family:var(--mono)}.primary{background:var(--purple);border-color:var(--purple);color:white;font-weight:650}.primary:hover:not(:disabled){background:#48239f;color:white}.request{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px;margin:9px 0 13px}.request label{display:grid;gap:4px;font-size:12px;color:var(--muted)}.request select{font:700 13px var(--mono);color:var(--ink)}.status{background:var(--soft);color:#48209f;border-radius:11px;padding:11px 13px;margin-bottom:14px}.status.miss{background:#fff0e8;color:#8d3617}.status strong{display:block}.status span{font-size:13px}.trace{margin-top:8px}.step{padding:8px 10px;border:1px solid var(--line);border-radius:8px;font-size:12px;overflow-wrap:anywhere}.step strong{font-size:12px;color:var(--muted);white-space:nowrap}.step.hit{border-color:#d8c7ff}.step.hit strong{color:#5128a9}.step code{font-weight:650}.params{display:block;margin-top:4px;color:#553887}.coverage{margin-top:20px}.chips{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}.chips span{background:#f4f0f9;border-radius:7px;padding:5px 9px;font-size:12px}.coverage p{margin:8px 0 0;color:var(--muted);font-size:13px}.empty{color:var(--muted);padding:8px 0}.small{font-size:13px}
+@media(max-width:770px){.grid{grid-template-columns:1fr}.hero{padding:26px 21px}.wrap{width:calc(100% - 28px)}main{padding-top:18px}}@media(max-width:410px){.card{padding:12px}.route{gap:4px;padding:6px}.grip{display:none}.route{grid-template-columns:auto minmax(0,1fr) auto}.actions button{min-height:40px;min-width:28px}.route select{padding-inline:4px}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/hono-route-match-playground/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="Hono 路由匹配与路径参数演练器">
+<meta property="og:description" content="离线演练 Hono 4.11.4 的静态路由、命名路径参数和通配符。拖动注册顺序，切换请求方法，观察匹配、参数与 404。">
+<meta property="og:url" content="https://yyh12366.github.io/tools/hono-route-match-playground/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="Hono 路由匹配与路径参数演练器">
+<meta name="twitter:description" content="离线演练 Hono 4.11.4 的静态路由、命名路径参数和通配符。拖动注册顺序，切换请求方法，观察匹配、参数与 404。">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<header class="top"><div class="wrap"><div class="brand"><span class="mark" aria-hidden="true">/&gt;</span> Hono 路由演练器</div><span class="version">Hono v4.11.4</span></div></header>
+<main class="wrap">
+<section class="hero"><p class="eyebrow">HONO / ROUTING</p><h1>Hono 路由匹配与路径参数</h1><p>拖动路由调整注册顺序，切换请求方法和路径，即时查看首个命中、提取的参数与触发 404 的条件。</p></section>
+<div class="grid">
+<section class="card" aria-labelledby="routes-title">
+<div class="between"><h2 id="routes-title">路由注册表</h2><button id="reset" class="small">重置示例</button></div>
+<p class="sub">从上到下注册。拖动任一行，或用 ↑ ↓ 调整顺序。</p>
+<ol id="routes" class="routes"></ol>
+<div class="add"><select id="template" aria-label="要添加的路由路径"></select><button id="add" class="primary">添加路由</button></div>
+</section>
+<section class="card" aria-labelledby="request-title">
+<h2 id="request-title">请求与匹配结果</h2>
+<div class="request"><label>请求方法<select id="method"></select></label><label>请求路径<select id="path"></select></label></div>
+<div id="status" class="status" role="status"></div>
+<h3>按注册顺序检查</h3>
+<ol id="trace" class="trace"></ol>
+</section>
+</div>
+<section class="coverage card" aria-labelledby="coverage-title"><h2 id="coverage-title">语法覆盖</h2><div class="chips"><span>静态 <code>/book/a</code></span><span>命名参数 <code>/book/:id</code></span><span>多段参数 <code>/posts/:id/comment/:comment_id</code></span><span>末尾通配符 <code>/book/*</code></span><span>全局通配符 <code>*</code></span></div><p>路径区分大小写与末尾斜杠。命名参数捕获一个非空段，通配符不生成命名参数。HEAD 按 GET 匹配，ALL 可匹配所有请求方法。</p><p>每条示例路由命中后直接返回响应。模拟范围限于所列语法，正则、可选参数和中间件链在范围之外。</p></section>
+</main>
+<script>
+'use strict';
+const patterns = ['/book/a','/book/:id','/book/*','/posts/:id/comment/:comment_id','/','*'];
+const requests = ['/book/a','/book/b','/book','/book/','/book/a/','/book/a/b','/book/a%2Fb','/posts/42/comment/7','/Book/a','/missing','/'];
+const methods = ['GET','POST','PUT','PATCH','DELETE','OPTIONS'];
+const initial = [['GET',patterns[0]],['GET',patterns[1]],['GET',patterns[2]],['POST',patterns[3]]];
+const $ = id => document.getElementById(id);
+function fill(select, values, selected) {
+  select.replaceChildren(...values.map(value => new Option(value,value,false,value === selected)));
+}
+function matchPath(pattern, path) {
+  if (pattern === '*') return {};
+  const parts = pattern.split('/');
+  const segments = path.split('/');
+  const wildcard = parts.at(-1) === '*';
+  if (wildcard) parts.pop();
+  if (wildcard ? segments.length < parts.length : segments.length !== parts.length) return null;
+  const params = {};
+  for (let i = 0; i < parts.length; i++) {
+    if (parts[i].startsWith(':')) {
+      if (!segments[i]) return null;
+      params[parts[i].slice(1)] = decodeURIComponent(segments[i]);
+    } else if (parts[i] !== segments[i]) return null;
+  }
+  return params;
+}
+function evaluate(routes, method, path) {
+  const effective = method === 'HEAD' ? 'GET' : method;
+  const checks = routes.map(([verb, pattern]) => ({
+    params: matchPath(pattern, path), methodOK: verb === 'ALL' || verb === effective
+  }));
+  return {checks, winner: checks.findIndex(check => check.methodOK && check.params !== null)};
+}
+let routes, dragged = null;
+function renderResult() {
+  const {checks,winner} = evaluate(routes,$('method').value,$('path').value);
+  const status = $('status');
+  status.classList.toggle('miss', winner < 0);
+  const name = document.createElement('strong');
+  const detail = document.createElement('span');
+  name.textContent = winner < 0 ? '404 · 未匹配' : '200 · 第 ' + (winner + 1) + ' 条路由响应';
+  detail.textContent = winner >= 0 ? '首个同时匹配方法和路径的处理器返回响应。' :
+    checks.some(check => check.params !== null) ? '有路由路径匹配，但其注册方法与请求不符。' : '没有已注册的路由匹配这个路径。';
+  status.replaceChildren(name,detail);
+  const trace = checks.map(({params,methodOK},i) => {
+    const row = document.createElement('li');
+    const hit = params !== null && methodOK;
+    row.className = hit ? 'step hit' : 'step';
+    const head = document.createElement('div');
+    head.className = 'between';
+    const route = document.createElement('code');
+    route.textContent = (i + 1) + '. ' + routes[i].join(' ');
+    const label = document.createElement('strong');
+    label.textContent = i === winner ? '首个命中' : hit ? '也匹配 · 未执行' : params === null ? '路径不符' : '方法不符';
+    head.append(route,label);
+    row.append(head);
+    if (hit) {
+      const data = document.createElement('code');
+      data.className = 'params';
+      data.textContent = '参数 ' + JSON.stringify(params);
+      row.append(data);
+    }
+    return row;
+  });
+  $('trace').replaceChildren(...trace);
+  if (!trace.length) {
+    const empty = document.createElement('li');
+    empty.className = 'empty';
+    empty.textContent = '注册表为空。';
+    $('trace').append(empty);
+  }
+}
+function move(from,to,focusAction) {
+  if (from === to || to < 0 || to >= routes.length) return;
+  routes.splice(to,0,routes.splice(from,1)[0]);
+  renderRoutes();
+  if (focusAction !== undefined) {
+    const actions = $('routes').children[to].querySelectorAll('button');
+    (actions[focusAction].disabled ? actions[1-focusAction] : actions[focusAction]).focus();
+  }
+}
+function renderRoutes() {
+  $('routes').replaceChildren(...routes.map(([verb,pattern],i) => {
+    const row = document.createElement('li');
+    row.className = 'route';
+    row.draggable = true;
+    const grip = document.createElement('span');
+    grip.textContent = '⠿';
+    grip.className = 'grip';
+    grip.setAttribute('aria-hidden','true');
+    const method = document.createElement('select');
+    const path = document.createElement('select');
+    method.setAttribute('aria-label','第 ' + (i+1) + ' 条路由的方法');
+    path.setAttribute('aria-label','第 ' + (i+1) + ' 条路由的路径');
+    fill(method,[...methods,'ALL'],verb);
+    fill(path,patterns,pattern);
+    method.onchange = () => { routes[i][0] = method.value; renderResult(); };
+    path.onchange = () => { routes[i][1] = path.value; renderResult(); };
+    const actions = document.createElement('div');
+    actions.className = 'actions';
+    const controls = [
+      ['↑','上移',i === 0,() => move(i,i-1,0)],
+      ['↓','下移',i === routes.length-1,() => move(i,i+1,1)],
+      ['×','移除',false,() => {
+        routes.splice(i,1);
+        renderRoutes();
+        const next = $('routes').children[Math.min(i,routes.length-1)];
+        (next ? next.querySelector('button:last-child') : $('add')).focus();
+      }]
+    ];
+    for (const [icon,label,disabled,run] of controls) {
+      const button = document.createElement('button');
+      button.textContent = icon;
+      button.setAttribute('aria-label',label + '第 ' + (i+1) + ' 条路由');
+      button.disabled = disabled;
+      button.onclick = run;
+      actions.append(button);
+    }
+    row.append(grip,method,path,actions);
+    row.ondragstart = event => {
+      dragged = i;
+      event.dataTransfer.effectAllowed = 'move';
+      event.dataTransfer.setData('text/plain',String(i));
+    };
+    row.ondragover = event => {
+      if (dragged === null) return;
+      event.preventDefault();
+      row.classList.add('over');
+    };
+    row.ondragleave = event => {
+      if (!row.contains(event.relatedTarget)) row.classList.remove('over');
+    };
+    row.ondrop = event => {
+      if (dragged === null) return;
+      event.preventDefault();
+      row.classList.remove('over');
+      const from = dragged;
+      dragged = null;
+      move(from,i);
+    };
+    row.ondragend = () => {
+      dragged = null;
+      $('routes').querySelectorAll('.over').forEach(item => item.classList.remove('over'));
+    };
+    return row;
+  }));
+  renderResult();
+}
+$('add').onclick = () => {
+  routes.push(['GET',$('template').value]);
+  renderRoutes();
+  $('routes').lastElementChild.querySelector('select').focus();
+};
+$('method').onchange = $('path').onchange = renderResult;
+$('reset').onclick = () => {
+  routes = initial.map(route => [...route]);
+  fill($('method'),['GET','HEAD',...methods.slice(1)],'GET');
+  fill($('path'),requests,requests[0]);
+  fill($('template'),patterns,patterns[0]);
+  renderRoutes();
+};
+$('reset').click();
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/redirect-method-selector/"><span class="ghub-tag">Tools</span><span>HTTP 重定向状态码选型器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/how-i-made-257ca1/"><span class="ghub-tag">Tools</span><span>实用工具：围绕「How I made a Python file」的交互工作台</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/bun-compile-target-picker/"><span class="ghub-tag">Tools</span><span>Bun 单文件打包目标选择器</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>
