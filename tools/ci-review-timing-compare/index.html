@@ -1,0 +1,317 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CI 与只读代码审查并行耗时计算器</title>
+<meta name="description" content="输入同一提交串行与并行完成云端 CI 和只读代码审查的实测时间，比较重叠时长、双结果就绪时间、节省分钟数及审查端测试调用差值。支持离线使用。">
+<style>
+:root{color-scheme:dark;--bg:#0e1318;--panel:#161d25;--line:#2b3742;--ink:#edf3f7;--muted:#a9bac8;--green:#a8edbc;--purple:#c6b5ff;--error:#ffaaa7}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(ellipse at 85% 0%,#1b302e 0,transparent 36rem),var(--bg);color:var(--ink);font:15px/1.55 system-ui,sans-serif}
+main{max-width:1170px;margin:auto;padding:32px 32px 28px}
+header{border-bottom:1px solid var(--line);padding-bottom:25px;margin-bottom:22px}
+.kicker{display:flex;align-items:center;gap:10px;color:var(--green);letter-spacing:.12em;font-size:12px;font-weight:700}
+.mark{width:24px;height:24px;border:1px solid #517a64;border-radius:6px;display:grid;place-items:center;letter-spacing:0}
+h1{font-size:clamp(26px,4.5vw,48px);line-height:1.18;letter-spacing:-.045em;margin:17px 0 10px}
+p{margin:0;color:var(--muted)}
+.toolbar,.section-head,.round-head,.checks{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.toolbar{margin-bottom:12px}
+h2{margin:0;font-size:19px} h3{margin:0;font-size:17px}
+button,select,input{font:inherit;color:inherit}
+button,select{min-height:40px;border-radius:8px;border:1px solid var(--line);background:var(--panel);padding:7px 12px}
+button,select,label.check{cursor:pointer}button:hover,select:hover{border-color:var(--green)}
+button.primary{background:var(--green);color:#11241a;border-color:transparent;font-weight:750}
+button.primary:hover{background:#c6f7d2}button:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:2px solid var(--green);outline-offset:3px}
+.actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.actions label,.minor,footer{color:var(--muted);font-size:13px}
+.cards,.metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.card,.chart,.checks,.metric{background:var(--panel);border:1px solid var(--line);border-radius:13px}
+.card,.chart,.checks{padding:17px 19px}
+.round-head{margin-bottom:12px}
+.fields{display:grid;grid-template-columns:minmax(80px,1.2fr) repeat(2,minmax(0,1fr));gap:8px 10px;align-items:center}
+.fields input{width:100%;min-width:0;background:#10161d;border:1px solid #364653;border-radius:7px;padding:6px 8px;font-variant-numeric:tabular-nums}
+.fields input[aria-invalid=true]{border-color:var(--error)}
+.calls{grid-column:span 2}
+.dot{width:8px;height:8px;border-radius:50%;display:inline-block;margin-right:7px;background:var(--green)}
+.dot.review{background:var(--purple)}
+.error{color:var(--error);font-size:13px;margin-top:9px}
+.metrics{margin:13px 0}
+.metric{padding:13px 18px}
+.metric output{display:block;font-size:29px;font-weight:750;color:var(--green);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.metric output.negative{color:var(--error)}
+.chart .section-head{margin-bottom:10px}
+.legend{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--muted)}
+.sample{display:inline-block;width:12px;height:9px;margin-right:5px;background:repeating-linear-gradient(135deg,#fff8 0 1px,transparent 1px 4px)}
+.timeline-round+.timeline-round{border-top:1px solid var(--line);margin-top:12px;padding-top:11px}
+.timeline-round .round-head{margin-bottom:7px}
+.timeline-round h3{font-size:14px}
+.timeline-round .minor{font-variant-numeric:tabular-nums}
+.track-row,.axis-row{display:grid;grid-template-columns:43px minmax(0,1fr);gap:8px;align-items:center;margin-top:5px}
+.track{height:14px;position:relative;border-radius:3px;background:repeating-linear-gradient(to right,#10161d 0, #10161d calc(25% - 1px),#35424e calc(25% - 1px),#35424e 25%)}
+.bar,.overlap,.ready{position:absolute;top:0;height:100%;border-radius:2px}
+.bar{background:var(--green)}.bar.review{background:var(--purple)}
+.overlap{background:repeating-linear-gradient(135deg,#243442a8 0 2px,transparent 2px 5px)}
+.ready{width:2px;background:#fff;transform:translateX(-1px);box-shadow:0 0 0 1px #161d25}
+.axis{display:flex;justify-content:space-between;color:var(--muted);font-size:11px;font-variant-numeric:tabular-nums;gap:4px}
+.checks{margin-top:13px;justify-content:flex-start;column-gap:22px}
+.check{display:flex;align-items:center;gap:6px}
+.check input{accent-color:var(--green);width:17px;height:17px}
+footer{margin-top:14px}
+#copy-status:empty{display:none}
+#manual-copy{width:100%;min-height:130px;background:var(--bg);color:var(--ink);margin-top:8px}
+@media(max-width:640px){main{padding:21px 14px}.cards{grid-template-columns:1fr}.card,.chart,.checks{padding:13px}.metric{padding:11px}.toolbar{align-items:flex-start}.axis span:nth-child(even){display:none}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/ci-review-timing-compare/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="CI 与只读代码审查并行耗时计算器">
+<meta property="og:description" content="输入同一提交串行与并行完成云端 CI 和只读代码审查的实测时间，比较重叠时长、双结果就绪时间、节省分钟数及审查端测试调用差值。支持离线使用。">
+<meta property="og:url" content="https://yyh12366.github.io/tools/ci-review-timing-compare/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="CI 与只读代码审查并行耗时计算器">
+<meta name="twitter:description" content="输入同一提交串行与并行完成云端 CI 和只读代码审查的实测时间，比较重叠时长、双结果就绪时间、节省分钟数及审查端测试调用差值。支持离线使用。">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<main>
+<header>
+<div class="kicker"><span class="mark" aria-hidden="true">Ⅱ</span> 开发者工具</div>
+<h1>CI 与只读代码审查并行耗时计算器</h1>
+<p>比较同一提交的两轮实测记录。每轮以自己的计时零点为基准，填写任务起止分钟数。</p>
+</header>
+<section aria-labelledby="inputs-title">
+<div class="toolbar">
+<h2 id="inputs-title">实测记录</h2>
+<div class="actions">
+<label for="preset">虚构示例</label>
+<select id="preset">
+<option value="faster">并行更快</option>
+<option value="slower">并行更慢</option>
+<option value="empty">清空输入</option>
+<option value="custom" disabled>自定义记录</option>
+</select>
+<button class="primary" type="button" id="copy">复制对比摘要</button>
+</div>
+</div>
+<div class="cards" id="cards"></div>
+<p id="copy-status" role="status"></p>
+<textarea id="manual-copy" aria-label="手动复制对比摘要" readonly hidden></textarea>
+</section>
+<section class="metrics" aria-label="对比结果">
+<div class="metric"><span class="minor">节省时间（分钟）</span><output id="saving">—</output><p class="minor">串行就绪 − 并行就绪</p></div>
+<div class="metric"><span class="minor">审查端测试调用差值（次）</span><output id="delta">—</output><p class="minor">并行调用 − 串行调用</p></div>
+</section>
+<section class="chart" aria-labelledby="chart-title">
+<div class="section-head"><h2 id="chart-title">双轨时间轴</h2><div class="legend"><span><i class="dot"></i>云端 CI</span><span><i class="dot review"></i>只读审查</span><span><i class="sample"></i>重叠</span><span>│ 双结果就绪</span></div></div>
+<div id="timeline"></div>
+</section>
+<section class="checks" aria-labelledby="checks-title">
+<h2 id="checks-title">比较前核对</h2>
+<label class="check"><input type="checkbox" id="same"> 两轮使用同一提交</label>
+<label class="check"><input type="checkbox" id="ci-only"> 仅由 CI 执行测试</label>
+<p class="minor" id="check-note" role="status">请按实测情况勾选。</p>
+</section>
+<footer>页面可离线使用。输入和计算仅在当前页面内存中处理，无遥测，也无需提供提交标识或代码。</footer>
+</main>
+<template id="round-template">
+<section class="card">
+<div class="round-head"><h3></h3><span class="minor">相对本轮零点 · 分钟</span></div>
+<div class="fields">
+<span></span><span class="minor">开始</span><span class="minor">结束</span>
+<span><i class="dot"></i>云端 CI</span>
+<input type="number" min="0" step="any" aria-label="云端 CI 开始分钟">
+<input type="number" min="0" step="any" aria-label="云端 CI 结束分钟">
+<span><i class="dot review"></i>只读审查</span>
+<input type="number" min="0" step="any" aria-label="只读审查开始分钟">
+<input type="number" min="0" step="any" aria-label="只读审查结束分钟">
+<span>审查端测试</span><input class="calls" type="number" min="0" step="1" aria-label="审查端测试调用次数">
+</div>
+<p class="error" role="status" hidden></p>
+</section>
+</template>
+<script>
+'use strict';
+const byId = id => document.getElementById(id);
+const samples = {
+  faster: [[0, 18, 18, 30, 0], [0, 18, 3, 15, 0]],
+  slower: [[0, 11, 11, 19, 0], [1, 24, 2, 11, 1]],
+  empty: [['', '', '', '', ''], ['', '', '', '', '']]
+};
+const rounds = ['串行轮', '并行轮'].map((name, index) => {
+  const card = byId('round-template').content.firstElementChild.cloneNode(true);
+  const heading = card.querySelector('h3');
+  heading.id = 'round-' + index;
+  heading.textContent = name;
+  card.setAttribute('aria-labelledby', heading.id);
+  const fields = Array.from(card.querySelectorAll('input'));
+  const error = card.querySelector('.error');
+  error.id = 'error-' + index;
+  fields.forEach(field => {
+    field.setAttribute('aria-label', name + ' · ' + field.getAttribute('aria-label'));
+    field.setAttribute('aria-describedby', error.id);
+  });
+  byId('cards').append(card);
+  return { name, fields, error };
+});
+const format = value => {
+  if (value === 0) return '0';
+  return String(Number(value.toPrecision(15)));
+};
+const signed = value => (value > 0 ? '+' : '') + format(value);
+function readRound(round) {
+  const [ciStart, ciEnd, reviewStart, reviewEnd, calls] = round.fields.map(field => field.valueAsNumber);
+  const issues = round.fields.map((field, index) => {
+    if (field.validity.badInput) return '请输入有效数字。';
+    if (field.value === '') return '请填写所有时间和调用次数。';
+    if (!Number.isFinite(field.valueAsNumber) || field.valueAsNumber < 0) return '时间和调用次数须为非负数。';
+    if (index === 4 && !Number.isSafeInteger(field.valueAsNumber)) return '调用次数须为可精确表示的非负整数。';
+    return '';
+  });
+  if (ciStart > ciEnd && !issues[0] && !issues[1]) issues[1] = 'CI 结束时间须大于或等于开始时间。';
+  if (reviewStart > reviewEnd && !issues[2] && !issues[3]) issues[3] = '审查结束时间须大于或等于开始时间。';
+  round.fields.forEach((field, index) => field.setAttribute('aria-invalid', String(Boolean(issues[index]))));
+  round.error.textContent = [...new Set(issues.filter(Boolean))].join(' ');
+  round.error.hidden = !round.error.textContent;
+  const timingValid = !issues.slice(0, 4).some(Boolean);
+  const from = Math.max(ciStart, reviewStart);
+  const to = Math.min(ciEnd, reviewEnd);
+  return {
+    name: round.name, timingValid, callsValid: !issues[4], calls, ciStart, ciEnd, reviewStart, reviewEnd,
+    from, to, overlap: Math.max(0, to - from), ready: Math.max(ciEnd, reviewEnd)
+  };
+}
+function drawTimeline(results) {
+  const max = Math.max(0, ...results.filter(result => result.timingValid).map(result => result.ready));
+  const percent = value => max === 0 ? 0 : value / max * 100;
+  const segment = (className, start, end) =>
+    '<span class="' + className + '" style="left:' + percent(start) +
+    '%;width:' + percent(end - start) + '%"></span>';
+  const axis = max === 0 ? '<span>0</span>' :
+    [0, .25, .5, .75, 1].map(fraction => '<span>' + format(max * fraction) + '</span>').join('');
+  byId('timeline').innerHTML = results.map(result => {
+    if (!result.timingValid) {
+      return '<div class="timeline-round"><h3>' + result.name + '</h3><p class="minor">填写有效起止时间后显示。</p></div>';
+    }
+    const overlap = result.overlap > 0 ? segment('overlap', result.from, result.to) : '';
+    const ready = '<span class="ready" style="left:' + percent(result.ready) + '%"></span>';
+    const track = (label, className, start, end) =>
+      '<div class="track-row" role="img" aria-label="' + label + '，' + format(start) + ' 至 ' +
+      format(end) + ' 分钟"><span class="minor" aria-hidden="true">' + label +
+      '</span><div class="track" aria-hidden="true">' + segment(className, start, end) + overlap + ready + '</div></div>';
+    return '<div class="timeline-round"><div class="round-head"><h3>' + result.name +
+      '</h3><span class="minor">重叠 ' + format(result.overlap) + ' 分钟 · 就绪 ' + format(result.ready) +
+      ' 分钟</span></div>' + track('CI', 'bar', result.ciStart, result.ciEnd) +
+      track('审查', 'bar review', result.reviewStart, result.reviewEnd) +
+      '<div class="axis-row" aria-hidden="true"><span class="minor">分钟</span><div class="axis">' + axis + '</div></div></div>';
+  }).join('');
+}
+let summary = '';
+function update() {
+  byId('copy-status').textContent = '';
+  byId('manual-copy').hidden = true;
+  const results = rounds.map(readRound);
+  const [serial, parallel] = results;
+  const timingValid = serial.timingValid && parallel.timingValid;
+  const callsValid = serial.callsValid && parallel.callsValid;
+  const saving = timingValid ? serial.ready - parallel.ready : 0;
+  const delta = callsValid ? parallel.calls - serial.calls : 0;
+  byId('saving').textContent = timingValid ? signed(saving) : '—';
+  byId('saving').classList.toggle('negative', timingValid && saving < 0);
+  byId('delta').textContent = callsValid ? signed(delta) : '—';
+  drawTimeline(results);
+  const hasReviewTests = results.some(result => result.callsValid && result.calls > 0);
+  if (hasReviewTests) byId('ci-only').checked = false;
+  byId('ci-only').disabled = hasReviewTests;
+  byId('check-note').textContent = hasReviewTests ? '有审查端测试调用，无法勾选仅由 CI 执行测试。' : '请按实测情况勾选。';
+  byId('copy').disabled = !(timingValid && callsValid);
+  const check = id => byId(id).checked ? '已确认' : '未确认';
+  summary = byId('copy').disabled ? '' : [
+    'CI 与只读代码审查耗时对比' + (samples[byId('preset').value] ? '（虚构示例）' : ''),
+    ...results.map(result => result.name + '：CI ' + format(result.ciStart) + '–' + format(result.ciEnd) +
+      ' 分钟，审查 ' + format(result.reviewStart) + '–' + format(result.reviewEnd) + ' 分钟，重叠 ' +
+      format(result.overlap) + ' 分钟，双结果就绪 ' + format(result.ready) + ' 分钟，审查端测试 ' + format(result.calls) + ' 次'),
+    '节省（串行 − 并行）：' + signed(saving) + ' 分钟',
+    '审查端测试调用差值（并行 − 串行）：' + signed(delta) + ' 次',
+    '同一提交：' + check('same') + '；仅由 CI 执行测试：' + check('ci-only')
+  ].join('\n');
+}
+function loadPreset() {
+  const sample = samples[byId('preset').value];
+  rounds.forEach((round, index) => round.fields.forEach((field, position) => {
+    field.value = sample[index][position];
+  }));
+  byId('same').checked = false;
+  byId('ci-only').checked = false;
+  update();
+}
+byId('preset').addEventListener('change', loadPreset);
+byId('cards').addEventListener('input', () => {
+  byId('preset').value = 'custom';
+  update();
+});
+byId('same').addEventListener('change', update);
+byId('ci-only').addEventListener('change', update);
+byId('copy').addEventListener('click', async () => {
+  const snapshot = summary;
+  if (!snapshot) return;
+  try {
+    await navigator.clipboard.writeText(snapshot);
+    byId('copy-status').textContent = '对比摘要已复制。';
+  } catch {
+    const manual = byId('manual-copy');
+    manual.value = snapshot;
+    manual.hidden = false;
+    manual.select();
+    if (document.execCommand('copy')) {
+      manual.hidden = true;
+      byId('copy').focus();
+      byId('copy-status').textContent = '对比摘要已复制。';
+    } else {
+      byId('copy-status').textContent = '浏览器未允许自动复制，请复制已选中的摘要。';
+    }
+  }
+});
+loadPreset();
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/sql-in-builder/"><span class="ghub-tag">Tools</span><span>SQL IN 参数列表生成器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/http-cookie-checker/"><span class="ghub-tag">Tools</span><span>HTTP Cookie 属性检查器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/board-cutting-calculator/"><span class="ghub-tag">Tools</span><span>板材切割排料计算器：锯缝与余料怎么算</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>
