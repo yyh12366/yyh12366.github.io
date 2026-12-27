@@ -1,0 +1,380 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>超市标价与结账不一致、优惠未生效怎么办｜价签与小票核对清单</title>
+<meta name="description" content="超市价签与小票价格不一致、满减优惠未生效？按规格和条码匹配商品，核对活动时段与会员条件，计算标价或优惠与实付的差额，勾选凭证并复制中性复核请求。手机和电脑均可离线使用。">
+<style>
+:root{color-scheme:light;--ink:#202c25;--muted:#526056;--green:#1d3b30;--paper:#f8f7f0;--white:#fffefa;--line:#d9ded4;--lime:#def486;--purple:#e5ddff;--mono:ui-monospace,Consolas,monospace}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.65 system-ui,"Microsoft YaHei",sans-serif}
+button,input,textarea{font:inherit;color:inherit}button{cursor:pointer}
+:focus-visible{outline:3px solid #6351a0;outline-offset:3px}
+.wrap{width:min(1120px,calc(100% - 64px));margin:auto}
+header{background:var(--green);color:#f8faef}
+.mast{display:flex;align-items:center;gap:12px;padding:19px 0;border-bottom:1px solid #ffffff40;font-size:.88rem;font-weight:700;letter-spacing:.08em}
+.mark{display:grid;place-items:center;width:32px;height:32px;background:var(--lime);color:var(--green);border-radius:8px;font-weight:900;letter-spacing:0}
+.mast small{margin-left:auto;color:#d8e5d2;letter-spacing:.03em}
+.hero{display:grid;grid-template-columns:1.18fr 1fr;align-items:center;gap:36px;padding:48px 0 57px}
+h1,h2,h3,p{margin:0}
+h1{font-size:clamp(2.1rem,5vw,4.3rem);line-height:1.14;letter-spacing:-.055em}
+h1 span{display:block;color:var(--lime)}
+.intro{color:#dce6da;margin-top:20px;max-width:34em}
+.visual{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:stretch;position:relative;padding:10px 0 14px}
+.tag,.receipt{min-width:0;padding:16px;color:var(--ink)}
+.tag{background:var(--lime);border-radius:16px 16px 4px 16px;transform:rotate(-3deg)}
+.receipt{background:var(--white);transform:rotate(3deg);border-radius:3px 3px 0 0;position:relative}
+.receipt:after{content:"";position:absolute;left:0;right:0;bottom:-7px;height:8px;background:var(--white);clip-path:polygon(0 0,100% 0,100% 100%,95% 25%,90% 100%,85% 25%,80% 100%,75% 25%,70% 100%,65% 25%,60% 100%,55% 25%,50% 100%,45% 25%,40% 100%,35% 25%,30% 100%,25% 25%,20% 100%,15% 25%,10% 100%,5% 25%,0 100%)}
+.visual strong,.visual span{display:block}
+.visual strong{font-size:.81rem;border-bottom:1px dashed #546343;padding-bottom:6px;margin-bottom:7px}
+.visual span{font-size:.76rem}
+.visual b{display:block;font:800 clamp(1.12rem,3vw,1.9rem)/1.5 var(--mono);white-space:nowrap}
+.barcode{height:15px;margin-top:6px;width:74%;background:repeating-linear-gradient(90deg,#26352b 0 2px,transparent 2px 4px,#26352b 4px 5px,transparent 5px 8px)}
+.match{grid-column:1/-1;justify-self:center;color:#e9f1e3;font-size:.76rem;margin-top:5px;text-align:center}
+main{padding:34px 0 48px}
+h2{font-size:clamp(1.45rem,3vw,2rem);letter-spacing:-.035em}
+.flow{list-style:none;margin:14px 0 32px;padding:0;display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.flow li{background:var(--white);border:1px solid var(--line);border-top:3px solid #7e9b77;border-radius:12px;padding:14px}
+.flow li:nth-child(even){border-top-color:#a694cf}
+.step{color:var(--green);font:700 .82rem var(--mono);display:block;margin-bottom:7px}
+.flow h3{font-size:1rem}
+.flow p,.hint{color:var(--muted);font-size:.88rem;margin-top:4px}
+.tabs{display:flex;gap:6px;background:#e8ebe1;padding:5px;border-radius:12px;width:fit-content;margin:12px 0 16px;max-width:100%}
+.tabs button{border:0;border-radius:8px;background:transparent;padding:8px 16px;font-weight:750}
+.tabs [aria-selected=true]{background:var(--green);color:white}
+.layout{display:grid;grid-template-columns:1.1fr 1fr;gap:16px;align-items:start}
+.panel{background:var(--white);border:1px solid var(--line);border-radius:17px;padding:22px}
+.panel h3{font-size:1.18rem}
+.panel-head{display:flex;gap:8px;justify-content:space-between;align-items:baseline}
+#progress{font-size:.83rem;color:var(--muted);white-space:nowrap}
+#checks{display:grid;gap:7px;margin-top:12px}
+.check{display:flex;align-items:start;gap:10px;padding:9px 10px;border-radius:8px;background:#f2f5ed;font-size:.9rem;cursor:pointer}
+.check:has(input:checked){background:#e5efdb}
+.check input{width:17px;height:17px;margin:4px 0 0;flex:none;accent-color:var(--green)}
+.calc{background:var(--purple);border-color:#d6c9f7}
+.amounts{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}
+.amounts label{font-size:.86rem;font-weight:700;min-width:0}
+.amounts input{display:block;margin-top:4px;width:100%;min-width:0;border:1px solid #a49abf;border-radius:8px;padding:8px;background:var(--white)}
+.actions{display:flex;gap:8px;flex-wrap:wrap}
+.action{border:1px solid #9ba99d;border-radius:8px;padding:7px 12px;background:var(--white);font-weight:700;font-size:.86rem}
+.primary{background:var(--green);color:white;border-color:var(--green)}
+.action:hover{filter:brightness(.93)}
+.result{display:block;margin-top:12px;padding:9px 11px;background:#ffffffa8;border-radius:8px;font-weight:750;overflow-wrap:anywhere}
+.copy{margin-top:16px}
+.copy-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:12px}
+.copy-grid label{display:block;font-weight:700;margin-bottom:5px}
+textarea{display:block;width:100%;min-height:155px;resize:vertical;padding:10px;border:1px solid #aab6a9;border-radius:8px;background:#f7f8f3;font-size:.9rem;margin-bottom:8px}
+#status{min-height:1.5em;margin-top:6px;font-size:.87rem;color:var(--green)}
+footer{margin-top:19px;border-top:1px solid var(--line);padding-top:12px;color:var(--muted);font-size:.85rem}
+@media(max-width:790px){.flow{grid-template-columns:repeat(2,1fr)}.hero{gap:22px}.wrap{width:calc(100% - 36px)}}
+@media(max-width:620px){.hero,.layout,.copy-grid{grid-template-columns:1fr}.hero{padding:30px 0 23px}.visual{max-width:460px;width:100%;justify-self:center}.panel{padding:15px}.flow{gap:8px;margin-bottom:24px}.flow li{padding:10px}main{padding-top:22px}}
+@media(max-width:350px){.wrap{width:calc(100% - 24px)}.amounts{grid-template-columns:1fr}.tabs button{padding-inline:10px}.tag,.receipt{padding:10px}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/guides/grocery-price-dispute/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="超市标价与结账不一致、优惠未生效怎么办｜价签与小票核对清单">
+<meta property="og:description" content="超市价签与小票价格不一致、满减优惠未生效？按规格和条码匹配商品，核对活动时段与会员条件，计算标价或优惠与实付的差额，勾选凭证并复制中性复核请求。手机和电脑均可离线使用。">
+<meta property="og:url" content="https://yyh12366.github.io/guides/grocery-price-dispute/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="超市标价与结账不一致、优惠未生效怎么办｜价签与小票核对清单">
+<meta name="twitter:description" content="超市价签与小票价格不一致、满减优惠未生效？按规格和条码匹配商品，核对活动时段与会员条件，计算标价或优惠与实付的差额，勾选凭证并复制中性复核请求。手机和电脑均可离线使用。">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <div class="mast"><span class="mark" aria-hidden="true">≋</span>购物核对指南<small>可离线使用</small></div>
+    <div class="hero">
+      <div>
+        <h1>超市价签与小票<span>对不上怎么办？</span></h1>
+        <p class="intro">价签与结账金额不一致，或满减没有生效？先确认商品和活动条件，再按同一口径算差额，带着凭证请门店复核。</p>
+      </div>
+      <div class="visual" aria-label="虚构对照示例：同款燕麦片，价签每件 12.90 元，小票实收 15.90 元，相差 3.00 元">
+        <div class="tag" aria-hidden="true"><strong>货架价签</strong><span>燕麦片 · 500 克</span><span>标价 / 件</span><b>¥12.90</b><div class="barcode"></div></div>
+        <div class="receipt" aria-hidden="true"><strong>结账小票</strong><span>燕麦片 · 500 克</span><span>实收 / 1 件</span><b>¥15.90</b><span>差额 +¥3.00</span></div>
+        <div class="match" aria-hidden="true">虚构示例 · 规格、条码和数量匹配后再比较</div>
+      </div>
+    </div>
+  </div>
+</header>
+<main class="wrap">
+  <section aria-labelledby="flow-title">
+    <h2 id="flow-title">从货架到小票，核对四步</h2>
+    <ol class="flow">
+      <li><span class="step">01</span><h3>对准同款</h3><p>比对商品名称、规格、包装条码与价签。小票只列商品编码时，请门店确认对应关系。</p></li>
+      <li><span class="step">02</span><h3>核对优惠条件</h3><p>核对付款时间是否在活动时段内，并确认会员识别、领券、指定商品和满减门槛。</p></li>
+      <li><span class="step">03</span><h3>比较同口径金额</h3><p>价签按同一商品行和数量比。满减用同一整单的预计应付与实际实付比。</p></li>
+      <li><span class="step">04</span><h3>整理凭证再沟通</h3><p>保留价签及活动细则、商品条码、小票和必要的支付信息，向门店说明待复核项目。</p></li>
+    </ol>
+  </section>
+
+  <section aria-labelledby="work-title">
+    <h2 id="work-title">勾选核对清单</h2>
+    <p class="hint">勾选已经确认或备好的项目，未勾选项会整理成待补证据。</p>
+    <div class="tabs" role="tablist" aria-label="选择问题类型">
+      <button type="button" id="shelf-tab" role="tab" aria-selected="true" aria-controls="workbench" data-mode="shelf">价签不符</button>
+      <button type="button" id="promo-tab" role="tab" aria-selected="false" aria-controls="workbench" data-mode="promo" tabindex="-1">满减未生效</button>
+    </div>
+    <div id="workbench" role="tabpanel" aria-labelledby="shelf-tab" tabindex="0">
+      <div class="layout">
+        <section class="panel" aria-labelledby="check-title">
+          <div class="panel-head"><h3 id="check-title">核对项目</h3><span id="progress" aria-live="polite"></span></div>
+          <div id="checks"></div>
+        </section>
+        <section class="panel calc" aria-labelledby="calc-title">
+          <h3 id="calc-title">计算差额</h3>
+          <p class="hint" id="calc-hint"></p>
+          <div class="amounts">
+            <label><span id="expected-label"></span><input id="expected" type="text" inputmode="decimal" autocomplete="off" maxlength="12" aria-describedby="calc-hint"></label>
+            <label><span id="paid-label"></span><input id="paid" type="text" inputmode="decimal" autocomplete="off" maxlength="12" aria-describedby="calc-hint"></label>
+          </div>
+          <div class="actions">
+            <button class="action" type="button" id="example">填入虚构示例</button>
+            <button class="action" type="button" id="clear">清空金额</button>
+          </div>
+          <output class="result" id="result" aria-live="polite"></output>
+        </section>
+      </div>
+      <section class="panel copy" aria-labelledby="copy-title">
+        <h3 id="copy-title">整理成沟通文本</h3>
+        <p class="hint">复制后可在发送前修改。若用了虚构示例，请先换成核实后的金额。两份文本也可手动选取。</p>
+        <div class="copy-grid">
+          <div><label for="request">中性复核请求</label><textarea id="request" readonly></textarea><button class="action primary" type="button" data-copy="request">复制复核请求</button></div>
+          <div><label for="evidence">待补证据</label><textarea id="evidence" readonly></textarea><button class="action" type="button" data-copy="evidence">复制待补证据</button></div>
+        </div>
+        <p id="status" role="status"></p>
+      </section>
+    </div>
+  </section>
+  <footer>沟通时优先出示相关凭证，遮挡会员号码、支付账号等无关信息。页面刷新后会清空勾选和金额。</footer>
+</main>
+<script>
+'use strict';
+
+const modes = {
+  shelf: {
+    title: '价签不符',
+    items: [
+      '商品包装照片，能确认名称、规格和条码',
+      '货架价签及对应商品位置，能确认计价单位和适用条件',
+      '结账小票的商品行，能确认数量、金额和对应商品',
+      '若价签有活动或会员限制，已核实适用时段及资格；无此限制已确认',
+      '已核对该商品行的折扣、分摊或改价记录'
+    ],
+    labels: ['按价签预计应付（元）', '小票同商品行实收（元）'],
+    hint: '按同一数量或称重结果比较。虚构示例为 1 件，价签 12.90 元，小票实收 15.90 元。',
+    example: ['12.90', '15.90'],
+    review: '同一商品的规格、条码、计价单位、价签适用条件和小票商品行金额'
+  },
+  promo: {
+    title: '满减未生效',
+    items: [
+      '活动说明，能确认活动时段、满减门槛、适用商品及排除项',
+      '商品清单与小票，能核实规格、条码和计入门槛的商品金额',
+      '付款时间及会员、领券或支付条件的核对结果',
+      '小票优惠明细，能核对叠加规则和已享优惠',
+      '整单金额记录，能核实预计应付与实际实付'
+    ],
+    labels: ['符合条件时预计整单应付（元）', '实际整单实付（元）'],
+    hint: '按活动规则计算计入门槛的金额。虚构示例为符合满 100 减 15，整单 108 元预计付 93 元，实际付 108 元。',
+    example: ['93.00', '108.00'],
+    review: '活动时段、参与商品、门槛计算、会员与领券条件，以及小票优惠明细'
+  }
+};
+
+const byId = id => document.getElementById(id);
+const expected = byId('expected');
+const paid = byId('paid');
+const status = byId('status');
+const tabs = [...document.querySelectorAll('[role=tab]')];
+const state = Object.fromEntries(Object.entries(modes).map(([key, mode]) => [
+  key, { checked: mode.items.map(() => false), expected: '', paid: '', example: false }
+]));
+let active = 'shelf';
+let copyVersion = 0;
+
+function resetStatus() {
+  copyVersion += 1;
+  status.textContent = '';
+}
+
+function toCents(value) {
+  const input = value.trim();
+  if (!/^\d{1,9}(?:\.\d{1,2})?$/.test(input)) return null;
+  const [whole, fraction = ''] = input.split('.');
+  return Number(whole) * 100 + Number(fraction.padEnd(2, '0'));
+}
+
+function yuan(cents) {
+  return (Math.abs(cents) / 100).toFixed(2) + ' 元';
+}
+
+function update() {
+  resetStatus();
+  const mode = modes[active];
+  const current = state[active];
+  const missing = mode.items.filter((_, index) => !current.checked[index]);
+  byId('progress').textContent = `已核对 ${mode.items.length - missing.length} / ${mode.items.length}`;
+  const first = toCents(current.expected);
+  const second = toCents(current.paid);
+  const invalid = (current.expected.trim() && first === null) || (current.paid.trim() && second === null);
+  let amounts = '金额待核对。';
+  let result = '请填写两项金额';
+  if (invalid) {
+    result = '请输入非负金额，整数最多 9 位，小数最多 2 位。';
+  } else if (first !== null && second !== null) {
+    const diff = second - first;
+    result = diff === 0 ? '差额 0.00 元' : `实付比预计${diff > 0 ? '多' : '少'} ${yuan(diff)}`;
+    amounts = `预计应付 ${yuan(first)}，实际实付 ${yuan(second)}，${result}。`;
+  }
+  byId('result').textContent = result;
+  byId('request').value = [
+    ...(current.example ? ['【虚构示例，发送前请替换为实际核对结果】'] : []),
+    `您好，我想请门店帮忙复核一笔结账记录（${mode.title}）。`,
+    amounts,
+    `烦请核对${mode.review}，并说明结账金额的计算方式。如确认有误，请告知如何处理。谢谢。`
+  ].join('\n');
+  byId('evidence').value = missing.length
+    ? [`待补证据（${mode.title}）`, ...missing.map(item => '□ ' + item)].join('\n')
+    : `待补证据（${mode.title}）\n清单项目均已勾选。请按需整理相关凭证供门店复核。`;
+}
+
+function showMode(key) {
+  active = key;
+  const mode = modes[key];
+  const current = state[key];
+  for (const tab of tabs) {
+    const selected = tab.dataset.mode === key;
+    tab.setAttribute('aria-selected', String(selected));
+    tab.tabIndex = selected ? 0 : -1;
+    if (selected) byId('workbench').setAttribute('aria-labelledby', tab.id);
+  }
+  byId('checks').replaceChildren(...mode.items.map((item, index) => {
+    const label = document.createElement('label');
+    label.className = 'check';
+    const field = document.createElement('input');
+    field.type = 'checkbox';
+    field.checked = current.checked[index];
+    field.addEventListener('change', () => {
+      current.checked[index] = field.checked;
+      update();
+    });
+    label.append(field, document.createTextNode(item));
+    return label;
+  }));
+  byId('expected-label').textContent = mode.labels[0];
+  byId('paid-label').textContent = mode.labels[1];
+  byId('calc-hint').textContent = mode.hint;
+  expected.value = current.expected;
+  paid.value = current.paid;
+  update();
+}
+
+for (const tab of tabs) {
+  tab.addEventListener('click', () => showMode(tab.dataset.mode));
+  tab.addEventListener('keydown', event => {
+    const index = tabs.indexOf(tab);
+    const destinations = { ArrowLeft: 1 - index, ArrowRight: 1 - index, Home: 0, End: 1 };
+    const next = tabs[destinations[event.key]];
+    if (!next) return;
+    event.preventDefault();
+    showMode(next.dataset.mode);
+    next.focus();
+  });
+}
+
+for (const field of [expected, paid]) {
+  field.addEventListener('input', () => {
+    state[active][field.id] = field.value;
+    update();
+  });
+}
+
+byId('example').addEventListener('click', () => {
+  const [sampleExpected, samplePaid] = modes[active].example;
+  Object.assign(state[active], { expected: sampleExpected, paid: samplePaid, example: true });
+  showMode(active);
+});
+
+byId('clear').addEventListener('click', () => {
+  Object.assign(state[active], { expected: '', paid: '', example: false });
+  showMode(active);
+});
+
+for (const button of document.querySelectorAll('[data-copy]')) {
+  button.addEventListener('click', async () => {
+    const field = byId(button.dataset.copy);
+    const value = field.value;
+    const label = field.labels[0].textContent;
+    resetStatus();
+    const version = copyVersion;
+    const select = () => {
+      field.focus();
+      field.select();
+      field.setSelectionRange(0, field.value.length);
+    };
+    let copied = false;
+    try {
+      await navigator.clipboard.writeText(value);
+      copied = true;
+    } catch {
+      if (version !== copyVersion) return;
+      select();
+      try {
+        copied = document.execCommand('copy');
+      } catch {
+        copied = false;
+      }
+      if (copied) button.focus();
+    }
+    if (version === copyVersion) {
+      status.textContent = copied ? `已复制${label}。` : `已选中${label}，请手动复制。`;
+    }
+  });
+}
+
+showMode(active);
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/guides/rent-handover/"><span class="ghub-tag">Guides</span><span>租房交接拍照与抄表清单</span></a><a class="ghub-chip" href="https://yyh12366.github.io/guides/fridge-leftovers/"><span class="ghub-tag">Guides</span><span>剩饭剩菜分装贴签指南</span></a><a class="ghub-chip" href="https://yyh12366.github.io/guides/parcel-return-kit/"><span class="ghub-tag">Guides</span><span>网购退货打包取证清单</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>
