@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#f3f5f9">
+<title>Kubernetes HPA Replica Calculator | CPU Utilization &amp; Tolerance</title>
+<meta name="description" content="Calculate Kubernetes Horizontal Pod Autoscaler replica counts from CPU utilization and requests. See the scaling ratio, rounded recommendation, tolerance check, and min/max limits.">
+<style>
+:root{color-scheme:light;--ink:#16223a;--muted:#4d5d74;--line:#dbe3ee;--blue:#194bbe;--mono:ui-monospace,SFMono-Regular,Consolas,monospace}
+*{box-sizing:border-box}
+body{margin:0;background:#f3f5f9;color:var(--ink);font:16px/1.55 system-ui,sans-serif}
+.shell{max-width:1120px;margin:auto;padding:0 28px}
+header{border-bottom:1px solid var(--line);background:#fff}
+.bar{min-height:64px;display:flex;align-items:center;justify-content:space-between;gap:12px;font-weight:720}
+.brand{display:flex;align-items:center;gap:10px}
+.mark{display:grid;place-items:center;background:#194bbe;color:white;width:32px;height:32px;border-radius:8px;font:700 20px var(--mono)}
+.tag{color:var(--muted);font:600 12px var(--mono)}
+.intro{padding:48px 0 30px}
+h1,h2,p{margin:0}
+h1{font-size:clamp(2.25rem,5.5vw,3.75rem);line-height:1.04;letter-spacing:-.055em;max-width:780px}
+.intro p{margin-top:15px;color:var(--muted);max-width:680px}
+.grid{display:grid;grid-template-columns:minmax(0, .92fr) minmax(0,1.08fr);gap:20px;align-items:start}
+.card{min-width:0;border:1px solid var(--line);border-radius:18px;background:white;overflow:hidden;box-shadow:0 9px 24px #172c4d08}
+form,.notes{padding:24px}
+h2{font-size:1.17rem;letter-spacing:-.025em}
+.help{font-size:.875rem;color:var(--muted);margin:6px 0 19px}
+.fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px 12px}
+label{display:block;font-weight:680;font-size:.84rem;margin-bottom:5px}
+.field{position:relative}
+input{width:100%;min-width:0;border:1px solid #c8d4e4;background:#f8faff;border-radius:8px;padding:10px 30px 10px 11px;color:var(--ink);font:600 1rem var(--mono);appearance:textfield}
+input::-webkit-inner-spin-button,input::-webkit-outer-spin-button{appearance:none;margin:0}
+.unit{position:absolute;right:12px;bottom:9px;color:var(--muted);pointer-events:none}
+button{width:100%;margin-top:20px;border:0;border-radius:8px;background:var(--blue);color:white;padding:11px 15px;font:700 .93rem system-ui;min-height:44px;cursor:pointer}
+button:hover{background:#113c9d}
+:focus-visible{outline:3px solid #4274eb;outline-offset:3px}
+.banner{background:#142547;color:white;padding:19px 24px 20px}
+.banner h2{color:#dae6ff;font-size:.87rem;letter-spacing:0}
+.total{font:730 clamp(2rem,5vw,3.25rem)/1.12 system-ui;letter-spacing:-.055em;margin:3px 0 4px;overflow-wrap:anywhere}
+.status{color:#bed2fc;font-size:.875rem}
+.steps{margin:0;padding:8px 24px 12px 54px}
+.steps li{padding:9px 0 9px 5px;border-bottom:1px solid var(--line)}
+.steps li:last-child{border:0}
+.steps li::marker{font:700 .82rem var(--mono);color:var(--blue)}
+.step-label{display:block;font-weight:700;font-size:.88rem}
+.detail{display:block;color:var(--muted);font: .8rem/1.5 var(--mono);overflow-wrap:anywhere}
+.notes{margin:20px 0 32px}
+.notes p{margin-top:7px;color:var(--muted);font-size:.9rem}
+.error{color:#a02134;font-size:.875rem;margin-top:8px}
+@media(max-width:740px){.shell{padding:0 16px}.intro{padding:34px 0 23px}.grid{grid-template-columns:1fr;gap:14px}.notes{margin-top:14px}}
+@media(max-width:365px){form,.notes,.banner{padding:16px}.fields{gap:12px 8px}.tag{display:none}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/kubernetes-hpa-calculator/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="Kubernetes HPA Replica Calculator | CPU Utilization &amp; Tolerance">
+<meta property="og:description" content="Calculate Kubernetes Horizontal Pod Autoscaler replica counts from CPU utilization and requests. See the scaling ratio, rounded recommendation, tolerance che…">
+<meta property="og:url" content="https://yyh12366.github.io/tools/kubernetes-hpa-calculator/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="Kubernetes HPA Replica Calculator | CPU Utilization &amp; Tolerance">
+<meta name="twitter:description" content="Calculate Kubernetes Horizontal Pod Autoscaler replica counts from CPU utilization and requests. See the scaling ratio, rounded recommendation, tolerance che…">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<header><div class="shell bar"><span class="brand"><span class="mark" aria-hidden="true">↗</span> Kubernetes Tools</span><span class="tag">Offline calculator</span></div></header>
+<main class="shell">
+<section class="intro">
+<h1>Kubernetes HPA Replica Calculator</h1>
+<p>Estimate how many replicas the Horizontal Pod Autoscaler would recommend from average CPU utilization, tolerance, and replica limits.</p>
+</section>
+<div class="grid">
+<form class="card" id="calculator">
+<h2>Scaling inputs</h2>
+<p class="help" id="cpu-help">CPU utilization is measured against the pods’ requested CPU. Values can exceed 100%.</p>
+<div class="fields">
+<div class="field"><label for="replicas">Current replicas</label><input id="replicas" type="number" inputmode="numeric" required min="1" max="2147483647" step="1" value="6"></div>
+<div class="field"><label for="current">Current average CPU (%)</label><input id="current" type="number" inputmode="decimal" required min="0" max="2147483647" step="0.01" value="80" aria-describedby="cpu-help"><span class="unit" aria-hidden="true">%</span></div>
+<div class="field"><label for="target">Target CPU (%)</label><input id="target" type="number" inputmode="decimal" required min="0.01" max="2147483647" step="0.01" value="50" aria-describedby="cpu-help"><span class="unit" aria-hidden="true">%</span></div>
+<div class="field"><label for="tolerance">Tolerance (%)</label><input id="tolerance" type="number" inputmode="decimal" required min="0" max="100" step="0.01" value="10"><span class="unit" aria-hidden="true">%</span></div>
+<div class="field"><label for="minimum">Minimum replicas</label><input id="minimum" type="number" inputmode="numeric" required min="1" max="2147483647" step="1" value="2"></div>
+<div class="field"><label for="maximum">Maximum replicas</label><input id="maximum" type="number" inputmode="numeric" required min="1" max="2147483647" step="1" value="20" aria-describedby="error"></div>
+</div>
+<p class="error" id="error" hidden></p>
+<button type="submit">Calculate replicas</button>
+<noscript><p class="error">Enable JavaScript to use this offline calculator.</p></noscript>
+</form>
+<section class="card" aria-labelledby="result-heading">
+<div class="banner" role="status" aria-atomic="true">
+<h2 id="result-heading">Estimated replicas</h2>
+<p class="total" id="total">—</p>
+<p class="status" id="status">Enter scaling inputs to calculate an estimate.</p>
+</div>
+<ol class="steps">
+<li><span class="step-label">CPU scaling ratio</span><span class="detail" id="ratio">—</span></li>
+<li><span class="step-label">Rounded recommendation</span><span class="detail" id="rounded">—</span></li>
+<li><span class="step-label">Tolerance check</span><span class="detail" id="decision">—</span></li>
+<li><span class="step-label">Replica limits</span><span class="detail" id="limits">—</span></li>
+</ol>
+</section>
+</div>
+<section class="card notes">
+<h2>What can change the cluster result?</h2>
+<p>Missing metrics and unready Pods can cause the HPA to recompute the CPU ratio conservatively or skip scaling. Stabilization windows use recent recommendations, and scaling policies limit how quickly replicas can change. Other configured metrics and a current replica count already outside the configured bounds can also change the controller’s decision.</p>
+</section>
+</main>
+<script>
+"use strict";
+const get = id => document.getElementById(id);
+const form = get("calculator");
+const maximum = get("maximum");
+const error = get("error");
+const resultFields = ["ratio", "rounded", "decision", "limits"];
+const number = new Intl.NumberFormat("en", { maximumFractionDigits: 8 });
+const show = (id, value) => { get(id).textContent = value; };
+const hundredths = id => BigInt(Math.round(get(id).valueAsNumber * 100));
+
+function estimate(replicas, current, target, tolerance, minimum, maximum) {
+  const rounded = (replicas * current + target - 1n) / target;
+  const difference = current >= target ? current - target : target - current;
+  const withinTolerance = difference * 10000n <= target * tolerance;
+  const candidate = withinTolerance ? replicas : rounded;
+  const final = candidate < minimum ? minimum : candidate > maximum ? maximum : candidate;
+  return { rounded, withinTolerance, candidate, final };
+}
+
+function calculate() {
+  const minimum = get("minimum");
+  const reversed = minimum.validity.valid && maximum.valueAsNumber < minimum.valueAsNumber && maximum.validity.valid;
+  maximum.setCustomValidity(reversed ? "Maximum replicas must be at least the minimum." : "");
+  error.textContent = maximum.validationMessage && reversed ? maximum.validationMessage : "";
+  error.hidden = !reversed;
+  if (!form.checkValidity()) {
+    show("total", "—");
+    show("status", "Enter valid inputs to see a recommendation.");
+    resultFields.forEach(id => show(id, "—"));
+    return;
+  }
+
+  const replicas = BigInt(get("replicas").valueAsNumber);
+  const current = hundredths("current");
+  const target = hundredths("target");
+  const tolerance = hundredths("tolerance");
+  const min = BigInt(minimum.valueAsNumber);
+  const max = BigInt(maximum.valueAsNumber);
+  const { rounded, withinTolerance, candidate, final } = estimate(replicas, current, target, tolerance, min, max);
+
+  const ratio = Number(current) / Number(target);
+  const ratioText = number.format(ratio);
+  const deviation = number.format(Number(current >= target ? current - target : target - current) / Number(target) * 100);
+  show("ratio", `${number.format(Number(current) / 100)}% ÷ ${number.format(Number(target) / 100)}% ≈ ${ratioText}×`);
+  show("rounded", `ceil(${number.format(replicas)} × ratio) = ${number.format(rounded)}`);
+  show("decision", `Deviation ≈ ${deviation}% ${withinTolerance ? "≤" : ">"} ${number.format(Number(tolerance) / 100)}% · ${withinTolerance ? "keep current" : "use rounded"} (${number.format(candidate)})`);
+  show("limits", `Clamp ${number.format(candidate)} to [${number.format(min)}, ${number.format(max)}] → ${number.format(final)}`);
+  show("total", `${number.format(final)} ${final === 1n ? "replica" : "replicas"}`);
+  show("status", final === replicas ? "Hold current scale" : final > replicas ? "Scale up" : "Scale down");
+}
+
+form.addEventListener("input", () => {
+  maximum.setCustomValidity("");
+  calculate();
+});
+form.addEventListener("submit", event => {
+  event.preventDefault();
+  calculate();
+});
+calculate();
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/search-report-total-reconciliation/"><span class="ghub-tag">Tools</span><span>搜索报告总数与页面明细对账器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/obsidian-link-checker/"><span class="ghub-tag">Tools</span><span>Obsidian 双链检查器：断链、重名与孤立笔记</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/hono-runtime-checker/"><span class="ghub-tag">Tools</span><span>Hono 部署兼容性自检：Node、Bun 与 Workers</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>
