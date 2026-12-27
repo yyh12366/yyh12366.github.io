@@ -1,0 +1,457 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PDF 转 Markdown 排版校验器｜离线检查标题、表格与页码</title>
+<meta name="description" content="在浏览器中检查 PDF 转出的 Markdown，定位跳级标题、表格列数不一致和疑似独立页码，逐项确认修正并复制或下载。离线可用，原文不上传、不留存。">
+<style>
+:root{color-scheme:light;--ink:#172d25;--muted:#50665d;--line:#d9e2d9;--green:#174f3a;--paper:#f5f7ef;--mono:ui-monospace,SFMono-Regular,Consolas,monospace}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.55 system-ui,sans-serif}
+button,textarea{font:inherit}
+button{cursor:pointer;background:#fff;color:var(--ink);border:1px solid #cbd9cd;border-radius:8px;padding:8px 12px;font-weight:650}
+button:hover{background:#eaf1e8}
+button:disabled{opacity:.48;cursor:default}
+:focus-visible{outline:2px solid #25825e;outline-offset:3px}
+.primary{background:var(--green);border-color:var(--green);color:#fff}
+.primary:hover{background:#21664b}
+.shell{width:min(1200px,calc(100% - 48px));margin:auto}
+header{border-bottom:1px solid var(--line)}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:66px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:750}
+.mark{display:grid;place-items:center;width:32px;height:32px;border-radius:8px;background:#dcead6;color:var(--green);font-family:var(--mono)}
+.privacy{color:var(--green);font-size:13px;display:flex;gap:8px;align-items:center}
+.privacy::before{content:'';width:7px;height:7px;border-radius:50%;background:#34815d}
+.hero{padding:42px 0 30px;display:flex;gap:20px;align-items:end;justify-content:space-between}
+h1{font-size:clamp(28px,5vw,49px);line-height:1.15;letter-spacing:-.055em;margin:0 0 13px}
+.hero p{margin:0;color:var(--muted)}
+.actions,.filters{display:flex;flex-wrap:wrap;gap:8px}
+.workspace{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:16px}
+.panel{background:#fff;border:1px solid var(--line);border-radius:16px;overflow:hidden;min-width:0;box-shadow:0 8px 25px #19372508;display:flex;flex-direction:column}
+.panel-head,.panel-foot{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:15px 17px}
+.panel-head{border-bottom:1px solid var(--line)}
+.panel-foot{border-top:1px solid var(--line);flex-wrap:wrap;margin-top:auto}
+h2{font-size:16px;margin:0}
+.small{font-size:12px;color:var(--muted)}
+.editor{position:relative;display:grid;grid-template-columns:3.5em minmax(0,1fr);background:#fbfcf9;height:410px;font:14px/26px var(--mono)}
+.gutter{margin:0;padding:13px 10px;overflow:hidden;text-align:right;color:#50665d;background:#eff3eb;border-right:1px solid var(--line);user-select:none;font:inherit}
+textarea{width:100%;height:100%;border:0;background:transparent;color:var(--ink);padding:13px 12px;resize:none;font:inherit;white-space:pre;overflow:auto;tab-size:4;border-radius:0}
+textarea:focus-visible{outline-offset:-2px}
+.filters{padding:13px 15px;border-bottom:1px solid var(--line);gap:6px}
+.filters button{font-size:12px;padding:5px 8px;border-color:transparent}
+.filters [aria-pressed="true"]{background:#e5f0e2;color:#184e39;border-color:#c9dec7}
+.issues{overflow:auto;max-height:408px;min-height:270px;padding:0 15px}
+.issue{padding:13px 0;border-bottom:1px solid #e6ece4}
+.issue:last-child{border-bottom:0}
+.issue-top{display:flex;gap:8px;align-items:center;justify-content:space-between}
+.issue h3{margin:0;font-size:14px}
+.issue p{margin:5px 0 8px;color:var(--muted);font-size:13px}
+.issue button{font-size:12px;padding:4px 8px}
+.issue .jump{color:var(--green);white-space:nowrap;background:#eef4eb}
+.issue .fix{border-color:#c6dec9;color:#194e3a}
+.badge{background:#edf3e9;color:var(--green);padding:3px 9px;border-radius:20px;white-space:nowrap}
+.empty{padding:28px 5px;color:var(--muted)}
+footer{padding:15px 0 26px;color:var(--muted);font-size:13px}
+#status{min-height:1.6em;color:var(--green);overflow-wrap:anywhere}
+@media(max-width:790px){.workspace{grid-template-columns:1fr}.hero{display:block;padding-top:28px}.hero .actions{margin-top:17px}.editor{height:350px}.issues{min-height:120px;max-height:360px}}
+@media(max-width:460px){.shell{width:calc(100% - 24px)}.editor{grid-template-columns:2.7em minmax(0,1fr)}textarea{font-size:16px}.panel-head,.panel-foot{padding:12px}.hero{padding-bottom:20px}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/pdf-markdown-cleanup-checker/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="PDF 转 Markdown 排版校验器｜离线检查标题、表格与页码">
+<meta property="og:description" content="在浏览器中检查 PDF 转出的 Markdown，定位跳级标题、表格列数不一致和疑似独立页码，逐项确认修正并复制或下载。离线可用，原文不上传、不留存。">
+<meta property="og:url" content="https://yyh12366.github.io/tools/pdf-markdown-cleanup-checker/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="PDF 转 Markdown 排版校验器｜离线检查标题、表格与页码">
+<meta name="twitter:description" content="在浏览器中检查 PDF 转出的 Markdown，定位跳级标题、表格列数不一致和疑似独立页码，逐项确认修正并复制或下载。离线可用，原文不上传、不留存。">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<header><div class="shell top"><div class="brand"><span class="mark" aria-hidden="true">M↓</span> 文档工具</div><span class="privacy">离线处理 · 原文不上传</span></div></header>
+<main class="shell">
+<section class="hero" aria-labelledby="title">
+<div><h1 id="title">PDF 转 Markdown 排版校验器</h1><p>粘贴转换结果，按行检查标题、表格和独立页码。</p></div>
+<div class="actions"><button id="sample" type="button">载入演示</button><button id="open" class="primary" type="button">打开 .md 文件</button><input id="file" type="file" accept=".md,.markdown,text/markdown,text/plain" hidden></div>
+</section>
+<div class="workspace">
+<section class="panel" aria-labelledby="editor-title">
+<div class="panel-head"><h2 id="editor-title">Markdown 编辑器</h2><span class="small" id="line-count"></span></div>
+<div class="editor"><pre class="gutter" id="gutter" aria-hidden="true"></pre><textarea id="source" aria-labelledby="editor-title" placeholder="在这里粘贴 PDF 转出的 Markdown…" wrap="off" spellcheck="false" autocomplete="off" autocapitalize="off"></textarea></div>
+<div class="panel-foot"><span id="position" class="small">第 1 行</span><div class="actions"><button id="undo" type="button" disabled>撤销修正</button><button id="copy" type="button">复制</button><button id="download" class="primary" type="button">下载 .md</button></div></div>
+</section>
+<section class="panel" aria-labelledby="issues-title">
+<div class="panel-head"><h2 id="issues-title">检查结果</h2><span class="badge small" id="total" aria-live="polite"></span></div>
+<div class="filters" aria-label="问题筛选" role="group">
+<button type="button" data-type="all" aria-pressed="true">全部</button><button type="button" data-type="heading" aria-pressed="false">标题</button><button type="button" data-type="table" aria-pressed="false">表格</button><button type="button" data-type="page" aria-pressed="false">页码</button>
+</div>
+<div class="issues" id="issues"></div>
+<div class="panel-foot"><span class="small">点击行号定位。标题和页码可逐项修正。</span></div>
+</section>
+</div>
+<footer><div id="status" role="status"></div>文档仅在当前页面内处理。关闭或刷新页面后，工具不会保留原文。</footer>
+</main>
+<script>
+'use strict';
+const demo = `# 城市绿道观察记录
+
+本文为合成示例，用于演示 PDF 转换后的排版问题。
+
+### 春季采样
+
+记录来自虚构路线，用于说明表格格式。
+
+| 路段 | 观察记录 | 次数 |
+| --- | --- | --- |
+| 北段 | 林荫较多 | 3 |
+| 南段 | 沿河步道 |
+| 西段 | 缓坡 | 2 |
+
+— 12 —
+
+#### 后续计划
+
+整理样本并补充路线说明。
+
+第 13 页`;
+
+const byId = id => document.getElementById(id);
+const source = byId('source');
+const issueList = byId('issues');
+const gutter = byId('gutter');
+const filters = [...document.querySelectorAll('[data-type]')];
+const titles = {heading:'标题层级跳跃',table:'表格列数不一致',page:'疑似独立页码'};
+let active = 'all';
+let issues = [];
+let undo = [];
+let fileName = 'markdown-cleaned.md';
+let inputVersion = 0;
+let lineEnding = '\n';
+
+function tableCells(line) {
+  const pieces = [''];
+  let separators = 0;
+  const tokens = line.trim().match(/\\[^\n]|\x60+|[^\\\x60]/g) || [];
+  for (let i = 0; i < tokens.length; i++) {
+    const token = tokens[i];
+    if (token.startsWith('`')) {
+      const end = tokens.indexOf(token, i + 1);
+      if (end !== -1) {
+        pieces[pieces.length - 1] += tokens.slice(i, end + 1).join('');
+        i = end;
+        continue;
+      }
+    }
+    if (token === '|') {
+      separators++;
+      pieces.push('');
+    } else {
+      pieces[pieces.length - 1] += token;
+    }
+  }
+  if (!separators) return null;
+  if (pieces[0] === '') pieces.shift();
+  if (pieces[pieces.length - 1] === '') pieces.pop();
+  return pieces;
+}
+
+function inspect(lines) {
+  const found = [];
+  let previousHeading = 0;
+  let tableWidth = null;
+  let fence = null;
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
+    const fenceMarker = line.match(/^ {0,3}(\x60{3,}|~{3,})(.*)$/);
+    if (fence) {
+      if (fenceMarker && fenceMarker[1][0] === fence[0] &&
+          fenceMarker[1].length >= fence.length && !fenceMarker[2].trim()) fence = null;
+      continue;
+    }
+    if (fenceMarker) {
+      fence = fenceMarker[1];
+      tableWidth = null;
+      continue;
+    }
+    if (/^(?: {4}|\t)/.test(line)) {
+      tableWidth = null;
+      continue;
+    }
+    const cells = tableCells(line);
+    const divider = i > 0 && cells?.length && cells.every(cell => /^\s*:?-+:?\s*$/.test(cell));
+    const header = divider && tableCells(lines[i - 1]);
+    if (header?.length && !/^(?: {4}|\t)/.test(lines[i - 1])) {
+      tableWidth = header.length;
+      if (cells.length !== tableWidth) {
+        found.push({type:'table',line:i,detail:`分隔行有 ${cells.length} 列，表头有 ${tableWidth} 列。`});
+      }
+      continue;
+    }
+    if (tableWidth !== null && cells?.length) {
+      if (cells.length !== tableWidth) {
+        found.push({type:'table',line:i,detail:`此行有 ${cells.length} 列，表头有 ${tableWidth} 列。`});
+      }
+      continue;
+    }
+    tableWidth = null;
+    const heading = line.match(/^( {0,3})(#{1,6})(?=[ \t]|$)/);
+    if (heading) {
+      const level = heading[2].length;
+      const suggested = previousHeading + 1;
+      if (level > suggested) {
+        found.push({type:'heading',line:i,detail:`H${level} 跳级，建议改为 H${suggested}。`,
+          replacement:heading[1] + '#'.repeat(suggested) + line.slice(heading[0].length)});
+      }
+      previousHeading = level;
+      continue;
+    }
+    if (line.trim() && !/^ {0,3}(?:[-+*>]|\d+[.)](?:\s|$))/.test(line) &&
+        /^ {0,3}(?:=+|-+)\s*$/.test(lines[i + 1] || '')) {
+      const underline = lines[i + 1];
+      const level = underline.trimStart()[0] === '=' ? 1 : 2;
+      if (level === 2 && previousHeading === 0) {
+        found.push({type:'heading',line:i + 1,detail:'首个标题为 H2，建议改为 H1。',
+          replacement:underline.replace(/-+/g, match => '='.repeat(match.length))});
+      }
+      previousHeading = level;
+      i++;
+      continue;
+    }
+    if (/^(?:[0-9０-９]{1,4}|第\s*[0-9０-９]{1,4}\s*页|pages?\s+[0-9]{1,4}(?:\s+of\s+[0-9]{1,4})?|[-–—−]\s*[0-9０-９]{1,4}\s*[-–—−]|[0-9０-９]{1,4}\s*[／/]\s*[0-9０-９]{1,4})$/i.test(line.trim())) {
+      found.push({type:'page',line:i,detail:`「${line.trim()}」可能是页码，请核对后删除。`});
+    }
+  }
+  return found;
+}
+
+function render() {
+  const counts = {all:issues.length,heading:0,table:0,page:0};
+  for (const issue of issues) counts[issue.type]++;
+  for (const button of filters) {
+    const type = button.dataset.type;
+    button.setAttribute('aria-pressed', String(active === type));
+    button.textContent = `${{all:'全部',heading:'标题',table:'表格',page:'页码'}[type]} ${counts[type]}`;
+  }
+  byId('total').textContent = `${issues.length} 项问题`;
+  issueList.replaceChildren();
+  const visible = issues.filter(issue => active === 'all' || issue.type === active);
+  if (!visible.length) {
+    const empty = document.createElement('p');
+    empty.className = 'empty';
+    empty.textContent = !source.value.trim() ? '输入 Markdown 后自动检查。' :
+      issues.length ? '此筛选下没有问题。' : '未发现标题、表格或页码问题。';
+    issueList.append(empty);
+    return;
+  }
+  const items = document.createDocumentFragment();
+  for (const issue of visible) {
+    const card = document.createElement('article');
+    card.className = 'issue';
+    const top = document.createElement('div');
+    top.className = 'issue-top';
+    const title = document.createElement('h3');
+    title.textContent = titles[issue.type];
+    const jumpButton = document.createElement('button');
+    jumpButton.className = 'jump';
+    jumpButton.textContent = `第 ${issue.line + 1} 行`;
+    jumpButton.addEventListener('click', () => jump(issue.line));
+    top.append(title, jumpButton);
+    const detail = document.createElement('p');
+    detail.textContent = issue.detail;
+    card.append(top, detail);
+    if (issue.type !== 'table') {
+      const fix = document.createElement('button');
+      fix.className = 'fix';
+      fix.textContent = issue.type === 'page' ? '确认删除页码' : '确认调整标题';
+      fix.setAttribute('aria-label', `${fix.textContent}，第 ${issue.line + 1} 行`);
+      fix.addEventListener('click', () => applyFix(issue));
+      card.append(fix);
+    }
+    items.append(card);
+  }
+  issueList.append(items);
+}
+
+function syncScroll() {
+  gutter.scrollTop = source.scrollTop;
+}
+function updatePosition() {
+  const line = source.value.slice(0, source.selectionStart).split('\n').length;
+  byId('position').textContent = `第 ${line} 行`;
+}
+function update() {
+  const lines = source.value.split('\n');
+  issues = inspect(lines);
+  gutter.textContent = lines.map((_, index) => index + 1).join('\n');
+  byId('line-count').textContent = `${lines.length} 行`;
+  byId('undo').disabled = undo.length === 0;
+  byId('copy').disabled = byId('download').disabled = !source.value.length;
+  render();
+  syncScroll();
+  updatePosition();
+}
+function jump(index, select = true) {
+  const lines = source.value.split('\n');
+  const line = Math.min(index, lines.length - 1);
+  const start = lines.slice(0, line).reduce((offset, text) => offset + text.length + 1, 0);
+  source.scrollIntoView({block:'nearest'});
+  source.focus({preventScroll:true});
+  source.setSelectionRange(start, start + (select ? lines[line].length : 0));
+  const height = parseFloat(getComputedStyle(source).lineHeight);
+  source.scrollTop = Math.max(0, line * height - source.clientHeight / 3);
+  source.scrollLeft = 0;
+  syncScroll();
+  updatePosition();
+}
+function status(message) {
+  byId('status').textContent = message;
+}
+function applyFix(issue) {
+  const lines = source.value.split('\n');
+  undo.push({value:source.value,line:issue.line});
+  if (issue.type === 'page') lines.splice(issue.line, 1);
+  else lines[issue.line] = issue.replacement;
+  source.value = lines.join('\n');
+  inputVersion++;
+  update();
+  jump(issue.line, issue.type === 'heading');
+  status(`已${issue.type === 'page' ? '删除页码' : '调整标题'}（原第 ${issue.line + 1} 行）。`);
+}
+function load(text, name) {
+  inputVersion++;
+  undo = [];
+  fileName = name;
+  lineEnding = text.match(/\r\n|\r|\n/)?.[0] || '\n';
+  source.value = text;
+  source.setSelectionRange(0, 0);
+  source.scrollTop = 0;
+  source.scrollLeft = 0;
+  active = 'all';
+  update();
+  issueList.scrollTop = 0;
+}
+
+source.addEventListener('scroll', syncScroll);
+for (const event of ['select','keyup','click','focus']) source.addEventListener(event, updatePosition);
+source.addEventListener('input', () => {
+  inputVersion++;
+  undo = [];
+  status('');
+  update();
+});
+for (const button of filters) button.addEventListener('click', () => {
+  active = button.dataset.type;
+  render();
+  issueList.scrollTop = 0;
+});
+byId('sample').addEventListener('click', () => {
+  if (source.value && source.value !== demo && !confirm('载入演示会替换当前文档，继续吗？')) return;
+  load(demo, 'markdown-demo-cleaned.md');
+  status('已载入合成演示。');
+});
+const file = byId('file');
+byId('open').addEventListener('click', () => file.click());
+file.addEventListener('change', async () => {
+  const selected = file.files[0];
+  file.value = '';
+  if (!selected) return;
+  if (!/\.(?:md|markdown)$/i.test(selected.name)) {
+    status('请选择 .md 或 .markdown 文件。');
+    return;
+  }
+  if (source.value && !confirm('打开文件会替换当前文档，继续吗？')) return;
+  const version = ++inputVersion;
+  try {
+    const text = await selected.text();
+    if (version !== inputVersion) return;
+    load(text, selected.name.replace(/\.(?:md|markdown)$/i, '') + '-cleaned.md');
+    status('已打开本地文件。');
+  } catch {
+    if (version === inputVersion) status('读取失败，请重新选择文件。');
+  }
+});
+byId('undo').addEventListener('click', () => {
+  const last = undo.pop();
+  if (!last) return;
+  inputVersion++;
+  source.value = last.value;
+  update();
+  jump(last.line);
+  status('已撤销上一次修正。');
+});
+const output = () => source.value.replace(/\n/g, lineEnding);
+byId('copy').addEventListener('click', async () => {
+  const value = output();
+  try {
+    await navigator.clipboard.writeText(value);
+    status('已复制 Markdown。');
+  } catch {
+    const clipboard = document.createElement('textarea');
+    clipboard.value = value;
+    clipboard.style.cssText = 'position:fixed;left:-9999px';
+    document.body.append(clipboard);
+    clipboard.select();
+    let copied = false;
+    try { copied = document.execCommand('copy'); } catch {}
+    clipboard.remove();
+    if (!copied) {
+      source.focus();
+      source.select();
+    }
+    status(copied ? '已复制 Markdown。' : '已选中全文，请使用系统复制菜单或快捷键。');
+  }
+});
+byId('download').addEventListener('click', () => {
+  const url = URL.createObjectURL(new Blob([output()], {type:'text/markdown;charset=utf-8'}));
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = fileName;
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  status('已开始下载 Markdown。');
+});
+update();
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/wcag-contrast-checker/"><span class="ghub-tag">Tools</span><span>WCAG 网页配色对比度检测器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/function-call-schema-validator/"><span class="ghub-tag">Tools</span><span>AI Function Call 参数校验器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/business-rule-code-map/"><span class="ghub-tag">Tools</span><span>业务规则与代码入口双向索引生成器</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>

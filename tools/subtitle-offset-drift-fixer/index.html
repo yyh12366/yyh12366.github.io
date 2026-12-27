@@ -1,0 +1,389 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SRT 与 VTT 字幕校时工具｜偏移与漂移校正</title>
+<meta name="description" content="在浏览器离线校正 SRT 和 WebVTT 字幕，支持整轨时间偏移和双锚点漂移修正。并排预览时间轴、检查异常并下载同格式字幕，文件仅在本机内存处理。">
+<style>
+:root{color-scheme:light;--ink:#142b2a;--muted:#506763;--line:#dce6e1;--paper:#f1f5f2;--green:#087462;--mint:#adf3d7;--dark:#102e2b;font-family:system-ui,-apple-system,sans-serif;color:var(--ink);background:var(--paper)}
+*{box-sizing:border-box}body{margin:0}button,input,textarea,select{font:inherit}button,select{cursor:pointer}button{border:1px solid var(--line);border-radius:9px;background:white;color:var(--ink);padding:.65rem .9rem;font-weight:650}button:hover:not(:disabled){border-color:var(--green);background:#e9f8f1}button:disabled{opacity:.48;cursor:not-allowed}button.primary{background:var(--green);border-color:var(--green);color:white}button.primary:hover:not(:disabled){background:#075c4e} :focus-visible{outline:3px solid #29a888;outline-offset:3px}
+.wrap{width:min(1136px,calc(100% - 40px));margin:auto}.mast{background:var(--dark);color:#f4fff8;overflow:hidden}.top{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:20px 0;border-bottom:1px solid #ffffff26;font-size:.87rem}.brand{font-weight:750;letter-spacing:.06em}.badge{display:inline-flex;align-items:center;gap:8px;color:#daf9ed}.badge::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--mint)}.hero{position:relative;padding:46px 0 52px}.hero h1{margin:0;font-size:clamp(2rem,5.4vw,3.8rem);letter-spacing:-.055em;line-height:1.1}.hero h1 span{color:var(--mint)}.hero p{color:#d0e5df;margin:17px 0 0;line-height:1.65}.signal{position:absolute;right:0;top:45px;width:30%;height:102px;border:1px solid #a5ffdf32;border-radius:12px;background:repeating-linear-gradient(90deg,transparent 0 23px,#a5ffdf19 24px,transparent 25px),repeating-linear-gradient(0deg,transparent 0 22px,#a5ffdf19 23px,transparent 24px)}.signal i{position:absolute;height:12px;border-radius:4px;background:#8deac9}.signal i:nth-child(1){top:26px;left:7%;width:21%}.signal i:nth-child(2){top:26px;left:35%;width:31%;opacity:.48}.signal i:nth-child(3){top:62px;left:22%;width:32%;opacity:.65}.signal i:nth-child(4){top:62px;left:63%;width:28%}
+main{padding:24px 0 44px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}.card{background:#fff;border:1px solid var(--line);border-radius:15px;padding:20px;min-width:0;box-shadow:0 4px 16px #132c2210}.head,.actions,.preview-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.head,.preview-head{justify-content:space-between}.head h2,.preview-head h2{font-size:1.13rem;margin:0}.help,.muted{color:var(--muted);font-size:.86rem;line-height:1.55}.help{margin:10px 0}.actions{margin:14px 0 12px}textarea,input:not([type=checkbox]),select{width:100%;min-width:0;border:1px solid #cbdad4;border-radius:8px;background:#f8fbf9;color:var(--ink);padding:.62rem .72rem}textarea{resize:vertical;min-height:174px;font: .83rem/1.55 ui-monospace,monospace}label{font-size:.85rem;font-weight:650}.fields{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px}.fields label{display:grid;gap:6px}.tabs{display:flex;margin-top:15px;padding:4px;background:#eef4f0;border-radius:10px;gap:4px}.tabs button{flex:1;border-color:transparent;background:transparent}.tabs button[aria-pressed=true]{background:white;border-color:var(--line);color:#006452;box-shadow:0 1px 4px #17382b15}.preview{margin-top:16px}.status{margin:12px 0;color:var(--muted);font-size:.88rem;line-height:1.55}.error{color:#a03f24}.table-wrap{overflow:auto;border:1px solid var(--line);border-radius:10px;max-height:460px}table{width:100%;border-collapse:collapse;table-layout:fixed;font-size:.84rem}th,td{text-align:left;padding:10px;vertical-align:top;overflow-wrap:anywhere}th{background:#eaf3ee;position:sticky;top:0}th:first-child{width:30%}td{border-top:1px solid var(--line)}td:nth-child(n+2){font-family:ui-monospace,monospace}td span{display:block}.cue{white-space:pre-wrap}.warn{color:#9a381e;font:650 .78rem/1.45 system-ui;margin-top:5px}.export{margin-top:15px;display:flex;justify-content:flex-end;align-items:center;gap:12px;flex-wrap:wrap}.check{display:flex;align-items:center;gap:6px}input[type=checkbox]{accent-color:var(--green)}[hidden]{display:none!important}footer{border-top:1px solid var(--line);padding:17px 0 25px}
+@media(max-width:780px){.signal{display:none}}@media(max-width:640px){.wrap{width:calc(100% - 24px)}.grid{grid-template-columns:1fr}.hero{padding:33px 0 37px}.card{padding:14px}.export{justify-content:flex-start}th,td{padding:7px 5px}table{font-size:.72rem}th:first-child{width:26%}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/subtitle-offset-drift-fixer/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="SRT 与 VTT 字幕校时工具｜偏移与漂移校正">
+<meta property="og:description" content="在浏览器离线校正 SRT 和 WebVTT 字幕，支持整轨时间偏移和双锚点漂移修正。并排预览时间轴、检查异常并下载同格式字幕，文件仅在本机内存处理。">
+<meta property="og:url" content="https://yyh12366.github.io/tools/subtitle-offset-drift-fixer/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="SRT 与 VTT 字幕校时工具｜偏移与漂移校正">
+<meta name="twitter:description" content="在浏览器离线校正 SRT 和 WebVTT 字幕，支持整轨时间偏移和双锚点漂移修正。并排预览时间轴、检查异常并下载同格式字幕，文件仅在本机内存处理。">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<header class="mast">
+  <div class="wrap">
+    <div class="top"><span class="brand">字幕校时台</span><span class="badge">离线 · 本机处理</span></div>
+    <div class="hero">
+      <h1>字幕时间轴<span>校正</span></h1>
+      <p>对齐整轨字幕，或用片头与片尾两个锚点修正累积漂移。</p>
+      <div class="signal" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+    </div>
+  </div>
+</header>
+<main class="wrap">
+  <div class="grid">
+    <section class="card" aria-labelledby="source-title">
+      <div class="head"><h2 id="source-title">导入字幕</h2><span class="muted">SRT / WebVTT</span></div>
+      <div class="actions">
+        <button id="open" type="button">打开本地文件</button>
+        <input id="file" type="file" accept=".srt,.vtt,text/vtt" hidden>
+        <button id="sample-srt" type="button">SRT 示例</button>
+        <button id="sample-vtt" type="button">VTT 示例</button>
+      </div>
+      <label for="source">字幕内容</label>
+      <p class="help" id="source-help">也可以直接粘贴完整字幕，格式自动识别。</p>
+      <textarea id="source" spellcheck="false" aria-describedby="source-help" placeholder="在此粘贴 SRT 或 WebVTT 字幕…"></textarea>
+      <div class="status" id="file-status" role="status"></div>
+    </section>
+    <section class="card" aria-labelledby="settings-title">
+      <div class="head"><h2 id="settings-title">校正方式</h2></div>
+      <div class="tabs" aria-label="校正模式">
+        <button type="button" id="offset-mode" aria-pressed="true" aria-controls="offset">整轨偏移</button>
+        <button type="button" id="drift-mode" aria-pressed="false" aria-controls="drift">双锚点漂移</button>
+      </div>
+      <div id="offset">
+        <div class="fields">
+          <label>方向<select id="direction"><option value="1">延后</option><option value="-1">提前</option></select></label>
+          <label>偏移量（秒）<input id="seconds" type="number" min="0" step="0.001" value="0.500"></label>
+        </div>
+        <p class="help">同一偏移量应用于每条字幕的开始和结束时间。</p>
+      </div>
+      <div id="drift" hidden>
+        <div class="fields">
+          <label>片头 · 原始时间<input id="first-original" value="00:00:02.000" spellcheck="false"></label>
+          <label>片头 · 目标时间<input id="first-target" value="00:00:02.500" spellcheck="false"></label>
+          <label>片尾 · 原始时间<input id="last-original" value="00:01:02.000" spellcheck="false"></label>
+          <label>片尾 · 目标时间<input id="last-target" value="00:01:03.500" spellcheck="false"></label>
+        </div>
+        <p class="help">时间格式如 00:01:02.500，也支持毫秒前用逗号。校正同样应用于锚点区间外的字幕。</p>
+      </div>
+      <button id="preview" class="primary" type="button">生成校正预览</button>
+    </section>
+  </div>
+  <section class="card preview" aria-labelledby="preview-title">
+    <div class="preview-head"><h2 id="preview-title">时间轴预览</h2><span id="format" class="muted"></span></div>
+    <p id="status" class="status" role="status">导入字幕后，生成预览以检查校正结果。</p>
+    <div class="table-wrap" id="results" hidden tabindex="0" aria-label="校正前后时间轴对照">
+      <table><thead><tr><th scope="col">字幕</th><th scope="col">原始时间</th><th scope="col">校正后时间</th></tr></thead><tbody id="rows"></tbody></table>
+    </div>
+    <div class="export">
+      <label class="check"><input id="confirm" type="checkbox" disabled> 我已核对预览</label>
+      <button id="download" class="primary" type="button" disabled>下载字幕</button>
+    </div>
+  </section>
+</main>
+<footer class="wrap muted">字幕只在当前页面的内存中处理。关闭页面后，内容不会保留。</footer>
+<script>
+'use strict';
+const byId = id => document.getElementById(id);
+const source = byId('source');
+const status = byId('status');
+const confirmation = byId('confirm');
+const download = byId('download');
+let mode = 'offset';
+let filename = '';
+let result = null;
+let importVersion = 0;
+const sampleLines = [
+  ['00:00:02.000', '00:00:04.200', '观测站开始记录风向。'],
+  ['00:00:18.700', '00:00:22.000', '纸带上出现了第一组读数。'],
+  ['00:00:40.100', '00:00:43.800', '沿着标尺核对第二组数据。'],
+  ['00:01:02.000', '00:01:05.000', '本次观测结束。']
+];
+
+function timestamp(value, format) {
+  const match = /^(?:(\d{2,}):)?([0-5]\d):([0-5]\d)([.,])(\d{3})$/.exec(value);
+  if (!match || (format === 'srt' && (!match[1] || match[4] !== ',')) ||
+      (format === 'vtt' && match[4] !== '.')) return NaN;
+  const milliseconds = ((Number(match[1] || 0) * 60 + Number(match[2])) * 60 + Number(match[3])) * 1000 + Number(match[5]);
+  return Number.isSafeInteger(milliseconds) ? milliseconds : NaN;
+}
+
+function displayTime(milliseconds, format, short = false) {
+  const value = Math.abs(milliseconds);
+  const hours = Math.floor(value / 3600000);
+  const minutes = Math.floor(value / 60000) % 60;
+  const seconds = Math.floor(value / 1000) % 60;
+  const pad = (part, length = 2) => String(part).padStart(length, '0');
+  const prefix = (milliseconds < 0 ? '-' : '') + (short && hours === 0 ? '' : pad(hours) + ':');
+  return prefix + pad(minutes) + ':' + pad(seconds) + (format === 'srt' ? ',' : '.') + pad(value % 1000, 3);
+}
+
+function parse(text) {
+  const bom = text.startsWith('\uFEFF') ? '\uFEFF' : '';
+  const lines = text.slice(bom.length).split(/(\r\n|\n|\r)/);
+  const format = /^WEBVTT(?:[ \t].*)?$/.test(lines[0]) ? 'vtt' : 'srt';
+  const cues = [];
+  const isBlank = index => /^[ \t]*$/.test(lines[index]);
+  let cursor = 0;
+  if (format === 'vtt') {
+    while (cursor < lines.length && !isBlank(cursor)) cursor += 2;
+  }
+  while (cursor < lines.length) {
+    if (isBlank(cursor)) { cursor += 2; continue; }
+    const first = cursor;
+    while (cursor < lines.length && !isBlank(cursor)) cursor += 2;
+    if (format === 'vtt' && /^(?:NOTE(?:[ \t]|$)|(?:STYLE|REGION)[ \t]*$)/.test(lines[first])) continue;
+    const index = lines[first].includes('-->') ? first : first + 2;
+    const timing = index < cursor && /^([ \t]*)(\S+)([ \t]+-->[ \t]+)(\S+)([ \t].*)?$/.exec(lines[index]);
+    const start = timing ? timestamp(timing[2], format) : NaN;
+    const end = timing ? timestamp(timing[4], format) : NaN;
+    if (!Number.isFinite(start) || !Number.isFinite(end)) {
+      throw new Error('第 ' + (first / 2 + 1) + ' 行的字幕块缺少有效时间轴。');
+    }
+    const content = [];
+    for (let line = index + 2; line < cursor; line += 2) content.push(lines[line]);
+    cues.push({index, timing, start, end, content: content.join('\n'), warnings: []});
+  }
+  if (!cues.length) throw new Error('没有找到字幕条目，请导入完整的 SRT 或 WebVTT 字幕。');
+  return {bom, lines, format, cues};
+}
+
+function getTransform() {
+  if (mode === 'offset') {
+    const seconds = byId('seconds').valueAsNumber;
+    const amount = Math.round(seconds * 1000);
+    if (seconds < 0 || !Number.isSafeInteger(amount)) throw new Error('请输入有效的非负偏移量。');
+    return time => time + amount * Number(byId('direction').value);
+  }
+  const [first, target, last, lastTarget] = ['first-original', 'first-target', 'last-original', 'last-target']
+    .map(id => timestamp(byId(id).value.trim()));
+  if (![first, target, last, lastTarget].every(Number.isFinite) || last <= first || lastTarget <= target) {
+    throw new Error('请检查四个锚点时间，并确保原始时间和目标时间各自都由早到晚。');
+  }
+  const scale = (lastTarget - target) / (last - first);
+  return time => target + (time - first) * scale;
+}
+
+function inspect(cues, transform) {
+  let invalid = false;
+  cues.forEach((cue, index) => {
+    cue.newStart = Math.round(transform(cue.start));
+    cue.newEnd = Math.round(transform(cue.end));
+    if (![cue.newStart, cue.newEnd].every(Number.isSafeInteger)) throw new Error('校正后的时间超出可处理范围。');
+    if (cue.newStart < 0 || cue.newEnd < 0) {
+      cue.warnings.push('负时间');
+      invalid = true;
+    }
+    if (cue.newEnd <= cue.newStart) {
+      cue.warnings.push('结束时间须晚于开始时间');
+      invalid = true;
+    }
+    if (index && cue.newStart < cues[index - 1].newStart) cue.warnings.push('开始时间顺序异常');
+  });
+  const valid = cues.filter(cue => cue.end > cue.start && cue.newEnd > cue.newStart);
+  const byStart = valid.slice().sort((a, b) => a.start - b.start);
+  const byEnd = valid.slice().sort((a, b) => a.end - b.end);
+  let finished = 0;
+  let latestEnd = -Infinity;
+  let newOverlaps = 0;
+  for (const cue of byStart) {
+    // Compare with cues that had already ended at this cue's original start.
+    while (finished < byEnd.length && byEnd[finished].end <= cue.start) {
+      latestEnd = Math.max(latestEnd, byEnd[finished++].newEnd);
+    }
+    if (latestEnd > cue.newStart) {
+      cue.warnings.push('新增重叠');
+      newOverlaps++;
+    }
+  }
+  return {invalid, newOverlaps};
+}
+
+function resetPreview(message = '生成预览以检查当前字幕和设置。') {
+  result = null;
+  confirmation.checked = false;
+  confirmation.disabled = true;
+  download.disabled = true;
+  byId('results').hidden = true;
+  byId('rows').replaceChildren();
+  byId('format').textContent = '';
+  status.classList.remove('error');
+  status.textContent = message;
+}
+
+function render(data, {invalid, newOverlaps}) {
+  const rows = document.createDocumentFragment();
+  let flagged = 0;
+  data.cues.forEach((cue, index) => {
+    const row = document.createElement('tr');
+    const label = row.insertCell();
+    label.className = 'cue';
+    label.textContent = (index + 1) + (cue.content ? ' · ' + cue.content : '');
+    const before = row.insertCell();
+    const after = row.insertCell();
+    for (const [cell, start, end] of [[before, cue.start, cue.end], [after, cue.newStart, cue.newEnd]]) {
+      for (const time of [start, end]) {
+        const line = document.createElement('span');
+        line.textContent = displayTime(time, data.format);
+        cell.append(line);
+      }
+    }
+    if (cue.warnings.length) {
+      flagged++;
+      const warning = document.createElement('span');
+      warning.className = 'warn';
+      warning.textContent = cue.warnings.join(' · ');
+      after.append(warning);
+    }
+    rows.append(row);
+  });
+  byId('rows').replaceChildren(rows);
+  byId('results').hidden = false;
+  byId('format').textContent = data.format === 'srt' ? 'SRT' : 'WebVTT';
+  status.textContent = data.cues.length + ' 条字幕 · ' + flagged + ' 条有警示 · ' + newOverlaps + ' 条出现新增重叠' +
+    (invalid ? '。请调整设置，消除负时间或无效时长后再下载。' : '。');
+  status.classList.toggle('error', invalid);
+  if (!invalid) {
+    result = data;
+    confirmation.disabled = false;
+  }
+}
+
+byId('preview').addEventListener('click', () => {
+  resetPreview();
+  try {
+    // The textarea normalizes line endings. Use the original file text while
+    // it is still unchanged so downloads preserve its line endings and BOM.
+    const selected = parse(importedText ?? source.value);
+    render(selected, inspect(selected.cues, getTransform()));
+  } catch (error) {
+    status.textContent = error.message;
+    status.classList.add('error');
+  }
+});
+
+let importedText = null;
+source.addEventListener('input', () => {
+  importVersion++;
+  importedText = null;
+  byId('file-status').textContent = '';
+  resetPreview();
+});
+document.querySelectorAll('#settings-title ~ div input, #direction').forEach(input => {
+  input.addEventListener('input', () => resetPreview());
+});
+for (const name of ['offset', 'drift']) {
+  byId(name + '-mode').addEventListener('click', () => {
+    if (mode === name) return;
+    mode = name;
+    for (const panel of ['offset', 'drift']) {
+      byId(panel).hidden = panel !== mode;
+      byId(panel + '-mode').setAttribute('aria-pressed', String(panel === mode));
+    }
+    resetPreview();
+  });
+}
+
+byId('open').addEventListener('click', () => byId('file').click());
+byId('file').addEventListener('change', async event => {
+  const file = event.target.files[0];
+  event.target.value = '';
+  if (!file) return;
+  const version = ++importVersion;
+  byId('file-status').textContent = '正在读取…';
+  try {
+    const buffer = await file.arrayBuffer();
+    if (version !== importVersion) return;
+    importedText = new TextDecoder('utf-8', {fatal: true, ignoreBOM: true}).decode(buffer);
+    source.value = importedText;
+    filename = file.name;
+    byId('file-status').textContent = '本地文件已载入';
+    resetPreview();
+  } catch {
+    if (version === importVersion) byId('file-status').textContent = '读取失败，请使用 UTF-8 字幕文件，或直接粘贴内容。';
+  }
+});
+
+for (const format of ['srt', 'vtt']) {
+  byId('sample-' + format).addEventListener('click', () => {
+    importVersion++;
+    importedText = null;
+    filename = '';
+    const blocks = sampleLines.map(([start, end, line], index) => {
+      const separator = format === 'srt' ? ',' : '.';
+      return (index + 1) + '\n' + start.replace('.', separator) + ' --> ' + end.replace('.', separator) + '\n' + line;
+    });
+    source.value = (format === 'vtt' ? 'WEBVTT\n\n' : '') + blocks.join('\n\n') + '\n';
+    byId('file-status').textContent = '已载入合成示例';
+    byId('preview').click();
+  });
+}
+
+confirmation.addEventListener('change', () => {
+  download.disabled = !result || !confirmation.checked;
+});
+download.addEventListener('click', () => {
+  if (!result || !confirmation.checked) return;
+  const {bom, format, lines, cues} = result;
+  const output = lines.slice();
+  for (const {index, timing, newStart, newEnd} of cues) {
+    const short = value => format === 'vtt' && value.split(':').length === 2;
+    output[index] = timing[1] + displayTime(newStart, format, short(timing[2])) + timing[3] +
+      displayTime(newEnd, format, short(timing[4])) + (timing[5] || '');
+  }
+  const mime = format === 'vtt' ? 'text/vtt' : 'application/x-subrip';
+  const url = URL.createObjectURL(new Blob([bom + output.join('')], {type: mime + ';charset=utf-8'}));
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = (filename.replace(/\.(srt|vtt)$/i, '') || 'subtitle') + '-corrected.' + format;
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+});
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/annual-review-prompt-builder/"><span class="ghub-tag">Tools</span><span>年终工作总结提纲与AI提示词生成器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/wcag-contrast-checker/"><span class="ghub-tag">Tools</span><span>WCAG 网页配色对比度检测器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/function-call-schema-validator/"><span class="ghub-tag">Tools</span><span>AI Function Call 参数校验器</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>
