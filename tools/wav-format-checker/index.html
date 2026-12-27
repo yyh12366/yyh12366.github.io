@@ -1,0 +1,374 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WAV 采样率与位深检查器｜本地音频规格校验</title>
+<meta name="description" content="在浏览器本地检查 WAV 的编码、采样率、位深和声道，逐项比对目标规格，获取重导出设置并复制检查摘要。支持离线使用，文件不上传、不留存。">
+<style>
+:root{color-scheme:dark;--bg:#101612;--panel:#19221c;--line:#354439;--ink:#f0f5eb;--muted:#b2c0b3;--lime:#d8fb87;--warn:#ffd094}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(ellipse at 82% 0%,#263826 0%,transparent 50%),var(--bg);color:var(--ink);font:16px/1.55 system-ui,sans-serif}
+main,footer{width:min(1080px,calc(100% - 40px));margin:auto}
+header{border-bottom:1px solid var(--line);padding:19px 0}
+nav{width:min(1080px,calc(100% - 40px));margin:auto;display:flex;justify-content:space-between;align-items:center;gap:12px}
+.brand{font-weight:750;letter-spacing:.09em}.mark{color:var(--lime);margin-right:9px}.privacy{font-size:.82rem;color:var(--lime);border:1px solid var(--line);border-radius:30px;padding:4px 11px}
+.hero{position:relative;isolation:isolate;padding:49px 0 38px;overflow:hidden}
+.wave{position:absolute;z-index:-1;right:0;top:24%;width:46%;height:100px;display:flex;align-items:center;justify-content:space-between;gap:5px;opacity:.43;mask-image:linear-gradient(90deg,transparent,#000 45%)}
+.wave i{background:var(--lime);width:3px;border-radius:5px}
+h1{font-size:clamp(1.9rem,5.7vw,3.7rem);letter-spacing:-.055em;line-height:1.15;margin:0 0 15px}
+p{margin:0;color:var(--muted)}.hero p{max-width:34rem}
+.grid{display:grid;grid-template-columns:1.13fr 1fr;gap:16px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:17px;padding:22px;min-width:0}
+h2{font-size:1.12rem;margin:0 0 15px}h3{font-size:.95rem;margin:0 0 8px}
+.drop{display:grid;justify-items:center;text-align:center;gap:7px;border:1px dashed #697f64;border-radius:12px;padding:20px 10px;background:#151d17}
+.drop.over{background:#30442b;border-color:var(--lime)}.icon{color:var(--lime);font-size:1.35rem}
+button,select{font:inherit;color:inherit;border:1px solid #536456;border-radius:8px;background:#202d23;padding:7px 11px}
+button{cursor:pointer}button:hover:not(:disabled){border-color:var(--lime)}button:disabled{opacity:.55;cursor:default}
+button.primary{background:var(--lime);color:#17200d;border-color:transparent;font-weight:750}
+:focus-visible{outline:2px solid var(--lime);outline-offset:3px}
+small,.note{color:var(--muted);font-size:.84rem}.samples{display:flex;gap:7px;flex-wrap:wrap;margin-top:7px}.samples button{font-size:.76rem;padding:5px 8px}.sample-title{margin-top:13px}
+.specs{display:grid;grid-template-columns:1fr 1fr;gap:14px 12px}.specs label{display:grid;gap:5px;font-size:.87rem;color:var(--muted)}select{width:100%;min-width:0}.spec-note{margin-top:16px}
+.result{margin-top:16px}.result-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}.result-head h2{margin:0}
+#status{margin-bottom:10px;overflow-wrap:anywhere}.ok{color:var(--lime)}.bad{color:var(--warn)}
+table{width:100%;border-collapse:collapse;table-layout:fixed;text-align:left;font-size:.89rem}
+th,td{padding:9px 5px;border-bottom:1px solid var(--line);overflow-wrap:anywhere}thead{color:var(--muted)}tbody th{font-weight:550}
+#advice{margin-top:15px;padding:13px;background:#141c16;border-radius:9px}#advice ul{margin:6px 0 0;padding-left:1.25em;color:var(--muted)}
+#manual textarea{width:100%;margin-top:8px;background:#101612;color:var(--ink);padding:8px}
+footer{padding:19px 0 25px;font-size:.83rem;color:var(--muted)}
+[hidden]{display:none!important}
+@media(max-width:680px){.grid{grid-template-columns:1fr}.hero{padding:34px 0 26px}.wave{opacity:.23}.card{padding:15px}main,footer,nav{width:calc(100% - 24px)}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/wav-format-checker/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="WAV 采样率与位深检查器｜本地音频规格校验">
+<meta property="og:description" content="在浏览器本地检查 WAV 的编码、采样率、位深和声道，逐项比对目标规格，获取重导出设置并复制检查摘要。支持离线使用，文件不上传、不留存。">
+<meta property="og:url" content="https://yyh12366.github.io/tools/wav-format-checker/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="WAV 采样率与位深检查器｜本地音频规格校验">
+<meta name="twitter:description" content="在浏览器本地检查 WAV 的编码、采样率、位深和声道，逐项比对目标规格，获取重导出设置并复制检查摘要。支持离线使用，文件不上传、不留存。">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<header><nav aria-label="工具标识"><span class="brand"><span class="mark" aria-hidden="true">▥</span>WAV CHECK</span><span class="privacy">● 浏览器本地处理</span></nav></header>
+<main>
+<section class="hero"><div class="wave" aria-hidden="true"></div><h1>WAV 采样率与位深检查器</h1><p>读取 WAV 格式头，核对交付规格，找到需要重新导出的设置。</p></section>
+<div class="grid">
+<section class="card" aria-labelledby="source-title">
+<h2 id="source-title">音频文件</h2>
+<div class="drop" id="drop"><span class="icon" aria-hidden="true">⇧</span><button id="pick" class="primary" type="button">选择 WAV 文件</button><small>也可拖放单个合成或脱敏 WAV 文件</small><input id="file" type="file" accept=".wav,.wave,audio/wav,audio/x-wav" hidden></div>
+<p class="sample-title note">试用合成样本</p>
+<div class="samples">
+<button type="button" data-sample="voice">16 kHz · 16 bit · 单声道</button>
+<button type="button" data-sample="studio">48 kHz · 24 bit · 双声道</button>
+<button type="button" data-sample="float">44.1 kHz · 32 bit · 浮点</button>
+<button type="button" data-sample="cut">截断 WAV</button>
+</div>
+</section>
+<section class="card" aria-labelledby="target-title">
+<h2 id="target-title">目标规格</h2>
+<div class="specs">
+<label>编码<select id="encoding"><option value="1">PCM 整数</option><option value="3">IEEE 浮点</option></select></label>
+<label>采样率<select id="rate"><option value="8000">8 kHz</option><option value="16000" selected>16 kHz</option><option value="22050">22.05 kHz</option><option value="24000">24 kHz</option><option value="32000">32 kHz</option><option value="44100">44.1 kHz</option><option value="48000">48 kHz</option><option value="88200">88.2 kHz</option><option value="96000">96 kHz</option><option value="192000">192 kHz</option></select></label>
+<label>位深<select id="bits"></select></label>
+<label>声道<select id="channels"><option value="1">单声道</option><option value="2">双声道</option><option value="4">4 声道</option><option value="6">6 声道</option><option value="8">8 声道</option></select></label>
+</div>
+<p class="spec-note note">更改目标后，当前文件的比对结果会立即更新。</p>
+</section>
+</div>
+<section class="card result" aria-labelledby="result-title">
+<div class="result-head"><h2 id="result-title">检查结果</h2><button type="button" id="copy" disabled>复制检查摘要</button></div>
+<p id="status" role="status">选择文件或合成样本后查看结果。</p>
+<div id="details" hidden>
+<table aria-label="WAV 规格比对"><thead><tr><th scope="col">项目</th><th scope="col">文件规格</th><th scope="col">目标规格</th><th scope="col">比对</th></tr></thead><tbody id="rows"></tbody></table>
+<div id="advice" hidden><h3>录音软件重导出设置</h3><ul id="tips"></ul></div>
+</div>
+<p id="copy-status" class="note" role="status"></p>
+<label id="manual" hidden>手动复制摘要<textarea rows="7" readonly></textarea></label>
+</section>
+</main>
+<footer>仅检查格式头与声明的文件边界。音频文件不上传、不留存。</footer>
+<script>
+'use strict';
+const get = id => document.getElementById(id);
+const wave = document.querySelector('.wave');
+for (let i = 0; i < 44; i++) {
+  const bar = document.createElement('i');
+  bar.style.height = (6 + 80 * Math.abs(Math.sin(i * 1.16) * Math.sin(i * .19))) + 'px';
+  wave.append(bar);
+}
+const fourCC = (view, at) => String.fromCharCode(...Array.from({length: 4}, (_, i) => view.getUint8(at + i)));
+const encodingName = value => ({1: 'PCM 整数', 3: 'IEEE 浮点', 6: 'A-law', 7: 'μ-law'}[value] || ('格式 0x' + value.toString(16).padStart(4, '0')));
+const rateName = value => value + ' Hz';
+const bitName = value => value ? value + ' bit' : '未声明';
+const channelName = value => ({1: '单声道', 2: '双声道'}[value] || value + ' 声道');
+
+async function inspect(file) {
+  const read = async (offset, length) => new DataView(await file.slice(offset, offset + length).arrayBuffer());
+  if (file.size < 12) throw Error('文件过短，无法读取 WAV 文件头。');
+  const header = await read(0, 12);
+  if (fourCC(header, 0) !== 'RIFF' || fourCC(header, 8) !== 'WAVE') {
+    throw Error('仅支持 RIFF/WAVE 文件。');
+  }
+  const end = header.getUint32(4, true) + 8;
+  if (end < 12) throw Error('RIFF 声明长度无效。');
+  const issues = new Set();
+  if (end > file.size) issues.add('文件截断，实际长度小于 RIFF 声明长度。');
+  let format;
+  let dataSize;
+  let offset = 12;
+  while (offset < end && offset < file.size) {
+    if (offset + 8 > Math.min(end, file.size)) {
+      issues.add('区块头不完整。');
+      break;
+    }
+    const chunk = await read(offset, 8);
+    const name = fourCC(chunk, 0);
+    const size = chunk.getUint32(4, true);
+    const start = offset + 8;
+    const next = start + size + (size % 2);
+    if (next > end) issues.add('区块长度超出 RIFF 边界。');
+    if (next > file.size) issues.add('区块内容或填充字节不完整。');
+    const available = Math.min(size, end - start, file.size - start);
+    if (name === 'fmt ' && !format) {
+      if (available < 16) {
+        issues.add('fmt 格式头不完整。');
+      } else {
+        const info = await read(start, Math.min(40, available));
+        let encoding = info.getUint16(0, true);
+        let subtype;
+        const containerBits = info.getUint16(14, true);
+        let bits = containerBits;
+        if (encoding === 0xfffe) {
+          if (available < 40 || info.getUint16(16, true) < 22 ||
+              18 + info.getUint16(16, true) > size) {
+            issues.add('扩展格式头无效或不完整。');
+          } else {
+            bits = info.getUint16(18, true);
+            const suffix = [0,0,16,0,128,0,0,170,0,56,155,113];
+            subtype = info.getUint32(24, true);
+            if (suffix.every((byte, index) => info.getUint8(28 + index) === byte)) encoding = subtype;
+            if ((encoding === 1 || encoding === 3) && (!bits || bits > containerBits)) {
+              issues.add('扩展格式的有效位深无效。');
+            }
+          }
+        }
+        format = {
+          encoding, subtype, rate: info.getUint32(4, true), bits, containerBits,
+          channels: info.getUint16(2, true), align: info.getUint16(12, true),
+          byteRate: info.getUint32(8, true)
+        };
+        if (!format.rate || !format.channels) issues.add('采样率或声道数无效。');
+      }
+    }
+    if (name === 'data' && dataSize === undefined) dataSize = size;
+    offset = next;
+  }
+  if (!format) issues.add('缺少可读取的 fmt 格式头。');
+  if (dataSize === undefined) issues.add('缺少 data 音频区块。');
+  if (format && (format.encoding === 1 || format.encoding === 3)) {
+    const {containerBits, align, channels, rate, byteRate, bits, encoding} = format;
+    if (!bits || !align || align !== channels * Math.ceil(containerBits / 8) || byteRate !== align * rate ||
+        (encoding === 3 && (![32, 64].includes(containerBits) || bits !== containerBits))) {
+      issues.add('PCM 或浮点格式头字段不一致。');
+    }
+    if (align && dataSize % align) issues.add('data 长度不是完整音频帧的整数倍。');
+  }
+  return {format, issues: [...issues]};
+}
+
+function sample(kind) {
+  const [rate, bits, channels, encoding] = ({
+    voice: [16000, 16, 1, 1], studio: [48000, 24, 2, 1],
+    float: [44100, 32, 2, 3], cut: [16000, 16, 1, 1]
+  })[kind];
+  const frames = Math.round(rate * .12);
+  const width = bits / 8;
+  const align = channels * width;
+  const dataSize = frames * align;
+  const dataOffset = encoding === 3 ? 58 : 44;
+  const buffer = new ArrayBuffer(dataOffset + dataSize);
+  const view = new DataView(buffer);
+  const put = (offset, value) => [...value].forEach((char, i) => view.setUint8(offset + i, char.charCodeAt(0)));
+  put(0, 'RIFF'); view.setUint32(4, buffer.byteLength - 8, true); put(8, 'WAVE');
+  put(12, 'fmt '); view.setUint32(16, encoding === 3 ? 18 : 16, true);
+  view.setUint16(20, encoding, true); view.setUint16(22, channels, true);
+  view.setUint32(24, rate, true); view.setUint32(28, rate * align, true);
+  view.setUint16(32, align, true); view.setUint16(34, bits, true);
+  if (encoding === 3) {
+    put(38, 'fact'); view.setUint32(42, 4, true); view.setUint32(46, frames, true);
+  }
+  put(dataOffset - 8, 'data'); view.setUint32(dataOffset - 4, dataSize, true);
+  for (let frame = 0; frame < frames; frame++) {
+    for (let channel = 0; channel < channels; channel++) {
+      const amplitude = .2 * Math.sin(2 * Math.PI * (440 + 110 * channel) * frame / rate);
+      const offset = dataOffset + frame * align + channel * width;
+      if (encoding === 3) view.setFloat32(offset, amplitude, true);
+      else {
+        const integer = Math.round(amplitude * (2 ** (bits - 1) - 1));
+        for (let byte = 0; byte < width; byte++) view.setUint8(offset + byte, integer >> (8 * byte));
+      }
+    }
+  }
+  return new Blob([kind === 'cut' ? buffer.slice(0, dataOffset + 4) : buffer], {type: 'audio/wav'});
+}
+
+let current;
+let version = 0;
+let summary = '';
+const fields = [
+  ['编码', 'encoding', encodingName, value => 'WAV 导出编码设为 ' + encodingName(value) + '。'],
+  ['采样率', 'rate', rateName, value => '导出采样率设为 ' + rateName(value) + '，让软件执行重采样。'],
+  ['位深', 'bits', bitName, value => '导出位深设为 ' + bitName(value) + '。'],
+  ['声道', 'channels', channelName, value => '输出声道设为' + channelName(value) + '，并检查混音或声道路由。']
+];
+function bitOptions(preferred) {
+  const floating = get('encoding').value === '3';
+  const values = floating ? [32, 64] : [8, 16, 24, 32];
+  get('bits').replaceChildren(...values.map(value => new Option(bitName(value), value)));
+  get('bits').value = values.includes(preferred) ? preferred : floating ? 32 : 16;
+}
+function render() {
+  const status = get('status');
+  get('manual').hidden = true;
+  get('manual').querySelector('textarea').value = '';
+  get('copy-status').textContent = '';
+  get('details').hidden = !current;
+  get('copy').disabled = !current;
+  if (!current) return;
+  const {format, issues} = current;
+  const tips = [];
+  const lines = ['WAV 格式检查'];
+  const rows = fields.map(([label, key, display, suggest]) => {
+    const expected = Number(get(key).value);
+    const actual = format?.[key];
+    const matches = actual === expected;
+    let text = actual === undefined ? '无法读取' : display(actual);
+    if (key === 'encoding' && actual === 0xfffe) text = '未知扩展编码';
+    if (key === 'bits' && format && actual !== format.containerBits) text += '（容器 ' + bitName(format.containerBits) + '）';
+    const verdict = actual === undefined ? '无法比对' : matches ? '匹配' : '有差异';
+    if (!matches) tips.push(suggest(expected));
+    const row = document.createElement('tr');
+    [label, text, display(expected), verdict].forEach((value, index) => {
+      const cell = document.createElement(index === 0 ? 'th' : 'td');
+      if (index === 0) cell.scope = 'row';
+      if (index === 3) cell.className = matches ? 'ok' : 'bad';
+      cell.textContent = value;
+      row.append(cell);
+    });
+    lines.push(label + '：' + text + ' / 目标 ' + display(expected) + ' / ' + verdict);
+    return row;
+  });
+  if (issues.length) tips.unshift('从原始工程或完整源音频重新导出 WAV。');
+  get('rows').replaceChildren(...rows);
+  get('advice').hidden = !tips.length;
+  get('tips').replaceChildren(...tips.map(tip => {
+    const li = document.createElement('li');
+    li.textContent = tip;
+    return li;
+  }));
+  const result = issues.length ? issues.join(' ') : tips.length ? '存在规格差异。' : '四项规格均匹配。';
+  status.className = tips.length ? 'bad' : 'ok';
+  status.textContent = result;
+  summary = [lines[0], result, ...lines.slice(1), ...tips].join('\n');
+}
+async function check(file) {
+  const request = ++version;
+  current = undefined;
+  render();
+  get('status').className = '';
+  get('status').textContent = '正在读取 WAV 格式头…';
+  let result;
+  try {
+    result = await inspect(file);
+  } catch (error) {
+    result = {issues: [error.message || '读取文件失败。']};
+  }
+  if (request !== version) return;
+  current = result;
+  render();
+}
+bitOptions(16);
+get('encoding').addEventListener('change', () => { bitOptions(Number(get('bits').value)); render(); });
+for (const key of ['rate', 'bits', 'channels']) get(key).addEventListener('change', render);
+get('pick').addEventListener('click', () => get('file').click());
+get('file').addEventListener('change', event => {
+  const file = event.target.files[0];
+  event.target.value = '';
+  if (file) check(file);
+});
+const drop = get('drop');
+drop.addEventListener('dragover', event => { event.preventDefault(); drop.classList.add('over'); });
+drop.addEventListener('dragleave', () => drop.classList.remove('over'));
+drop.addEventListener('drop', event => {
+  event.preventDefault();
+  drop.classList.remove('over');
+  if (event.dataTransfer.files.length === 1) check(event.dataTransfer.files[0]);
+  else if (event.dataTransfer.files.length > 1) {
+    ++version;
+    current = undefined;
+    render();
+    get('status').className = 'bad';
+    get('status').textContent = '请一次拖放一个 WAV 文件。';
+  }
+});
+document.querySelectorAll('[data-sample]').forEach(button => button.addEventListener('click', () => check(sample(button.dataset.sample))));
+get('copy').addEventListener('click', async () => {
+  const value = summary;
+  const request = version;
+  try {
+    await navigator.clipboard.writeText(value);
+    if (request === version && value === summary) get('copy-status').textContent = '检查摘要已复制。';
+  } catch {
+    if (request !== version || value !== summary) return;
+    const manual = get('manual');
+    const textarea = manual.querySelector('textarea');
+    textarea.value = value;
+    manual.hidden = false;
+    textarea.focus();
+    textarea.select();
+    get('copy-status').textContent = '自动复制不可用，请复制选中的文字。';
+  }
+});
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/css-gradient-builder/"><span class="ghub-tag">Tools</span><span>CSS 渐变色标生成器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/annual-bonus-tax-compare/"><span class="ghub-tag">Tools</span><span>年终奖个税计算器：单独计税与并入综合所得</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/order-timeout-race-simulator/"><span class="ghub-tag">Tools</span><span>订单超时关闭模拟器：支付竞态与幂等自检</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>
