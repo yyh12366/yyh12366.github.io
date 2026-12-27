@@ -1,0 +1,263 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>高铁换乘要留多久｜同站跨站核对指南与缓冲计算器</title>
+<meta name="description" content="输入两段高铁的到发时间和步行、安检、接驳及预留分钟数，估算同站或跨站换乘的剩余缓冲。支持跨午夜，附可打印核对图卡。">
+<style>
+:root{color-scheme:light;--paper:#f2f1e9;--ink:#202b23;--green:#174638;--muted:#536358;--line:#d6dcd0;--lime:#d9f38f;--white:#fffefa}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.6 system-ui,sans-serif}
+.wrap{width:min(1120px,calc(100% - 40px));margin:auto}
+header{background:#153e32;color:var(--white);padding:26px 0 42px;border-bottom:5px solid var(--lime)}
+.brand{display:flex;align-items:center;gap:10px;font-size:.85rem;letter-spacing:.12em;color:var(--lime)}
+.brand::before{content:"";width:12px;height:12px;border:2px solid currentColor;border-radius:50%}
+.hero{display:grid;grid-template-columns:1.2fr 1fr;align-items:end;gap:32px;margin-top:25px}
+h1,h2,p{margin:0}h1{font-size:clamp(2.35rem,6vw,4.5rem);letter-spacing:-.055em;line-height:1.13}
+.hero p{color:#dbe8dd;margin-top:14px}
+.route{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:12px;padding:20px;border:1px solid #779086;border-radius:13px;font-size:.88rem}
+.route span:nth-child(2){border-top:2px dashed var(--lime);position:relative}
+.route span:nth-child(2)::after{content:"";position:absolute;right:0;top:-5px;width:7px;height:7px;border-top:2px solid var(--lime);border-right:2px solid var(--lime);transform:rotate(45deg)}
+main{padding:28px 0 36px}
+.grid{display:grid;grid-template-columns:1.14fr 1fr;gap:18px;align-items:start}
+.panel{background:var(--white);border:1px solid var(--line);border-radius:16px;padding:clamp(16px,3vw,30px)}
+h2{font-size:1.45rem;line-height:1.3;letter-spacing:-.02em}
+fieldset{border:0;padding:0;margin:18px 0 0;min-width:0}
+legend{font-weight:700;padding:0;margin-bottom:8px}
+.segments,.fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.segments label{padding:9px;border:1px solid var(--line);border-radius:8px;cursor:pointer}
+.segments label:has(:checked){background:#e5efdc;border-color:#557b65}
+input,select,button{font:inherit;color:inherit}
+input[type=radio]{accent-color:var(--green)}
+.fields label,.day{display:grid;gap:4px;font-size:.9rem}
+.fields input,select{width:100%;min-width:0;border:1px solid #a9b8aa;border-radius:8px;background:#fff;padding:8px;min-height:44px}
+.day{margin-top:10px}
+.hint{font-size:.84rem;color:var(--muted);margin-top:9px}
+button{border:1px solid var(--green);border-radius:8px;background:var(--green);color:white;padding:8px 13px;cursor:pointer;min-height:42px}
+button:hover{background:#28614f}
+:focus-visible{outline:3px solid #a36118;outline-offset:3px}
+#example{margin-top:16px;background:transparent;color:var(--green)}
+.summary{background:#e6efdd;border-color:#cbd9c3}
+.metric{background:var(--green);color:white;border-radius:12px;padding:16px;margin:15px 0 12px}
+.metric output{display:inline-block;color:var(--lime);font-size:clamp(2.5rem,6vw,4.2rem);font-weight:750;line-height:1.05;margin:5px 6px 4px 0;font-variant-numeric:tabular-nums}
+.metric[data-deficit=true] output{color:#ffceac}
+.breakdown{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0}
+.breakdown div{background:#f7faf3;padding:10px;border-radius:8px}
+.breakdown dt{font-size:.85rem;color:var(--muted)}dd{margin:0;font-weight:700;font-size:1.15rem}
+#status{margin-top:12px}
+.example,.card{margin-top:18px}
+.example p{margin-top:9px}
+.card-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.checklist{list-style:none;margin:14px 0;padding:0;display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.checklist li{border-top:2px solid #6c8972;background:#f2f5ee;padding:12px}
+.checklist strong{display:block}
+.blank{display:block;margin-top:10px;border-bottom:1px solid #859487;min-height:1.5em}
+footer{padding:0 0 28px;color:var(--muted);font-size:.85rem}
+@media(max-width:740px){.hero,.grid{grid-template-columns:1fr}.hero{gap:19px}header{padding-bottom:26px}.checklist{grid-template-columns:1fr}}
+@media print{
+@page{margin:15mm}
+body,.card,.checklist li{background:white;color:black}
+.wrap{width:100%}main{padding:0}
+header,.grid,.example,footer,#print{display:none}
+.card{margin:0;padding:12mm;border:1px solid #555;break-inside:avoid}
+.checklist{grid-template-columns:1fr}.checklist li{border-color:#555}.hint{color:black}
+}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/guides/high-speed-rail-transfer-buffer-guide/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="高铁换乘要留多久｜同站跨站核对指南与缓冲计算器">
+<meta property="og:description" content="输入两段高铁的到发时间和步行、安检、接驳及预留分钟数，估算同站或跨站换乘的剩余缓冲。支持跨午夜，附可打印核对图卡。">
+<meta property="og:url" content="https://yyh12366.github.io/guides/high-speed-rail-transfer-buffer-guide/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="高铁换乘要留多久｜同站跨站核对指南与缓冲计算器">
+<meta name="twitter:description" content="输入两段高铁的到发时间和步行、安检、接驳及预留分钟数，估算同站或跨站换乘的剩余缓冲。支持跨午夜，附可打印核对图卡。">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <div class="brand">铁路出行指南</div>
+    <div class="hero">
+      <div><h1>高铁换乘<br>要留多久？</h1><p>算出计划到发之间的缓冲，再核对车站和检票时间。</p></div>
+      <div class="route" aria-label="前程到达后换乘后程列车">
+        <span>前程到达</span><span aria-hidden="true"></span><span>后程发车</span>
+      </div>
+    </div>
+  </div>
+</header>
+<main class="wrap">
+  <div class="grid">
+    <section class="panel" aria-labelledby="calculator-title">
+      <h2 id="calculator-title">换乘缓冲计算器</h2>
+      <form id="calculator">
+        <fieldset>
+          <legend>换乘方式</legend>
+          <div class="segments">
+            <label><input type="radio" name="mode" value="same" checked> 同站换乘</label>
+            <label><input type="radio" name="mode" value="cross"> 跨站换乘</label>
+          </div>
+          <p class="hint" id="mode-hint">同站可能有便捷换乘通道，也可能需要出站后重新进站。</p>
+        </fieldset>
+        <fieldset>
+          <legend>计划到发时间</legend>
+          <div class="fields">
+            <label>前程到达<input id="arrival" type="time" value="14:20" required></label>
+            <label>后程发车<input id="departure" type="time" value="15:00" required></label>
+          </div>
+          <label class="day">后程发车日期
+            <select id="day">
+              <option value="0">与前程到达同一天</option>
+              <option value="1">前程到达后的次日</option>
+            </select>
+          </label>
+        </fieldset>
+        <fieldset>
+          <legend>预计用时（分钟）</legend>
+          <div class="fields">
+            <label>步行<input id="walk" type="number" min="0" step="1" inputmode="numeric" value="10" required></label>
+            <label>安检<input id="security" type="number" min="0" step="1" inputmode="numeric" value="5" required></label>
+            <label>接驳<input id="ride" type="number" min="0" step="1" inputmode="numeric" value="0" required></label>
+            <label>预留<input id="reserve" type="number" min="0" step="1" inputmode="numeric" value="15" required aria-describedby="reserve-hint"></label>
+          </div>
+          <p class="hint" id="reserve-hint">接驳计入等车时间。预留计入后程停止检票到发车的分钟数，再加上排队或晚点余量。</p>
+        </fieldset>
+        <button id="example" type="button">载入同站示例</button>
+      </form>
+      <noscript><p class="hint">启用 JavaScript 后可自动计算。下方核对图卡仍可通过浏览器菜单打印。</p></noscript>
+    </section>
+    <section class="panel summary" aria-labelledby="summary-title">
+      <h2 id="summary-title">换乘估算</h2>
+      <div class="metric" id="metric">
+        <p><label for="buffer">剩余缓冲</label></p>
+        <output id="buffer" for="arrival departure day walk security ride reserve">—</output><span>分钟</span>
+      </div>
+      <dl class="breakdown">
+        <div><dt>可用间隔</dt><dd><span id="interval">—</span> 分钟</dd></div>
+        <div><dt>预计用时合计</dt><dd><span id="total">—</span> 分钟</dd></div>
+      </dl>
+      <p class="hint">剩余缓冲 = 可用间隔 − 步行 − 安检 − 接驳 − 预留</p>
+      <p id="status" role="status">等待计算。</p>
+    </section>
+  </div>
+  <section class="panel example" aria-labelledby="example-title">
+    <h2 id="example-title">同城跨站示例</h2>
+    <p>假设前程 23:35 到「示例城东站」，后程次日 00:55 从「示例城南站」发车。两站同城但站名不同。步行 15 分钟、安检 10 分钟、接驳 35 分钟、预留 15 分钟，可用间隔 80 分钟，剩余 5 分钟。</p>
+    <p class="hint">站名、时刻与用时均为合成示例。夜间请核对接驳班次和后程停止检票时间；便捷换乘通道的开放情况及检票安排以车站现场提示为准。</p>
+  </section>
+  <section class="panel card" aria-labelledby="card-title">
+    <div class="card-head"><h2 id="card-title">换乘核对图卡</h2><button id="print" type="button">打印核对卡</button></div>
+    <ul class="checklist">
+      <li><strong>□ 核对车站全名</strong>逐字比对前程到达站与后程出发站，跨站确认入口及接驳。<span class="blank">到达站：</span><span class="blank">出发站：</span></li>
+      <li><strong>□ 确认换乘通道</strong>同站确认便捷换乘通道是否开放，需要出站时计入重新安检。<span class="blank">通道或接驳路线：</span></li>
+      <li><strong>□ 查停止检票时间</strong>按停止检票时间倒推最晚到达检票口的时间，跨午夜核对日期。<span class="blank">停止检票日期、时间：</span></li>
+    </ul>
+    <p class="hint">以车站现场提示为准。</p>
+  </section>
+</main>
+<footer class="wrap">离线可用 · 无需填写姓名、证件号或订单号</footer>
+<script>
+const byId = id => document.getElementById(id);
+const form = byId('calculator');
+const costIds = ['walk', 'security', 'ride', 'reserve'];
+const minutes = time => {
+  const [hours, mins] = time.split(':').map(Number);
+  return hours * 60 + mins;
+};
+
+function show(interval, total, buffer, status) {
+  byId('interval').textContent = interval;
+  byId('total').textContent = total;
+  byId('buffer').textContent = buffer;
+  byId('metric').dataset.deficit = String(typeof buffer === 'number' && buffer < 0);
+  byId('status').textContent = status;
+}
+
+function calculate() {
+  const cross = form.elements.mode.value === 'cross';
+  byId('mode-hint').textContent = cross
+    ? '跨站请核对两座车站的全名，并计入出站、接驳和进站安检。'
+    : '同站可能有便捷换乘通道，也可能需要出站后重新进站。';
+  byId('example').textContent = cross ? '载入跨站示例' : '载入同站示例';
+
+  const arrival = byId('arrival');
+  const departure = byId('departure');
+  if (!arrival.validity.valid || !departure.validity.valid) {
+    show('—', '—', '—', '请输入两段车次的到发时间。');
+    return;
+  }
+  const interval = minutes(departure.value) - minutes(arrival.value) + 1440 * Number(byId('day').value);
+  if (interval < 0) {
+    show('—', '—', '—', '后程发车早于前程到达。若在午夜后发车，请选次日。');
+    return;
+  }
+  const costs = costIds.map(id => byId(id).valueAsNumber);
+  const total = costs.reduce((sum, cost) => sum + cost, 0);
+  if (costs.some(cost => !Number.isSafeInteger(cost) || cost < 0) || !Number.isSafeInteger(total)) {
+    show(interval, '—', '—', '请在预计用时各项中填写有效的非负整数。');
+    return;
+  }
+  const buffer = interval - total;
+  const status = buffer < 0
+    ? '预计时间不足，请考虑调整车次或接驳安排。'
+    : buffer === 0
+      ? '预计用时刚好占满可用间隔，请核对是否需要增加预留。'
+      : '计划时间内还有余量，请按车站提示核对通道和停止检票时间。';
+  show(interval, total, buffer, status);
+}
+
+form.addEventListener('input', calculate);
+form.addEventListener('change', calculate);
+form.addEventListener('submit', event => event.preventDefault());
+byId('example').addEventListener('click', () => {
+  const cross = form.elements.mode.value === 'cross';
+  const values = cross ? ['23:35', '00:55', 1, 15, 10, 35, 15] : ['14:20', '15:00', 0, 10, 5, 0, 15];
+  ['arrival', 'departure', 'day', ...costIds].forEach((id, index) => {
+    byId(id).value = values[index];
+  });
+  calculate();
+});
+byId('print').addEventListener('click', () => window.print());
+calculate();
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/guides/phone-storage-clean/"><span class="ghub-tag">Guides</span><span>微信占50G内存安全清理不丢聊天记录</span></a><a class="ghub-chip" href="https://yyh12366.github.io/guides/year-end-credit-card/"><span class="ghub-tag">Guides</span><span>年底信用卡年费与积分清零止损清单</span></a><a class="ghub-chip" href="https://yyh12366.github.io/guides/mac-battery-health/"><span class="ghub-tag">Guides</span><span>笔记本长期插电怎么用不伤电池</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>
