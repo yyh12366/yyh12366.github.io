@@ -1,0 +1,252 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>单元测试断言自检台｜找出会假通过的测试</title>
+<meta name="description" content="用空列表、边界值和异常返回的内置样例，检验断言能否识别预设错误，并复制 Jest 或 pytest 示例。纯静态，支持离线使用，无需上传任何数据。">
+<style>
+:root{color-scheme:light;--bg:#f6f6f0;--paper:#fffefa;--ink:#182820;--muted:#536359;--line:#dce2d8;--green:#1e684c;--lime:#dcf69d;--dark:#182b24}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 system-ui,-apple-system,sans-serif}button,input{font:inherit}button{cursor:pointer}button:focus-visible,input:focus-visible{outline:3px solid #4b8963;outline-offset:3px}.wrap{max-width:1200px;margin:auto;padding:0 32px}.top{background:var(--paper);border-bottom:1px solid var(--line)}.top .wrap,.foot{display:flex;justify-content:space-between;align-items:center;gap:12px}.top .wrap{min-height:67px}.brand{display:flex;align-items:center;gap:10px;font-weight:750}.mark{display:grid;place-items:center;width:34px;height:34px;border-radius:10px;background:var(--dark);color:var(--lime);font:700 19px monospace}.offline{color:var(--green);font-size:12px;font-weight:700;white-space:nowrap}.offline::before{content:"";display:inline-block;width:7px;height:7px;margin-right:8px;border-radius:50%;background:#63a665}.hero{padding:40px 0 31px}.eyebrow{color:var(--green);font:700 12px/1.4 monospace;letter-spacing:.15em}h1{font-size:clamp(31px,5vw,50px);letter-spacing:-.06em;line-height:1.13;margin:11px 0 12px}.hero p,p.desc{margin:0;color:var(--muted)}.scenarios{display:flex;gap:8px;margin-top:24px;flex-wrap:wrap}.pill,.segment button,.copy{border:1px solid var(--line);border-radius:8px;background:var(--paper);color:var(--ink);padding:8px 13px;font-weight:650}.pill[aria-pressed=true]{background:var(--dark);color:white;border-color:var(--dark)}.grid{display:grid;grid-template-columns:minmax(0,1.85fr) minmax(0,1fr);gap:16px;align-items:start}.stack{display:grid;gap:16px;min-width:0}.card{background:var(--paper);border:1px solid var(--line);border-radius:16px;overflow:hidden}.pad{padding:19px}.heading{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}h2{font-size:18px;margin:0;letter-spacing:-.025em}.desc{font-size:13px}.heading+.desc,h2+.desc{margin-top:5px}.counter{background:var(--lime);border-radius:20px;padding:4px 10px;font-size:12px;font-weight:750}.checks{display:grid;gap:7px;margin-top:13px}.check{display:flex;align-items:center;gap:9px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;font-size:13px;cursor:pointer}.check:has(input:checked){background:#f0f6ea;border-color:#b4cdb5}.check input{margin:0;accent-color:var(--green);width:16px;height:16px;flex:none}.segment{display:flex;gap:5px;flex-wrap:wrap;margin:12px 0}.segment button{padding:5px 8px;font-size:12px}.segment button[aria-pressed=true]{border-color:var(--green);background:#e8f3e8;color:#195439}.output{display:block;background:#edf1e9;border-radius:8px;padding:9px 11px;font:13px/1.5 ui-monospace,monospace;overflow-wrap:anywhere}.status{font-size:13px;margin:10px 0 0;color:var(--muted)}.status.warn{color:#85461e}.status.good{color:var(--green)}.matrix .pad{padding-bottom:13px}.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;table-layout:fixed;font-size:12px}th,td{text-align:center;padding:10px 3px;border-top:1px solid var(--line);overflow-wrap:anywhere}th:first-child,td:first-child{text-align:left;padding-left:12px;width:32%}thead{background:#eef2ea}thead th[aria-current=true]{background:#dcebd9}tbody tr:not(.selected){color:#59665e}.badge{display:inline-block;border-radius:5px;padding:2px 5px;white-space:nowrap}.pass{background:#edf0ea;color:#506155}.caught{background:#def1df;color:#195f40}.miss{background:#f8ebdb;color:#844620}.key{margin:0;padding:11px 14px;border-top:1px solid var(--line);font-size:12px;color:var(--muted)}.code{background:var(--dark);color:#f3faef;border-color:var(--dark)}.code .desc,.code .status{color:#c0d2c5}.code .segment button,.copy{background:#243e33;border-color:#537061;color:#f3faef}.code .segment button[aria-pressed=true],.copy{background:var(--lime);border-color:var(--lime);color:var(--ink)}.copy{font-size:12px;padding:5px 9px}.code textarea{display:block;width:100%;min-height:124px;height:146px;resize:vertical;background:#11231c;color:#e8f6d7;border:1px solid #486357;border-radius:8px;padding:11px;font:12px/1.65 ui-monospace,monospace;tab-size:2}.foot{padding:18px 0 24px;color:var(--muted);font-size:12px}
+@media(max-width:810px){.grid{grid-template-columns:minmax(0,1fr)}.wrap{padding:0 20px}.hero{padding-top:30px}}@media(max-width:390px){.wrap{padding:0 12px}.pad{padding:14px}.brand{font-size:13px}.foot{align-items:flex-start}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/unit-test-assertion-checker/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="单元测试断言自检台｜找出会假通过的测试">
+<meta property="og:description" content="用空列表、边界值和异常返回的内置样例，检验断言能否识别预设错误，并复制 Jest 或 pytest 示例。纯静态，支持离线使用，无需上传任何数据。">
+<meta property="og:url" content="https://yyh12366.github.io/tools/unit-test-assertion-checker/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="单元测试断言自检台｜找出会假通过的测试">
+<meta name="twitter:description" content="用空列表、边界值和异常返回的内置样例，检验断言能否识别预设错误，并复制 Jest 或 pytest 示例。纯静态，支持离线使用，无需上传任何数据。">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<header class="top"><div class="wrap"><div class="brand"><span class="mark" aria-hidden="true">✓</span>断言自检台</div><span class="offline">离线运行</span></div></header>
+<main class="wrap">
+<section class="hero" aria-labelledby="title"><div class="eyebrow">UNIT TEST ASSERTIONS</div><h1 id="title">找出会假通过的测试</h1><p>勾选断言，切换预设实现，看看哪些错误仍能通过测试。</p><div class="scenarios" id="scenarios" role="group" aria-label="内置用例"></div></section>
+<div class="grid">
+<div class="stack">
+<section class="card pad" aria-labelledby="assert-title"><div class="heading"><h2 id="assert-title">选择断言</h2><span class="counter" id="count"></span></div><p class="desc" id="contract"></p><div class="checks" id="checks"></div></section>
+<section class="card matrix" aria-labelledby="matrix-title"><div class="pad"><h2 id="matrix-title">断言对照矩阵</h2><p class="desc">矩阵逐条评估断言，底行汇总勾选后的结果。</p></div><div class="scroll"><table id="matrix" aria-labelledby="matrix-title"></table></div><p class="key">识别＝断言失败并拦下错误 · 漏检＝错误结果通过断言</p></section>
+</div>
+<div class="stack">
+<section class="card pad" aria-labelledby="impl-title"><h2 id="impl-title">切换实现</h2><p class="desc">查看固定模拟结果与所选断言的表现。</p><div class="segment" id="implementations" role="group" aria-label="实现版本"></div><samp class="output" id="result"></samp><p class="status" id="verdict" role="status"></p></section>
+<section class="card code pad" aria-labelledby="code-title"><div class="heading"><h2 id="code-title">断言示例</h2><button class="copy" id="copy" type="button">复制代码</button></div><p class="desc">示例随勾选更新，运行前请导入被测函数。</p><div class="segment" id="languages" role="group" aria-label="测试框架"></div><textarea id="snippet" aria-label="断言示例代码" readonly spellcheck="false" wrap="off"></textarea><p class="status" id="copy-status" role="status"></p></section>
+</div>
+</div>
+<footer class="foot"><span>固定模拟样例 · 无数据采集或保存</span><span>断言自检台</span></footer>
+</main>
+<script>
+const cases = [
+  {
+    title: '空列表', contract: '筛选无匹配项时，应返回空数组 []。',
+    call: "findMatches([], '匹配项')", pyCall: "find_matches([], '匹配项')",
+    implementations: [['正确实现', '[]', []], ['返回 null', 'null', null], ['误留元素', '["残留项"]', ['残留项']], ['返回空对象', '{}', {}]],
+    assertions: [
+      ['结果不是 null', value => value !== null, 'expect(result).not.toBeNull();', 'assert result is not None'],
+      ['结果是数组', Array.isArray, 'expect(Array.isArray(result)).toBe(true);', 'assert isinstance(result, list)'],
+      ['数组长度为 0', value => Array.isArray(value) && value.length === 0, 'expect(Array.isArray(result)).toBe(true);\nexpect(result).toHaveLength(0);', 'assert isinstance(result, list)\nassert len(result) == 0']
+    ]
+  },
+  {
+    title: '边界值', contract: '将输入限制在 0 到 100 之间，输入 101 时应返回 100。',
+    call: 'clampScore(101)', pyCall: 'clamp_score(101)',
+    implementations: [['正确实现', '100', 100], ['偏差一位', '99', 99], ['越过上限', '101', 101], ['类型错误', '"100"', '100']],
+    assertions: [
+      ['结果是整数', Number.isInteger, 'expect(Number.isInteger(result)).toBe(true);', 'assert type(result) is int'],
+      ['结果在有效区间内', value => Number.isInteger(value) && value >= 0 && value <= 100, 'expect(Number.isInteger(result)).toBe(true);\nexpect(result).toBeGreaterThanOrEqual(0);\nexpect(result).toBeLessThanOrEqual(100);', 'assert type(result) is int\nassert 0 <= result <= 100'],
+      ['结果恰好是整数 100', value => value === 100, 'expect(result).toBe(100);', 'assert type(result) is int\nassert result == 100']
+    ]
+  },
+  {
+    title: '异常返回', contract: '解析无效输入时，应抛出消息为「输入无效」的 TypeError。',
+    call: "parseInput('')", pyCall: "parse_input('')", throws: true,
+    implementations: [
+      ['正确实现', 'TypeError: 输入无效', new TypeError('输入无效')],
+      ['吞掉异常', '返回 null', null],
+      ['异常类型错误', 'Error: 输入无效', new Error('输入无效')],
+      ['异常消息错误', 'TypeError: 解析失败', new TypeError('解析失败')]
+    ],
+    assertions: [
+      ['确实抛出异常', error => error !== null, 'expect(didThrow).toBe(true);', 'assert did_throw'],
+      ['异常类型是 TypeError', error => error instanceof TypeError, 'expect(error).toBeInstanceOf(TypeError);', 'assert isinstance(error, TypeError)'],
+      ['异常消息是「输入无效」', error => error?.message === '输入无效', "expect(error?.message).toBe('输入无效');", "assert error is not None\nassert str(error) == '输入无效'"]
+    ]
+  }
+];
+const byId = id => document.getElementById(id);
+let activeCase = 0;
+let activeImpl = 0;
+let language = 0;
+const selections = cases.map(() => [true, false, false]);
+
+function buttons(container, labels, active, onChange) {
+  container.replaceChildren(...labels.map((label, index) => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    if (container.id === 'scenarios') button.className = 'pill';
+    button.textContent = label;
+    button.setAttribute('aria-pressed', index === active);
+    button.addEventListener('click', () => {
+      onChange(index);
+      container.children[index].focus();
+    });
+    return button;
+  }));
+}
+
+function render() {
+  const sample = cases[activeCase];
+  buttons(byId('scenarios'), cases.map(item => item.title), activeCase, index => {
+    activeCase = index;
+    activeImpl = 0;
+    render();
+  });
+  buttons(byId('implementations'), sample.implementations.map(item => item[0]), activeImpl, index => {
+    activeImpl = index;
+    render();
+  });
+  buttons(byId('languages'), ['Jest', 'pytest'], language, index => {
+    language = index;
+    render();
+  });
+  byId('contract').textContent = sample.contract;
+  byId('checks').replaceChildren(...sample.assertions.map(([name], index) => {
+    const label = document.createElement('label');
+    label.className = 'check';
+    const input = document.createElement('input');
+    input.type = 'checkbox';
+    input.checked = selections[activeCase][index];
+    input.addEventListener('change', () => {
+      selections[activeCase][index] = input.checked;
+      updateResults();
+    });
+    label.append(input, name);
+    return label;
+  }));
+  updateResults();
+}
+
+function cell(passed, implementation) {
+  if (passed === null) return '<span class="badge pass">未评估</span>';
+  const kind = implementation ? (passed ? 'miss' : 'caught') : (passed ? 'pass' : 'miss');
+  const label = implementation ? (passed ? '漏检' : '识别') : (passed ? '通过' : '失败');
+  return '<span class="badge ' + kind + '">' + label + '</span>';
+}
+
+function updateResults() {
+  const sample = cases[activeCase];
+  const selected = selections[activeCase];
+  const enabled = sample.assertions.filter((_, index) => selected[index]);
+  const results = sample.implementations.map(([, , value]) =>
+    enabled.length ? enabled.every(([, predicate]) => predicate(value)) : null
+  );
+  const caught = results.slice(1).filter(passed => passed === false).length;
+  byId('count').textContent = '识别 ' + caught + ' / ' + (results.length - 1) + ' 类错误';
+  byId('result').textContent = sample.implementations[activeImpl][1];
+  const verdict = byId('verdict');
+  verdict.className = 'status';
+  if (!enabled.length) {
+    verdict.textContent = '勾选至少一条断言后查看结果。';
+  } else if (activeImpl && results[activeImpl]) {
+    verdict.textContent = '假通过 · 错误结果满足了所有已选断言。';
+    verdict.classList.add('warn');
+  } else if (results[activeImpl]) {
+    verdict.textContent = '测试通过 · 正确结果满足所有已选断言。';
+    verdict.classList.add('good');
+  } else {
+    verdict.textContent = activeImpl ? '测试失败 · 已选断言识别了这个错误。' : '测试失败 · 正确结果未满足已选断言。';
+    verdict.classList.add(activeImpl ? 'good' : 'warn');
+  }
+  const headings = sample.implementations.map(([name], index) =>
+    '<th scope="col"' + (index === activeImpl ? ' aria-current="true"' : '') + '>' + name + '</th>'
+  ).join('');
+  const rows = sample.assertions.map(([name, predicate], index) => {
+    const cells = sample.implementations.map(([, , value], impl) => '<td>' + cell(predicate(value), impl) + '</td>').join('');
+    return '<tr' + (selected[index] ? ' class="selected"' : '') + '><th scope="row">' + name + '</th>' + cells + '</tr>';
+  }).join('');
+  const totals = results.map((passed, impl) => '<td>' + cell(passed, impl) + '</td>').join('');
+  byId('matrix').innerHTML = '<thead><tr><th scope="col">断言条件</th>' + headings + '</tr></thead><tbody>' + rows +
+    '</tbody><tfoot><tr><th scope="row">已选断言合计</th>' + totals + '</tr></tfoot>';
+  const snippet = byId('snippet');
+  byId('copy').disabled = !enabled.length;
+  byId('copy-status').textContent = '';
+  if (!enabled.length) {
+    snippet.value = language ? '# 勾选断言后生成示例' : '// 勾选断言后生成示例';
+    return;
+  }
+  const lines = [...new Set(enabled.flatMap(assertion => assertion[language + 2].split('\n')))];
+  const needsFlag = enabled.includes(sample.assertions[0]);
+  if (!language) {
+    const setup = sample.throws ? [
+      'let error;', ...(needsFlag ? ['let didThrow = false;'] : []),
+      'try {', '  ' + sample.call + ';', '} catch (caught) {',
+      ...(needsFlag ? ['  didThrow = true;'] : []), '  error = caught;', '}'
+    ] : ['const result = ' + sample.call + ';'];
+    snippet.value = "test('" + sample.title + "', () => {\n" + [...setup, ...lines].map(line => '  ' + line).join('\n') + '\n});';
+  } else {
+    const setup = sample.throws ? [
+      'error = None', ...(needsFlag ? ['did_throw = False'] : []),
+      'try:', '    ' + sample.pyCall, 'except Exception as caught:',
+      ...(needsFlag ? ['    did_throw = True'] : []), '    error = caught'
+    ] : ['result = ' + sample.pyCall];
+    snippet.value = 'def test_' + ['empty_list', 'upper_bound', 'invalid_input'][activeCase] + '():\n' +
+      [...setup, ...lines].map(line => '    ' + line).join('\n');
+  }
+}
+
+byId('copy').addEventListener('click', async () => {
+  const snippet = byId('snippet');
+  const status = byId('copy-status');
+  try {
+    await navigator.clipboard.writeText(snippet.value);
+    status.textContent = '代码已复制。';
+  } catch {
+    snippet.focus();
+    snippet.select();
+    status.textContent = document.execCommand?.('copy') ? '代码已复制。' : '代码已选中，可按 Ctrl+C 或 ⌘C 复制。';
+  }
+});
+render();
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/mcp-security-checklist/"><span class="ghub-tag">Tools</span><span>AI Coding Agent 安全自检清单</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/video-model-prompt-guide/"><span class="ghub-tag">Tools</span><span>AI 视频运镜词典（Seedance/Kling/Sora）</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/curl-to-fetch/"><span class="ghub-tag">Tools</span><span>cURL 转 Fetch 离线转换器</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>
