@@ -1,0 +1,302 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="免费离线计算英文词错误率 WER 与中文字符错误率 CER，即时对齐参考文本与转写结果，查看替换、删除、插入及其计数。输入仅在页面内存中处理。">
+<title>语音转写准确率计算器 · WER 与 CER</title>
+<style>
+:root{color-scheme:light;--ink:#172823;--muted:#50645c;--line:#d4ded7;--green:#145842;--paper:#fff;--bg:#edf3ee;--s:#803f0d;--sb:#fff0d9;--d:#992e45;--db:#fce8ed;--i:#245a89;--ib:#e4effa}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 system-ui,sans-serif}
+main{width:min(1120px,calc(100% - 48px));margin:auto;padding:32px 0 52px}
+.hero{position:relative;overflow:hidden;border-radius:24px;background:#113c32;color:#fff;padding:36px 40px;margin-bottom:20px}
+.hero svg{position:absolute;right:2%;top:0;width:42%;height:100%;opacity:.58;pointer-events:none}
+.hero-content{position:relative}
+.privacy{display:inline-flex;align-items:center;gap:8px;color:#c5eada;font-size:.8rem}
+.privacy::before{content:"";width:7px;height:7px;border-radius:50%;background:#a8e5a6}
+h1{font-size:clamp(1.85rem,5vw,3.2rem);line-height:1.15;margin:14px 0}
+.hero p{color:#d4e8df;margin:0}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(265px,32%);gap:18px;align-items:start}
+.card{min-width:0;background:var(--paper);border:1px solid var(--line);border-radius:18px;padding:22px}
+h2{font-size:1.16rem;margin:0 0 14px}
+.tools,.choices,.samples,.legend{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+.tools{justify-content:space-between;margin-bottom:14px}
+.modes{display:inline-flex;background:#edf3ef;padding:4px;border-radius:10px;gap:3px}
+button{font:inherit;font-size:.85rem;cursor:pointer;border:1px solid var(--line);border-radius:8px;background:white;color:var(--green);padding:6px 10px}
+.modes button{border-color:transparent;background:transparent}
+.modes button[aria-pressed=true]{background:var(--green);color:white}
+button:hover{border-color:var(--green)}
+:focus-visible{outline:2px solid #327d65;outline-offset:3px}
+.fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.field{display:grid;gap:6px;font-size:.88rem;font-weight:650}
+textarea{display:block;width:100%;min-height:148px;resize:vertical;border:1px solid var(--line);border-radius:10px;background:#f8faf8;color:var(--ink);padding:11px;font-family:inherit;font-size:.94rem;line-height:1.6}
+.choices{margin-top:14px;gap:8px 15px;font-size:.85rem;color:var(--muted)}
+.choices label{display:inline-flex;align-items:center;gap:5px;cursor:pointer}
+input{accent-color:var(--green)}
+.rate{font-size:clamp(2.25rem,5vw,3.25rem);letter-spacing:-.06em;font-weight:750;color:var(--green);font-variant-numeric:tabular-nums;line-height:1.1}
+#status,.formula,.rule,.hint{font-size:.83rem;color:var(--muted)}
+#status{margin:7px 0 12px}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:0}
+.stats div{border-radius:9px;padding:6px;text-align:center}
+.stats dt{font-size:.78rem}
+.stats dd{font-size:1.25rem;font-weight:700;margin:0;font-variant-numeric:tabular-nums}
+.formula{margin:12px 0 0}.rule{margin:6px 0 0}
+.alignment{margin-top:18px}
+.alignment header{display:flex;justify-content:space-between;gap:10px;align-items:baseline;flex-wrap:wrap}
+.legend span{font-size:.78rem;padding:2px 8px;border-radius:5px}
+.match{background:#edf3ef;color:#315146}
+.sub{background:var(--sb);color:var(--s)}
+.del{background:var(--db);color:var(--d)}
+.ins{background:var(--ib);color:var(--i)}
+#pairs{display:flex;flex-wrap:wrap;gap:6px;align-items:start}
+.pair{display:inline-grid;grid-template-rows:1fr 1fr;min-width:1.85rem;max-width:100%;text-align:center;border-radius:7px;overflow:hidden;font: .9rem/1.45 ui-monospace,monospace}
+.pair span{display:grid;place-items:center;padding:3px 7px;overflow-wrap:anywhere;min-width:0}
+.pair span+span{border-top:1px solid #17282324}
+.hint{margin:0 0 10px}
+@media(max-width:780px){.layout{grid-template-columns:1fr}.hero{padding:28px}.hero svg{opacity:.3}}
+@media(max-width:490px){main{width:calc(100% - 24px);padding-top:12px}.card,.hero{padding:16px}.fields{grid-template-columns:1fr}textarea{min-height:98px}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/wer-cer-calculator/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="语音转写准确率计算器 · WER 与 CER">
+<meta property="og:description" content="免费离线计算英文词错误率 WER 与中文字符错误率 CER，即时对齐参考文本与转写结果，查看替换、删除、插入及其计数。输入仅在页面内存中处理。">
+<meta property="og:url" content="https://yyh12366.github.io/tools/wer-cer-calculator/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="语音转写准确率计算器 · WER 与 CER">
+<meta name="twitter:description" content="免费离线计算英文词错误率 WER 与中文字符错误率 CER，即时对齐参考文本与转写结果，查看替换、删除、插入及其计数。输入仅在页面内存中处理。">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<main>
+<header class="hero">
+<svg viewBox="0 0 420 180" fill="none" aria-hidden="true">
+<path d="M8 90H412" stroke="#8ad6ac" stroke-opacity=".35" stroke-dasharray="3 8"/>
+<path d="M20 85v10m16-14v18m16-25v32m16-20v8m16-35v62m16-45v28m16-55v82m16-56v30m16-74v118m16-96v74m16-54v34m16-67v100m16-118v136m16-98v60m16-48v36m16-64v92m16-78v64m16-47v30m16-38v46m16-58v70m16-45v20m16-33v46m16-29v12m16-10v8" stroke="#8ad6ac" stroke-width="5" stroke-linecap="round"/>
+</svg>
+<div class="hero-content">
+<span class="privacy">离线运行 · 输入仅在页面内存中处理</span>
+<h1>语音转写准确率计算器</h1>
+<p>用英文词错误率 WER 或中文字符错误率 CER，定位转写中的每一处差异。</p>
+</div>
+</header>
+<div class="layout">
+<section class="card" aria-labelledby="input-title">
+<h2 id="input-title">输入脱敏文本</h2>
+<div class="tools">
+<div class="modes" role="group" aria-label="评测模式">
+<button id="wer" type="button" aria-pressed="true">WER · 英文词</button>
+<button id="cer" type="button" aria-pressed="false">CER · 中文字符</button>
+</div>
+<div class="samples" role="group" aria-label="合成样例与清空">
+<button id="english" type="button">英文样例</button>
+<button id="chinese" type="button">中文样例</button>
+<button id="clear" type="button">清空</button>
+</div>
+</div>
+<form autocomplete="off">
+<div class="fields">
+<label class="field">参考文本<textarea id="reference" placeholder="粘贴脱敏后的正确文本" spellcheck="false" autocapitalize="off" autocorrect="off"></textarea></label>
+<label class="field">转写结果<textarea id="hypothesis" placeholder="粘贴脱敏后的转写文本" spellcheck="false" autocapitalize="off" autocorrect="off"></textarea></label>
+</div>
+<div class="choices" role="group" aria-label="文本处理选项">
+<label><input id="punctuation" type="checkbox" checked>忽略标点</label>
+<label><input id="whitespace" type="checkbox" checked>忽略空白</label>
+<label><input id="case" type="checkbox" checked>忽略英文大小写</label>
+</div>
+</form>
+</section>
+<section class="card" aria-labelledby="score-title">
+<h2 id="score-title">词错误率 WER</h2>
+<div id="rate" class="rate">—</div>
+<p id="status" role="status"></p>
+<dl class="stats">
+<div class="sub"><dt>替换 S</dt><dd id="sub">—</dd></div>
+<div class="del"><dt>删除 D</dt><dd id="del">—</dd></div>
+<div class="ins"><dt>插入 I</dt><dd id="ins">—</dd></div>
+</dl>
+<p class="formula">(S + D + I) ÷ 参考单位数 N × 100%</p>
+<p class="rule">空参考时错误率未定义，仍统计插入。超过 100% 时按公式显示。</p>
+</section>
+</div>
+<section class="card alignment" aria-labelledby="alignment-title">
+<header>
+<h2 id="alignment-title">逐项对齐</h2>
+<div class="legend" aria-label="对齐图例"><span class="match">匹配</span><span class="sub">替换</span><span class="del">删除</span><span class="ins">插入</span></div>
+</header>
+<p class="hint">每格上方为参考，下方为转写。∅ 表示缺位，␠ 表示空格，⇥ 表示制表符，↵ 表示换行。</p>
+<div id="pairs"></div>
+</section>
+</main>
+<script>
+"use strict";
+const byId = (id) => document.getElementById(id);
+const reference = byId("reference");
+const hypothesis = byId("hypothesis");
+const punctuation = byId("punctuation");
+const whitespace = byId("whitespace");
+const ignoreCase = byId("case");
+const pairs = byId("pairs");
+const MAX_CELLS = 4_000_000;
+const MAX_UNITS = 10_000;
+const operationNames = {match:"匹配", sub:"替换", del:"删除", ins:"插入"};
+let mode = "wer";
+
+function tokenize(input) {
+  let value = input;
+  if (ignoreCase.checked) value = value.replace(/[A-Z]/g, (letter) => letter.toLowerCase());
+  if (punctuation.checked) value = value.replace(/\p{P}/gu, "");
+  if (mode === "cer") return Array.from(whitespace.checked ? value.replace(/\s/gu, "") : value);
+  // WER always uses whitespace as a word boundary. Keeping whitespace also scores it.
+  return value.match(whitespace.checked ? /\S+/gu : /\S+|\s/gu) || [];
+}
+
+function align(ref, hyp) {
+  const width = hyp.length + 1;
+  const costs = new Uint16Array((ref.length + 1) * width);
+  for (let j = 0; j < width; j++) costs[j] = j;
+  for (let i = 1; i <= ref.length; i++) {
+    const row = i * width;
+    costs[row] = i;
+    for (let j = 1; j < width; j++) {
+      const replacement = ref[i - 1] === hyp[j - 1] ? 0 : 1;
+      costs[row + j] = Math.min(
+        costs[row - width + j - 1] + replacement,
+        costs[row - width + j] + 1,
+        costs[row + j - 1] + 1
+      );
+    }
+  }
+  let i = ref.length;
+  let j = hyp.length;
+  const steps = [];
+  const counts = {sub:0, del:0, ins:0};
+  while (i || j) {
+    const index = i * width + j;
+    const same = i && j && ref[i - 1] === hyp[j - 1];
+    // On ties prefer the diagonal, then deletion, then insertion.
+    if (i && j && costs[index] === costs[index - width - 1] + (same ? 0 : 1)) {
+      const op = same ? "match" : "sub";
+      steps.push({op, ref:ref[--i], hyp:hyp[--j]});
+      if (!same) counts.sub++;
+    } else if (i && costs[index] === costs[index - width] + 1) {
+      steps.push({op:"del", ref:ref[--i], hyp:null});
+      counts.del++;
+    } else {
+      steps.push({op:"ins", ref:null, hyp:hyp[--j]});
+      counts.ins++;
+    }
+  }
+  return {steps:steps.reverse(), counts};
+}
+
+function visible(unit) {
+  if (unit === null) return "∅";
+  const symbols = {" ":"␠", "\t":"⇥", "\n":"↵", "\r":"␍"};
+  return unit.replace(/\s/gu, (space) => symbols[space] || "␣");
+}
+
+function render() {
+  byId("wer").setAttribute("aria-pressed", String(mode === "wer"));
+  byId("cer").setAttribute("aria-pressed", String(mode === "cer"));
+  byId("score-title").textContent = mode === "wer" ? "词错误率 WER" : "字符错误率 CER";
+  const ref = tokenize(reference.value);
+  const hyp = tokenize(hypothesis.value);
+  pairs.replaceChildren();
+  if (ref.length > MAX_UNITS || hyp.length > MAX_UNITS ||
+      (ref.length + 1) * (hyp.length + 1) > MAX_CELLS) {
+    byId("rate").textContent = "—";
+    byId("status").textContent = "文本超出对齐上限，请缩短后重试。";
+    for (const op of ["sub", "del", "ins"]) byId(op).textContent = "—";
+    return;
+  }
+  const {steps, counts} = align(ref, hyp);
+  const errors = counts.sub + counts.del + counts.ins;
+  byId("rate").textContent = ref.length ? (100 * errors / ref.length).toFixed(2) + "%" : "—";
+  byId("status").textContent = ref.length
+    ? `参考 ${ref.length} · 转写 ${hyp.length} · 错误 ${errors}`
+    : `参考为空，错误率未定义。转写 ${hyp.length} · 插入 ${counts.ins}`;
+  for (const op of ["sub", "del", "ins"]) byId(op).textContent = counts[op];
+  const fragment = document.createDocumentFragment();
+  for (const step of steps) {
+    const pair = document.createElement("div");
+    pair.className = "pair " + step.op;
+    pair.setAttribute("role", "group");
+    pair.setAttribute("aria-label", operationNames[step.op]);
+    for (const [label, unit] of [["参考", step.ref], ["转写", step.hyp]]) {
+      const part = document.createElement("span");
+      part.textContent = visible(unit);
+      part.setAttribute("aria-label", label + "：" + (
+        unit === null ? "缺位" : /^\s$/u.test(unit) ? "空白 " + visible(unit) : unit
+      ));
+      pair.append(part);
+    }
+    fragment.append(pair);
+  }
+  pairs.append(fragment);
+}
+
+byId("wer").addEventListener("click", () => { mode = "wer"; render(); });
+byId("cer").addEventListener("click", () => { mode = "cer"; render(); });
+function loadSample(nextMode, ref, hyp) {
+  mode = nextMode;
+  reference.value = ref;
+  hypothesis.value = hyp;
+  render();
+}
+byId("english").addEventListener("click", () => loadSample(
+  "wer", "The small robot checks the blue signal.", "The robot tests the blue radio signal."
+));
+byId("chinese").addEventListener("click", () => loadSample(
+  "cer", "纸船今天驶向北岸。", "纸船今夜驶向南岸边。"
+));
+byId("clear").addEventListener("click", () => {
+  reference.value = hypothesis.value = "";
+  render();
+  reference.focus();
+});
+for (const input of [reference, hypothesis]) input.addEventListener("input", render);
+for (const option of [punctuation, whitespace, ignoreCase]) option.addEventListener("change", render);
+loadSample("wer", "The small robot checks the blue signal.", "The robot tests the blue radio signal.");
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/readme-template-builder/"><span class="ghub-tag">Tools</span><span>GitHub README 生成器：按项目类型组装模板</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/data-lineage-impact-checker/"><span class="ghub-tag">Tools</span><span>数据血缘影响分析器：改一张表会影响哪些报表</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/browser-storage-compare/"><span class="ghub-tag">Tools</span><span>浏览器存储方案对比页</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>

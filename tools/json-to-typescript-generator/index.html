@@ -1,0 +1,286 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="在浏览器中离线将脱敏 JSON 实时转换为 TypeScript。支持 interface、type、可选字段、嵌套数组和混合类型，一键复制定义。">
+<title>JSON 转 TypeScript 类型生成器 | 开发工具</title>
+<style>
+:root{color-scheme:dark;--bg:#0e1413;--panel:#151e1c;--editor:#101816;--line:#2b3b36;--muted:#a4b6ae;--ink:#edf6f0;--mint:#aaf1c5;--mono:ui-monospace,SFMono-Regular,Consolas,monospace}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 system-ui,-apple-system,sans-serif}
+.wrap{width:min(1180px,calc(100% - 64px));margin:auto}
+.top{border-bottom:1px solid var(--line)}
+.top .wrap,.box-head,.box-foot,.controls,.choice,.brand,.privacy,.actions{display:flex;align-items:center}
+.top .wrap{min-height:66px;justify-content:space-between;gap:12px}
+.brand{gap:11px;font-weight:700}
+.mark{display:grid;place-items:center;width:34px;height:34px;border-radius:9px;background:var(--mint);color:#11281b;font:700 18px var(--mono)}
+.privacy{gap:8px;color:var(--muted);font-size:13px}
+.dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:#8ce5aa;flex:none}
+.hero{background:radial-gradient(ellipse at 74% 0%,#1b3027 0%,transparent 67%),linear-gradient(90deg,#24362c55 1px,transparent 1px),linear-gradient(#24362c55 1px,transparent 1px);background-size:auto,32px 32px,32px 32px;border-bottom:1px solid var(--line);padding:41px 0 38px}
+.kicker{font:700 13px var(--mono);color:var(--mint);letter-spacing:.08em;margin:0 0 12px}
+h1{font-size:clamp(30px,5vw,54px);line-height:1.15;letter-spacing:-.055em;margin:0 0 13px}
+h1 span{color:var(--mint)}
+.hero p:last-child{color:var(--muted);margin:0}
+main{padding:24px 0 0}
+.controls{gap:24px;flex-wrap:wrap;border:1px solid var(--line);background:var(--panel);border-radius:13px;padding:13px 16px;margin-bottom:16px}
+fieldset{padding:0;margin:0;border:0;min-width:0}
+.choice{gap:10px}
+.choice legend{float:left;margin-right:10px;padding:0}
+.controls label,.controls legend{font-size:13px;color:var(--muted)}
+.segment{display:flex;border:1px solid var(--line);border-radius:8px;background:var(--editor);padding:3px;gap:3px}
+.segment label{position:relative;cursor:pointer}
+.segment input{position:absolute;opacity:0;width:1px;height:1px}
+.segment span{display:block;border-radius:5px;padding:4px 12px;font:13px/1.5 var(--mono)}
+.segment input:checked+span{background:#304a3c;color:var(--mint)}
+.segment input:focus-visible+span{outline:2px solid var(--mint)}
+.name{display:flex;align-items:center;gap:10px}
+#root{background:var(--editor);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:8px 11px;width:150px;font:13px var(--mono)}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:13px;min-width:0;overflow:hidden}
+.box-head,.box-foot{justify-content:space-between;gap:8px;padding:11px 14px;min-height:56px}
+.box-head h2{font-size:14px;margin:0;display:flex;align-items:center;gap:9px}
+.badge{font:700 11px var(--mono);color:var(--mint);background:#23382e;border-radius:5px;padding:4px 6px}
+.actions{gap:6px}
+button{font:inherit;font-size:13px;cursor:pointer;border:1px solid #3c5047;background:#1b2822;color:var(--ink);border-radius:7px;padding:5px 10px;white-space:nowrap}
+button:hover{background:#30473a}
+.copy{background:var(--mint);color:#11281b;border-color:transparent;font-weight:700}
+.copy:hover{background:#c6f8d8}
+button:disabled{opacity:.5;cursor:default}
+textarea,pre{display:block;width:100%;height:365px;margin:0;border:0;border-block:1px solid var(--line);background:var(--editor);color:#dae8e0;padding:15px 16px;font:13px/1.6 var(--mono);tab-size:2;overflow:auto;border-radius:0}
+textarea{resize:none;white-space:pre}
+pre{color:var(--mint)}
+pre:empty::before{content:"等待有效的 JSON 输入";color:var(--muted)}
+.box-foot{min-height:39px;padding-block:7px;font-size:12px;color:var(--muted)}
+#status{overflow-wrap:anywhere}
+#status[data-error]{color:#ffb4a9}
+footer{display:flex;justify-content:space-between;gap:5px 20px;flex-wrap:wrap;color:var(--muted);font-size:12px;padding:16px 0 23px}
+:focus-visible{outline:2px solid var(--mint);outline-offset:-2px}
+@media(max-width:740px){.wrap{width:calc(100% - 30px)}.grid{grid-template-columns:1fr}.hero{padding:31px 0}.controls{gap:12px}.top .wrap{min-height:54px}textarea,pre{height:270px}}
+@media(max-width:355px){.wrap{width:calc(100% - 20px)}.box-head{padding-inline:9px}.actions{gap:3px}button{padding-inline:6px}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/json-to-typescript-generator/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="JSON 转 TypeScript 类型生成器 | 开发工具">
+<meta property="og:description" content="在浏览器中离线将脱敏 JSON 实时转换为 TypeScript。支持 interface、type、可选字段、嵌套数组和混合类型，一键复制定义。">
+<meta property="og:url" content="https://yyh12366.github.io/tools/json-to-typescript-generator/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="JSON 转 TypeScript 类型生成器 | 开发工具">
+<meta name="twitter:description" content="在浏览器中离线将脱敏 JSON 实时转换为 TypeScript。支持 interface、type、可选字段、嵌套数组和混合类型，一键复制定义。">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<header class="top"><div class="wrap"><div class="brand"><span class="mark" aria-hidden="true">{}</span> 开发工具</div><span class="privacy"><span class="dot"></span> 本地处理 · 离线可用</span></div></header>
+<section class="hero"><div class="wrap"><p class="kicker">JSON → TYPESCRIPT</p><h1>JSON 转 <span>TypeScript</span></h1><p>粘贴脱敏 JSON，实时生成可复制的 TypeScript 类型定义。</p></div></section>
+<main class="wrap">
+<div class="controls">
+<fieldset class="choice"><legend>定义格式</legend><div class="segment"><label><input type="radio" name="format" value="interface" checked><span>interface</span></label><label><input type="radio" name="format" value="type"><span>type</span></label></div></fieldset>
+<label class="name" for="root">根类型名 <input id="root" value="Root" maxlength="80" autocomplete="off" spellcheck="false"></label>
+</div>
+<div class="grid">
+<section class="box" aria-labelledby="input-title">
+<div class="box-head"><h2 id="input-title"><span class="badge" aria-hidden="true">JSON</span> 输入</h2><div class="actions"><button id="sample" type="button">加载样例</button><button id="clear" type="button">清空</button></div></div>
+<textarea id="source" aria-label="JSON 输入" aria-describedby="status" placeholder="在这里粘贴脱敏 JSON" spellcheck="false" autocomplete="off" autocapitalize="off" wrap="off"></textarea>
+<div class="box-foot"><span id="status" role="status"></span></div>
+</section>
+<section class="box" aria-labelledby="output-title">
+<div class="box-head"><h2 id="output-title"><span class="badge" aria-hidden="true">TS</span> 类型定义</h2><button class="copy" id="copy" type="button" disabled>复制代码</button></div>
+<pre tabindex="0" aria-label="TypeScript 类型定义"><code id="output"></code></pre>
+<div class="box-foot"><span id="notice" role="status"></span></div>
+</section>
+</div>
+<footer><span>输入仅在当前页面内存中处理。</span><span>支持可选字段、嵌套数组和联合类型</span></footer>
+</main>
+<script>
+'use strict';
+
+const example = {
+  catalog: [
+    { category: "文具", items: [{ id: 1, color: "蓝色" }, { id: 2 }] },
+    { category: "家居", items: [{ id: 3, color: null, inStock: true }] }
+  ],
+  ratings: [5, "待评价", null],
+  tags: []
+};
+
+const source = document.getElementById('source');
+const root = document.getElementById('root');
+const output = document.getElementById('output');
+const status = document.getElementById('status');
+const notice = document.getElementById('notice');
+const copy = document.getElementById('copy');
+const identifier = /^[A-Za-z_$][A-Za-z0-9_$]*$/;
+const reserved = new Set(('abstract accessor any as asserts assert async await bigint boolean break case catch class const constructor continue debugger declare default delete do else enum eval export extends false finally for from function get global if implements import in infer instanceof interface intrinsic is keyof let module namespace never new null number object of out override package private protected public readonly require return satisfies set static string super switch symbol this throw true try type typeof undefined unique unknown using var void while with yield arguments').split(' '));
+
+function kind(value) {
+  if (value === null) return 'null';
+  if (Array.isArray(value)) return 'array';
+  return typeof value;
+}
+
+function infer(values) {
+  const groups = new Map();
+  for (const value of values) {
+    const key = kind(value);
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(value);
+  }
+  return Array.from(groups, ([key, group]) => {
+    if (key === 'array') return { key, members: infer(group.flat()) };
+    if (key !== 'object') return { key };
+    const fields = new Map();
+    for (const item of group) {
+      for (const [name, value] of Object.entries(item)) {
+        if (!fields.has(name)) fields.set(name, []);
+        fields.get(name).push(value);
+      }
+    }
+    return {
+      key,
+      fields: Array.from(fields, ([name, samples]) => ({
+        name, optional: samples.length < group.length, members: infer(samples)
+      }))
+    };
+  });
+}
+
+function render(members, depth = 0) {
+  return members.map(member => {
+    if (member.key === 'array') {
+      const element = render(member.members, depth) || 'unknown';
+      return (member.members.length > 1 ? '(' + element + ')' : element) + '[]';
+    }
+    if (member.key !== 'object') return member.key;
+    if (!member.fields.length) return '{ [key: string]: never }';
+    const indent = '  '.repeat(depth);
+    const lines = member.fields.map(({ name, optional, members }) => {
+      const property = identifier.test(name) ? name : JSON.stringify(name);
+      return indent + '  ' + property + (optional ? '?' : '') + ': ' + render(members, depth + 1) + ';';
+    });
+    return '{\n' + lines.join('\n') + '\n' + indent + '}';
+  }).join(' | ');
+}
+
+function update() {
+  output.textContent = '';
+  notice.textContent = '生成后可复制';
+  status.removeAttribute('data-error');
+  copy.disabled = true;
+  if (!source.value.trim()) {
+    status.textContent = '请输入 JSON';
+    return;
+  }
+
+  let value;
+  try {
+    value = JSON.parse(source.value);
+  } catch (error) {
+    // Keep the browser's source excerpts out of the status message.
+    const position = /\bposition (\d+)\b/i.exec(error.message);
+    status.textContent = position
+      ? 'JSON 解析错误 · 字符位置 ' + (Number(position[1]) + 1)
+      : 'JSON 解析错误 · 请检查引号、逗号和括号';
+    status.setAttribute('data-error', '');
+    return;
+  }
+
+  const enteredName = root.value.trim();
+  const validName = identifier.test(enteredName) && !reserved.has(enteredName);
+  const name = validName ? enteredName : 'Root';
+  const wantsInterface = document.querySelector('input[name="format"]:checked').value === 'interface';
+  try {
+    const members = infer([value]);
+    const usesInterface = wantsInterface && kind(value) === 'object';
+    const definition = usesInterface && !members[0].fields.length
+      ? '{\n  [key: string]: never;\n}'
+      : render(members);
+    output.textContent = usesInterface
+      ? 'interface ' + name + ' ' + definition
+      : 'type ' + name + ' = ' + definition + ';';
+    status.textContent = enteredName && !validName ? '根类型名无效，已使用 Root' : 'JSON 有效';
+    notice.textContent = wantsInterface && !usesInterface ? '此根值使用 type 声明' : '已生成类型定义';
+    copy.disabled = false;
+  } catch {
+    status.textContent = '生成失败 · JSON 嵌套过深或数据量过大';
+    status.setAttribute('data-error', '');
+  }
+}
+
+function loadSample() {
+  source.value = JSON.stringify(example, null, 2);
+  source.scrollTop = 0;
+  update();
+}
+
+source.addEventListener('input', update);
+root.addEventListener('input', update);
+document.querySelectorAll('input[name="format"]').forEach(input => input.addEventListener('change', update));
+document.getElementById('sample').addEventListener('click', loadSample);
+document.getElementById('clear').addEventListener('click', () => {
+  source.value = '';
+  update();
+  source.focus();
+});
+
+copy.addEventListener('click', async () => {
+  const code = output.textContent;
+  try {
+    await navigator.clipboard.writeText(code);
+    if (output.textContent === code) notice.textContent = '已复制';
+  } catch {
+    if (output.textContent !== code) return;
+    const selection = window.getSelection();
+    const range = document.createRange();
+    range.selectNodeContents(output);
+    selection.removeAllRanges();
+    selection.addRange(range);
+    let copied = false;
+    try { copied = document.execCommand('copy'); } catch { /* Manual copying remains available. */ }
+    if (copied) selection.removeAllRanges();
+    notice.textContent = copied ? '已复制' : '已选中代码，请使用系统复制命令';
+  }
+});
+
+loadSample();
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/sql-in-builder/"><span class="ghub-tag">Tools</span><span>SQL IN 参数列表生成器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/http-cookie-checker/"><span class="ghub-tag">Tools</span><span>HTTP Cookie 属性检查器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/board-cutting-calculator/"><span class="ghub-tag">Tools</span><span>板材切割排料计算器：锯缝与余料怎么算</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>
