@@ -1,0 +1,240 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>HTTP Range Calculator &amp; Content-Range Calculator</title>
+<meta name="description" content="Calculate HTTP byte ranges and Content-Range headers. Enter a resource size and a single closed, open-ended, or suffix range to get offsets, Content-Length, and a 206 or 416 response example.">
+<style>
+:root{color-scheme:light;--ink:#142a29;--muted:#4e6662;--line:#d7e4df;--green:#086657;--mono:ui-monospace,SFMono-Regular,Consolas,monospace}
+*{box-sizing:border-box}
+body{margin:0;background:#f2f7f4;color:var(--ink);font:16px/1.5 system-ui,sans-serif}
+header,main,footer{width:min(1080px,calc(100% - 48px));margin:auto}
+header{display:flex;align-items:center;gap:10px;padding:25px 0;border-bottom:1px solid var(--line);font-size:14px;font-weight:750;letter-spacing:.025em}
+.mark{display:grid;place-items:center;background:#d9f1e7;border-radius:9px;width:34px;height:34px;color:var(--green);font:700 16px var(--mono)}
+.hero{padding:44px 0 31px}
+h1,h2,p{margin:0}
+h1{font-size:clamp(2.1rem,6vw,3.85rem);letter-spacing:-.064em;line-height:1.05}
+.hero p{margin-top:15px;color:var(--muted);max-width:62ch}
+.grid{display:grid;grid-template-columns: .92fr 1.08fr;gap:18px}
+.card{min-width:0;background:#fff;border:1px solid var(--line);border-radius:18px;padding:25px;box-shadow:0 6px 20px #12342b07}
+h2{font-size:1.15rem;letter-spacing:-.025em}
+label{display:block;font-size:.9rem;font-weight:700;margin:19px 0 6px}
+input{width:100%;border:1px solid #a9c1b8;border-radius:9px;background:#fbfdfc;color:var(--ink);padding:12px;font:inherit;font-family:var(--mono)}
+button{cursor:pointer;font:inherit}
+:focus-visible{outline:3px solid #22a78d;outline-offset:3px}
+[aria-invalid=true]{border-color:#a23d2f}
+.hint,.examples{font-size:.82rem;color:var(--muted)}
+.hint{margin-top:6px}
+.submit{display:block;width:100%;margin-top:18px;background:var(--green);color:white;border:0;border-radius:9px;padding:11px;font-weight:700}
+.submit:hover{background:#065347}
+.examples{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin-top:15px}
+.example{background:#eff7f3;border:1px solid var(--line);border-radius:6px;padding:3px 7px;font: .76rem var(--mono);color:var(--green)}
+.example:hover{background:#d9f1e7}
+.error{margin-top:12px;color:#9b3325;font-size:.87rem}
+.result-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.status{font:700 .74rem var(--mono);background:#d9f1e7;color:#075f51;border-radius:999px;padding:6px 9px}
+.status[data-unsatisfied]{background:#fbe9de;color:#883c23}
+dl{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:17px 0}
+.metric{background:#f2f7f4;border:1px solid #e5ede9;border-radius:9px;padding:8px 10px;min-width:0}
+.metric:last-child{grid-column:1/-1}
+dt{font-size:.73rem;color:var(--muted)}
+dd{margin:3px 0 0;font:700 .9rem var(--mono);overflow-wrap:anywhere}
+.terminal{background:#142b29;color:#def6ee;border-radius:10px;padding:11px 13px}
+.terminal p{font-size:.73rem;color:#adccc2}
+pre{margin:6px 0 0;white-space:pre-wrap;overflow-wrap:anywhere;font: .8rem/1.6 var(--mono)}
+.guide{margin-top:19px;padding:18px 21px;background:#e8f2ed;border-radius:13px}
+.guide h2{font-size:1rem}
+.guide-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:8px}
+.guide p{font-size:.84rem;color:#3c5650}
+.guide code{font:700 .83rem var(--mono);color:#155b4d}
+footer{padding:17px 0 24px;color:var(--muted);font-size:.78rem}
+[hidden]{display:none!important}
+@media(max-width:720px){header,main,footer{width:calc(100% - 32px)}.grid{grid-template-columns:1fr}.hero{padding-top:30px}.card{padding:18px}.guide-grid{grid-template-columns:1fr;gap:7px}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/http-range-calculator/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="HTTP Range Calculator &amp; Content-Range Calculator">
+<meta property="og:description" content="Calculate HTTP byte ranges and Content-Range headers. Enter a resource size and a single closed, open-ended, or suffix range to get offsets, Content-Length…">
+<meta property="og:url" content="https://yyh12366.github.io/tools/http-range-calculator/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="HTTP Range Calculator &amp; Content-Range Calculator">
+<meta name="twitter:description" content="Calculate HTTP byte ranges and Content-Range headers. Enter a resource size and a single closed, open-ended, or suffix range to get offsets, Content-Length…">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<header><span class="mark" aria-hidden="true">[ ]</span> HTTP Byte Tools</header>
+<main>
+<section class="hero">
+<h1>HTTP Range Calculator</h1>
+<p>Turn a single byte range into exact offsets, Content-Range and Content-Length headers, and an HTTP response example.</p>
+</section>
+<div class="grid">
+<section class="card" aria-labelledby="input-heading">
+<h2 id="input-heading">Range request</h2>
+<form id="calculator" novalidate>
+<label for="size">Resource size (bytes)</label>
+<input id="size" inputmode="numeric" value="1000" spellcheck="false" aria-describedby="error">
+<label for="range">Byte range</label>
+<input id="range" value="bytes=100-199" spellcheck="false" autocapitalize="off" autocomplete="off" aria-describedby="range-hint error">
+<p class="hint" id="range-hint">Enter one range, with or without <code>bytes=</code>.</p>
+<p class="error" id="error" role="alert" hidden></p>
+<button class="submit" type="submit">Calculate range</button>
+<div class="examples"><span>Try a range</span><button class="example" type="button" data-range="100-199">100-199</button><button class="example" type="button" data-range="950-">950-</button><button class="example" type="button" data-range="-50">-50</button><button class="example" type="button" data-range="1000-">1000-</button></div>
+</form>
+</section>
+<section class="card" aria-labelledby="result-heading">
+<div class="result-head"><h2 id="result-heading">Response details</h2><span class="status" id="status" hidden></span></div>
+<p class="hint" id="empty" hidden>Enter a valid resource size and byte range to see a response.</p>
+<div id="result" aria-live="polite" aria-atomic="true">
+<dl>
+<div class="metric"><dt>Start offset</dt><dd id="start"></dd></div>
+<div class="metric"><dt>End offset (inclusive)</dt><dd id="end"></dd></div>
+<div class="metric"><dt>Content-Range</dt><dd id="content-range"></dd></div>
+<div class="metric"><dt>Content-Length (bytes)</dt><dd id="length"></dd></div>
+</dl>
+<div class="terminal"><p>HTTP response headers</p><pre id="response"></pre></div>
+</div>
+</section>
+</div>
+<section class="guide" aria-labelledby="guide-heading">
+<h2 id="guide-heading">Byte range formats</h2>
+<div class="guide-grid">
+<p><code>100-199</code> selects both endpoints and all bytes between them.</p>
+<p><code>950-</code> starts at byte 950 and runs through the last byte.</p>
+<p><code>-50</code> selects up to the last 50 bytes.</p>
+</div>
+</section>
+</main>
+<footer>Offsets are zero-based. This tool runs locally in your browser.</footer>
+<script>
+'use strict';
+const byId = id => document.getElementById(id);
+const sizeInput = byId('size');
+const rangeInput = byId('range');
+
+function calculateRange(sizeText, rangeText) {
+  if (!/^\d+$/.test(sizeText)) {
+    return { field: 'size', error: 'Enter a non-negative whole number of bytes.' };
+  }
+  if (rangeText.includes(',')) {
+    return { field: 'range', error: 'Multiple ranges are unsupported. Enter a single byte range.' };
+  }
+  const match = /^(?:bytes=)?(\d*)-(\d*)$/i.exec(rangeText);
+  if (!match || (!match[1] && !match[2])) {
+    return { field: 'range', error: 'Use a byte range such as 100-199, 950-, or -50.' };
+  }
+
+  const size = BigInt(sizeText);
+  const last = size - 1n;
+  let start;
+  let end = last;
+  if (match[1]) {
+    start = BigInt(match[1]);
+    if (match[2]) {
+      const requestedEnd = BigInt(match[2]);
+      if (requestedEnd < start) {
+        return { field: 'range', error: 'The end offset must be at least the start offset.' };
+      }
+      if (requestedEnd < end) end = requestedEnd;
+    }
+  } else {
+    const suffixLength = BigInt(match[2]);
+    start = suffixLength < size ? size - suffixLength : 0n;
+  }
+
+  if (size === 0n || start > last) {
+    return { status: '416 Range Not Satisfiable', contentRange: `bytes */${size}`, length: 0n };
+  }
+  return {
+    status: '206 Partial Content',
+    start, end,
+    contentRange: `bytes ${start}-${end}/${size}`,
+    length: end - start + 1n
+  };
+}
+
+function render(focusInvalid = false) {
+  const result = calculateRange(sizeInput.value.trim(), rangeInput.value.trim());
+  const invalid = Boolean(result.error);
+  const status = byId('status');
+  byId('error').textContent = result.error ?? '';
+  byId('error').hidden = !invalid;
+  byId('empty').hidden = !invalid;
+  byId('result').hidden = invalid;
+  status.hidden = invalid;
+  sizeInput.toggleAttribute('aria-invalid', result.field === 'size');
+  rangeInput.toggleAttribute('aria-invalid', result.field === 'range');
+  if (invalid) {
+    byId(result.field).setAttribute('aria-invalid', 'true');
+    if (focusInvalid) byId(result.field).focus();
+    return;
+  }
+
+  status.textContent = result.status;
+  status.toggleAttribute('data-unsatisfied', result.start === undefined);
+  byId('start').textContent = result.start ?? '—';
+  byId('end').textContent = result.end ?? '—';
+  byId('content-range').textContent = result.contentRange;
+  byId('length').textContent = result.length;
+  byId('response').textContent = [
+    `HTTP/1.1 ${result.status}`,
+    `Content-Range: ${result.contentRange}`,
+    `Content-Length: ${result.length}`
+  ].join('\n');
+}
+
+byId('calculator').addEventListener('submit', event => {
+  event.preventDefault();
+  render(true);
+});
+document.querySelectorAll('[data-range]').forEach(button => {
+  button.addEventListener('click', () => {
+    rangeInput.value = `bytes=${button.dataset.range}`;
+    render();
+  });
+});
+render();
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/nextlevelbuilder-ui-ux-c6cf06/"><span class="ghub-tag">Tools</span><span>实用工具：围绕「nextlevelbuilder/ui-ux-p」的交互工作台</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/crawler-origin-load/"><span class="ghub-tag">Tools</span><span>CDN 切换后爬虫回源压力诊断器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/gear-role-comparison/"><span class="ghub-tag">Tools</span><span>游戏装备改版前后定位对比器</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>
