@@ -1,0 +1,263 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Compare SQL ROW_NUMBER vs RANK vs DENSE_RANK side by side. Change PARTITION BY, ORDER BY and sort direction, see ties and skipped ranks, and copy the SQL in this offline playground.">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>SQL ROW_NUMBER vs RANK vs DENSE_RANK | Window Function Playground</title>
+<style>
+:root{color-scheme:dark;--bg:#10111b;--panel:#191b29;--line:#303347;--text:#f2f1fa;--muted:#b2b5cb;--purple:#c6b4ff;--green:#93ebce;--gold:#ffd399}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(ellipse at 69% 0%,#282042 0,transparent 35rem),var(--bg);color:var(--text);font:16px/1.55 system-ui,sans-serif}
+.wrap{width:min(1120px,calc(100% - 48px));margin:auto}
+header{border-bottom:1px solid var(--line)}
+header .wrap{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-block:15px}
+.brand,.offline,.kicker,code,pre,th{font-family:ui-monospace,Consolas,monospace}
+.brand{font-weight:700}.mark{display:inline-grid;place-items:center;background:#c6b4ff;color:#201638;width:32px;height:32px;border-radius:9px;margin-right:10px}.offline{font-size:.75rem;color:var(--green)}
+.hero{padding:43px 0 28px}.kicker{font-size:.77rem;color:var(--purple);text-transform:uppercase;letter-spacing:.1em}
+h1{font-size:clamp(1.9rem,5.2vw,3.65rem);letter-spacing:-.055em;line-height:1.09;margin:9px 0 13px}h1 span{color:var(--purple);display:inline-block}h1 small{font-size:.47em;color:var(--muted);letter-spacing:0}
+p{margin:0;color:var(--muted)}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;overflow:hidden;margin-bottom:20px}
+.panel-head{padding:17px 21px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+h2{margin:0;font-size:1.05rem} .legend{display:flex;gap:13px;flex-wrap:wrap;font-size:.77rem;color:var(--muted)}.tie{color:var(--green)}.skip{color:var(--gold)}.partition{color:var(--purple)}
+.controls{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px;padding:0 21px 21px}
+label{display:grid;gap:5px;font-size:.82rem;font-weight:650;color:var(--muted)}
+select,button{font:inherit;color:var(--text);background:#222438;border:1px solid #444761;border-radius:8px;padding:8px 11px;min-height:42px}
+button{cursor:pointer;background:var(--purple);color:#211736;font-weight:750;border-color:transparent}
+:focus-visible{outline:2px solid var(--green);outline-offset:3px}
+.scroll{overflow-x:auto}.scroll:focus-visible{outline-offset:-3px}
+table{width:100%;min-width:590px;border-collapse:collapse;font-variant-numeric:tabular-nums;text-align:left}
+th,td{padding:7px 13px;border-bottom:1px solid var(--line)}
+thead th{font-size:.74rem;color:var(--muted);background:#151623}
+thead th:nth-child(4),td:nth-child(4){border-left:1px solid var(--line)}
+td:nth-child(n+4){font-family:ui-monospace,Consolas,monospace}
+td:nth-child(4),thead th:nth-child(4){color:var(--purple)}
+td:nth-child(5),thead th:nth-child(5){color:var(--gold)}
+td:nth-child(6),thead th:nth-child(6){color:var(--green)}
+.group th{padding:5px 13px;background:#28223d;color:var(--purple);font-size:.75rem;border-top:1px solid #4e426f}
+.peer{background:#212b35}.peer td:first-child{box-shadow:inset 3px 0 var(--green)}
+.tag{display:inline-block;font: .68rem ui-monospace,Consolas,monospace;margin-left:6px;padding:2px 4px;border-radius:3px;background:#ffffff0d}
+.note{padding:13px 21px;font-size:.88rem;line-height:1.55}
+.lower{display:grid;grid-template-columns:1fr 1.35fr;gap:20px}
+.rules{display:grid;gap:13px;padding:0 21px 21px;font-size:.9rem}
+.rules strong{display:block;color:var(--text)}
+pre{margin:0;padding:16px 21px;background:#131520;border-top:1px solid var(--line);font-size:.81rem;color:#ddd3ff;overflow:auto;tab-size:2}
+#status{font-size:.82rem;color:var(--green)}footer{font-size:.82rem;padding:0 0 22px;color:var(--muted)}
+@media(max-width:690px){.wrap{width:calc(100% - 24px)}.hero{padding-top:30px}.lower{grid-template-columns:1fr;gap:0}.panel-head,.note{padding-inline:13px}.controls{padding-inline:13px;gap:7px}.controls select{width:100%;padding-inline:5px;font-size:.82rem}.tag{margin-left:4px}.offline{font-size:.66rem}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/sql-window-playground/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="SQL ROW_NUMBER vs RANK vs DENSE_RANK | Window Function Playground">
+<meta property="og:description" content="Compare SQL ROW_NUMBER vs RANK vs DENSE_RANK side by side. Change PARTITION BY, ORDER BY and sort direction, see ties and skipped ranks, and copy the SQL in…">
+<meta property="og:url" content="https://yyh12366.github.io/tools/sql-window-playground/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="SQL ROW_NUMBER vs RANK vs DENSE_RANK | Window Function Playground">
+<meta name="twitter:description" content="Compare SQL ROW_NUMBER vs RANK vs DENSE_RANK side by side. Change PARTITION BY, ORDER BY and sort direction, see ties and skipped ranks, and copy the SQL in…">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<header><div class="wrap"><div class="brand"><span class="mark" aria-hidden="true">≋</span>Window Lab</div><span class="offline">● Offline playground</span></div></header>
+<main class="wrap">
+<section class="hero">
+<div class="kicker">SQL window functions</div>
+<h1><span>ROW_NUMBER</span> <small>vs</small> <span>RANK</span> <small>vs</small> <span>DENSE_RANK</span></h1>
+<p>Change the window definition and see how each function numbers the same rows.</p>
+</section>
+<section class="panel" aria-labelledby="results">
+<div class="panel-head"><h2 id="results">Ranking playground</h2><div class="legend"><span class="partition">▰ Partition</span><span class="tie">● Tie</span><span class="skip">↳ Skipped rank</span></div></div>
+<div class="controls">
+<label>PARTITION BY <select id="partition"><option value="team">Team</option><option value="category">Category</option><option value="">None</option></select></label>
+<label>ORDER BY <select id="order"><option value="score">Score</option><option value="round">Round</option><option value="entry_id">Entry ID</option></select></label>
+<label>Direction <select id="direction"><option value="DESC">Descending</option><option value="ASC">Ascending</option></select></label>
+</div>
+<div class="scroll" role="region" aria-label="Ranking results, scroll horizontally on small screens" tabindex="0">
+<table aria-labelledby="results">
+<thead><tr><th scope="col">Entry</th><th scope="col">Score</th><th scope="col">Round</th><th scope="col">ROW_NUMBER</th><th scope="col">RANK</th><th scope="col">DENSE_RANK</th></tr></thead>
+</table>
+</div>
+<p class="note"><strong>Deterministic row order.</strong> When ordering keys tie, <code>ROW_NUMBER()</code> needs an extra unique ordering key to produce a repeatable sequence. This lab adds <code>entry_id ASC</code> to that function alone so <code>RANK()</code> and <code>DENSE_RANK()</code> still recognize peers.</p>
+</section>
+<div class="lower">
+<section class="panel"><div class="panel-head"><h2>How the numbers work</h2></div>
+<div class="rules">
+<p><strong><code>ROW_NUMBER()</code></strong> Counts every row in order: 1, 2, 3, 4.</p>
+<p><strong><code>RANK()</code></strong> Peers share the first position in their tie group: 1, 2, 2, 4.</p>
+<p><strong><code>DENSE_RANK()</code></strong> Counts distinct sort values in order: 1, 2, 2, 3.</p>
+</div></section>
+<section class="panel" aria-labelledby="sql-title"><div class="panel-head"><h2 id="sql-title">Generated SQL</h2><div><span id="status" role="status"></span> <button id="copy" type="button">Copy SQL</button></div></div><pre tabindex="0" aria-label="Generated SQL"><code id="sql"></code></pre></section>
+</div>
+<footer>8 synthetic tournament entries</footer>
+</main>
+<script>
+'use strict';
+
+const entries = [
+  [1, 'Quartz', 'Sprint', 98, 2],
+  [2, 'Quartz', 'Relay', 91, 1],
+  [3, 'Quartz', 'Sprint', 91, 2],
+  [4, 'Quartz', 'Relay', 84, 3],
+  [5, 'Onyx', 'Sprint', 96, 1],
+  [6, 'Onyx', 'Relay', 96, 2],
+  [7, 'Onyx', 'Sprint', 88, 1],
+  [8, 'Onyx', 'Relay', 82, 3]
+].map(([entry_id, team, category, score, round]) => ({entry_id, team, category, score, round}));
+
+const partition = document.querySelector('#partition');
+const order = document.querySelector('#order');
+const direction = document.querySelector('#direction');
+const table = document.querySelector('table');
+const sql = document.querySelector('#sql');
+const status = document.querySelector('#status');
+
+function render() {
+  const groupKey = partition.value;
+  const sortKey = order.value;
+  const sortDirection = direction.value;
+  const sign = sortDirection === 'ASC' ? 1 : -1;
+  const groups = new Map();
+  for (const entry of entries) {
+    const key = groupKey ? entry[groupKey] : 'All entries';
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(entry);
+  }
+  for (const body of Array.from(table.tBodies)) body.remove();
+
+  for (const key of [...groups.keys()].sort()) {
+    const rows = groups.get(key);
+    rows.sort((a, b) => sign * (a[sortKey] - b[sortKey]) || a.entry_id - b.entry_id);
+    const body = table.createTBody();
+    const heading = document.createElement('th');
+    heading.colSpan = 6;
+    heading.scope = 'rowgroup';
+    heading.textContent = (groupKey ? partition.selectedOptions[0].text + ' · ' : '') + key + ' · ' + rows.length + ' rows';
+    const groupRow = body.insertRow();
+    groupRow.className = 'group';
+    groupRow.append(heading);
+
+    let rank = 0;
+    let dense = 0;
+    rows.forEach((entry, index) => {
+      const value = entry[sortKey];
+      const continuesTie = index > 0 && rows[index - 1][sortKey] === value;
+      const startsTie = rows[index + 1]?.[sortKey] === value;
+      const skipped = continuesTie || index === 0 ? 0 : index + 1 - rank - 1;
+      if (!continuesTie) {
+        rank = index + 1;
+        dense += 1;
+      }
+
+      const row = body.insertRow();
+      if (continuesTie || startsTie) row.className = 'peer';
+      const entryLabel = 'E' + String(entry.entry_id).padStart(2, '0');
+      [entryLabel, entry.score, entry.round, index + 1, rank, dense].forEach(value => {
+        row.insertCell().textContent = value;
+      });
+      if (continuesTie || startsTie) addTag(row.cells[0], 'Tie', 'tie');
+      if (skipped) {
+        const range = skipped === 1 ? String(rank - 1) : (rank - skipped) + '–' + (rank - 1);
+        addTag(row.cells[4], 'Skipped ' + range, 'skip');
+      }
+    });
+  }
+
+  const group = groupKey ? 'PARTITION BY ' + groupKey + ' ' : '';
+  const sort = sortKey + ' ' + sortDirection;
+  const tieBreaker = sortKey === 'entry_id' ? '' : ', entry_id ASC';
+  const values = entries.map(({entry_id, team, category, score, round}) =>
+    "  (" + entry_id + ", '" + team + "', '" + category + "', " + score + ", " + round + ")"
+  ).join(',\n');
+  sql.textContent = [
+    'WITH entries (entry_id, team, category, score, round) AS (',
+    '  VALUES',
+    values,
+    ')',
+    'SELECT entry_id, team, category, score, round,',
+    '  ROW_NUMBER() OVER (' + group + 'ORDER BY ' + sort + tieBreaker + ') AS row_num,',
+    '  RANK() OVER (' + group + 'ORDER BY ' + sort + ') AS rank_num,',
+    '  DENSE_RANK() OVER (' + group + 'ORDER BY ' + sort + ') AS dense_rank_num',
+    'FROM entries',
+    'ORDER BY ' + (groupKey ? groupKey + ', ' : '') + sort + tieBreaker + ';'
+  ].join('\n');
+  status.textContent = '';
+}
+
+function addTag(cell, label, kind) {
+  const badge = document.createElement('span');
+  badge.className = 'tag ' + kind;
+  badge.textContent = label;
+  cell.append(badge);
+}
+
+function selectSQL() {
+  const selection = window.getSelection();
+  const range = document.createRange();
+  range.selectNodeContents(sql);
+  selection.removeAllRanges();
+  selection.addRange(range);
+  return selection;
+}
+
+document.querySelector('#copy').addEventListener('click', async () => {
+  try {
+    await navigator.clipboard.writeText(sql.textContent);
+    status.textContent = 'SQL copied.';
+  } catch {
+    const selection = selectSQL();
+    try {
+      if (document.execCommand('copy')) {
+        selection.removeAllRanges();
+        status.textContent = 'SQL copied.';
+        return;
+      }
+    } catch {
+      // The selection remains available for manual copying.
+    }
+    status.textContent = 'SQL selected. Use your device’s copy command.';
+  }
+});
+
+for (const control of [partition, order, direction]) control.addEventListener('change', render);
+render();
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/java-volatile-counter-simulator/"><span class="ghub-tag">Tools</span><span>Java volatile 计数器模拟器：为什么自增会丢</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/blind-code-review-audit/"><span class="ghub-tag">Tools</span><span>代码审查盲测台：独立复审多发现了什么</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/search-topic-opportunity-planner/"><span class="ghub-tag">Tools</span><span>搜索选题机会计算器：从曝光和点击找方向</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>

@@ -1,0 +1,257 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tokens per Second Calculator | LLM TTFT &amp; Throughput</title>
+<meta name="description" content="Calculate LLM tokens per second from output token count, time to first token (TTFT), and time to last token. Compare end-to-end speed, generation rate, and estimated concurrent throughput.">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<style>
+:root{color-scheme:dark;--bg:#121719;--panel:#1a2124;--line:#364043;--ink:#f4f2e9;--muted:#adb9b8;--lime:#dbf27f;--dark:#202716;font-family:system-ui,sans-serif}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);line-height:1.55}
+.wrap{width:min(1100px,calc(100% - 48px));margin-inline:auto}
+header{border-bottom:1px solid var(--line)}
+.bar{min-height:68px;display:flex;align-items:center;justify-content:space-between;gap:16px}
+.brand{display:flex;align-items:center;gap:11px;font-weight:700}
+.mark{display:flex;align-items:end;gap:3px;width:28px;height:28px;padding:6px;background:var(--lime);border-radius:7px}
+.mark i{width:4px;background:var(--dark);height:45%}.mark i:nth-child(2){height:72%}.mark i:nth-child(3){height:100%}
+a{color:var(--lime);text-underline-offset:4px}
+.bar a{font-size:.875rem}
+.hero{padding:63px 0 34px}
+h1,h2,h3,p{margin:0}
+h1{font-size:clamp(2.5rem,7vw,5.15rem);font-weight:760;line-height:.99;letter-spacing:-.069em;max-width:860px;text-wrap:balance}
+h1 span{color:var(--lime)}
+.hero p{max-width:650px;color:var(--muted);margin-top:22px;font-size:1.06rem}
+.workspace{display:grid;grid-template-columns:minmax(0,.94fr) minmax(0,1.06fr);gap:16px;align-items:stretch}
+.panel{border:1px solid var(--line);border-radius:17px;background:var(--panel);padding:23px}
+.panel h2,.method h2{font-size:1.24rem;letter-spacing:-.025em}
+.panel-top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:18px}
+.units{display:flex;border:1px solid var(--line);border-radius:9px;padding:3px;margin:0;min-width:0;background:var(--bg)}
+.units label{position:relative;cursor:pointer}
+.units input{position:absolute;opacity:0;width:1px;height:1px}
+.units span{display:block;padding:4px 12px;border-radius:5px;color:var(--muted);font-size:.8rem;font-weight:700}
+.units input:checked+span{color:var(--dark);background:var(--lime)}
+.units input:focus-visible+span{outline:2px solid white;outline-offset:2px}
+.fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px 12px}
+.field label{display:block;font-size:.85rem;font-weight:650;margin-bottom:6px}
+.control{display:flex;align-items:center;background:var(--bg);border:1px solid #465255;border-radius:8px}
+.control:focus-within{outline:2px solid var(--lime);outline-offset:2px}
+.control:has(input[aria-invalid="true"]){border-color:#ffa997}
+.control input{min-width:0;width:100%;color:var(--ink);font:inherit;font-variant-numeric:tabular-nums;background:transparent;border:0;padding:10px 11px;outline:none}
+.control span{font-size:.73rem;color:var(--muted);padding-right:10px;white-space:nowrap}
+.hint{margin-top:14px;color:var(--muted);font-size:.79rem}
+#error{color:#ffb3a3;margin-top:11px;font-size:.85rem}
+.metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.metric{display:flex;flex-direction:column;justify-content:center;min-width:0;border:1px solid var(--line);border-radius:10px;padding:10px 13px;background:var(--bg)}
+.metric:first-child{grid-column:1/-1;background:var(--lime);color:var(--dark);border-color:var(--lime)}
+.metric h3{font-size:.78rem;font-weight:680}
+.reading{display:flex;align-items:baseline;flex-wrap:wrap;gap:0 7px}
+output{font-size:clamp(1.35rem,3vw,1.95rem);line-height:1.18;font-weight:740;letter-spacing:-.045em;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.metric:first-child output{font-size:clamp(2rem,5vw,2.65rem)}
+.reading span{font-size:.73rem;opacity:.83}
+#result-note{font-size:.79rem;color:var(--muted);margin-top:12px}
+.method{margin-top:36px;padding-bottom:30px}
+.formulas{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:12px}
+.formula{border-top:1px solid var(--line);padding:12px 0;color:var(--muted);font-size:.85rem}
+.formula h3{color:var(--ink);font-size:.89rem;margin-bottom:5px}
+code{color:var(--lime);font: .83rem ui-monospace,monospace;overflow-wrap:anywhere}
+.definition{font-size:.86rem;color:var(--muted);max-width:850px}
+footer{border-top:1px solid var(--line);padding:18px 0;color:var(--muted);font-size:.78rem}
+@media(max-width:740px){.workspace,.formulas{grid-template-columns:1fr}.hero{padding:41px 0 26px}.formulas{gap:0}}
+@media(max-width:390px){.wrap{width:calc(100% - 28px)}.panel{padding:14px}.units span{padding-inline:8px}.metric{padding-inline:9px}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/token-speed-calculator/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="Tokens per Second Calculator | LLM TTFT &amp; Throughput">
+<meta property="og:description" content="Calculate LLM tokens per second from output token count, time to first token (TTFT), and time to last token. Compare end-to-end speed, generation rate, and e…">
+<meta property="og:url" content="https://yyh12366.github.io/tools/token-speed-calculator/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="Tokens per Second Calculator | LLM TTFT &amp; Throughput">
+<meta name="twitter:description" content="Calculate LLM tokens per second from output token count, time to first token (TTFT), and time to last token. Compare end-to-end speed, generation rate, and e…">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<header><div class="wrap bar"><div class="brand"><span class="mark" aria-hidden="true"><i></i><i></i><i></i></span>LLM Speed Tools</div><a href="#formulas">View formulas</a></div></header>
+<main class="wrap">
+  <section class="hero">
+    <h1>Tokens per Second <span>Calculator</span></h1>
+    <p>Turn LLM streaming timings into end-to-end speed, generation rate after the first token, and estimated throughput at concurrency.</p>
+  </section>
+  <div class="workspace">
+    <section class="panel" aria-labelledby="inputs-title">
+      <div class="panel-top">
+        <h2 id="inputs-title">Request inputs</h2>
+        <fieldset class="units" aria-label="Timing unit">
+          <label><input type="radio" name="unit" value="ms" checked><span>ms</span></label>
+          <label><input type="radio" name="unit" value="s"><span>s</span></label>
+        </fieldset>
+      </div>
+      <div class="fields">
+        <div class="field"><label for="tokens">Output tokens</label><div class="control"><input id="tokens" type="number" inputmode="numeric" min="1" step="1" value="120"><span aria-hidden="true">tokens</span></div></div>
+        <div class="field"><label for="concurrency">Concurrent requests</label><div class="control"><input id="concurrency" type="number" inputmode="numeric" min="1" step="1" value="4"><span aria-hidden="true">requests</span></div></div>
+        <div class="field"><label for="first">Time to first token (TTFT)</label><div class="control"><input id="first" type="number" inputmode="decimal" min="0" step="any" value="400" aria-describedby="timing-hint unit-first"><span id="unit-first">ms</span></div></div>
+        <div class="field"><label for="last">Time to last token</label><div class="control"><input id="last" type="number" inputmode="decimal" min="0" step="any" value="2400" aria-describedby="timing-hint unit-last"><span id="unit-last">ms</span></div></div>
+      </div>
+      <p class="hint" id="timing-hint">Measure both times from the start of the same request.</p>
+      <p id="error" role="status" hidden></p>
+    </section>
+    <section class="panel" aria-labelledby="results-title">
+      <div class="panel-top"><h2 id="results-title">Throughput results</h2></div>
+      <div aria-live="polite" aria-atomic="true">
+        <div class="metrics">
+          <div class="metric"><h3 id="end-label">Single-request end-to-end</h3><div class="reading"><output id="end" aria-labelledby="end-label">50</output><span>tokens/s</span></div></div>
+          <div class="metric"><h3 id="generation-label">Post-first-token generation</h3><div class="reading"><output id="generation" aria-labelledby="generation-label">59.5</output><span>tokens/s</span></div></div>
+          <div class="metric"><h3 id="aggregate-label">Estimated aggregate</h3><div class="reading"><output id="aggregate" aria-labelledby="aggregate-label">200</output><span>tokens/s</span></div></div>
+        </div>
+        <p id="result-note">The aggregate estimate assumes every concurrent request performs like this one.</p>
+      </div>
+    </section>
+  </div>
+  <section class="method" id="formulas">
+    <h2>How tokens per second are calculated</h2>
+    <div class="formulas">
+      <div class="formula"><h3>End-to-end rate</h3><code>output tokens ÷ time to last token</code><p>Includes the wait for the first token.</p></div>
+      <div class="formula"><h3>Post-first-token rate</h3><code>(output tokens − 1) ÷ (time to last token − TTFT)</code><p>Counts only the remaining tokens over the time between the first and last token.</p></div>
+      <div class="formula"><h3>Estimated aggregate throughput</h3><code>end-to-end rate × concurrent requests</code><p>Assumes the same output size and timing for each overlapping request.</p></div>
+    </div>
+    <p class="definition">TTFT is the elapsed time from sending the request to receiving its first output token. The formulas use seconds, so selecting milliseconds converts the timings before calculating the rates.</p>
+  </section>
+</main>
+<footer><div class="wrap">Runs offline in your browser.</div></footer>
+<script>
+'use strict';
+
+const tokens = document.getElementById('tokens');
+const concurrency = document.getElementById('concurrency');
+const first = document.getElementById('first');
+const last = document.getElementById('last');
+const fields = [tokens, concurrency, first, last];
+const timings = [first, last];
+const outputs = ['end', 'generation', 'aggregate'].map(id => document.getElementById(id));
+const error = document.getElementById('error');
+const note = document.getElementById('result-note');
+const aggregateNote = note.textContent;
+const normalFormat = new Intl.NumberFormat('en', {maximumFractionDigits: 3});
+const scientificFormat = new Intl.NumberFormat('en', {notation: 'scientific', maximumFractionDigits: 3});
+let unit = 'ms';
+let timingSeconds = [0.4, 2.4];
+
+function formatRate(rate) {
+  if (!Number.isFinite(rate)) return '—';
+  if (rate && (rate < 0.001 || rate >= 1e9)) return scientificFormat.format(rate);
+  return normalFormat.format(rate);
+}
+
+function update() {
+  fields.forEach(field => field.removeAttribute('aria-invalid'));
+  const [count, parallel, firstValue, lastValue] = fields.map(field => field.valueAsNumber);
+  const [firstTime, lastTime] = timingSeconds;
+  const problems = [];
+
+  function flag(field, message) {
+    field.setAttribute('aria-invalid', 'true');
+    problems.push(message);
+  }
+
+  if (!Number.isSafeInteger(count) || count < 1) flag(tokens, 'Output tokens must be a positive whole number within the supported range.');
+  if (!Number.isSafeInteger(parallel) || parallel < 1) flag(concurrency, 'Concurrent requests must be a positive whole number within the supported range.');
+  if (!Number.isFinite(firstValue) || firstValue < 0) flag(first, 'Time to first token must be zero or greater.');
+  if (!Number.isFinite(lastValue) || lastValue < 0) flag(last, 'Time to last token must be zero or greater.');
+  if (!first.hasAttribute('aria-invalid') && !last.hasAttribute('aria-invalid')) {
+    if (lastTime < firstTime) flag(last, 'Time to last token must be at least the time to first token.');
+    else if (count === 1 && lastTime !== firstTime) flag(last, 'For one output token, the first and last token times must match.');
+  }
+
+  error.hidden = problems.length === 0;
+  error.textContent = problems.join(' ');
+  if (problems.length) {
+    outputs.forEach(output => { output.value = '—'; });
+    note.textContent = 'Correct the highlighted inputs to calculate throughput.';
+    return;
+  }
+
+  const elapsed = lastTime - firstTime;
+  const endRate = lastTime > 0 ? count / lastTime : NaN;
+  const generationRate = count > 1 && elapsed > 0 ? (count - 1) / elapsed : NaN;
+  const aggregateRate = endRate * parallel;
+  [endRate, generationRate, aggregateRate].forEach((rate, index) => {
+    outputs[index].value = formatRate(rate);
+  });
+
+  const notes = [];
+  if (lastTime === 0) notes.push('End-to-end and aggregate rates need a positive last-token time.');
+  else if (!Number.isFinite(aggregateRate)) notes.push('One or more rates exceed the supported numeric range.');
+  if (count === 1) notes.push('There are no tokens after the first.');
+  else if (elapsed === 0) notes.push('Post-first-token rate needs a measurable gap between first and last token.');
+  else if (!Number.isFinite(generationRate)) notes.push('Post-first-token rate exceeds the supported numeric range.');
+  if (Number.isFinite(aggregateRate)) notes.push(aggregateNote);
+  note.textContent = notes.join(' ');
+}
+
+fields.forEach(field => {
+  field.addEventListener('input', () => {
+    const index = timings.indexOf(field);
+    if (index !== -1) timingSeconds[index] = field.valueAsNumber / (unit === 'ms' ? 1000 : 1);
+    update();
+  });
+});
+
+document.querySelectorAll('input[name="unit"]').forEach(radio => {
+  radio.addEventListener('change', () => {
+    unit = radio.value;
+    timings.forEach((field, index) => {
+      const seconds = timingSeconds[index];
+      if (Number.isFinite(seconds)) {
+        const value = unit === 'ms' ? seconds * 1000 : seconds;
+        field.value = Number.isFinite(value) ? Number(value.toPrecision(16)) : '';
+      }
+      document.getElementById('unit-' + field.id).textContent = unit;
+    });
+    update();
+  });
+});
+
+update();
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/reward-verifier-calculator/"><span class="ghub-tag">Tools</span><span>验证器误放与正奖励污染计算器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/http-404-triage/"><span class="ghub-tag">Tools</span><span>网站404处置决策台</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/url-publish-preview/"><span class="ghub-tag">Tools</span><span>网址编码与发布预检工具</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>
