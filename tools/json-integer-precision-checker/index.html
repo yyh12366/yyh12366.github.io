@@ -1,0 +1,313 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>JSON 大整数精度丢失检查器｜查看 JSON.parse 实际结果</title>
+<meta name="description" content="离线检查 JSON 中超出 JavaScript 安全整数范围的数字，按字段路径对照原始字面量与 JSON.parse 的实际结果，并将选中数字转为字符串。">
+<style>
+:root{--paper:#f6f5ef;--panel:#fffefa;--ink:#192720;--muted:#53635a;--line:#d9ddd3;--green:#194d38;--mono:ui-monospace,SFMono-Regular,Consolas,monospace}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.6 system-ui,sans-serif}button,textarea{font:inherit}button{cursor:pointer}button:disabled{opacity:.48;cursor:default}button:focus-visible,textarea:focus-visible,input:focus-visible{outline:2px solid #297754;outline-offset:3px}[hidden]{display:none!important}
+.shell{width:min(1160px,calc(100% - 56px));margin:auto}.top{border-bottom:1px solid var(--line)}.top .shell{min-height:64px;display:flex;align-items:center;justify-content:space-between;gap:10px}.brand{display:flex;align-items:center;gap:10px;font-weight:750}.mark{background:var(--green);color:#fff;border-radius:9px;padding:4px 8px;font:700 16px/1.45 var(--mono)}.local{display:flex;align-items:center;gap:8px;color:var(--green);font-size:13px}.local::before{content:"";width:7px;height:7px;border-radius:50%;background:#45815f}
+.hero{padding:54px 0 34px;display:flex;align-items:end;justify-content:space-between;gap:24px}.kicker{margin:0 0 12px;color:var(--green);font:700 12px var(--mono);letter-spacing:.15em}h1{margin:0;font-size:clamp(30px,5vw,57px);line-height:1.15;letter-spacing:-.045em}p{margin:0}.intro{margin-top:16px;color:var(--muted)}.bound{flex:none;border-left:2px solid #8fa391;padding:2px 0 2px 15px;color:var(--muted);font-size:13px}.bound code{display:block;color:var(--ink);font:700 15px/1.7 var(--mono)}
+.workspace{display:grid;grid-template-columns:minmax(0,.91fr) minmax(0,1.3fr);gap:18px;align-items:start}.panel{min-width:0;background:var(--panel);border:1px solid var(--line);border-radius:16px;overflow:hidden;box-shadow:0 3px 9px #21302408}.head{padding:17px 19px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}.head h2{font-size:17px;margin:0}.actions{display:flex;gap:7px;flex-wrap:wrap}.btn{border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink);padding:6px 10px;font-size:13px;font-weight:650}.btn:hover:not(:disabled){background:#eaf0e7}.primary{background:var(--green);border-color:var(--green);color:#fff}.primary:hover:not(:disabled){background:#236449}
+#source,#output{display:block;width:100%;resize:vertical;border:0;border-radius:0;background:#202d26;color:#eef6ed;padding:18px 20px;font:14px/1.65 var(--mono);tab-size:2}#source{min-height:323px}#source::placeholder{color:#b8c8bc}#output{min-height:140px}.foot{display:flex;justify-content:space-between;align-items:center;gap:9px;padding:12px 19px;color:var(--muted);font-size:12px}.summary{display:flex;gap:8px;flex-wrap:wrap;padding:12px 16px;border-bottom:1px solid var(--line)}.pill{border-radius:5px;padding:2px 7px;font-size:12px;font-weight:700;white-space:nowrap}.changed{background:#f7e5d8;color:#843a22}.same{background:#edf0de;color:#485518}.neutral{background:#e7eee6;color:var(--green)}.tablewrap{overflow:auto;max-height:330px}table{border-collapse:collapse;width:100%;font-size:13px;text-align:left}th,td{padding:8px;border-bottom:1px solid #e9ebe3;vertical-align:top}th{position:sticky;top:0;background:#f1f3eb;color:#425047;white-space:nowrap}th:first-child,td:first-child{padding-left:15px}th:last-child,td:last-child{padding-right:15px}td code{font:12px/1.55 var(--mono);overflow-wrap:anywhere}td:nth-child(2){min-width:100px}td:nth-child(3),td:nth-child(4){min-width:105px}input[type=checkbox]{accent-color:var(--green);width:16px;height:16px;margin:2px 0}.empty{padding:24px 19px;color:var(--muted);min-height:115px}.error{color:#843a22}.output-head{background:#edf2e9}footer{padding:24px 0 30px;color:var(--muted);font-size:13px}
+@media(max-width:900px){.workspace{grid-template-columns:1fr}.hero{padding-top:36px}}@media(max-width:560px){.shell{width:calc(100% - 28px)}.hero{display:block;padding-bottom:23px}.bound{margin-top:16px}.head,.foot{padding-inline:12px}#source{min-height:250px}.top .shell{min-height:55px}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/json-integer-precision-checker/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="JSON 大整数精度丢失检查器｜查看 JSON.parse 实际结果">
+<meta property="og:description" content="离线检查 JSON 中超出 JavaScript 安全整数范围的数字，按字段路径对照原始字面量与 JSON.parse 的实际结果，并将选中数字转为字符串。">
+<meta property="og:url" content="https://yyh12366.github.io/tools/json-integer-precision-checker/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="JSON 大整数精度丢失检查器｜查看 JSON.parse 实际结果">
+<meta name="twitter:description" content="离线检查 JSON 中超出 JavaScript 安全整数范围的数字，按字段路径对照原始字面量与 JSON.parse 的实际结果，并将选中数字转为字符串。">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<header class="top"><div class="shell"><span class="brand"><span class="mark" aria-hidden="true">{ }</span> JSON 精度检查器</span><span class="local">本地运行</span></div></header>
+<main class="shell">
+<section class="hero" aria-labelledby="title">
+<div><p class="kicker">JSON / NUMBER PRECISION</p><h1 id="title">JSON 大整数精度丢失检查器</h1><p class="intro">按字段查看原始数字和 JavaScript 解析结果，勾选后将原值转为字符串。</p></div>
+<div class="bound">JavaScript 安全整数范围<code>±9,007,199,254,740,991</code></div>
+</section>
+<div class="workspace">
+<section class="panel" aria-labelledby="source-title">
+<div class="head"><h2 id="source-title"><label for="source">输入 JSON</label></h2><div class="actions"><button class="btn" id="orders">订单号样例</button><button class="btn" id="bounds">正负边界样例</button><button class="btn" id="clear">清空</button></div></div>
+<textarea id="source" rows="12" spellcheck="false" autocomplete="off" autocapitalize="off" placeholder="在此粘贴脱敏 JSON"></textarea>
+<div class="foot"><span>输入不上传、不留存</span><button class="btn primary" id="check">检查精度</button></div>
+</section>
+<section class="panel" aria-labelledby="result-title">
+<div class="head"><h2 id="result-title">检查结果</h2><button class="btn primary" id="copy" disabled>转换并复制</button></div>
+<div class="summary" id="summary" aria-live="polite" hidden></div>
+<div class="empty" id="message" role="status">粘贴脱敏 JSON 或加载内置样例，再查看检查结果。</div>
+<div class="tablewrap" id="results" hidden>
+<table aria-label="超出安全整数范围的数字"><thead><tr><th scope="col"><input type="checkbox" id="all" aria-label="选择全部字段"></th><th scope="col">字段路径</th><th scope="col">原始字面量</th><th scope="col">JSON.parse</th><th scope="col">精度状态</th></tr></thead><tbody id="rows"></tbody></table>
+</div>
+<div class="foot" id="legend" hidden><span>解析值按精确整数展开。重复键按原文逐项显示。</span><span id="selected"></span></div>
+<div id="converted" hidden><div class="head output-head"><h2><label for="output">转换结果</label></h2><span id="copy-status" role="status"></span></div><textarea id="output" rows="6" readonly spellcheck="false"></textarea></div>
+</section>
+</div>
+<footer>仅在当前页面内处理数据。内置样例均为虚构数据。</footer>
+</main>
+<script>
+"use strict";
+const examples = {
+  orders: `{
+  "orderId": 9007199254740993,
+  "items": [
+    { "itemId": 9007199254740992, "quantity": 2 },
+    { "itemId": 9223372036854775807, "quantity": 1 }
+  ],
+  "reference": "9007199254740993"
+}`,
+  bounds: `{
+  "positive": [9007199254740991, 9007199254740992, 9007199254740993],
+  "negative": [-9007199254740991, -9007199254740992, -9007199254740993],
+  "exponent": 9.007199254740993e15
+}`
+};
+const boundary = "9007199254740991";
+
+function exactDecimal(literal) {
+  const [coefficient, exponent = "0"] = literal.toLowerCase().replace(/^-/, "").split("e");
+  const [whole, fraction = ""] = coefficient.split(".");
+  const digits = (whole + fraction).replace(/^0+/, "");
+  if (!digits) return { digits: "", places: 0n };
+  return {
+    digits: digits.replace(/0+$/, ""),
+    places: BigInt(digits.length - fraction.length) + BigInt(exponent)
+  };
+}
+
+function outsideRange(decimal) {
+  if (decimal.places !== 16n) return decimal.places > 16n;
+  return decimal.digits.padEnd(16, "0") > boundary;
+}
+
+function inspect(input) {
+  JSON.parse(input);
+  const tokens = /"(?:[^"\\]|\\[^])*?"|-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?|true|false|null|[{}\[\]:,]/g;
+  const findings = [];
+  const stack = [];
+  let match;
+  while ((match = tokens.exec(input))) {
+    const literal = match[0];
+    const frame = stack.at(-1);
+    if (literal === "}" || literal === "]") {
+      stack.pop();
+      continue;
+    }
+    if (literal === ":" || literal === ",") continue;
+    if (frame?.object && frame.key === undefined) {
+      frame.key = JSON.parse(literal);
+      continue;
+    }
+    const path = frame ? { parent: frame.path, key: frame.object ? frame.key : frame.index++ } : null;
+    if (frame?.object) frame.key = undefined;
+    if (literal === "{" || literal === "[") {
+      stack.push({ object: literal === "{", path, index: 0 });
+      continue;
+    }
+    if (!/^[-0-9]/.test(literal)) continue;
+    const decimal = exactDecimal(literal);
+    if (!outsideRange(decimal)) continue;
+
+    const number = JSON.parse(literal);
+    // Beyond the safe boundary, every finite double is an integer.
+    const parsed = Number.isFinite(number) ? BigInt(number).toString() : String(number);
+    const actual = Number.isFinite(number) ? exactDecimal(parsed) : null;
+    const changed = !actual || decimal.digits !== actual.digits || decimal.places !== actual.places;
+    const segments = [];
+    for (let entry = path; entry; entry = entry.parent) {
+      const key = entry.key;
+      segments.push(typeof key === "number" ? "[" + key + "]" :
+        /^[A-Za-z_$][\w$]*$/.test(key) ? "." + key : "[" + JSON.stringify(key) + "]");
+    }
+    findings.push({ path: "$" + segments.reverse().join(""), literal, parsed, changed, offset: match.index });
+  }
+  return findings;
+}
+
+const id = name => document.getElementById(name);
+const source = id("source");
+const output = id("output");
+let findings = [];
+let checkedInput = "";
+let revision = 0;
+
+function reset(message = "") {
+  revision++;
+  findings = [];
+  checkedInput = "";
+  id("rows").replaceChildren();
+  id("summary").hidden = true;
+  id("results").hidden = true;
+  id("legend").hidden = true;
+  id("converted").hidden = true;
+  id("copy").disabled = true;
+  id("message").textContent = message;
+  id("message").hidden = !message;
+  id("message").classList.remove("error");
+  output.value = "";
+}
+
+function updateSelection() {
+  const count = findings.filter(item => item.checkbox.checked).length;
+  id("copy").disabled = !count;
+  id("all").checked = count === findings.length;
+  id("all").indeterminate = count > 0 && count < findings.length;
+  id("selected").textContent = "已选 " + count + " 项";
+  id("converted").hidden = true;
+  output.value = "";
+  revision++;
+}
+
+function pill(label, style) {
+  const element = document.createElement("span");
+  element.className = "pill " + style;
+  element.textContent = label;
+  return element;
+}
+
+function runCheck() {
+  reset();
+  const input = source.value;
+  if (!input.trim()) {
+    reset("请先粘贴脱敏 JSON 或加载内置样例。");
+    return;
+  }
+  try {
+    findings = inspect(input);
+  } catch (error) {
+    reset(error instanceof SyntaxError ? "JSON 格式无效，请检查引号、逗号和括号后重试。" : "当前输入无法完成检查。");
+    id("message").classList.add("error");
+    return;
+  }
+  checkedInput = input;
+  const changedCount = findings.filter(item => item.changed).length;
+  id("summary").replaceChildren(pill("超出范围 " + findings.length, "neutral"),
+    pill("已变值 " + changedCount, "changed"), pill("未变值 " + (findings.length - changedCount), "same"));
+  id("summary").hidden = false;
+  if (!findings.length) {
+    id("message").textContent = "未发现超出安全整数范围的数字。";
+    id("message").hidden = false;
+    return;
+  }
+
+  const fragment = document.createDocumentFragment();
+  for (const item of findings) {
+    const row = document.createElement("tr");
+    const checkbox = document.createElement("input");
+    checkbox.type = "checkbox";
+    checkbox.setAttribute("aria-label", "选择字段 " + item.path);
+    checkbox.addEventListener("change", updateSelection);
+    item.checkbox = checkbox;
+    row.insertCell().append(checkbox);
+    for (const text of [item.path, item.literal, item.parsed]) {
+      const code = document.createElement("code");
+      code.textContent = text;
+      row.insertCell().append(code);
+    }
+    row.insertCell().append(item.changed ? pill("已变值", "changed") : pill("未变值", "same"));
+    fragment.append(row);
+  }
+  id("rows").append(fragment);
+  id("results").hidden = false;
+  id("legend").hidden = false;
+  updateSelection();
+}
+
+async function copyConverted() {
+  const parts = [];
+  let offset = 0;
+  for (const item of findings) {
+    if (!item.checkbox.checked) continue;
+    parts.push(checkedInput.slice(offset, item.offset), JSON.stringify(item.literal));
+    offset = item.offset + item.literal.length;
+  }
+  parts.push(checkedInput.slice(offset));
+  const converted = parts.join("");
+  const currentRevision = ++revision;
+  output.value = converted;
+  id("converted").hidden = false;
+  id("copy-status").textContent = "";
+  let copied = false;
+  try {
+    await navigator.clipboard.writeText(converted);
+    copied = true;
+  } catch {
+    if (currentRevision !== revision) return;
+    output.focus();
+    output.select();
+    try { copied = document.execCommand("copy"); } catch { /* Manual copy remains available. */ }
+  }
+  if (currentRevision === revision) {
+    id("copy-status").textContent = copied ? "已复制" : "请手动复制下方结果";
+  }
+}
+
+for (const [name, sample] of Object.entries(examples)) {
+  id(name).addEventListener("click", () => { source.value = sample; runCheck(); });
+}
+id("clear").addEventListener("click", () => {
+  source.value = "";
+  reset("粘贴脱敏 JSON 或加载内置样例，再查看检查结果。");
+  source.focus();
+});
+id("check").addEventListener("click", runCheck);
+id("copy").addEventListener("click", copyConverted);
+id("all").addEventListener("change", event => {
+  for (const item of findings) item.checkbox.checked = event.target.checked;
+  updateSelection();
+});
+source.addEventListener("input", () => reset("输入已更新，点击「检查精度」查看结果。"));
+window.addEventListener("pagehide", () => {
+  source.value = "";
+  reset("粘贴脱敏 JSON 或加载内置样例，再查看检查结果。");
+});
+source.value = examples.orders;
+runCheck();
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/hdr-playback-checker/"><span class="ghub-tag">Tools</span><span>4K HDR 播放兼容性自检：黑屏、偏灰与无声</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/sse-stream-playground/"><span class="ghub-tag">Tools</span><span>SSE 流式响应调试器：分包、空行与结束标记</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/stm32-timer-calculator/"><span class="ghub-tag">Tools</span><span>STM32 定时器计算器：PSC、ARR 与 PWM 频率</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>

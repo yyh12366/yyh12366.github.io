@@ -1,0 +1,396 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="离线检查 Obsidian Markdown 笔记的双链、显示别名和标题锚点，定位缺失与歧义，预览并复制修正链接。仅输入脱敏片段，数据不上传、不留存。">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Obsidian 双链失效检查器｜离线定位并修复笔记链接</title>
+<style>
+:root{color-scheme:light;--ink:#242139;--muted:#605a72;--line:#ded9e9;--paper:#f5f3f9;--purple:#6039a9;--dark:#211934;font-family:system-ui,sans-serif}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);line-height:1.55}button,textarea,select{font:inherit}button,select{cursor:pointer}button:focus-visible,textarea:focus-visible,select:focus-visible{outline:3px solid #9571e1;outline-offset:3px}button{border:1px solid var(--line);border-radius:9px;background:white;color:var(--ink);padding:.55rem .85rem;font-weight:650}button:hover{border-color:var(--purple)}button.primary{background:var(--purple);border-color:var(--purple);color:white}button:disabled{opacity:.55;cursor:default}
+.wrap{width:min(1160px,calc(100% - 48px));margin-inline:auto}.hero{background:radial-gradient(ellipse at 90% 8%,#422962,transparent 55%),var(--dark);color:white;padding:28px 0 60px;overflow:hidden}.brand{font-size:.9rem;font-weight:700;letter-spacing:.09em;color:#e2d3fc;display:flex;align-items:center;gap:9px}.mark{display:grid;place-items:center;width:30px;height:30px;border:1px solid #a685d2;border-radius:8px;color:#ead9ff}.intro{display:grid;grid-template-columns:1fr 310px;gap:32px;align-items:center;margin-top:30px}.hero h1{font-size:clamp(1.9rem,5vw,3.7rem);line-height:1.12;letter-spacing:-.045em;margin:0 0 16px}.hero p{color:#e0d7ee;margin:0;font-size:1rem}.formula{padding:22px;border:1px solid #9475b46b;border-radius:15px;background:#ffffff09;color:#ebddff;overflow-wrap:anywhere}.formula code{font-size:1rem}.formula small{display:block;margin-top:9px;color:#e0d7ee}
+main{position:relative;margin-top:-27px!important;padding-bottom:30px}.stats{display:grid;grid-template-columns:repeat(4,1fr);background:white;border:1px solid var(--line);border-radius:15px;box-shadow:0 8px 24px #2414370a}.stat{padding:14px 19px;color:var(--muted);font-size:.85rem}.stat+.stat{border-left:1px solid var(--line)}.stat strong{display:block;font-size:1.5rem;color:var(--ink);font-variant-numeric:tabular-nums}.workspace{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:18px;align-items:start}.panel{min-width:0;background:#fff;border:1px solid var(--line);border-radius:15px;padding:20px}.heading,.actions{display:flex;align-items:center;justify-content:space-between;gap:9px;flex-wrap:wrap}h2{font-size:1.13rem;margin:0}p.hint{color:var(--muted);font-size:.87rem;margin:8px 0 13px}textarea{width:100%;height:325px;min-height:180px;resize:vertical;border:1px solid var(--line);border-radius:10px;background:#f8f6fc;color:var(--ink);padding:13px;font: .86rem/1.7 ui-monospace,monospace;tab-size:2}.actions{margin-top:12px}.actions .hint{margin:0}.issue-list{display:grid;gap:8px}.issue{text-align:left;width:100%;min-width:0;overflow-wrap:anywhere;display:grid;gap:3px}.issue[aria-pressed=true]{background:#f2ebff;border-color:#8e6acd}.issue small{color:var(--muted);font-weight:450}.badge{display:inline-block;width:fit-content;border-radius:5px;padding:1px 6px;font-size:.72rem;color:#802943;background:#fbe8ef}.badge.ambiguous{color:#724512;background:#fff1d6}.badge.heading{color:#4a3998;background:#ebe6ff}.repair{margin-top:16px;border-top:1px solid var(--line);padding-top:14px}.repair h3{margin:0 0 9px;font-size:1rem}.repair label{display:block;color:var(--muted);font-size:.86rem;margin-bottom:4px}.repair select{width:100%;border:1px solid var(--line);border-radius:8px;padding:8px;background:white;color:var(--ink)}.preview{display:block;background:#f4effc;border-radius:8px;padding:9px;overflow-wrap:anywhere;margin-top:9px;color:#4e2c87}.status{font-size:.84rem;color:var(--muted);overflow-wrap:anywhere}footer{color:var(--muted);font-size:.84rem;padding:0 0 24px}code{font-family:ui-monospace,monospace}
+@media(max-width:760px){.intro,.workspace{grid-template-columns:1fr}.formula{display:none}.hero{padding-bottom:53px}.wrap{width:calc(100% - 28px)}.panel{padding:14px}.stat{padding:10px 7px;text-align:center}.stat strong{font-size:1.25rem}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/obsidian-broken-link-checker/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="Obsidian 双链失效检查器｜离线定位并修复笔记链接">
+<meta property="og:description" content="离线检查 Obsidian Markdown 笔记的双链、显示别名和标题锚点，定位缺失与歧义，预览并复制修正链接。仅输入脱敏片段，数据不上传、不留存。">
+<meta property="og:url" content="https://yyh12366.github.io/tools/obsidian-broken-link-checker/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="Obsidian 双链失效检查器｜离线定位并修复笔记链接">
+<meta name="twitter:description" content="离线检查 Obsidian Markdown 笔记的双链、显示别名和标题锚点，定位缺失与歧义，预览并复制修正链接。仅输入脱敏片段，数据不上传、不留存。">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<header class="hero"><div class="wrap">
+<div class="brand"><span class="mark" aria-hidden="true">[ ]</span> Markdown 工具</div>
+<div class="intro"><div><h1>Obsidian 双链失效检查器</h1><p>定位找不到的笔记、同名目标和失效标题，选中候选后复制修正链接。</p></div><div class="formula"><code>[[笔记#标题|显示别名]]</code><small>只粘贴脱敏片段 · 本地处理</small></div></div>
+</div></header>
+<main class="wrap">
+<section class="stats" aria-label="扫描统计">
+<div class="stat"><strong id="note-count">0</strong>笔记</div>
+<div class="stat"><strong id="link-count">0</strong>已扫描双链</div>
+<div class="stat"><strong id="issue-count">0</strong>待修正</div>
+<div class="stat"><strong id="ok-count">0</strong>可解析</div>
+</section>
+<div class="workspace">
+<section class="panel">
+<div class="heading"><h2 id="input-title">笔记清单</h2><button type="button" id="sample">载入样例</button></div>
+<p class="hint" id="format">每条笔记用 <code>::: 分类/笔记.md</code> 开头，下一行起粘贴 Markdown。请先脱敏。</p>
+<textarea id="source" aria-labelledby="input-title" aria-describedby="format" autocomplete="off" spellcheck="false" autocapitalize="off" translate="no"></textarea>
+<div class="actions"><button type="button" class="primary" id="scan">扫描双链</button><button type="button" id="clear">清空</button></div>
+<p class="status" id="scan-status" role="status"></p>
+</section>
+<section class="panel" aria-labelledby="results-title">
+<div class="heading"><h2 id="results-title">扫描结果</h2></div>
+<p class="hint" id="result-hint">按来源文件和行号排列，点击问题查看候选目标。</p>
+<div class="issue-list" id="issues"></div>
+<section class="repair" id="repair" hidden>
+<h3>修正链接</h3>
+<label for="candidate">候选目标</label><select id="candidate"></select>
+<code class="preview" id="preview" aria-live="polite"></code>
+<div class="actions"><button type="button" class="primary" id="copy">复制修正链接</button><span class="status" id="copy-status" role="status"></span></div>
+</section>
+</section>
+</div>
+</main>
+<footer class="wrap">仅接收脱敏相对路径和 Markdown 片段。输入在当前页面处理，不上传、不留存。</footer>
+<noscript><p class="wrap">请启用 JavaScript 以在本地扫描。</p></noscript>
+<script>
+'use strict';
+
+const example = `::: 示例/工作台.md
+# 工作台
+- 旧入口：[[季度计划旧版|查看计划]]
+- 同名索引：[[会议纪要]]
+- 失效锚点：[[项目/季度计划#里程碑旧版|里程碑]]
+- 已确认：[[项目/季度计划#里程碑|查看进度]]
+- 当前页：[[#工作台]]
+::: 项目/季度计划.md
+# 季度计划
+## 里程碑
+## 风险记录
+::: 项目/会议纪要.md
+# 项目会议
+## 待办
+::: 归档/会议纪要.md
+# 归档会议
+## 决议`;
+
+const labels = {missing: '目标缺失', ambiguous: '同名歧义', heading: '标题不存在'};
+const normalize = value => value.trim().normalize('NFC').toLowerCase();
+const basename = path => path.split('/').pop();
+const withoutExtension = path => path.replace(/\.md$/i, '');
+const headingKey = value => normalize(value).replace(/\s+/g, ' ');
+const byId = id => document.getElementById(id);
+
+function parseNotes(input) {
+  const notes = [];
+  const paths = new Set();
+  for (const [index, line] of input.replace(/\r\n?/g, '\n').split('\n').entries()) {
+    const marker = line.match(/^:::\s+(.+)$/);
+    if (marker) {
+      const path = marker[1].trim().normalize('NFC');
+      if (!/\.md$/i.test(path) || /[\\:#[\]|?*<>\u0000-\u001f]/.test(path) ||
+          path.split('/').some(part => !part || part === '.' || part === '..')) {
+        throw new Error('清单第 ' + (index + 1) + ' 行需要脱敏的相对 .md 路径。');
+      }
+      if (paths.has(path)) throw new Error('清单第 ' + (index + 1) + ' 行的路径重复。');
+      paths.add(path);
+      notes.push({path, lines: [], headings: [], links: []});
+    } else if (notes.length) {
+      notes.at(-1).lines.push(line);
+    } else if (line.trim()) {
+      throw new Error('请先用 ::: 分类/笔记.md 标记笔记路径。');
+    }
+  }
+  return notes;
+}
+
+function indexNote(note) {
+  let fence = '';
+  let comment = false;
+  let previous = '';
+  const frontmatter = note.lines[0]?.trim() === '---';
+  const frontmatterEnd = frontmatter ? note.lines.findIndex((line, index) => index > 0 && /^(---|\.\.\.)\s*$/.test(line)) : -1;
+  note.lines.forEach((line, index) => {
+    if (index <= frontmatterEnd) return;
+    const marker = line.match(/^ {0,3}(`{3,}|~{3,})/);
+    if (fence) {
+      if (marker && marker[1][0] === fence[0] && marker[1].length >= fence.length &&
+          line.slice(marker.index + marker[0].length).trim() === '') fence = '';
+      return;
+    }
+    if (!comment && marker) {
+      fence = marker[1];
+      previous = '';
+      return;
+    }
+    let visible = '';
+    for (const segment of line.split(/(<!--|-->)/)) {
+      if (segment === '<!--') comment = true;
+      else if (segment === '-->' && comment) comment = false;
+      else if (!comment) visible += segment;
+    }
+    const heading = visible.match(/^ {0,3}#{1,6}[ \t]+(.+?)\s*$/);
+    if (heading) {
+      const title = heading[1].replace(/\s+#+\s*$/, '').trim();
+      if (title) note.headings.push(title);
+    } else if (/^ {0,3}(?:=+|-+)\s*$/.test(visible) && previous) {
+      note.headings.push(previous);
+    }
+    previous = heading || /^ {0,3}(?:=+|-+)\s*$/.test(visible) ? '' : visible.trim();
+    const linkPattern = /(?<![\w`])(`+)(?!`)(.*?)\1(?!`)|(!?)\[\[([^\[\]\n]+)\]\]/g;
+    for (const match of visible.matchAll(linkPattern)) {
+      if (match[4] === undefined) continue;
+      const escaped = visible.slice(0, match.index).match(/\\+$/);
+      if (escaped && escaped[0].length % 2) continue;
+      const divider = match[4].indexOf('|');
+      const target = divider < 0 ? match[4] : match[4].slice(0, divider);
+      const alias = divider < 0 ? '' : match[4].slice(divider);
+      const hash = target.indexOf('#');
+      const path = (hash < 0 ? target : target.slice(0, hash)).trim();
+      const anchor = hash < 0 ? '' : target.slice(hash + 1).trim();
+      if ((!path && !anchor) || anchor.startsWith('^') || /^(?:[a-z][a-z\d+.-]*:|\/)/i.test(path) ||
+          /\.(?:png|jpe?g|gif|svg|webp|avif|pdf|mp3|wav|ogg|m4a|mp4|webm|canvas)$/i.test(basename(path))) continue;
+      note.links.push({raw: match[0], embed: match[3], path, anchor, alias, line: index + 1});
+    }
+  });
+}
+
+function resolvePath(path, source, notes) {
+  if (!path) return [source];
+  const target = withoutExtension(path);
+  if (!target.includes('/')) {
+    return notes.filter(note => normalize(withoutExtension(basename(note.path))) === normalize(target));
+  }
+  if (!/^\.\.?\//.test(target)) {
+    return notes.filter(note => normalize(withoutExtension(note.path)) === normalize(target));
+  }
+  const parts = source.path.split('/').slice(0, -1);
+  for (const part of target.split('/')) {
+    if (part === '..') {
+      if (!parts.length) return [];
+      parts.pop();
+    } else if (part && part !== '.') parts.push(part);
+  }
+  return notes.filter(note => normalize(withoutExtension(note.path)) === normalize(parts.join('/')));
+}
+
+function scanNotes(input) {
+  const notes = parseNotes(input);
+  const issues = [];
+  let scanned = 0;
+  notes.forEach(indexNote);
+  for (const source of [...notes].sort((a, b) => a.path.localeCompare(b.path, 'zh-CN'))) {
+    for (const link of source.links) {
+      scanned++;
+      const matches = resolvePath(link.path, source, notes);
+      const [target] = matches;
+      if (!target) issues.push({kind:'missing', source, link, matches});
+      else if (matches.length > 1) issues.push({kind:'ambiguous', source, link, matches});
+      else if (link.anchor && !target.headings.some(title => headingKey(title) === headingKey(link.anchor))) {
+        issues.push({kind:'heading', source, link, matches});
+      }
+    }
+  }
+  return {notes, issues, scanned};
+}
+
+function prefixLength(first, second) {
+  let length = 0;
+  while (length < first.length && first[length] === second[length]) length++;
+  return length;
+}
+
+function suggestedTargets(issue, notes) {
+  if (issue.matches.length) return issue.matches;
+  const wanted = normalize(withoutExtension(basename(issue.link.path)));
+  const score = note => prefixLength(normalize(withoutExtension(basename(note.path))), wanted);
+  return [...notes].sort((a, b) => score(b) - score(a) || a.path.localeCompare(b.path, 'zh-CN'));
+}
+
+function candidateLinks(issue, notes) {
+  const options = [];
+  for (const note of suggestedTargets(issue, notes)) {
+    const exactHeadings = note.headings.filter(title => headingKey(title) === headingKey(issue.link.anchor));
+    const wantedHeading = headingKey(issue.link.anchor);
+    const score = title => prefixLength(headingKey(title), wantedHeading);
+    const alternatives = [...new Set(note.headings.filter(title => !/[#[\]|]/.test(title)))]
+      .sort((a, b) => score(b) - score(a));
+    const headings = !issue.link.anchor ? [''] : exactHeadings.length ? exactHeadings : [...alternatives, ''];
+    const path = note === issue.source && !issue.link.path ? '' : withoutExtension(note.path);
+    for (const title of headings) {
+      // Root-level notes need an explicit relative path when their name is ambiguous.
+      const rootCollision = path && !path.includes('/') &&
+        resolvePath(path, issue.source, notes).length > 1;
+      const depth = issue.source.path.split('/').length - 1;
+      const explicitPath = rootCollision ? ('../'.repeat(depth) || './') + path : path;
+      const target = explicitPath + (title ? '#' + title : '');
+      if (!target) continue;
+      options.push({label: note.path + (title ? ' # ' + title : ''), value:
+        issue.link.embed + '[[' + target + issue.link.alias + ']]'});
+    }
+  }
+  return options;
+}
+
+const sourceField = byId('source');
+const issuesElement = byId('issues');
+const candidate = byId('candidate');
+let activeResult;
+let scannedInput;
+
+function updatePreview() {
+  byId('preview').textContent = candidate.value || '没有可用候选';
+  byId('copy').disabled = !candidate.value;
+  byId('copy-status').textContent = '';
+}
+
+function selectIssue(index) {
+  for (const [number, button] of [...issuesElement.children].entries()) {
+    button.setAttribute('aria-pressed', String(number === index));
+  }
+  candidate.replaceChildren(...candidateLinks(activeResult.issues[index], activeResult.notes)
+    .map(option => new Option(option.label, option.value)));
+  byId('repair').hidden = false;
+  updatePreview();
+}
+
+function render(result) {
+  byId('note-count').textContent = result.notes.length;
+  byId('link-count').textContent = result.scanned;
+  byId('issue-count').textContent = result.issues.length;
+  byId('ok-count').textContent = result.scanned - result.issues.length;
+  byId('repair').hidden = true;
+  byId('preview').textContent = '';
+  byId('copy-status').textContent = '';
+  candidate.replaceChildren();
+  issuesElement.replaceChildren();
+  byId('result-hint').textContent = result.issues.length ? '按来源文件和行号排列，点击问题查看候选目标。' :
+    result.scanned ? '已扫描的双链均可解析。' : '尚无可检查的笔记双链。';
+  result.issues.forEach((issue, index) => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'issue';
+    button.setAttribute('aria-pressed', 'false');
+    const badge = document.createElement('span');
+    badge.className = 'badge ' + issue.kind;
+    badge.textContent = labels[issue.kind];
+    const link = document.createElement('code');
+    link.textContent = issue.link.raw;
+    const location = document.createElement('small');
+    location.textContent = issue.source.path + ' · 第 ' + issue.link.line + ' 行';
+    button.append(badge, link, location);
+    button.addEventListener('click', () => selectIssue(index));
+    issuesElement.append(button);
+  });
+}
+
+const emptyResult = {notes: [], issues: [], scanned: 0};
+
+function runScan() {
+  try {
+    activeResult = scanNotes(sourceField.value);
+    scannedInput = sourceField.value;
+    render(activeResult);
+    if (activeResult.issues.length) selectIssue(0);
+    byId('scan-status').textContent = '扫描完成，共发现 ' + activeResult.issues.length + ' 个问题。';
+  } catch (error) {
+    activeResult = undefined;
+    scannedInput = undefined;
+    render(emptyResult);
+    byId('scan-status').textContent = error.message;
+  }
+}
+
+function loadExample() {
+  sourceField.value = example;
+  runScan();
+}
+
+function reset() {
+  sourceField.value = '';
+  activeResult = undefined;
+  scannedInput = undefined;
+  render(emptyResult);
+  byId('scan-status').textContent = '已清空。';
+}
+
+byId('sample').addEventListener('click', loadExample);
+byId('scan').addEventListener('click', runScan);
+byId('clear').addEventListener('click', reset);
+sourceField.addEventListener('input', () => {
+  if (sourceField.value === scannedInput) return;
+  activeResult = undefined;
+  scannedInput = undefined;
+  render(emptyResult);
+  byId('scan-status').textContent = '清单已修改，请重新扫描。';
+});
+window.addEventListener('pagehide', reset);
+window.addEventListener('pageshow', event => { if (event.persisted) reset(); });
+candidate.addEventListener('change', updatePreview);
+byId('copy').addEventListener('click', async () => {
+  const value = candidate.value;
+  const status = byId('copy-status');
+  if (!value) return;
+  let copied = false;
+  try {
+    await navigator.clipboard.writeText(value);
+    copied = true;
+  } catch {
+    const selection = window.getSelection();
+    const range = document.createRange();
+    range.selectNodeContents(byId('preview'));
+    selection.removeAllRanges();
+    selection.addRange(range);
+    try { copied = document.execCommand('copy'); } catch { /* Manual copy remains available. */ }
+    if (copied) selection.removeAllRanges();
+  }
+  if (candidate.value === value) status.textContent = copied ? '已复制' : '已选中链接，请手动复制。';
+});
+loadExample();
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/semver-range-checker/"><span class="ghub-tag">Tools</span><span>npm SemVer 版本范围检查器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/http-cache-timeline/"><span class="ghub-tag">Tools</span><span>HTTP 缓存新鲜度时间轴</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/hdr-playback-checker/"><span class="ghub-tag">Tools</span><span>4K HDR 播放兼容性自检：黑屏、偏灰与无声</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>
