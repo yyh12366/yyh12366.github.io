@@ -1,0 +1,273 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<link rel="icon" href="data:,">
+<title>JWT Expiration Checker — Check exp, nbf &amp; iat in UTC</title>
+<meta name="description" content="Check when a JWT expires, becomes valid, or was issued. Read exp, nbf, and iat in UTC and compare against a custom reference time, offline in your browser.">
+<style>
+:root{color-scheme:light;--paper:#f8f6f0;--white:#fffefa;--ink:#192522;--muted:#505d56;--line:#d8dcd2;--green:#163a32;--mint:#c7f4d7;--orange:#b43d21;--mono:ui-monospace,SFMono-Regular,Consolas,monospace}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.55 system-ui,sans-serif}button,input,textarea,select{font:inherit;color:inherit}button,select{cursor:pointer}button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #a5432d;outline-offset:3px}
+.wrap{width:min(1120px,calc(100% - 48px));margin:auto}.top{border-bottom:1px solid var(--line)}.top .wrap{min-height:68px;display:flex;align-items:center;justify-content:space-between;gap:12px}.brand,.local,.kicker,.eyebrow,.chip,.utc,.claim code{font:700 12px/1.2 var(--mono);letter-spacing:.08em}.brand{display:flex;align-items:center;gap:10px}.mark{display:grid;place-items:center;width:29px;height:29px;background:var(--green);color:white;border-radius:7px;font:700 18px var(--mono)}.local{display:flex;align-items:center;gap:8px;color:var(--green)}.dot{width:8px;height:8px;border-radius:50%;background:#3c9165;display:inline-block}
+.hero{padding:48px 0 32px}.kicker,.eyebrow,.utc{color:var(--orange)}h1,h2,h3,p{margin:0}h1{font-size:clamp(39px,7vw,76px);letter-spacing:-.074em;line-height:1.03;margin:12px 0 14px}h1 span{color:var(--green)}.hero p,.hint,.claim p,footer{color:var(--muted)}
+.workspace{display:grid;grid-template-columns:1.15fr 1fr;gap:16px;align-items:stretch}.panel{min-width:0;border:1px solid var(--line);border-radius:17px;padding:22px;background:var(--white)}.panel h2,.claims-head h2{font-size:23px;letter-spacing:-.045em}.panel-head,.claims-head,.reference-label{display:flex;align-items:center;justify-content:space-between;gap:10px}.hint{font-size:13px;margin:3px 0 12px}select,input,textarea{border:1px solid var(--line);border-radius:8px;background:#fff}select{max-width:100%;font-size:13px;padding:5px 7px}textarea{display:block;width:100%;height:105px;resize:vertical;padding:11px;font:13px/1.55 var(--mono);overflow-wrap:anywhere}
+.reference-label{margin-top:13px;font-size:13px;font-weight:700;justify-content:flex-start}.reference{display:flex;flex-wrap:wrap;gap:8px;margin-top:5px}input{min-width:0;flex:1 1 195px;padding:7px 9px;font:13px var(--mono)}button{border:1px solid var(--line);border-radius:8px;background:var(--white);padding:7px 10px;font-size:13px;font-weight:700}button:hover{background:#eef2e9}.primary{background:var(--green);border-color:var(--green);color:white}.primary:hover{background:#245347}.actions{display:flex;gap:8px;margin-top:12px}
+.result{background:var(--green);color:#fff;border-color:var(--green);position:relative;overflow:hidden}.result>*{position:relative}.result .eyebrow{color:var(--mint)}.dial{position:absolute;right:-70px;top:-85px;width:300px;height:300px;border:1px solid #ffffff25;border-radius:50%;box-shadow:0 0 0 22px #ffffff0a,0 0 0 46px #ffffff0a,0 0 0 70px #ffffff0a;pointer-events:none}.chip{display:inline-block;margin-top:15px;padding:6px 9px;background:var(--mint);color:#153a2e;border-radius:5px}.chip[data-tone=alert]{background:#ffd8bd;color:#632b15}.result h2{font-size:clamp(29px,4vw,43px);line-height:1.05;margin:9px 0}.result p{color:#e0eee6;font-size:14px}.result hr{border:0;border-top:1px solid #ffffff3c;margin:14px 0 9px}.result .asof{font:12px/1.5 var(--mono);overflow-wrap:anywhere;margin-top:4px}.result .signature{margin-top:10px;color:#dbebe1;font-size:12px}
+.claims{margin:22px 0}.claims-head{margin-bottom:9px}.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.claim{background:var(--white);border:1px solid var(--line);border-radius:12px;padding:12px 14px}.claim h3{font-size:14px;display:flex;align-items:center;gap:9px}.claim code{background:#e8eee4;color:var(--green);border-radius:4px;padding:4px 6px}.claim strong{display:block;margin-top:8px;font:700 13px/1.4 var(--mono);overflow-wrap:anywhere}.claim p{font-size:12px;margin-top:3px;overflow-wrap:anywhere}footer{border-top:1px solid var(--line);padding:12px 0 18px;font-size:12px}
+@media(max-width:720px){.wrap{width:calc(100% - 28px)}.top .wrap{min-height:54px}.hero{padding:30px 0 22px}.workspace,.grid{grid-template-columns:1fr}.panel{padding:16px}.panel-head{flex-wrap:wrap}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/jwt-expiry-viewer/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="JWT Expiration Checker — Check exp, nbf &amp; iat in UTC">
+<meta property="og:description" content="Check when a JWT expires, becomes valid, or was issued. Read exp, nbf, and iat in UTC and compare against a custom reference time, offline in your browser.">
+<meta property="og:url" content="https://yyh12366.github.io/tools/jwt-expiry-viewer/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="JWT Expiration Checker — Check exp, nbf &amp; iat in UTC">
+<meta name="twitter:description" content="Check when a JWT expires, becomes valid, or was issued. Read exp, nbf, and iat in UTC and compare against a custom reference time, offline in your browser.">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<header class="top"><div class="wrap"><div class="brand"><span class="mark" aria-hidden="true">⏱</span> JWT / TIME</div><div class="local"><span class="dot" aria-hidden="true"></span> OFFLINE TOOL</div></div></header>
+<main class="wrap">
+<section class="hero"><div class="kicker">TOKEN TIME CLAIMS</div><h1>JWT Expiration <span>Checker</span></h1><p>Read expiration, not-before, and issued-at timestamps in UTC.</p></section>
+<div class="workspace">
+<form class="panel" id="checker" autocomplete="off">
+<div class="panel-head"><h2><label for="token">JWT input</label></h2><select id="sample" aria-label="Load a fictional example">
+<option value="">Load an example</option><option value="active">Within time window</option><option value="expires">Exactly at expiration</option><option value="opens">Exactly at not-before</option><option value="early">Before not-before</option><option value="missing">Missing time claims</option><option value="invalid">Invalid payload encoding</option>
+</select></div>
+<p class="hint" id="token-hint">Paste a compact JWT or load a fictional example.</p>
+<textarea id="token" aria-describedby="token-hint" spellcheck="false" autocapitalize="off" placeholder="header.payload.signature"></textarea>
+<div class="reference-label"><label for="reference">Reference time</label><span class="utc">UTC</span></div>
+<div class="reference"><input id="reference" type="datetime-local" step="0.001" aria-describedby="reference-hint"><button type="button" id="now">Use current time</button></div>
+<div class="hint" id="reference-hint">Leave blank to use your device clock at each check.</div>
+<div class="actions"><button class="primary" type="submit">Check token</button><button type="button" id="clear">Clear</button></div>
+</form>
+<section class="panel result" aria-labelledby="result-title"><div class="dial" aria-hidden="true"></div><div class="eyebrow">TIME CHECK</div>
+<div id="verdict" role="status" aria-live="polite" aria-atomic="true"><div class="chip" id="status">READY</div><h2 id="result-title">Ready to check</h2><p id="detail">Enter a token to inspect its time claims.</p><hr><div class="eyebrow">CHECKED AGAINST · UTC</div><div class="asof" id="checked">—</div></div>
+<p class="signature">Signature verification is outside this tool’s scope. Treat decoded claims as untrusted.</p>
+</section>
+</div>
+<section class="claims" aria-labelledby="claims-title">
+<div class="claims-head"><h2 id="claims-title">Time claims</h2><span class="utc">UTC · UNIX SECONDS</span></div>
+<div class="grid">
+<article class="claim" data-claim="exp"><h3><code>exp</code> Expiration</h3><strong>—</strong><p>—</p></article>
+<article class="claim" data-claim="nbf"><h3><code>nbf</code> Not before</h3><strong>—</strong><p>—</p></article>
+<article class="claim" data-claim="iat"><h3><code>iat</code> Issued at</h3><strong>—</strong><p>—</p></article>
+</div>
+</section>
+<footer>Input stays on this page. The checker uses no network requests or persistent storage.</footer>
+</main>
+<script>
+'use strict';
+const byId = id => document.getElementById(id);
+const form = byId('checker');
+const token = byId('token');
+const reference = byId('reference');
+const sample = byId('sample');
+const claimNames = ['exp', 'nbf', 'iat'];
+const base64url = /^[A-Za-z0-9_-]+$/;
+const examples = {
+  active: '2026-01-01T00:30:00',
+  expires: '2026-01-01T01:00:00',
+  opens: '2026-01-01T00:05:00',
+  early: '2026-01-01T00:04:59.999',
+  missing: '2026-01-01T00:30:00',
+  invalid: '2026-01-01T00:30:00'
+};
+
+function encodeExample(object) {
+  return btoa(JSON.stringify(object)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+
+function decodeObject(segment, name) {
+  if (!base64url.test(segment) || segment.length % 4 === 1) {
+    throw new Error(name + ' must use unpadded base64url encoding.');
+  }
+  try {
+    const binary = atob(segment.replace(/-/g, '+').replace(/_/g, '/'));
+    const canonical = btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    if (canonical !== segment) throw new Error();
+    const bytes = Uint8Array.from(binary, char => char.charCodeAt(0));
+    const object = JSON.parse(new TextDecoder('utf-8', {fatal:true, ignoreBOM:true}).decode(bytes));
+    if (!object || Array.isArray(object) || typeof object !== 'object') throw new Error();
+    return object;
+  } catch {
+    throw new Error(name + ' must decode to a UTF-8 JSON object in canonical base64url.');
+  }
+}
+
+function readPayload(input) {
+  const parts = input.split('.');
+  if (parts.length !== 3) throw new Error('Expected three compact JWT segments. Encrypted tokens are unsupported.');
+  const [header, payload, signature] = parts;
+  if (signature && (!base64url.test(signature) || signature.length % 4 === 1)) {
+    throw new Error('The signature segment must use unpadded base64url characters.');
+  }
+  const metadata = decodeObject(header, 'Header');
+  if (metadata.b64 === false) throw new Error('Unencoded payloads are unsupported.');
+  return decodeObject(payload, 'Payload');
+}
+
+function showClaims(payload) {
+  const claims = {};
+  for (const name of claimNames) {
+    const row = document.querySelector('[data-claim="' + name + '"]');
+    const present = payload && Object.hasOwn(payload, name);
+    const value = present ? payload[name] : undefined;
+    const valid = typeof value === 'number' && Number.isFinite(value);
+    claims[name] = {present, valid, value};
+    const date = valid ? new Date(Math.floor(value * 1000)) : null;
+    row.querySelector('strong').textContent = date
+      ? (Number.isFinite(date.getTime()) ? date.toISOString() : 'Outside UTC display range')
+      : (present ? 'Invalid NumericDate' : (payload ? 'Missing' : '—'));
+    row.querySelector('p').textContent = valid ? value + ' s' : (present ? 'Expected a finite JSON number.' : '—');
+  }
+  return claims;
+}
+
+function verdict(status, title, detail, checked, alert = false) {
+  byId('status').textContent = status;
+  byId('status').dataset.tone = alert ? 'alert' : '';
+  byId('result-title').textContent = title;
+  byId('detail').textContent = detail;
+  byId('checked').textContent = checked ? checked.toISOString() : '—';
+}
+
+function check() {
+  const input = token.value.trim();
+  showClaims(null);
+  if (!input) {
+    verdict('READY', 'Ready to check', 'Enter a token to inspect its time claims.');
+    return;
+  }
+  let payload;
+  try {
+    payload = readPayload(input);
+  } catch (error) {
+    verdict('INPUT ERROR', 'Unable to read token', error.message, null, true);
+    return;
+  }
+  const {exp, nbf, iat} = showClaims(payload);
+  const checked = reference.value ? new Date(reference.value + 'Z') : new Date();
+  if (reference.validity.badInput || !Number.isFinite(checked.getTime())) {
+    verdict('REFERENCE ERROR', 'Invalid reference time', 'Enter a complete UTC date and time.', null, true);
+    return;
+  }
+  const seconds = checked.getTime() / 1000;
+  const notes = [];
+  if (exp.present && !exp.valid) notes.push('exp is invalid.');
+  if (nbf.present && !nbf.valid) notes.push('nbf is invalid.');
+  if (!exp.present) notes.push('exp is missing.');
+  if (!nbf.present) notes.push('nbf is missing.');
+  if (iat.present && !iat.valid) notes.push('iat is invalid.');
+  if (iat.valid && iat.value > seconds) notes.push('iat is after the reference time.');
+  const expired = exp.valid && seconds >= exp.value;
+  const early = nbf.valid && seconds < nbf.value;
+  const report = (status, title, detail, alert = false) =>
+    verdict(status, title, [detail, ...notes].join(' '), checked, alert);
+  if (expired && early) report('OUTSIDE WINDOW', 'Expired and not yet active', 'The reference is at or after exp and before nbf.', true);
+  else if (expired) report('EXPIRED', 'Token is expired', 'The reference time is at or after exp.', true);
+  else if (early) report('NOT YET ACTIVE', 'Token is not yet active', 'The reference time is before nbf.', true);
+  else if ((exp.present && !exp.valid) || (nbf.present && !nbf.valid)) {
+    report('INDETERMINATE', 'Invalid time claims', 'At least one time limit could not be evaluated.', true);
+  } else if (exp.valid && nbf.valid) {
+    report('WITHIN WINDOW', 'Within time window', 'The reference time is at or after nbf and before exp.');
+  } else if (exp.valid) {
+    report('BEFORE EXPIRATION', 'Not expired', 'The reference time is before exp.');
+  } else if (nbf.valid) {
+    report('AFTER NOT-BEFORE', 'Not-before time reached', 'The reference time is at or after nbf.');
+  } else {
+    report('NO TIME LIMITS', 'No time limits to check', 'The token supplies no expiration or not-before time.');
+  }
+}
+
+function loadExample(name) {
+  const header = encodeExample({alg:'none', typ:'JWT'});
+  const payload = name === 'invalid' ? '!' : encodeExample(name === 'missing'
+    ? {example:true}
+    : {exp:1767229200, nbf:1767225900, iat:1767225600});
+  token.value = header + '.' + payload + '.';
+  reference.value = examples[name];
+  sample.value = name;
+  check();
+}
+
+form.addEventListener('submit', event => {
+  event.preventDefault();
+  check();
+});
+sample.addEventListener('change', () => {
+  if (sample.value) loadExample(sample.value);
+});
+for (const field of [token, reference]) {
+  field.addEventListener('input', () => {
+    if (field === token && sample.value) reference.value = '';
+    sample.value = '';
+    showClaims(null);
+    verdict('READY', 'Ready to check', 'Select Check token to evaluate the updated input.');
+  });
+}
+byId('now').addEventListener('click', () => {
+  reference.value = new Date().toISOString().slice(0, -1);
+  sample.value = '';
+  check();
+});
+function clear() {
+  token.value = '';
+  reference.value = '';
+  sample.value = '';
+  check();
+}
+byId('clear').addEventListener('click', () => {
+  clear();
+  token.focus();
+});
+window.addEventListener('pagehide', clear);
+window.addEventListener('pageshow', event => {
+  if (event.persisted) clear();
+});
+loadExample('active');
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/annual-leave-bridge-planner/"><span class="ghub-tag">Tools</span><span>年假怎么拼周末？连休排期计算器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/text-byte-counter/"><span class="ghub-tag">Tools</span><span>UTF-8 字节与字符计数器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/subtitle-offset-drift-fixer/"><span class="ghub-tag">Tools</span><span>SRT与VTT字幕时间轴校正工具</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>

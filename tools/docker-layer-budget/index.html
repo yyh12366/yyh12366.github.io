@@ -1,0 +1,262 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<link rel="icon" href="data:,">
+<title>Docker Image Layer Size Calculator | Pull Size &amp; Unpacked Size</title>
+<meta name="description" content="Calculate Docker image pull size and unpacked layer size. Enter compressed and uncompressed sizes, mark cached layers, and compare layer contributions offline.">
+<style>
+:root{color-scheme:light;--ink:#172936;--muted:#506476;--line:#dce5e9;--paper:#f1f5f5;--dark:#102833;--mint:#a5f4da;--teal:#06735d;--blue:#285ac4}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.55 system-ui,sans-serif}
+button,input,select{font:inherit}button,select,input[type=checkbox]{cursor:pointer}button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #5285f4;outline-offset:2px}
+.wrap{width:min(1160px,calc(100% - 48px));margin:auto}.hero{background:var(--dark);color:white;padding:24px 0 78px;overflow:hidden}.brand{display:flex;align-items:center;gap:12px;font-weight:750;letter-spacing:.02em}.brand svg{width:34px;height:34px;color:var(--mint)}.hero-grid{display:grid;grid-template-columns:1fr 245px;align-items:center;gap:30px;margin-top:31px}.eyebrow{color:var(--mint);font:700 12px/1.4 ui-monospace,monospace;letter-spacing:.13em;text-transform:uppercase}h1{font-size:clamp(2.35rem,5vw,4rem);line-height:1.02;letter-spacing:-.055em;margin:11px 0 15px;max-width:710px}.hero p{color:#c3d5dc;font-size:16px;margin:0;max-width:590px}.stack{width:100%;height:150px}.metrics{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:-43px;position:relative}.card{background:white;border:1px solid var(--line);border-radius:15px;box-shadow:0 7px 18px #17334308}.metric{padding:18px 22px;border-top:4px solid var(--teal)}.metric+ .metric{border-top-color:var(--blue)}.metric strong{display:block;font-size:clamp(1.55rem,4vw,2.25rem);letter-spacing:-.05em;line-height:1.15;margin:5px 0;overflow-wrap:anywhere}.metric small,.sub,.muted{color:var(--muted)}.metric-label{font-weight:750}.workspace{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:16px;margin:17px 0}.panel{padding:20px;min-width:0}h2{font-size:1.23rem;letter-spacing:-.025em;margin:0}p.sub{margin:4px 0 13px;font-size:13px}.top{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}.actions{display:flex;gap:7px;flex-wrap:wrap}button,select{border:1px solid #c7d6dc;border-radius:7px;background:white;color:var(--ink);padding:6px 9px}button:hover{background:#edf5f4}.primary{background:var(--dark);color:#fff;border-color:var(--dark)}.primary:hover{background:#204654}button{white-space:nowrap;font-size:13px;font-weight:700}.rows{display:grid;gap:8px}.layer,.columns{display:grid;grid-template-columns:minmax(78px,1fr) minmax(120px,1.35fr) minmax(120px,1.35fr) 37px 30px;gap:7px;align-items:center}.columns{font-size:11px;color:var(--muted);font-weight:750;padding:0 8px 5px}.layer{padding:7px;background:#f5f8f9;border:1px solid #e5ecee;border-radius:8px}.size{display:flex;min-width:0}.size input,.id{width:100%;min-width:0;border:1px solid #c7d6dc;border-radius:6px;background:white;padding:6px;color:var(--ink);font-size:13px}.size input{border-radius:6px 0 0 6px}.size select{border-radius:0 6px 6px 0;border-left:0;font-size:11px;padding:5px 2px;max-width:53px}.local{text-align:center}.local input{accent-color:var(--teal);width:16px;height:16px;vertical-align:middle}.remove{padding:3px;color:#635267;font-size:17px;line-height:1.4}.mobile-label{display:none}.status{margin:10px 0 0;font-size:13px;color:#88460b;overflow-wrap:anywhere}.status:empty{display:none}.chart-controls{display:flex;gap:6px;align-items:center;margin:10px 0 12px;flex-wrap:wrap;font-size:12px}.chart-controls select{font-size:12px}.legend{display:flex;gap:12px;flex-wrap:wrap;font-size:11px;color:var(--muted)}.legend span::before{content:"";display:inline-block;width:9px;height:9px;border-radius:2px;background:var(--teal);margin-right:5px}.legend span+span::before{background:var(--blue)}.chart{display:grid;gap:8px;margin-top:12px}.bar-row{padding:7px 9px;border:1px solid #e5ecee;border-radius:8px}.bar-title{display:flex;align-items:baseline;justify-content:space-between;gap:6px;font-size:12px;overflow-wrap:anywhere}.bar-title span{text-align:right;color:var(--muted);font-size:11px}.track{height:4px;background:#eaf0f2;border-radius:5px;margin-top:5px;overflow:hidden}.fill{height:100%;background:var(--teal);border-radius:5px}.track+ .track .fill{background:var(--blue)}.example{padding:18px 20px;margin-bottom:24px;background:#e5f4ef;border-color:#c7e5da}.example p{margin:5px 0 0;max-width:850px}.example code{font-size:.9em}footer{padding:0 0 24px;color:var(--muted);font-size:12px}
+@media(max-width:950px){.workspace{grid-template-columns:1fr}.stack{height:125px}}
+@media(max-width:540px){.wrap{width:calc(100% - 24px)}.hero{padding-top:18px}.hero-grid{grid-template-columns:1fr;margin-top:20px}.stack{display:none}.metrics,.workspace{gap:9px}.metric{padding:12px 9px}.metric-label,.metric small{display:block;font-size:11px}.panel{padding:13px}.top{flex-wrap:wrap}.columns{display:none}.layer{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 30px;gap:6px}.identity{grid-column:span 2;grid-row:1}.layer .size-group{grid-row:2}.local{grid-row:2;align-self:end}.remove{grid-row:1;grid-column:3;align-self:end}.mobile-label{display:block;font-size:11px;color:var(--muted);font-weight:700}.size select{max-width:51px}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/docker-layer-budget/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="Docker Image Layer Size Calculator | Pull Size &amp; Unpacked Size">
+<meta property="og:description" content="Calculate Docker image pull size and unpacked layer size. Enter compressed and uncompressed sizes, mark cached layers, and compare layer contributions offline.">
+<meta property="og:url" content="https://yyh12366.github.io/tools/docker-layer-budget/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="Docker Image Layer Size Calculator | Pull Size &amp; Unpacked Size">
+<meta name="twitter:description" content="Calculate Docker image pull size and unpacked layer size. Enter compressed and uncompressed sizes, mark cached layers, and compare layer contributions offline.">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<header class="hero"><div class="wrap">
+<div class="brand"><svg viewBox="0 0 36 36" fill="none" aria-hidden="true"><rect x="1" y="1" width="34" height="34" rx="9" stroke="currentColor" opacity=".6"/><path d="m9 15 9-5 9 5-9 5zM9 19l9 5 9-5M9 23l9 5 9-5" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg> Layer Budget</div>
+<div class="hero-grid"><div><div class="eyebrow">Docker image calculator</div><h1>Docker Image Layer Size Calculator</h1><p>Estimate what a pull downloads with your local cache, and how much the full layer stack contains after unpacking.</p></div>
+<svg class="stack" viewBox="0 0 245 150" fill="none" aria-hidden="true"><path d="M122 20v110M21 75h202" stroke="#42616a" stroke-dasharray="3 5"/><path d="m43 106 79-34 79 34-79 34z" fill="#193d4d" stroke="#7496f4"/><path d="m43 80 79-34 79 34-79 34z" fill="#1a4c51" stroke="#54b9a7"/><path d="m43 53 79-34 79 34-79 34z" fill="#245d5c" stroke="#a5f4da"/><path d="m69 53 53-23 53 23-53 23z" stroke="#a5f4da" stroke-dasharray="3 5"/></svg></div>
+</div></header>
+<main class="wrap">
+<section class="metrics" aria-label="Calculated totals" aria-live="polite">
+<div class="metric"><span class="metric-label">New pull size</span><strong id="pull-total"></strong><small id="pull-detail"></small></div>
+<div class="metric"><span class="metric-label">Unpacked image layers</span><strong id="unpacked-total"></strong><small id="unpacked-detail"></small></div>
+</section>
+<div class="workspace">
+<section class="panel card" aria-labelledby="layers-title">
+<div class="top"><h2 id="layers-title">Image layers</h2><div class="actions"><button id="demo" type="button">Load example</button><button id="add" class="primary" type="button">+ Add layer</button></div></div>
+<p class="sub">Enter layers in image order. Use the same blob ID for repeats. Leave unknown sizes blank.</p>
+<div class="columns" aria-hidden="true"><span>Blob ID</span><span>Compressed</span><span>Unpacked</span><span>Local</span><span></span></div>
+<div id="rows" class="rows"></div><p id="status" class="status" role="status"></p>
+</section>
+<section class="panel card" aria-labelledby="chart-title"><h2 id="chart-title">Layer contributions</h2>
+<p class="sub">Both bars use the same byte scale. Sorting changes this chart only.</p>
+<div class="chart-controls"><label for="sort">Sort by</label><select id="sort"><option value="image">Image order</option><option value="pull">New pull size ↓</option><option value="unpacked">Unpacked size ↓</option></select></div>
+<div class="legend"><span>New pull</span><span>Unpacked</span></div><div id="chart" class="chart"></div></section>
+</div>
+<section class="example card" aria-labelledby="example-title"><h2 id="example-title">Why deleting a file leaves the old layer intact</h2>
+<p>In the fictional example, <code>app-assets</code> adds a large file in a 120 MiB unpacked layer. The later <code>cleanup</code> layer hides the file using a whiteout, a deletion marker in its own layer. The earlier 120 MiB still counts, and the cleanup layer adds another 1 KiB unpacked.</p></section>
+<footer>Byte totals cover layer blobs and unpacked layer sizes. Manifests, image config, and storage overhead are excluded.</footer>
+</main>
+<script>
+'use strict';
+const $ = (id) => document.getElementById(id);
+const units = {B:1n, KB:1000n, MB:1000000n, GB:1000000000n, TB:1000000000000n,
+  KiB:1024n, MiB:1048576n, GiB:1073741824n, TiB:1099511627776n};
+const example = [
+  ['base', '24', 'MiB', '68', 'MiB', true],
+  ['app-assets', '42', 'MiB', '120', 'MiB', false],
+  ['cleanup', '512', 'B', '1', 'KiB', false]
+];
+
+function parseBytes(raw, unit) {
+  const value = raw.trim();
+  if (!value) return {bytes:null, invalid:false};
+  if (!/^(?:\d+(?:\.\d*)?|\.\d+)$/.test(value)) return {bytes:null, invalid:true};
+  const [whole, fraction = ''] = value.split('.');
+  const divisor = 10n ** BigInt(fraction.length);
+  const scaled = BigInt(whole + fraction) * units[unit];
+  return scaled % divisor === 0n
+    ? {bytes:scaled / divisor, invalid:false} : {bytes:null, invalid:true};
+}
+
+function formatBytes(bytes) {
+  for (const unit of ['TiB', 'GiB', 'MiB', 'KiB']) {
+    const factor = units[unit];
+    if (bytes >= factor) {
+      const rounded = (bytes * 100n + factor / 2n) / factor;
+      const fraction = String(rounded % 100n).padStart(2, '0').replace(/0+$/, '');
+      return (rounded / 100n).toLocaleString('en-US') + (fraction ? '.' + fraction : '') + ' ' + unit;
+    }
+  }
+  return bytes.toLocaleString('en-US') + ' B';
+}
+
+function resolveSize(rows, field) {
+  const values = new Set(rows.map(row => row[field]).filter(value => value !== null));
+  return {bytes: values.size === 1 ? values.values().next().value : null, conflict:values.size > 1};
+}
+
+function calculate(rows) {
+  const groups = new Map();
+  for (const row of rows) {
+    const key = row.id || Symbol();
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(row);
+  }
+  const conflicts = [];
+  const items = [];
+  for (const group of groups.values()) {
+    const compressed = resolveSize(group, 'compressed');
+    const unpacked = resolveSize(group, 'unpacked');
+    const cached = group.some(row => row.local);
+    if (compressed.conflict || unpacked.conflict) {
+      const fields = [compressed.conflict && 'compressed', unpacked.conflict && 'unpacked'].filter(Boolean);
+      conflicts.push(group[0].id + ' (' + fields.join(' and ') + ')');
+    }
+    group.forEach((row, index) => {
+      items.push({...row, pull:cached || index > 0 ? 0n : compressed.bytes, expanded:unpacked.bytes,
+        note:cached ? 'Local blob' : index > 0 ? 'Repeated blob' : ''});
+    });
+  }
+  return {items:items.sort((a,b) => a.position - b.position), conflicts};
+}
+
+function addRow(data = ['', '', 'MiB', '', 'MiB', false]) {
+  const row = document.createElement('div');
+  row.className = 'layer';
+  row.innerHTML = '<label class="identity"><span class="mobile-label">Blob ID</span><input class="id" aria-label="Blob ID" placeholder="Optional" maxlength="160"></label>' +
+    ['Compressed', 'Unpacked'].map(name => '<div class="size-group"><span class="mobile-label">' + name +
+      '</span><div class="size"><input aria-label="' + name +
+      ' size" placeholder="Unknown" inputmode="decimal" maxlength="40"><select aria-label="' + name +
+      ' unit">' + Object.keys(units).map(unit => '<option>' + unit + '</option>').join('') +
+      '</select></div></div>').join('') +
+    '<label class="local"><span class="mobile-label">Local</span><input type="checkbox" aria-label="Blob exists locally"></label>' +
+    '<button type="button" class="remove" aria-label="Remove layer">×</button>';
+  const [id, compressed, unpacked, local] = row.querySelectorAll('input');
+  const [compressedUnit, unpackedUnit] = row.querySelectorAll('select');
+  id.value = data[0];
+  compressed.value = data[1];
+  compressedUnit.value = data[2];
+  unpacked.value = data[3];
+  unpackedUnit.value = data[4];
+  local.checked = data[5];
+  row.querySelector('button').addEventListener('click', () => {
+    const neighbor = row.nextElementSibling || row.previousElementSibling;
+    row.remove();
+    (neighbor ? neighbor.querySelector('.id') : $('add')).focus();
+    render();
+  });
+  $('rows').append(row);
+  return id;
+}
+
+function showTotal(items, field, prefix) {
+  const known = items.reduce((sum, row) => sum + (row[field] ?? 0n), 0n);
+  const missing = items.filter(row => row[field] === null).length;
+  $(prefix + '-total').textContent = (missing ? '≥ ' : '') + formatBytes(known);
+  $(prefix + '-detail').textContent = known.toLocaleString('en-US') + ' bytes' +
+    (missing ? ' known · ' + missing + (missing === 1 ? ' layer unknown' : ' layers unknown') : ' total');
+}
+
+function render() {
+  let invalidCount = 0;
+  const layers = Array.from($('rows').children, (row, index) => {
+    const [id, compressed, unpacked, local] = row.querySelectorAll('input');
+    const [compressedUnit, unpackedUnit] = row.querySelectorAll('select');
+    const sizes = [parseBytes(compressed.value, compressedUnit.value), parseBytes(unpacked.value, unpackedUnit.value)];
+    [compressed, unpacked].forEach((input, i) => {
+      input.setAttribute('aria-invalid', String(sizes[i].invalid));
+      if (sizes[i].invalid) invalidCount++;
+    });
+    return {id:id.value.trim(), compressed:sizes[0].bytes, unpacked:sizes[1].bytes, local:local.checked, position:index+1};
+  });
+  const {items, conflicts} = calculate(layers);
+  showTotal(items, 'pull', 'pull');
+  showTotal(items, 'expanded', 'unpacked');
+  $('status').textContent = [
+    invalidCount ? 'Invalid sizes are treated as unknown. Enter a nonnegative decimal that converts to whole bytes.' : '',
+    conflicts.length ? 'Conflicting sizes for ' + conflicts.join(', ') + '. The conflicting sizes are unknown.' : ''
+  ].filter(Boolean).join(' ');
+
+  const sort = $('sort').value;
+  if (sort !== 'image') {
+    const field = sort === 'pull' ? 'pull' : 'expanded';
+    items.sort((a,b) => {
+      if (a[field] === b[field]) return a.position - b.position;
+      if (a[field] === null) return 1;
+      if (b[field] === null) return -1;
+      return a[field] > b[field] ? -1 : 1;
+    });
+  }
+  const max = items.reduce((largest, row) =>
+    [row.pull, row.expanded].reduce((value, bytes) => bytes !== null && bytes > value ? bytes : value, largest), 0n);
+  const valueLabel = (bytes) => bytes === null ? 'Unknown' : formatBytes(bytes);
+  const chartRows = items.map(row => {
+    const card = document.createElement('div');
+    card.className = 'bar-row';
+    card.innerHTML = '<div class="bar-title"><strong></strong><span></span></div>' +
+      '<div class="track" aria-hidden="true"><div class="fill"></div></div>'.repeat(2);
+    card.querySelector('strong').textContent = row.position + '. ' + (row.id || 'Unnamed layer');
+    card.querySelector('span').textContent = 'Pull ' + valueLabel(row.pull) + ' · Unpacked ' +
+      valueLabel(row.expanded) + (row.note ? ' · ' + row.note : '');
+    card.querySelectorAll('.fill').forEach((bar, index) => {
+      const bytes = index === 0 ? row.pull : row.expanded;
+      bar.style.width = max && bytes ? Number(bytes * 10000n / max) / 100 + '%' : '0%';
+    });
+    return card;
+  });
+  $('chart').replaceChildren(...(chartRows.length ? chartRows : [document.createTextNode('Add a layer to see its contribution.')]));
+}
+
+function loadExample() {
+  $('rows').replaceChildren();
+  example.forEach(addRow);
+  $('sort').value = 'image';
+  render();
+}
+
+$('rows').addEventListener('input', render);
+$('sort').addEventListener('change', render);
+$('demo').addEventListener('click', loadExample);
+$('add').addEventListener('click', () => {
+  addRow().focus();
+  render();
+});
+loadExample();
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/llm-kv-cache/"><span class="ghub-tag">Tools</span><span>大模型 KV 缓存容量计算器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/embedding-storage-calculator/"><span class="ghub-tag">Tools</span><span>向量嵌入存储容量计算器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/annual-bonus-tax-calculator/"><span class="ghub-tag">Tools</span><span>年终奖个税计算器：单独计税还是并入综合所得</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>
