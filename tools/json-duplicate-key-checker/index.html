@@ -1,0 +1,387 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="免费离线 JSON 重复键检查器，即时检查同一对象内的重复字段，识别 Unicode 转义同名键，定位对象路径和行列，复制精简报告。输入只在当前页面内存中处理。">
+<title>JSON 重复键检查器 · 即时定位对象路径与行列</title>
+<style>
+:root{color-scheme:light;--paper:#f7f8fc;--ink:#19203a;--muted:#565f78;--line:#dfe3ef;--accent:#4438bc;--tint:#efedff;--mono:ui-monospace,SFMono-Regular,Consolas,monospace}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.6 system-ui,sans-serif}button,textarea{font:inherit}button{cursor:pointer}button:disabled{cursor:default;opacity:.48}button:focus-visible,textarea:focus-visible{outline:3px solid #7466ee;outline-offset:3px}header{background:#fff;border-bottom:1px solid var(--line)}.bar,main,footer{max-width:1192px;margin:auto;padding-inline:32px}.bar{min-height:68px;display:flex;align-items:center;justify-content:space-between;gap:12px}.brand{display:flex;align-items:center;gap:10px;font-weight:750}.mark{display:grid;place-items:center;width:34px;height:34px;border-radius:10px;background:var(--accent);color:#fff;font:700 16px var(--mono)}.privacy{display:flex;align-items:center;gap:8px;color:#315849;font-size:13px}.privacy::before{content:"";width:7px;height:7px;border-radius:50%;background:#328063}
+.hero{padding:43px 0 30px}.eyebrow{font:650 12px var(--mono);color:var(--accent);letter-spacing:.14em}.hero h1{font-size:clamp(30px,5vw,52px);line-height:1.16;letter-spacing:-.045em;margin:11px 0 13px}.hero p{margin:0;color:var(--muted)}
+.grid{display:grid;grid-template-columns:1.15fr 1fr;gap:18px}.card{min-width:0;background:#fff;border:1px solid var(--line);border-radius:16px;box-shadow:0 6px 20px #24295208;overflow:hidden}.card-head{min-height:64px;padding:12px 17px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;border-bottom:1px solid var(--line)}h2{font-size:16px;margin:0}.actions{display:flex;gap:7px}.btn,.jump{border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:8px;padding:6px 10px;font-size:13px;font-weight:650}.btn:hover:not(:disabled),.jump:hover{background:var(--tint);border-color:#b5acf7}.primary{background:var(--tint);border-color:#dfd9ff;color:var(--accent)}.editor-wrap{display:grid;grid-template-columns:auto minmax(0,1fr);background:#171b32;color:#e2e6ff;height:325px}.gutter{min-width:37px;padding:15px 10px;text-align:right;overflow:hidden;background:#1e2340;color:#a8b0d2;font:13px/24px var(--mono);white-space:pre;user-select:none}textarea{display:block;width:100%;height:100%;padding:15px 13px;border:0;resize:none;background:transparent;color:inherit;font:13px/24px var(--mono);tab-size:2;white-space:pre;overflow:auto}textarea::placeholder{color:#a8b0d2}textarea::selection{background:#bfb4ff;color:#171b32}textarea:focus-visible{outline-offset:-3px}.foot{padding:9px 16px;color:var(--muted);font-size:12px;min-height:39px}
+#status{padding:10px 16px;background:#f0eefc;color:#3c328d;margin:0;font-size:13px;font-weight:650}#status[data-kind=error]{background:#fff0ed;color:#912e24}#status[data-kind=ok]{background:#eaf7ef;color:#25583a}.results{height:283px;overflow:auto;padding:12px 14px}.empty{color:var(--muted);margin:8px 2px}.row{border:1px solid var(--line);border-radius:10px;padding:9px 11px;margin-bottom:8px}.row strong,.path{display:block;overflow-wrap:anywhere;font-family:var(--mono)}.path{color:var(--muted);font-size:12px;margin:2px 0 7px}.jump{color:var(--accent);margin:0 6px 3px 0;font:12px/1.45 var(--mono)}.example{display:grid;grid-template-columns:1fr 1.12fr;gap:16px;align-items:center;margin-top:18px;padding:17px 19px}.example p{margin:5px 0 0;color:var(--muted);font-size:13px}.samples{display:grid;grid-template-columns:1fr 1fr;gap:8px}.samples div{min-width:0;background:var(--paper);border:1px solid var(--line);border-radius:9px;padding:7px 9px;font-size:12px;color:var(--muted)}code{font-family:var(--mono);color:var(--ink);overflow-wrap:anywhere;display:block}footer{padding-block:18px 26px;color:var(--muted);font-size:12px}
+@media(max-width:760px){.bar,main,footer{padding-inline:16px}.hero{padding-top:30px}.grid,.example{grid-template-columns:1fr}.editor-wrap{height:270px}.results{height:auto;min-height:90px;max-height:315px}}@media(max-width:360px){.samples{grid-template-columns:1fr}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/json-duplicate-key-checker/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="JSON 重复键检查器 · 即时定位对象路径与行列">
+<meta property="og:description" content="免费离线 JSON 重复键检查器，即时检查同一对象内的重复字段，识别 Unicode 转义同名键，定位对象路径和行列，复制精简报告。输入只在当前页面内存中处理。">
+<meta property="og:url" content="https://yyh12366.github.io/tools/json-duplicate-key-checker/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="JSON 重复键检查器 · 即时定位对象路径与行列">
+<meta name="twitter:description" content="免费离线 JSON 重复键检查器，即时检查同一对象内的重复字段，识别 Unicode 转义同名键，定位对象路径和行列，复制精简报告。输入只在当前页面内存中处理。">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<header><div class="bar"><div class="brand"><span class="mark" aria-hidden="true">{ }</span>JSON 工具箱</div><span class="privacy">离线运行 · 仅内存处理</span></div></header>
+<main>
+<section class="hero"><div class="eyebrow" aria-hidden="true">JSON / DUPLICATE KEYS</div><h1>JSON 重复键检查器</h1><p>粘贴脱敏 JSON，检查同一对象内的重复字段，并跳转到它们在原文中的位置。</p></section>
+<div class="grid">
+<section class="card" aria-labelledby="input-title">
+<div class="card-head"><h2 id="input-title"><label for="source">JSON 输入</label></h2><div class="actions"><button class="btn primary" id="sample" type="button">载入示例</button><button class="btn" id="clear" type="button">清空</button></div></div>
+<div class="editor-wrap"><div class="gutter" id="gutter" aria-hidden="true">1</div><textarea id="source" spellcheck="false" autocomplete="off" autocapitalize="off" autocorrect="off" wrap="off" placeholder="在此粘贴脱敏 JSON…"></textarea></div>
+<div class="foot" id="cursor">第 1 行，第 1 列</div>
+</section>
+<section class="card" aria-labelledby="results-title">
+<div class="card-head"><h2 id="results-title">检查结果</h2><button class="btn primary" id="copy" type="button" disabled>复制报告</button></div>
+<p id="status" role="status"></p><div id="results" class="results"></div>
+<div class="foot" id="copy-note" role="status">报告仅含对象路径及行列。</div>
+</section>
+</div>
+<section class="card example" aria-labelledby="overwrite-title"><div><h2 id="overwrite-title">重复键如何覆盖解析结果</h2><p>JavaScript 的 JSON.parse 会保留最后一次出现的值。</p></div><div class="samples"><div>JSON 原文<code>{"mode": 1, "mode": 2}</code></div><div>JSON.parse 结果<code>{"mode": 2}</code></div></div></section>
+</main>
+<footer>路径以 $ 表示根值，数组下标从 0 开始，行列从 1 开始。</footer>
+<script>
+'use strict';
+
+function lineStarts(source) {
+  const starts = [0];
+  for (let index = 0; index < source.length; index++) {
+    if (source[index] === '\r' && source[index + 1] === '\n') index++;
+    if (source[index] === '\n' || source[index] === '\r') starts.push(index + 1);
+  }
+  return starts;
+}
+
+function locate(starts, offset) {
+  let low = 0;
+  let high = starts.length;
+  while (high - low > 1) {
+    const middle = Math.floor((low + high) / 2);
+    if (starts[middle] > offset) high = middle;
+    else low = middle;
+  }
+  return {line: low + 1, column: offset - starts[low] + 1};
+}
+
+function objectPath(path) {
+  const parts = [];
+  for (let part = path; part; part = part.parent) {
+    const key = part.key;
+    parts.push(typeof key === 'number' ? '[' + key + ']' :
+      /^[A-Za-z_$][A-Za-z0-9_$]*$/.test(key) ? '.' + key : '[' + JSON.stringify(key) + ']');
+  }
+  return '$' + parts.reverse().join('');
+}
+
+function inspect(source) {
+  const duplicates = [];
+  const stack = [];
+  const number = /-?(?:0|[1-9][0-9]*)(?:\.[0-9]+)?(?:[eE][+-]?[0-9]+)?/y;
+  const hex = /^[0-9a-fA-F]$/;
+  let index = 0;
+
+  function fail(message, offset = index) {
+    throw Object.assign(new SyntaxError(message), {offset});
+  }
+
+  function skipSpace() {
+    while (index < source.length && ' \n\r\t'.includes(source[index])) index++;
+  }
+
+  function readString(decode) {
+    const start = index++;
+    while (index < source.length) {
+      const char = source[index++];
+      if (char === '"') return decode ? JSON.parse(source.slice(start, index)) : undefined;
+      if (char === '\\') {
+        const escaped = source[index++];
+        if (escaped === 'u') {
+          for (let digit = 0; digit < 4; digit++) {
+            if (!hex.test(source[index] || '')) fail('Unicode 转义需要四位十六进制数字');
+            index++;
+          }
+        } else if (!escaped || !'"\\/bfnrt'.includes(escaped)) {
+          fail('无效的字符串转义', index - 1);
+        }
+      } else if (char.charCodeAt(0) < 32) {
+        fail('字符串内的控制字符必须转义', index - 1);
+      }
+    }
+    fail('字符串缺少结束引号');
+  }
+
+  function readValue(path) {
+    const char = source[index];
+    if (char === '{' || char === '[') {
+      index++;
+      const object = char === '{';
+      stack.push({object, path, state: 'start', keys: object ? new Map() : null, next: 0});
+    } else if (char === '"') {
+      readString(false);
+    } else if (char === 't' || char === 'f' || char === 'n') {
+      const literal = {t: 'true', f: 'false', n: 'null'}[char];
+      for (const expected of literal) {
+        if (source[index] !== expected) fail('无效的字面量，应为 ' + literal);
+        index++;
+      }
+    } else {
+      number.lastIndex = index;
+      if (!number.test(source)) fail('应为 JSON 值');
+      index = number.lastIndex;
+    }
+  }
+
+  try {
+    skipSpace();
+    readValue(null);
+    while (stack.length) {
+      skipSpace();
+      const frame = stack[stack.length - 1];
+      const end = frame.object ? '}' : ']';
+      if (frame.state !== 'entry' && source[index] === end) {
+        index++;
+        stack.pop();
+        continue;
+      }
+      if (frame.state === 'separator') {
+        if (source[index] !== ',') fail('应为逗号或 ' + end);
+        index++;
+        frame.state = 'entry';
+        continue;
+      }
+      let key;
+      if (frame.object) {
+        if (source[index] !== '"') fail('应为双引号包裹的字段名');
+        const start = index;
+        key = readString(true);
+        const position = {start, end: index};
+        if (frame.keys.has(key)) {
+          duplicates.push({key, path: frame.path, first: frame.keys.get(key), again: position});
+        } else {
+          frame.keys.set(key, position);
+        }
+        skipSpace();
+        if (source[index] !== ':') fail('字段名后应为冒号');
+        index++;
+        skipSpace();
+      } else {
+        key = frame.next++;
+      }
+      frame.state = 'separator';
+      readValue({parent: frame.path, key});
+    }
+    skipSpace();
+    if (index !== source.length) fail('JSON 值后存在多余字符');
+    return {duplicates};
+  } catch (error) {
+    if (!(error instanceof SyntaxError) || !Number.isInteger(error.offset)) throw error;
+    return {error};
+  }
+}
+
+const byId = id => document.getElementById(id);
+const source = byId('source');
+const statusMessage = byId('status');
+const results = byId('results');
+const copy = byId('copy');
+const copyNote = byId('copy-note');
+const gutter = byId('gutter');
+const hint = '报告仅含对象路径及行列。';
+const sample = String.raw`{
+  "profile": {
+    "name": "示例甲",
+    "na\u006de": "示例乙"
+  },
+  "items": [
+    { "id": 1 },
+    { "id": 2, "id": 3 }
+  ]
+}`;
+let starts = [0];
+let report = '';
+
+function updateCursor() {
+  const {line, column} = locate(starts, source.selectionStart);
+  byId('cursor').textContent = '第 ' + line + ' 行，第 ' + column + ' 列';
+}
+
+function syncGutter() {
+  gutter.scrollTop = source.scrollTop;
+}
+
+function jumpButton(text, position) {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = 'jump';
+  button.textContent = text;
+  button.addEventListener('click', () => {
+    source.focus();
+    source.setSelectionRange(position.start, position.end);
+    const {line, column} = locate(starts, position.start);
+    source.scrollTop = Math.max(0, (line - 3) * 24);
+    const measure = document.createElement('canvas').getContext('2d');
+    measure.font = getComputedStyle(source).font;
+    const prefix = source.value.slice(starts[line - 1], position.start).replace(/\t/g, '  ');
+    source.scrollLeft = Math.max(0, measure.measureText(prefix).width - source.clientWidth / 3);
+    syncGutter();
+    byId('cursor').textContent = '第 ' + line + ' 行，第 ' + column + ' 列';
+  });
+  return button;
+}
+
+function positionText(offset) {
+  const {line, column} = locate(starts, offset);
+  return line + ':' + column;
+}
+
+function emptyMessage(message) {
+  const paragraph = document.createElement('p');
+  paragraph.className = 'empty';
+  paragraph.textContent = message;
+  results.append(paragraph);
+}
+
+function render() {
+  const value = source.value;
+  starts = lineStarts(value);
+  gutter.textContent = Array.from(starts, (_, index) => index + 1).join('\n');
+  syncGutter();
+  updateCursor();
+  results.replaceChildren();
+  copyNote.textContent = hint;
+  report = '';
+  copy.disabled = true;
+  statusMessage.dataset.kind = '';
+
+  if (/^[ \t\r\n]*$/.test(value)) {
+    statusMessage.textContent = '等待输入';
+    emptyMessage('输入 JSON 后自动检查，也可以载入示例。');
+    return;
+  }
+  const {duplicates, error} = inspect(value);
+  if (error) {
+    statusMessage.dataset.kind = 'error';
+    statusMessage.textContent = 'JSON 语法错误 · ' + error.message;
+    results.append(jumpButton('跳转到 ' + positionText(error.offset),
+      {start: error.offset, end: Math.min(value.length, error.offset + 1)}));
+    return;
+  }
+  if (!duplicates.length) {
+    statusMessage.dataset.kind = 'ok';
+    statusMessage.textContent = 'JSON 有效 · 未发现重复键';
+    emptyMessage('不同对象中的同名字段可以正常共存。');
+    return;
+  }
+
+  statusMessage.textContent = '发现 ' + duplicates.length + ' 次重复';
+  const lines = [];
+  const fragment = document.createDocumentFragment();
+  for (const {key, path, first, again} of duplicates) {
+    const row = document.createElement('div');
+    row.className = 'row';
+    const name = document.createElement('strong');
+    name.textContent = JSON.stringify(key);
+    const context = document.createElement('span');
+    context.className = 'path';
+    context.textContent = objectPath(path);
+    const firstText = positionText(first.start);
+    const againText = positionText(again.start);
+    row.append(name, context, jumpButton('首次 ' + firstText, first), jumpButton('再次 ' + againText, again));
+    fragment.append(row);
+    lines.push(context.textContent + '\t' + firstText + '\t' + againText);
+  }
+  results.append(fragment);
+  report = lines.join('\n');
+  copy.disabled = false;
+}
+
+source.addEventListener('input', render);
+source.addEventListener('scroll', syncGutter);
+source.addEventListener('selectionchange', updateCursor);
+source.addEventListener('keyup', updateCursor);
+source.addEventListener('click', updateCursor);
+byId('sample').addEventListener('click', () => {
+  source.value = sample;
+  source.focus();
+  source.setSelectionRange(0, 0);
+  source.scrollTop = 0;
+  render();
+});
+byId('clear').addEventListener('click', () => {
+  source.value = '';
+  source.focus();
+  render();
+});
+copy.addEventListener('click', async () => {
+  const requestedReport = report;
+  try {
+    await navigator.clipboard.writeText(requestedReport);
+  } catch {
+    if (report !== requestedReport) return;
+    const field = document.createElement('textarea');
+    field.value = requestedReport;
+    field.style.cssText = 'position:fixed;left:0;top:0;width:1px;height:1px;opacity:0';
+    document.body.append(field);
+    field.select();
+    let copied = false;
+    try { copied = document.execCommand('copy'); } catch {}
+    field.remove();
+    if (!copied) {
+      const manual = document.createElement('textarea');
+      manual.value = requestedReport;
+      manual.readOnly = true;
+      manual.setAttribute('aria-label', '精简报告');
+      manual.style.cssText = 'height:100px;color:#19203a;border:1px solid #dfe3ef';
+      copyNote.replaceChildren('请手动复制以下报告。', manual);
+      manual.select();
+      return;
+    }
+    copy.focus();
+  }
+  if (report === requestedReport) copyNote.textContent = '已复制报告。';
+});
+render();
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/happy-eyeballs-timeline/"><span class="ghub-tag">Tools</span><span>IPv4 与 IPv6 连接回退时间轴模拟器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/llm-api-cost/"><span class="ghub-tag">Tools</span><span>大模型 API 成本计算器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/cron-run-preview/"><span class="ghub-tag">Tools</span><span>Cron 表达式下次运行预览器</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>

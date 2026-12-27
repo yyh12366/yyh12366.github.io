@@ -1,0 +1,291 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="description" content="免费离线检查 SRT 字幕阅读速度，按显示时长计算每秒字数或词数，定位超速、停留过短和单行过长的字幕，导出不含字幕正文的指标报告。">
+<title>SRT 字幕阅读速度检查器｜离线字幕质检工具</title>
+<style>
+:root{color-scheme:light;--ink:#222329;--muted:#62646f;--line:#e5e3de;--paper:#f7f6f2;--white:#fff;--accent:#a63818;--orange:#ff784d;--mono:ui-monospace,SFMono-Regular,Consolas,monospace}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.55 system-ui,sans-serif}button,input,select,textarea{font:inherit}button,select{cursor:pointer}button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid #ad3d1e;outline-offset:3px}
+header{background:#202127;color:white;border-bottom:4px solid var(--orange)}.wrap{width:min(1160px,calc(100% - 48px));margin:auto}.mast{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:20px 0;border-bottom:1px solid #45464b}.brand{display:flex;align-items:center;gap:10px;font-weight:700}.mark{display:grid;place-items:center;width:34px;height:28px;border-radius:5px;background:var(--orange);color:#232129;font:bold 13px var(--mono)}.offline{font-size:13px;color:#e7e2de}.offline:before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:#96dbaf;margin-right:8px}.hero{padding:38px 0 43px}h1{font-size:clamp(30px,5vw,55px);letter-spacing:-.055em;line-height:1.16;margin:0 0 14px}.hero p{color:#d4d2d6;margin:0}
+main{padding:26px 0 42px}.workspace{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(245px,1fr);gap:18px}.card{background:var(--white);border:1px solid var(--line);border-radius:12px;min-width:0}.panel{padding:20px}.heading{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px}h2{font-size:19px;margin:0;letter-spacing:-.025em}.actions{display:flex;gap:8px;flex-wrap:wrap}button{border:1px solid #d8d6d1;border-radius:6px;background:white;color:var(--ink);padding:7px 12px;font-size:13px;font-weight:650}button:hover{background:#f4f2ee}.primary{background:#24252b;color:white;border-color:#24252b}.primary:hover{background:#44454d}button:disabled{opacity:.48;cursor:default}textarea{display:block;width:100%;height:250px;resize:vertical;border:1px solid var(--line);border-radius:7px;background:#faf9f6;padding:12px;color:#33333b;font:13px/1.6 var(--mono);tab-size:4;white-space:pre;overflow:auto}.note{font-size:12px;color:var(--muted);margin:10px 0 0}.settings{display:grid;gap:9px}.settings label{display:grid;grid-template-columns:minmax(0,1fr) minmax(100px,46%);align-items:center;gap:9px;font-size:13px}.settings select,.settings input{width:100%;min-width:0;border:1px solid #d8d6d1;border-radius:6px;background:#faf9f6;color:var(--ink);padding:7px 8px}.settings input[aria-invalid=true]{border-color:var(--accent)}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:18px 0}.stat{padding:12px 15px}.stat span{display:block;color:var(--muted);font-size:12px}.stat strong{font:700 25px/1.3 var(--mono)}.stat:first-child{background:#fff1e9;border-color:#f1d6c8}.stat:first-child strong{color:var(--accent)}
+.results .heading{padding:15px 20px;margin:0}.scroll{overflow:auto;border-top:1px solid var(--line);border-radius:0 0 12px 12px}table{width:100%;border-collapse:collapse;text-align:left;white-space:nowrap;font-size:13px}th,td{padding:9px 13px;border-bottom:1px solid #efede9}thead{background:#f6f5f1;color:#53545c}tbody tr:last-child td{border-bottom:0}td.code{font-family:var(--mono)}.jump{border:0;padding:4px 0;color:var(--accent);text-decoration:underline;text-underline-offset:3px;font-family:var(--mono)}.flag{color:var(--accent);font-weight:700}.empty{text-align:center;color:var(--muted);padding:22px}footer{border-top:1px solid var(--line);padding:16px 0 22px;color:var(--muted);font-size:12px}
+@media(max-width:720px){.wrap{width:calc(100% - 28px)}.workspace{grid-template-columns:1fr}.hero{padding:27px 0 33px}.panel{padding:14px}.stats{grid-template-columns:repeat(2,1fr)}.mast{padding:13px 0}.results .heading{padding:12px 14px}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/subtitle-reading-speed-checker/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="SRT 字幕阅读速度检查器｜离线字幕质检工具">
+<meta property="og:description" content="免费离线检查 SRT 字幕阅读速度，按显示时长计算每秒字数或词数，定位超速、停留过短和单行过长的字幕，导出不含字幕正文的指标报告。">
+<meta property="og:url" content="https://yyh12366.github.io/tools/subtitle-reading-speed-checker/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="SRT 字幕阅读速度检查器｜离线字幕质检工具">
+<meta name="twitter:description" content="免费离线检查 SRT 字幕阅读速度，按显示时长计算每秒字数或词数，定位超速、停留过短和单行过长的字幕，导出不含字幕正文的指标报告。">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<header><div class="wrap">
+<div class="mast"><div class="brand"><span class="mark" aria-hidden="true">CC</span>字幕质检工具</div><div class="offline">本地离线</div></div>
+<div class="hero"><h1>SRT 字幕阅读速度检查器</h1><p>检查每条字幕是否读得完，并按时间码定位超速、停留过短或单行过长的条目。</p></div>
+</div></header>
+<main class="wrap">
+<div class="workspace">
+<section class="card panel" aria-labelledby="source-title">
+<div class="heading"><h2 id="source-title"><label for="source">SRT 字幕</label></h2><div class="actions"><button id="sample" type="button">加载示例</button><button id="import" class="primary" type="button">导入 SRT</button><input id="file" type="file" accept=".srt,text/plain" hidden></div></div>
+<textarea id="source" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off" aria-describedby="source-note" placeholder="粘贴脱敏 SRT，或载入内置示例"></textarea>
+<p id="source-note" class="note">仅导入脱敏字幕。修改后即时复测，字幕仅在页面内存中处理。</p>
+</section>
+<section class="card panel" aria-labelledby="rules-title">
+<div class="heading"><h2 id="rules-title">检测规则</h2></div>
+<div class="settings">
+<label for="mode">速度计数模式<select id="mode" autocomplete="off"><option value="zh">中文 · 字/秒</option><option value="en">英文 · 词/秒</option></select></label>
+<label for="speed"><span id="speed-label">速度上限（字/秒）</span><input type="number" id="speed" min="0" step="any" value="12" autocomplete="off"></label>
+<label for="minimum">最短停留（秒）<input type="number" id="minimum" min="0" step="any" value="1" autocomplete="off"></label>
+<label for="length">单行上限（字符）<input type="number" id="length" min="1" step="1" value="24" autocomplete="off"></label>
+</div>
+<p class="note">中文速度按非空白字符计（含标点），英文速度按词计。单行长度在两种模式下均按字符计，含空格。常见格式标签不计入。</p>
+</section>
+</div>
+<div class="stats" aria-label="检测汇总">
+<div class="card stat"><span>超阈值字幕</span><strong id="flagged">0</strong></div>
+<div class="card stat"><span>阅读超速</span><strong id="fast">0</strong></div>
+<div class="card stat"><span>停留过短</span><strong id="short">0</strong></div>
+<div class="card stat"><span>单行超长</span><strong id="long">0</strong></div>
+</div>
+<section class="card results" aria-labelledby="results-title">
+<div class="heading"><div><h2 id="results-title">检测报告</h2><p id="status" class="note" role="status"></p></div><button id="export" type="button" disabled>导出 CSV</button></div>
+<div class="scroll" tabindex="0" role="region" aria-label="字幕指标表"><table>
+<thead><tr><th scope="col">序号</th><th scope="col">时间码</th><th scope="col">停留（秒）</th><th scope="col" id="rate-label">字/秒</th><th scope="col">最长行</th><th scope="col">结果</th></tr></thead>
+<tbody id="rows"></tbody>
+</table></div>
+</section>
+</main>
+<footer><div class="wrap">点击报告中的时间码，即可选中编辑区对应的时间行。CSV 仅包含序号、时间码和检测指标。</div></footer>
+<script>
+'use strict';
+const get = id => document.getElementById(id);
+const source = get('source');
+const file = get('file');
+const mode = get('mode');
+const thresholdFields = ['speed', 'minimum', 'length'].map(get);
+const speedByMode = { zh: '12', en: '3' };
+let activeMode = 'zh';
+let report = [];
+let revision = 0;
+const sample = `1
+00:00:01,000 --> 00:00:04,000
+我们沿着河岸慢慢走。
+
+2
+00:00:05,000 --> 00:00:06,200
+风吹过树梢，落叶在脚边打转，远处的路灯也一盏接一盏亮了起来。
+
+3
+00:00:07,400 --> 00:00:08,000
+天黑了。
+
+4
+00:00:09,000 --> 00:00:13,000
+Across the river, a light comes on.
+We stop to watch.`;
+
+function timestamp(parts) {
+  return ((Number(parts[0]) * 60 + Number(parts[1])) * 60 + Number(parts[2])) * 1000 + Number(parts[3]);
+}
+
+function analyze(text, limits) {
+  const entries = [];
+  let skipped = 0;
+  const time = '(\\d{2,}):([0-5]\\d):([0-5]\\d)[,.](\\d{3})';
+  const timing = new RegExp('^\\s*(' + time + ')\\s*-->\\s*(' + time + ')(?:\\s+.*)?$');
+  for (const block of text.matchAll(/^[^\S\n]*\S[^\n]*(?:\n[^\S\n]*\S[^\n]*)*/gm)) {
+    if (!block[0].trim()) continue;
+    const lines = block[0].split('\n');
+    const hasIndex = /^\s*\d+\s*$/.test(lines[0]);
+    const timeLine = lines[Number(hasIndex)] || '';
+    const match = timing.exec(timeLine);
+    const start = match ? timestamp(match.slice(2, 6)) : 0;
+    const end = match ? timestamp(match.slice(7, 11)) : 0;
+    if (!match || !Number.isSafeInteger(start) || !Number.isSafeInteger(end) || end <= start) {
+      skipped++;
+      continue;
+    }
+    const captions = lines.slice(Number(hasIndex) + 1).map(line => line
+      .replace(/<\/?(?:b|i|u|s|font)\b[^>]*>/gi, '')
+      .replace(/\{\\an[1-9]\}/g, '')
+      .replace(/&(?:nbsp|amp|lt|gt|quot|apos);/gi, entity =>
+        ({nbsp: ' ', amp: '&', lt: '<', gt: '>', quot: '"', apos: "'"})[entity.slice(1, -1).toLowerCase()]));
+    const length = captions.reduce((max, line) => Math.max(max, Array.from(line).length), 0);
+    const joined = captions.join(' ');
+    const count = activeMode === 'en'
+      ? (joined.match(/[\p{Script=Latin}\p{N}][\p{Script=Latin}\p{N}\p{M}]*(?:['’\-][\p{Script=Latin}\p{N}][\p{Script=Latin}\p{N}\p{M}]*)*/gu) || []).length
+      : Array.from(joined.replace(/\s/gu, '')).length;
+    const duration = (end - start) / 1000;
+    const rate = count / duration;
+    const index = hasIndex ? lines[0].trim().replace(/^0+(?=\d)/, '') : String(entries.length + 1);
+    const offset = block.index + (hasIndex ? lines[0].length + 1 : 0);
+    entries.push({
+      index, start: match[1], end: match[6], offset, size: timeLine.length, duration, rate, length, count,
+      fast: rate > limits[0], short: duration < limits[1], long: length > limits[2]
+    });
+  }
+  return {entries, skipped};
+}
+
+function jump(entry) {
+  source.focus();
+  source.setSelectionRange(entry.offset, entry.offset + entry.size);
+  const precedingLines = source.value.slice(0, entry.offset).split('\n').length - 1;
+  source.scrollTop = Math.max(0, precedingLines * parseFloat(getComputedStyle(source).lineHeight) - source.clientHeight / 3);
+  source.scrollIntoView({block: 'nearest'});
+}
+
+function render() {
+  const limits = thresholdFields.map(field => {
+    const valid = field.value !== '' && field.validity.valid && Number.isFinite(field.valueAsNumber);
+    field.setAttribute('aria-invalid', String(!valid));
+    return valid ? field.valueAsNumber : NaN;
+  });
+  const valid = limits.every(Number.isFinite);
+  const {entries, skipped} = valid ? analyze(source.value, limits) : {entries: [], skipped: 0};
+  report = entries;
+  const isFlagged = row => row.fast || row.short || row.long;
+  const flagged = entries.filter(isFlagged).length;
+  get('flagged').textContent = flagged;
+  for (const key of ['fast', 'short', 'long']) {
+    get(key).textContent = entries.filter(row => row[key]).length;
+  }
+  const unit = activeMode === 'zh' ? '字/秒' : '词/秒';
+  get('rate-label').textContent = unit;
+  get('speed-label').textContent = '速度上限（' + unit + '）';
+  get('export').disabled = !entries.length;
+  get('status').textContent = valid
+    ? '已检测 ' + entries.length + ' 条' + (skipped ? ' · 跳过 ' + skipped + ' 个时间格式或时长无效的区块' : '')
+    : '请填写有效阈值，单行上限须为正整数。';
+  const body = document.createDocumentFragment();
+  for (const entry of entries) {
+    const row = document.createElement('tr');
+    row.insertCell().textContent = entry.index;
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'jump';
+    button.textContent = entry.start + ' → ' + entry.end;
+    button.addEventListener('click', () => jump(entry));
+    row.insertCell().append(button);
+    row.insertCell().textContent = entry.duration.toFixed(3);
+    row.insertCell().textContent = entry.rate.toFixed(2);
+    row.insertCell().textContent = String(entry.length);
+    const result = row.insertCell();
+    result.textContent = isFlagged(entry)
+      ? [entry.fast && '超速', entry.short && '过短', entry.long && '超长'].filter(Boolean).join(' · ')
+      : '通过';
+    if (isFlagged(entry)) result.className = 'flag';
+    body.append(row);
+  }
+  if (!entries.length) {
+    const row = document.createElement('tr');
+    const cell = row.insertCell();
+    cell.colSpan = 6;
+    cell.className = 'empty';
+    cell.textContent = '暂无可显示的字幕指标';
+    body.append(row);
+  }
+  get('rows').replaceChildren(body);
+}
+
+source.addEventListener('input', () => { revision++; render(); });
+thresholdFields.forEach(field => field.addEventListener('input', render));
+mode.addEventListener('change', () => {
+  speedByMode[activeMode] = get('speed').value;
+  activeMode = mode.value;
+  get('speed').value = speedByMode[activeMode];
+  render();
+});
+get('sample').addEventListener('click', () => {
+  revision++;
+  source.value = sample;
+  source.scrollTop = 0;
+  render();
+});
+get('import').addEventListener('click', () => file.click());
+file.addEventListener('change', async () => {
+  const selected = file.files[0];
+  file.value = '';
+  if (!selected) return;
+  const request = ++revision;
+  try {
+    const bytes = new Uint8Array(await selected.arrayBuffer());
+    const encoding = bytes[0] === 255 && bytes[1] === 254 ? 'utf-16le'
+      : bytes[0] === 254 && bytes[1] === 255 ? 'utf-16be' : 'utf-8';
+    const decoded = new TextDecoder(encoding, {fatal: true}).decode(bytes);
+    if (revision !== request) return;
+    source.value = decoded;
+    source.scrollTop = 0;
+    render();
+  } catch {
+    if (revision === request) get('status').textContent = '读取失败，请使用 UTF-8 或带 BOM 的 UTF-16 SRT。';
+  }
+});
+get('export').addEventListener('click', () => {
+  if (!report.length) return;
+  const unit = activeMode === 'zh' ? '字' : '词';
+  const csv = ['序号,开始时间码,结束时间码,停留秒数,计数（' + unit + '）,每秒' + unit + '数,最长行字符数,超速,过短,超长'];
+  for (const row of report) {
+    csv.push([row.index, '"' + row.start + '"', '"' + row.end + '"', row.duration.toFixed(3), row.count,
+      row.rate.toFixed(4), row.length, Number(row.fast), Number(row.short), Number(row.long)].join(','));
+  }
+  const url = URL.createObjectURL(new Blob(['\uFEFF', csv.join('\r\n')], {type: 'text/csv;charset=utf-8'}));
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = 'srt-reading-speed-report.csv';
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+});
+source.value = sample;
+render();
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/ruby-version-upgrade-check/"><span class="ghub-tag">Tools</span><span>Ruby 升级自检：本地、CI 与 Docker 版本一致吗</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/llm-kv-cache/"><span class="ghub-tag">Tools</span><span>大模型 KV 缓存容量计算器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/embedding-storage-calculator/"><span class="ghub-tag">Tools</span><span>向量嵌入存储容量计算器</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>
