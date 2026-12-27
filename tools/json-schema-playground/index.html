@@ -1,0 +1,305 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>JSON Schema Validator – Validate JSON Against a Schema Offline</title>
+<meta name="description" content="Validate a JSON instance against a Draft 2020-12 schema subset. Check types, required fields, array items, enums, and numeric bounds with precise error paths. Works offline.">
+<style>
+:root{color-scheme:dark;--bg:#101412;--surface:#181e1a;--line:#303a33;--ink:#edf3ee;--muted:#a3b0a6;--green:#bbf581;--mono:ui-monospace,SFMono-Regular,Consolas,monospace}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,sans-serif}
+.wrap{width:min(1120px,calc(100% - 48px));margin:auto}
+header{border-bottom:1px solid var(--line)}
+header .wrap{min-height:66px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.brand{display:flex;align-items:center;gap:11px;font-weight:700}
+.mark{display:grid;place-items:center;width:33px;height:33px;background:var(--green);color:var(--bg);border-radius:8px;font:700 17px var(--mono)}
+.offline{color:var(--muted);font-size:13px;white-space:nowrap}
+.offline::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--green);margin-right:7px}
+main{padding-top:48px;padding-bottom:36px}
+.intro{background:radial-gradient(ellipse at 100% 15%,#283d28 0%,transparent 66%),var(--surface);border:1px solid var(--line);border-radius:18px;padding:35px 38px;margin-bottom:27px}
+.scope{font:600 12px var(--mono);color:var(--green);letter-spacing:.07em;text-transform:uppercase}
+h1{font-size:clamp(32px,5.8vw,58px);letter-spacing:-.06em;line-height:1.06;margin:13px 0}
+p{margin:0;color:var(--muted)}
+.editors{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.editor{min-width:0;background:var(--surface);border:1px solid var(--line);border-radius:13px;overflow:hidden}
+.editor-head{min-height:59px;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 16px;border-bottom:1px solid var(--line)}
+label{display:flex;align-items:center;gap:10px;font-weight:700}
+.icon{color:var(--green);font:700 15px var(--mono)}
+textarea{display:block;width:100%;height:316px;min-height:150px;resize:vertical;border:0;padding:16px 18px;background:#141916;color:#e1eedc;font:13px/1.62 var(--mono);tab-size:2;border-radius:0}
+button{font:inherit;cursor:pointer;border-radius:8px;border:1px solid var(--line);padding:7px 11px;background:#202823;color:var(--ink)}
+button:hover{border-color:var(--green)}
+:focus-visible{outline:2px solid var(--green);outline-offset:3px}
+textarea:focus-visible{outline-offset:-3px}
+.actions{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:16px 0 22px;flex-wrap:wrap}
+.primary{background:var(--green);color:#142013;border-color:var(--green);font-weight:750;padding:9px 18px}
+.primary:hover{background:#d1ffa8}
+.hint{font:12px var(--mono);color:var(--muted)}
+.result{border:1px solid var(--line);border-radius:13px;padding:16px 18px;background:var(--surface)}
+.result h2{font-size:16px;margin:0 0 3px}
+.result[data-state="valid"] h2{color:var(--green)}
+.result[data-state="invalid"] h2{color:#ffaaa2}
+.result[data-state="incomplete"] h2{color:#ffd58a}
+.result ul{margin:12px 0 0;padding:0;list-style:none}
+.result li{border-top:1px solid var(--line);padding:9px 0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:10px;overflow-wrap:anywhere}
+.result code{color:#cbe4d0;white-space:pre-wrap}
+footer{margin-top:22px;color:var(--muted);font-size:13px;overflow-wrap:anywhere}
+@media(max-width:640px){.wrap{width:calc(100% - 28px)}main{padding-top:22px}.intro{padding:25px 18px}.editors{grid-template-columns:1fr}textarea{height:240px;font-size:16px}.result li{grid-template-columns:1fr;gap:2px}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/json-schema-playground/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="JSON Schema Validator – Validate JSON Against a Schema Offline">
+<meta property="og:description" content="Validate a JSON instance against a Draft 2020-12 schema subset. Check types, required fields, array items, enums, and numeric bounds with precise error paths…">
+<meta property="og:url" content="https://yyh12366.github.io/tools/json-schema-playground/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="JSON Schema Validator – Validate JSON Against a Schema Offline">
+<meta name="twitter:description" content="Validate a JSON instance against a Draft 2020-12 schema subset. Check types, required fields, array items, enums, and numeric bounds with precise error paths…">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<header><div class="wrap"><div class="brand"><span class="mark" aria-hidden="true">{ }</span>Schema Validator</div><span class="offline">Works offline</span></div></header>
+<main class="wrap">
+<section class="intro" aria-labelledby="title">
+<div class="scope">Draft 2020-12 · keyword subset</div>
+<h1 id="title">JSON Schema Validator</h1>
+<p>Check JSON against a schema and see exactly where validation fails.</p>
+</section>
+<div class="editors">
+<section class="editor"><div class="editor-head"><label for="schema"><span class="icon" aria-hidden="true">{ }</span>JSON Schema</label><button id="example" type="button">Load example</button></div><textarea id="schema" spellcheck="false" autocomplete="off" autocapitalize="off" wrap="off"></textarea></section>
+<section class="editor"><div class="editor-head"><label for="instance"><span class="icon" aria-hidden="true">[ ]</span>JSON Instance</label></div><textarea id="instance" spellcheck="false" autocomplete="off" autocapitalize="off" wrap="off"></textarea></section>
+</div>
+<div class="actions"><button class="primary" id="validate" type="button" aria-keyshortcuts="Control+Enter Meta+Enter">Validate JSON <span aria-hidden="true">→</span></button><span class="hint">Ctrl / ⌘ + Enter</span></div>
+<section class="result" id="result" aria-label="Validation results" aria-live="polite" aria-atomic="true"><h2 id="status">Ready to validate</h2><p id="summary">Run a check to see the result here.</p><ul id="issues" hidden></ul></section>
+<footer>Checks <code>type</code>, <code>properties</code>, <code>required</code>, <code>additionalProperties</code>, <code>items</code>, <code>enum</code>, <code>minimum</code> and <code>maximum</code>.</footer>
+</main>
+<script>
+"use strict";
+
+const schemaInput = document.getElementById("schema");
+const instanceInput = document.getElementById("instance");
+const supported = new Set(["$schema", "type", "properties", "required", "additionalProperties", "items", "enum", "minimum", "maximum"]);
+const types = new Set(["null", "boolean", "object", "array", "number", "integer", "string"]);
+const child = (path, key) => path + "/" + String(key).replaceAll("~", "~0").replaceAll("/", "~1");
+const object = value => value !== null && typeof value === "object" && !Array.isArray(value);
+const has = (value, key) => Object.prototype.hasOwnProperty.call(value, key);
+const number = value => typeof value === "number" && Number.isFinite(value);
+
+function inspectSchema(schema, path, issues, root = false) {
+  if (typeof schema === "boolean") return;
+  if (!object(schema)) {
+    issues.push([path, "A schema must be an object or a boolean."]);
+    return;
+  }
+  for (const [key, value] of Object.entries(schema)) {
+    const location = child(path, key);
+    if (!supported.has(key)) {
+      issues.push([location, key === "$ref" ? "$ref is unsupported. References are never resolved." : "Unsupported keyword " + JSON.stringify(key) + "."]);
+      continue;
+    }
+    let problem;
+    switch (key) {
+      case "$schema":
+        if (!root || value !== "https://json-schema.org/draft/2020-12/schema") problem = "Only the Draft 2020-12 declaration at the root is supported.";
+        break;
+      case "type": {
+        const names = Array.isArray(value) ? value : [value];
+        if (!names.length || !names.every(name => types.has(name)) || new Set(names).size !== names.length) problem = "Expected a known type or a non-empty array of distinct known types.";
+        break;
+      }
+      case "properties":
+        if (!object(value)) problem = "Expected an object mapping property names to schemas.";
+        else for (const [name, subSchema] of Object.entries(value)) inspectSchema(subSchema, child(location, name), issues);
+        break;
+      case "required":
+        if (!Array.isArray(value) || !value.every(name => typeof name === "string") || new Set(value).size !== value.length) problem = "Expected an array of distinct strings.";
+        break;
+      case "additionalProperties":
+      case "items":
+        inspectSchema(value, location, issues);
+        break;
+      case "enum":
+        if (!Array.isArray(value)) problem = "Expected an array of possible values.";
+        break;
+      case "minimum":
+      case "maximum":
+        if (!number(value)) problem = "Expected a finite number.";
+        break;
+    }
+    if (problem) issues.push([location, problem]);
+  }
+}
+
+function equal(a, b) {
+  if (a === b) return true;
+  if (Array.isArray(a)) return Array.isArray(b) && a.length === b.length && a.every((item, index) => equal(item, b[index]));
+  return object(a) && object(b) && Object.keys(a).length === Object.keys(b).length &&
+    Object.keys(a).every(key => has(b, key) && equal(a[key], b[key]));
+}
+
+function matches(value, type) {
+  switch (type) {
+    case "object": return object(value);
+    case "array": return Array.isArray(value);
+    case "null": return value === null;
+    case "number": return number(value);
+    case "integer": return Number.isInteger(value);
+    default: return typeof value === type;
+  }
+}
+
+function check(schema, value, path, issues) {
+  if (schema === true) return;
+  if (schema === false) {
+    issues.push([path, "The schema disallows this value."]);
+    return;
+  }
+  if (has(schema, "type")) {
+    const allowed = Array.isArray(schema.type) ? schema.type : [schema.type];
+    if (!allowed.some(type => matches(value, type))) issues.push([path, "Expected type " + allowed.join(" or ") + "."]);
+  }
+  if (has(schema, "enum") && !schema.enum.some(option => equal(option, value))) issues.push([path, "Value does not match any enum option."]);
+  if (number(value)) {
+    if (has(schema, "minimum") && value < schema.minimum) issues.push([path, "Must be greater than or equal to " + schema.minimum + "."]);
+    if (has(schema, "maximum") && value > schema.maximum) issues.push([path, "Must be less than or equal to " + schema.maximum + "."]);
+  }
+  if (object(value)) {
+    const properties = schema.properties || {};
+    for (const name of schema.required || []) {
+      if (!has(value, name)) issues.push([child(path, name), "Required property is missing."]);
+    }
+    for (const [name, item] of Object.entries(value)) {
+      const location = child(path, name);
+      if (has(properties, name)) check(properties[name], item, location, issues);
+      else if (schema.additionalProperties === false) issues.push([location, "Additional property is not allowed."]);
+      else if (has(schema, "additionalProperties")) check(schema.additionalProperties, item, location, issues);
+    }
+  }
+  if (Array.isArray(value) && has(schema, "items")) {
+    value.forEach((item, index) => check(schema.items, item, child(path, index), issues));
+  }
+}
+
+function render(state, status, summary, issues = []) {
+  document.getElementById("result").dataset.state = state;
+  document.getElementById("status").textContent = status;
+  document.getElementById("summary").textContent = summary;
+  const list = document.getElementById("issues");
+  list.replaceChildren();
+  for (const [path, reason] of issues) {
+    const row = document.createElement("li");
+    const location = document.createElement("code");
+    const message = document.createElement("span");
+    location.textContent = path || "(root)";
+    message.textContent = reason;
+    row.append(location, message);
+    list.append(row);
+  }
+  list.hidden = !issues.length;
+}
+
+function parse(input, name, issues) {
+  try {
+    return JSON.parse(input.value, (_, value) => {
+      if (typeof value === "number" && !number(value)) throw new RangeError("A number is outside the supported finite range.");
+      return value;
+    });
+  } catch (error) {
+    issues.push([name, error.message]);
+  }
+}
+
+function validate() {
+  const issues = [];
+  const schema = parse(schemaInput, "JSON Schema", issues);
+  const instance = parse(instanceInput, "JSON Instance", issues);
+  if (issues.length) {
+    render("incomplete", "Validation incomplete", "The inputs could not be read. Check the editor messages below.", issues);
+    return;
+  }
+  try {
+    inspectSchema(schema, "", issues, true);
+    if (issues.length) {
+      render("incomplete", "Validation incomplete", "Resolve the issues at these schema locations to validate the instance.", issues);
+      return;
+    }
+    check(schema, instance, "", issues);
+    if (issues.length) render("invalid", "Invalid JSON instance", issues.length + " validation " + (issues.length === 1 ? "issue" : "issues") + " found. Locations are JSON Pointers.", issues);
+    else render("valid", "Valid JSON instance", "The instance satisfies the supplied schema.");
+  } catch (error) {
+    if (!(error instanceof RangeError)) throw error;
+    render("incomplete", "Validation incomplete", "The input is nested too deeply for this validator.");
+  }
+}
+
+function ready() {
+  render("ready", "Ready to validate", "Run a check to see the result here.");
+}
+
+function loadExample() {
+  schemaInput.value = JSON.stringify({
+    type: "object",
+    properties: {
+      profile: { type: "object", properties: { name: { type: "string" } }, required: ["name"], additionalProperties: false },
+      scores: { type: "array", items: { type: "integer", minimum: 0, maximum: 100 } }
+    },
+    required: ["profile", "scores"],
+    additionalProperties: false
+  }, null, 2);
+  instanceInput.value = '{\n  "profile": {"role": "reader"},\n  "scores": [84, "92"]\n}';
+  ready();
+}
+
+document.getElementById("validate").addEventListener("click", validate);
+document.getElementById("example").addEventListener("click", loadExample);
+schemaInput.addEventListener("input", ready);
+instanceInput.addEventListener("input", ready);
+document.addEventListener("keydown", event => {
+  if ((event.ctrlKey || event.metaKey) && event.key === "Enter") {
+    event.preventDefault();
+    validate();
+  }
+});
+loadExample();
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/srt-reading-speed-checker/"><span class="ghub-tag">Tools</span><span>SRT 字幕校验器：阅读速度与时间轴重叠</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/happy-eyeballs-timeline/"><span class="ghub-tag">Tools</span><span>IPv4 与 IPv6 连接回退时间轴模拟器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/llm-api-cost/"><span class="ghub-tag">Tools</span><span>大模型 API 成本计算器</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>
