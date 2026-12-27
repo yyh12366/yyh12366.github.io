@@ -1,0 +1,253 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Calculate LLM batch padding waste from sequence lengths. Compare original-order batches with length bucketing, test padding alignment, and inspect token counts per batch.">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<link rel="icon" href="data:,">
+<title>LLM Batch Padding Calculator | Compare Length Bucketing and Token Waste</title>
+<style>
+:root{color-scheme:dark;--bg:#10151e;--panel:#181f2b;--line:#303a4a;--text:#f2f5fa;--muted:#aebacf;--mint:#73e5bc;--orange:#ffb277;--mono:ui-monospace,SFMono-Regular,Consolas,monospace}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(ellipse at 75% 0%,#1d2c3b 0%,transparent 42rem),var(--bg);color:var(--text);font:16px/1.55 system-ui,sans-serif}
+main{max-width:1160px;margin:auto;padding:48px 28px 56px}
+header{margin-bottom:32px}
+h1,h2,p{margin:0}
+h1{font-size:clamp(2.25rem,5vw,4rem);line-height:1.03;letter-spacing:-.065em;margin-bottom:16px}
+header p,.hint,footer{color:var(--muted)}
+header p{max-width:65ch}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:20px;align-items:start}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:22px;min-width:0}
+h2{font-size:1.13rem;letter-spacing:-.02em}
+form h2{margin-bottom:18px}
+label{display:block;font-size:.9rem;font-weight:650;margin:0 0 6px}
+textarea,input{width:100%;background:#101620;color:var(--text);border:1px solid #455269;border-radius:8px;padding:10px;font:inherit}
+textarea{resize:vertical;min-height:104px;font-family:var(--mono)}
+.hint{font-size:.82rem;margin:5px 0 16px}
+.fields,.buttons{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.buttons{margin-top:4px}
+button{border:1px solid #46546a;background:#242e3d;color:var(--text);border-radius:8px;padding:9px 6px;font:650 .86rem/1.4 system-ui;cursor:pointer}
+button[type=submit]{background:var(--mint);border-color:var(--mint);color:#11251f}
+button:hover{filter:brightness(1.13)}
+:focus-visible{outline:2px solid var(--orange);outline-offset:3px}
+.result-head{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}
+#summary{color:var(--mint);font:600 .82rem/1.5 var(--mono);overflow-wrap:anywhere}
+#overview{margin-bottom:20px}
+.legends{display:flex;gap:16px;margin:14px 0;color:var(--muted);font-size:.8rem}
+.key{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;background:var(--mint)}
+.pad{background:var(--orange)}
+.chart-row{margin-top:13px}
+.chart-label{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap;font-size:.88rem}
+.chart-label span{color:var(--muted);font-family:var(--mono);overflow-wrap:anywhere}
+.track{display:flex;background:#101620;border-radius:5px;height:12px;overflow:hidden;margin-top:6px}
+.track span{background:var(--mint)}
+.track span+span{background:var(--orange)}
+.tables{display:grid;gap:14px}
+.scroll{overflow:auto;margin-top:12px}
+table{width:100%;border-collapse:collapse;white-space:nowrap;font-size:.83rem}
+th,td{padding:8px;text-align:right;border-bottom:1px solid var(--line)}
+th:first-child,td:first-child{text-align:left}
+thead th{color:var(--muted);font-weight:550}
+td,tfoot{font-family:var(--mono)}
+tfoot th,tfoot td{border-bottom:0;color:var(--mint)}
+#status:empty{display:none}
+#status{margin-top:12px;color:var(--orange);font-size:.9rem}
+footer{margin-top:24px;font-size:.84rem;max-width:78ch}
+[hidden]{display:none!important}
+@media(max-width:760px){main{padding:28px 14px 36px}.layout{grid-template-columns:1fr;gap:14px}.panel{padding:16px}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/llm-batch-padding/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="LLM Batch Padding Calculator | Compare Length Bucketing and Token Waste">
+<meta property="og:description" content="Calculate LLM batch padding waste from sequence lengths. Compare original-order batches with length bucketing, test padding alignment, and inspect token coun…">
+<meta property="og:url" content="https://yyh12366.github.io/tools/llm-batch-padding/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="LLM Batch Padding Calculator | Compare Length Bucketing and Token Waste">
+<meta name="twitter:description" content="Calculate LLM batch padding waste from sequence lengths. Compare original-order batches with length bucketing, test padding alignment, and inspect token coun…">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<main>
+<header>
+<h1>LLM Batch Padding Calculator</h1>
+<p>Compare original-order batching with length bucketing. See how many token positions each strategy allocates to padding.</p>
+</header>
+<div class="layout">
+<form class="panel" id="calculator" novalidate>
+<h2>Batch settings</h2>
+<label for="lengths">Sequence lengths</label>
+<textarea id="lengths" aria-describedby="length-hint" spellcheck="false">12, 96, 16, 80, 20, 64, 24</textarea>
+<p id="length-hint" class="hint">Enter positive token counts separated by commas or whitespace.</p>
+<div class="fields">
+<div><label for="size">Batch size</label><input id="size" inputmode="numeric" value="3"></div>
+<div><label for="alignment">Pad to multiple</label><input id="alignment" inputmode="numeric" value="16" aria-describedby="alignment-hint"></div>
+</div>
+<p id="alignment-hint" class="hint">Use 1 or leave alignment blank to pad only to each batch’s longest sequence.</p>
+<div class="buttons"><button type="submit">Calculate</button><button type="button" id="example">Load example</button></div>
+</form>
+<section aria-label="Results">
+<div class="panel" id="overview">
+<div class="result-head"><h2>Padding comparison</h2><p id="summary" role="status"></p></div>
+<p id="status" role="status"></p>
+<div id="chart" hidden>
+<div class="legends"><span><i class="key"></i>Valid tokens</span><span><i class="key pad"></i>Padding tokens</span></div>
+<div id="bars"></div>
+</div>
+</div>
+<div class="tables" id="details" hidden></div>
+</section>
+</div>
+<footer>Counts represent positions in the padded batch tensors. Padding share is padding divided by all token positions. The final batch uses its actual sequence count. Runtime, memory usage and attention compute depend on the model and implementation.</footer>
+</main>
+<script>
+'use strict';
+const get = id => document.getElementById(id);
+const number = new Intl.NumberFormat('en-US');
+const percent = new Intl.NumberFormat('en-US', {style: 'percent', maximumFractionDigits: 2});
+const example = {lengths: '12, 96, 16, 80, 20, 64, 24', size: '3', alignment: '16'};
+const strategies = ['Original order', 'Length bucketing (ascending)'];
+
+function positiveInteger(value, label) {
+  const parsed = Number(value);
+  if (!/^\d+$/.test(value) || !Number.isSafeInteger(parsed) || parsed < 1) {
+    throw new Error(label + ' must contain positive whole numbers up to ' + number.format(Number.MAX_SAFE_INTEGER) + '.');
+  }
+  return parsed;
+}
+
+function compare(lengths, size, alignment) {
+  return [lengths, [...lengths].sort((a, b) => a - b)].map(order => {
+    const batches = [];
+    const total = {valid: 0, slots: 0, padding: 0};
+    for (let start = 0; start < order.length; start += size) {
+      const end = Math.min(start + size, order.length);
+      let max = 0;
+      let valid = 0;
+      for (let index = start; index < end; index++) {
+        max = Math.max(max, order[index]);
+        valid += order[index];
+      }
+      const width = max + ((alignment - max % alignment) % alignment);
+      const count = end - start;
+      const slots = count * width;
+      const padding = slots - valid;
+      total.slots += slots;
+      if (!Number.isSafeInteger(total.slots)) {
+        throw new Error('The total tensor token positions exceed the supported integer range.');
+      }
+      total.valid += valid;
+      total.padding += padding;
+      batches.push({count, width, valid, padding, slots});
+    }
+    return {batches, total};
+  });
+}
+
+function table(strategy, batches, total, index) {
+  const rows = batches.map((batch, i) => '<tr><th scope="row">' + (i + 1) +
+    (i === batches.length - 1 ? ' (last)' : '') + '</th><td>' +
+    [batch.count, batch.width, batch.valid, batch.padding].map(value => number.format(value)).join('</td><td>') +
+    '</td><td>' + percent.format(batch.padding / batch.slots) + '</td></tr>').join('');
+  return '<section class="panel"><h2 id="strategy-' + index + '">' + strategy +
+    '</h2><div class="scroll" tabindex="0" role="region" aria-labelledby="strategy-' + index +
+    '"><table><thead><tr><th scope="col">Batch</th><th scope="col">Sequences</th><th scope="col">Padded length</th>' +
+    '<th scope="col">Valid tokens</th><th scope="col">Padding tokens</th><th scope="col">Padding share</th></tr></thead><tbody>' +
+    rows + '</tbody><tfoot><tr><th scope="row" colspan="3">Total</th><td>' + number.format(total.valid) +
+    '</td><td>' + number.format(total.padding) + '</td><td>' + percent.format(total.padding / total.slots) +
+    '</td></tr></tfoot></table></div></section>';
+}
+
+function render(results) {
+  const totals = results.map(result => result.total);
+  const scale = Math.max(...totals.map(total => total.slots));
+  const difference = totals[0].padding - totals[1].padding;
+  get('summary').textContent = difference === 0 ? 'Same padding in both strategies' :
+    number.format(Math.abs(difference)) + (difference > 0 ? ' fewer' : ' more') + ' padding tokens with bucketing';
+  get('bars').innerHTML = totals.map((total, index) =>
+    '<div class="chart-row"><div class="chart-label"><strong>' + strategies[index] +
+    '</strong><span>' + number.format(total.slots) + ' positions · ' + percent.format(total.padding / total.slots) +
+    ' padding</span></div><div class="track" aria-hidden="true"><span style="width:' +
+    (100 * total.valid / scale) + '%"></span><span style="width:' + (100 * total.padding / scale) +
+    '%"></span></div></div>').join('');
+  get('details').innerHTML = results.map((result, index) =>
+    table(strategies[index], result.batches, result.total, index)).join('');
+  get('chart').hidden = false;
+  get('details').hidden = false;
+}
+
+function calculate() {
+  get('chart').hidden = true;
+  get('details').hidden = true;
+  get('summary').textContent = '';
+  get('status').textContent = '';
+  const input = get('lengths').value.trim();
+  if (!input) {
+    get('status').textContent = 'Enter sequence lengths to see the comparison.';
+    return;
+  }
+  try {
+    const lengths = input.split(/[\s,]+/).filter(Boolean).map(value => positiveInteger(value, 'Sequence lengths'));
+    if (!lengths.length) {
+      get('status').textContent = 'Enter sequence lengths to see the comparison.';
+      return;
+    }
+    const size = positiveInteger(get('size').value.trim(), 'Batch size');
+    const alignment = positiveInteger(get('alignment').value.trim() || '1', 'Alignment');
+    render(compare(lengths, size, alignment));
+  } catch (error) {
+    get('status').textContent = error.message;
+  }
+}
+
+get('calculator').addEventListener('submit', event => {
+  event.preventDefault();
+  calculate();
+});
+get('example').addEventListener('click', () => {
+  for (const [id, value] of Object.entries(example)) get(id).value = value;
+  calculate();
+});
+calculate();
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/web-vitals-checker/"><span class="ghub-tag">Tools</span><span>Core Web Vitals 阈值检查器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/workday-deadline-calculator/"><span class="ghub-tag">Tools</span><span>工作日计算器：相差几天与交付日期倒推</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/video-aspect-crop-preview/"><span class="ghub-tag">Tools</span><span>短视频比例裁切预览：横屏转竖屏与字幕安全区</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>

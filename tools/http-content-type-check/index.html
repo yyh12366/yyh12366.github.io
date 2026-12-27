@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Check an HTTP Content-Type header, extract its MIME type and charset, and compare the declared media type with a file extension. Works offline.">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>HTTP Content-Type Checker | MIME Type &amp; Charset</title>
+<link rel="icon" href="data:,">
+<style>
+:root{color-scheme:light;--paper:#f3f2ed;--white:#fffefa;--ink:#202522;--muted:#505d54;--border:#d5dad1;--accent:#23583e;--tint:#e8efe7}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.55 system-ui,sans-serif}
+main{width:min(1080px,calc(100% - 48px));margin:auto}
+header{display:flex;justify-content:space-between;align-items:center;gap:12px;border-bottom:1px solid var(--border);padding:23px 0;font-size:.86rem}
+.brand{font-weight:750;display:flex;align-items:center;gap:10px}.icon{display:grid;place-items:center;width:32px;height:32px;background:var(--accent);color:white;border-radius:8px;font:700 15px ui-monospace,monospace}
+.offline{color:var(--accent);display:flex;align-items:center;gap:8px}.offline::before{content:'';width:8px;height:8px;background:#4c855e;border-radius:50%}
+.hero{padding:46px 0 30px}.hero h1{font:500 clamp(2.65rem,7vw,5rem)/1.03 Georgia,serif;letter-spacing:-.052em;margin:0 0 16px}.hero p{color:var(--muted);margin:0;max-width:60ch}
+.workspace{display:grid;grid-template-columns:1fr 1fr;gap:18px;align-items:stretch}
+.panel{min-width:0;background:var(--white);border:1px solid var(--border);border-radius:18px;padding:25px;box-shadow:0 5px 15px #263d2710}
+h2{font-size:1.22rem;letter-spacing:-.025em;margin:0 0 18px}
+label{display:block;font-weight:650;font-size:.88rem;margin-bottom:7px}
+textarea,input{width:100%;color:var(--ink);background:#f8f9f5;border:1px solid #c4cec3;border-radius:9px;padding:12px;font: .875rem/1.5 ui-monospace,monospace}
+textarea{display:block;min-height:102px;resize:vertical;margin-bottom:16px}
+button{cursor:pointer;font:inherit}button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid #548b68;outline-offset:3px}
+.primary{display:block;width:100%;margin-top:15px;background:var(--accent);color:white;border:0;border-radius:9px;padding:11px;font-weight:700}.primary:hover{background:#18452f}
+.examples{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:17px;font-size:.78rem;color:var(--muted)}
+.examples button{color:var(--accent);background:var(--tint);border:1px solid transparent;border-radius:6px;padding:4px 8px}.examples button:hover{border-color:var(--accent)}
+.results{background:#f7faf5}
+.verdict{padding:12px 14px;border-radius:9px;background:#e3efe2;color:#214a31;margin-bottom:16px}.verdict strong{display:block}.verdict p{margin:2px 0 0;font-size:.84rem}.verdict[data-state="mismatch"]{background:#f8ecd5;color:#69420a}.verdict[data-state="unknown"]{background:#ebeee9;color:#404b44}
+dl{margin:0}.row{padding:10px 0;border-top:1px solid var(--border);display:grid;grid-template-columns:9.8rem minmax(0,1fr);gap:8px;align-items:baseline}dt{font-size:.84rem;color:var(--muted)}dd{margin:0;overflow-wrap:anywhere;font:.9rem/1.5 ui-monospace,monospace}
+footer{padding:18px 0 28px;color:var(--muted);font-size:.84rem}
+@media(max-width:720px){main{width:calc(100% - 32px)}.workspace{grid-template-columns:1fr}.hero{padding:34px 0 24px}.panel{padding:19px}.row{grid-template-columns:minmax(0,1fr);gap:2px}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/http-content-type-check/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="HTTP Content-Type Checker | MIME Type &amp; Charset">
+<meta property="og:description" content="Check an HTTP Content-Type header, extract its MIME type and charset, and compare the declared media type with a file extension. Works offline.">
+<meta property="og:url" content="https://yyh12366.github.io/tools/http-content-type-check/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="HTTP Content-Type Checker | MIME Type &amp; Charset">
+<meta name="twitter:description" content="Check an HTTP Content-Type header, extract its MIME type and charset, and compare the declared media type with a file extension. Works offline.">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<main>
+<header><div class="brand"><span class="icon" aria-hidden="true">CT</span> HTTP Header Tools</div><div class="offline">Works offline</div></header>
+<section class="hero"><h1>Content-Type Checker</h1><p>Read the declared MIME type and charset, then compare the media type with what the file extension suggests.</p></section>
+<div class="workspace">
+<section class="panel" aria-labelledby="input-title">
+<h2 id="input-title">Response details</h2>
+<form id="checker">
+<label for="header">Content-Type or response headers</label>
+<textarea id="header" spellcheck="false" placeholder="Content-Type: application/json; charset=UTF-8">Content-Type: Application/JSON; Charset="UTF-8"</textarea>
+<label for="extension">File extension or filename</label>
+<input id="extension" type="text" value=".json" placeholder="example.json" spellcheck="false" autocomplete="off">
+<button class="primary" type="submit">Check Content-Type</button>
+</form>
+<div class="examples" aria-label="Sample inputs"><span>Try an example</span>
+<button type="button" data-example="json">JSON</button>
+<button type="button" data-example="svg">SVG</button>
+<button type="button" data-example="webp">WebP</button>
+<button type="button" data-example="wasm">WASM</button>
+<button type="button" data-example="unknown">Unknown</button>
+</div>
+</section>
+<section class="panel results" aria-labelledby="results-title">
+<h2 id="results-title">Comparison</h2>
+<div id="result" role="status" aria-atomic="true">
+<div class="verdict" id="verdict"><strong id="status"></strong><p id="detail"></p></div>
+<dl>
+<div class="row"><dt>Declared media type</dt><dd id="media"></dd></div>
+<div class="row"><dt>Declared charset</dt><dd id="charset"></dd></div>
+<div class="row"><dt>Extension-based type</dt><dd id="expected"></dd></div>
+</dl>
+</div>
+<noscript>Enable JavaScript to check a Content-Type header.</noscript>
+</section>
+</div>
+<footer><strong>About extension matching.</strong> Extensions suggest common media types. They cannot verify the file contents, encoding, or safety. Servers may use a different type intentionally.</footer>
+</main>
+<script>
+'use strict';
+const mediaTypes = new Map([
+  ['avif', 'image/avif'], ['css', 'text/css'], ['csv', 'text/csv'],
+  ['gif', 'image/gif'], ['htm', 'text/html'], ['html', 'text/html'],
+  ['ico', 'image/vnd.microsoft.icon'], ['jpeg', 'image/jpeg'], ['jpg', 'image/jpeg'],
+  ['js', 'text/javascript'], ['json', 'application/json'], ['mjs', 'text/javascript'],
+  ['pdf', 'application/pdf'], ['png', 'image/png'], ['svg', 'image/svg+xml'],
+  ['txt', 'text/plain'], ['wasm', 'application/wasm'], ['webp', 'image/webp'],
+  ['xml', 'application/xml'], ['zip', 'application/zip']
+]);
+const examples = {
+  json: ['Content-Type: Application/JSON; Charset="UTF-8"', '.json'],
+  svg: ['content-type: IMAGE/SVG+XML; profile="vector;sample"; CHARSET="utf-8"', 'diagram.SVG'],
+  webp: ['Content-Type: image/png', '.WebP'],
+  wasm: ['application/wasm', 'module.WASM'],
+  unknown: ['Content-Type: application/octet-stream', '.unmapped']
+};
+
+const token = "[!#$%&'*+.^_`|~0-9A-Za-z-]+";
+const mediaPattern = new RegExp('^(' + token + ')/(' + token + ')(?=[ \\t;]|$)');
+const parameterPattern = new RegExp('[ \\t]*;[ \\t]*(' + token +
+  ')[ \\t]*=[ \\t]*(?:"((?:[^"\\\\\\r\\n]|\\\\[^\\r\\n])*)"|(' + token + '))', 'y');
+
+function parseHeader(input) {
+  const source = input.trim();
+  if (!source) return {error: 'Enter a Content-Type value or response headers.'};
+
+  const lines = source.split(/\r\n|\n|\r/);
+  const headers = lines.filter(line => /^[ \t]*content-type[ \t]*:/i.test(line));
+  if (headers.length > 1) return {error: 'Multiple Content-Type fields make the declaration ambiguous.'};
+  if (!headers.length && lines.length > 1) return {error: 'No Content-Type field was found.'};
+
+  const value = (headers.length ? headers[0].slice(headers[0].indexOf(':') + 1) : source).trim();
+  const media = mediaPattern.exec(value);
+  if (!media || media[1] === '*' || media[2] === '*') {
+    return {error: 'Enter a valid media type, such as application/json.'};
+  }
+
+  let offset = media[0].length;
+  let charset;
+  let note;
+  while (offset < value.length) {
+    parameterPattern.lastIndex = offset;
+    const parameter = parameterPattern.exec(value);
+    if (!parameter) return {error: 'A Content-Type parameter is malformed.'};
+    offset = parameterPattern.lastIndex;
+    if (parameter[1].toLowerCase() === 'charset') {
+      if (charset !== undefined) return {error: 'Multiple charset parameters make the declaration ambiguous.'};
+      charset = parameter[2] === undefined ? parameter[3] : parameter[2].replace(/\\([^\r\n])/g, '$1');
+      if (!charset) note = 'Empty value';
+    }
+  }
+  return {media: media[0].toLowerCase(), charset, note};
+}
+
+const byId = id => document.getElementById(id);
+
+function check() {
+  const declared = parseHeader(byId('header').value);
+  const name = byId('extension').value.trim();
+  const extension = name.slice(name.lastIndexOf('.') + 1).toLowerCase();
+  const expected = /^[a-z0-9]+$/.test(extension) && !/[\\/:?#]/.test(name)
+    ? mediaTypes.get(extension) : undefined;
+
+  let state = 'unknown';
+  let status = 'Unknown';
+  let detail = declared.error || (name
+    ? 'No built-in media type for this extension.'
+    : 'Enter a file extension or filename.');
+  if (declared.media && expected) {
+    const matches = declared.media === expected;
+    state = matches ? 'match' : 'mismatch';
+    status = matches ? 'Consistent' : 'Possible mismatch';
+    detail = matches ? 'The declared and extension-based media types agree.'
+      : 'The declared media type differs from the built-in mapping.';
+  }
+
+  byId('verdict').dataset.state = state;
+  byId('status').textContent = status;
+  byId('detail').textContent = detail;
+  byId('media').textContent = declared.media || 'Unavailable';
+  byId('charset').textContent = declared.error ? 'Unavailable' : declared.note || declared.charset || 'Not declared';
+  byId('expected').textContent = expected || 'Unknown';
+}
+
+byId('checker').addEventListener('submit', event => {
+  event.preventDefault();
+  check();
+});
+document.querySelectorAll('[data-example]').forEach(button => {
+  button.addEventListener('click', () => {
+    const [header, extension] = examples[button.dataset.example];
+    byId('header').value = header;
+    byId('extension').value = extension;
+    check();
+  });
+});
+check();
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/agent-session-latency-benchmark/"><span class="ghub-tag">Tools</span><span>多 Agent 会话延迟与工具调用对比台</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/annual-review-prompt-builder/"><span class="ghub-tag">Tools</span><span>年终工作总结提纲与AI提示词生成器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/wcag-contrast-checker/"><span class="ghub-tag">Tools</span><span>WCAG 网页配色对比度检测器</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>
