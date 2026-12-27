@@ -1,0 +1,342 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>雪碧图坐标计算器与 CSS 生成器 | Sprite Lab</title>
+<meta name="description" content="输入雪碧图尺寸、单帧尺寸、边距和间距，点选格子或输入帧序号，计算裁切坐标、检测越界并复制 1× 或 2× 图集的 CSS。支持完全离线使用。">
+<style>
+:root{color-scheme:light;--ink:#202039;--muted:#646178;--line:#e7e4ef;--purple:#5737c7;--wash:#f7f5fc;--mono:ui-monospace,SFMono-Regular,Consolas,monospace}
+*{box-sizing:border-box}
+body{margin:0;background:var(--wash);color:var(--ink);font:15px/1.5 system-ui,sans-serif}
+button,input,textarea{font:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid #7658ed;outline-offset:3px}
+.wrap{width:min(1160px,calc(100% - 48px));margin:auto}
+header{background:#fff;border-bottom:1px solid var(--line)}
+.bar{height:66px;display:flex;justify-content:space-between;align-items:center}
+.brand{display:flex;align-items:center;gap:10px;font:bold 16px var(--mono)}
+.mark{display:grid;grid-template-columns:repeat(2,5px);gap:3px;background:var(--purple);padding:8px;border-radius:8px}
+.mark i{background:#fff;height:5px;border-radius:1px}.mark i:last-child{opacity:.5}
+.local{font-size:12px;color:var(--muted);display:flex;align-items:center;gap:7px}
+.local::before{content:"";width:7px;height:7px;background:#247957;border-radius:50%}
+.intro{padding:44px 0 29px}
+.eyebrow{color:var(--purple);font:700 11px var(--mono);letter-spacing:.17em}
+h1{font-size:clamp(28px,5vw,49px);letter-spacing:-.055em;line-height:1.16;margin:9px 0 12px}
+.intro p,.hint{color:var(--muted);margin:0}
+.layout{display:grid;grid-template-columns:310px minmax(0,1fr);gap:18px;align-items:start}
+.card{background:#fff;border:1px solid var(--line);border-radius:17px;box-shadow:0 4px 14px #29204a06;min-width:0}
+.settings{padding:21px}
+.card-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
+h2{margin:0;font-size:17px;letter-spacing:-.02em}
+.reset{border:0;background:#f0eafd;color:#5131b7;border-radius:7px;padding:6px 9px;font-size:12px;font-weight:700}
+fieldset{border:0;padding:0;margin:18px 0 0;min-width:0}
+legend{padding:0;margin-bottom:6px;font-size:13px;font-weight:750}
+.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.field{display:flex;align-items:center;background:#faf9fd;border:1px solid #e3e0ec;border-radius:8px;padding:0 8px;min-width:0}
+.field:focus-within{border-color:var(--purple)}
+.field span{font-size:11px;color:var(--muted);white-space:nowrap}
+.field input{width:100%;min-width:0;border:0;background:transparent;color:var(--ink);padding:8px 5px;font:600 14px var(--mono)}
+.field input:focus{outline:none}
+.frame-field{border-top:1px solid var(--line);margin-top:19px;padding-top:15px}
+.frame-field label{display:block;font-weight:750;font-size:13px;margin-bottom:6px}
+.hint{font-size:12px;margin-top:8px}
+.preview .card-head,.result .card-head{padding:15px 20px}
+.segment{display:flex;padding:3px;background:#f1edf8;border-radius:9px;flex-shrink:0}
+.segment button{border:0;background:transparent;padding:4px 10px;border-radius:6px;color:var(--muted);font:700 13px var(--mono)}
+.segment button[aria-pressed=true]{background:#fff;color:var(--purple);box-shadow:0 1px 3px #2d195620}
+.stage{margin:0 19px;background-color:#f6f4fc;background-image:radial-gradient(#d7d0e9 1px,transparent 1px);background-size:12px 12px;border:1px solid #e9e3f5;border-radius:12px;display:grid;place-items:center;min-height:322px;padding:19px;overflow:hidden}
+canvas{display:block;background:#fff9;box-shadow:0 0 0 1px #a99acb;border-radius:3px;cursor:crosshair}
+canvas[hidden]{display:none}
+.caption{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:11px 20px;color:var(--muted);font-size:12px}
+.caption span:last-child{font-family:var(--mono)}
+.result{grid-column:1 / -1}
+.result-body{padding:0 20px 19px;display:grid;grid-template-columns:1fr 1.4fr;gap:15px}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.stat{background:#f8f6fc;border:1px solid var(--line);border-radius:9px;padding:9px 11px;min-width:0}
+.stat span{display:block;font-size:12px;color:var(--muted)}
+.stat strong{font:700 14px var(--mono);overflow-wrap:anywhere}
+.status{margin:0 0 9px;color:#24704e;font-size:13px;font-weight:650}
+.status[data-error=true]{color:#a13742}
+.copy{background:var(--purple);color:white;border:0;border-radius:8px;padding:7px 12px;font-weight:700;font-size:13px}
+.copy:disabled{opacity:.5;cursor:default}
+textarea{display:block;width:100%;height:137px;resize:vertical;border:0;border-radius:10px;background:#242039;color:#eae1ff;padding:11px 13px;font:12px/1.55 var(--mono);tab-size:2}
+footer{color:var(--muted);font-size:12px;padding:16px 0 24px}
+@media(max-width:730px){.wrap{width:calc(100% - 28px)}.layout,.result-body{grid-template-columns:1fr}.intro{padding-top:28px}.stage{min-height:240px}.bar{height:54px}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/css-sprite-position-generator/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="雪碧图坐标计算器与 CSS 生成器 | Sprite Lab">
+<meta property="og:description" content="输入雪碧图尺寸、单帧尺寸、边距和间距，点选格子或输入帧序号，计算裁切坐标、检测越界并复制 1× 或 2× 图集的 CSS。支持完全离线使用。">
+<meta property="og:url" content="https://yyh12366.github.io/tools/css-sprite-position-generator/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="雪碧图坐标计算器与 CSS 生成器 | Sprite Lab">
+<meta name="twitter:description" content="输入雪碧图尺寸、单帧尺寸、边距和间距，点选格子或输入帧序号，计算裁切坐标、检测越界并复制 1× 或 2× 图集的 CSS。支持完全离线使用。">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<header><div class="wrap bar"><div class="brand"><span class="mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>Sprite Lab</div><span class="local">离线运行</span></div></header>
+<main class="wrap">
+  <section class="intro">
+    <div class="eyebrow">CSS SPRITE GENERATOR</div>
+    <h1>雪碧图坐标计算器</h1>
+    <p>设置图集参数，点选一帧并复制对应的 CSS。</p>
+  </section>
+  <div class="layout">
+    <section class="card settings" aria-labelledby="settings-title">
+      <div class="card-head"><h2 id="settings-title">图集参数</h2><button class="reset" id="reset" type="button">载入示例</button></div>
+      <fieldset><legend>图集尺寸 · px</legend><div class="pair">
+        <label class="field"><span>宽</span><input id="aw" aria-label="图集宽度" type="number" min="1" max="100000" step="1" value="504"></label>
+        <label class="field"><span>高</span><input id="ah" aria-label="图集高度" type="number" min="1" max="100000" step="1" value="336"></label>
+      </div></fieldset>
+      <fieldset><legend>单帧尺寸 · px</legend><div class="pair">
+        <label class="field"><span>宽</span><input id="fw" aria-label="单帧宽度" type="number" min="1" max="100000" step="1" value="72"></label>
+        <label class="field"><span>高</span><input id="fh" aria-label="单帧高度" type="number" min="1" max="100000" step="1" value="72"></label>
+      </div></fieldset>
+      <fieldset><legend>起始边距 · px</legend><div class="pair">
+        <label class="field"><span>左</span><input id="mx" aria-label="左边距" type="number" min="0" max="100000" step="1" value="12"></label>
+        <label class="field"><span>上</span><input id="my" aria-label="上边距" type="number" min="0" max="100000" step="1" value="12"></label>
+      </div></fieldset>
+      <fieldset><legend>帧间距 · px</legend><div class="pair">
+        <label class="field"><span>横</span><input id="gx" aria-label="横向间距" type="number" min="0" max="100000" step="1" value="12"></label>
+        <label class="field"><span>纵</span><input id="gy" aria-label="纵向间距" type="number" min="0" max="100000" step="1" value="8"></label>
+      </div></fieldset>
+      <div class="frame-field">
+        <label for="frame">帧序号</label>
+        <div class="field"><span>#</span><input id="frame" aria-describedby="frame-hint" type="number" min="1" max="1000000000000" step="1" value="9"></div>
+        <p class="hint" id="frame-hint">从 1 开始，先横向再纵向。</p>
+      </div>
+    </section>
+    <section class="card preview" aria-labelledby="preview-title">
+      <div class="card-head"><h2 id="preview-title">图集预览</h2><div class="segment" role="group" aria-label="图集倍率"><button type="button" data-scale="1" aria-pressed="true">1×</button><button type="button" data-scale="2" aria-pressed="false">2×</button></div></div>
+      <div class="stage" id="stage"><canvas id="atlas" role="img" aria-label="图集网格，可通过帧序号输入框选择帧">图集网格，请使用帧序号输入框选择帧。</canvas></div>
+      <div class="caption"><span id="grid-info"></span><span id="atlas-info"></span></div>
+    </section>
+    <section class="card result" aria-labelledby="result-title">
+      <div class="card-head"><h2 id="result-title">裁切坐标与 CSS</h2><button type="button" id="copy" class="copy">复制 CSS</button></div>
+      <div class="result-body">
+        <div>
+          <p id="status" class="status" role="status"></p>
+          <div class="stats">
+            <div class="stat"><span>图集 X / Y</span><strong id="position"></strong></div>
+            <div class="stat"><span>图集裁切尺寸</span><strong id="size"></strong></div>
+            <div class="stat"><span>行 / 列</span><strong id="cell"></strong></div>
+            <div class="stat"><span>CSS 位移 X / Y</span><strong id="offset"></strong></div>
+          </div>
+        </div>
+        <textarea id="css" readonly spellcheck="false" aria-label="生成的 CSS"></textarea>
+      </div>
+    </section>
+  </div>
+  <footer>参数按 1× 像素填写。2× 预览显示源图裁切坐标，CSS 保持 1× 显示尺寸。</footer>
+</main>
+<script>
+'use strict';
+const byId = id => document.getElementById(id);
+const defaults = { aw: 504, ah: 336, fw: 72, fh: 72, mx: 12, my: 12, gx: 12, gy: 8, frame: 9 };
+const inputs = Object.keys(defaults).map(byId);
+const atlas = byId('atlas');
+const stage = byId('stage');
+const css = byId('css');
+const copy = byId('copy');
+const context = atlas.getContext('2d');
+const scales = [...document.querySelectorAll('[data-scale]')];
+let scale = 1;
+let grid;
+
+function layout({aw, ah, fw, fh, mx, my, gx, gy}) {
+  const dx = fw + gx;
+  const dy = fh + gy;
+  const cols = Math.max(0, Math.ceil((aw - mx) / dx));
+  const rows = Math.max(0, Math.ceil((ah - my) / dy));
+  return {aw, ah, fw, fh, mx, my, dx, dy, cols, rows};
+}
+
+function locate({aw, ah, fw, fh, mx, my, dx, dy, cols, rows}, index) {
+  if (!cols || !rows) return null;
+  const col = (index - 1) % cols;
+  const row = Math.floor((index - 1) / cols);
+  const x = mx + col * dx;
+  const y = my + row * dy;
+  return {index, x, y, row, col, valid: x + fw <= aw && y + fh <= ah};
+}
+
+function draw(g, selected) {
+  atlas.hidden = !g;
+  if (!g) return;
+  const widthLimit = Math.max(1, Math.min(500, stage.clientWidth - 40));
+  const heightLimit = stage.clientWidth < 500 ? 260 : 282;
+  const ratio = Math.min(widthLimit / g.aw, heightLimit / g.ah);
+  const width = Math.max(1, g.aw * ratio);
+  const height = Math.max(1, g.ah * ratio);
+  atlas.style.width = width + 'px';
+  atlas.style.height = height + 'px';
+  atlas.width = Math.ceil(width * scale);
+  atlas.height = Math.ceil(height * scale);
+  const sx = atlas.width / g.aw;
+  const sy = atlas.height / g.ah;
+  const dense = g.cols * g.rows > 3500 || Math.min(g.dx * sx, g.dy * sy) < 2;
+  context.fillStyle = dense ? '#ebe3fb' : '#ffffff';
+  context.fillRect(0, 0, atlas.width, atlas.height);
+
+  function tile(frame, active, example) {
+    const x = frame.x * sx;
+    const y = frame.y * sy;
+    const w = g.fw * sx;
+    const h = g.fh * sy;
+    if (x >= atlas.width || y >= atlas.height) return;
+    const unit = Math.min(w,h);
+    const palette = ['#eae2fc','#dff2eb','#ffe9d9','#e2ecff','#f7e2f1','#ece8fd'];
+    context.fillStyle = !frame.valid ? '#fbdde0' : active ? '#d9cbff' : palette[(frame.col + 2 * frame.row) % palette.length];
+    context.fillRect(x,y,w,h);
+    if (example && unit > 24) {
+      context.save();
+      context.translate(x + w/2,y + h/2 - unit*.06);
+      context.rotate((frame.col + frame.row) * Math.PI/8);
+      context.fillStyle = ['#7953cf','#32836d','#b66b40','#4d70ba','#a35b91','#6e57b6'][ (frame.col + 2 * frame.row) % palette.length ];
+      context.beginPath();
+      const sides = 3 + (frame.col + frame.row) % 5;
+      for (let i = 0; i < sides; i++) {
+        const angle = i * 2 * Math.PI / sides - Math.PI/2;
+        context.lineTo(Math.cos(angle)*unit*.18, Math.sin(angle)*unit*.18);
+      }
+      context.closePath();
+      context.fill();
+      context.restore();
+    }
+    if (unit > 24) {
+      context.fillStyle = '#4d426b';
+      context.font = Math.min(12 * scale, unit * .22) + 'px monospace';
+      context.fillText(String(frame.index).padStart(2,'0'), x + unit*.10, y + h - unit*.11, w*.8);
+    }
+    if (active) {
+      context.strokeStyle = frame.valid ? '#613bd2' : '#aa3347';
+      context.lineWidth = 2 * scale;
+      context.strokeRect(x,y,w,h);
+    }
+  }
+
+  if (!dense) {
+    const example = Object.keys(defaults).every(key => key === 'frame' || Number(byId(key).value) === defaults[key]);
+    for (let i = 1; i <= g.cols * g.rows; i++) tile(locate(g,i), false, example);
+    if (selected) tile(selected,true,example);
+  } else if (selected) {
+    tile(selected,true,false);
+  }
+  return dense;
+}
+
+function render() {
+  const raw = Object.fromEntries(inputs.map(input => [input.id, input.valueAsNumber]));
+  const valid = input => Number.isInteger(input.valueAsNumber) && input.validity.valid;
+  grid = inputs.slice(0,-1).every(valid) ? layout(raw) : null;
+  const selected = grid && valid(byId('frame')) ? locate(grid,raw.frame) : null;
+  const dense = draw(grid,selected);
+  byId('grid-info').textContent = grid ? (dense ? '密集网格 · ' : '') + grid.cols + ' 列 × ' + grid.rows + ' 行' : '等待有效图集参数';
+  byId('atlas-info').textContent = grid ? grid.aw * scale + ' × ' + grid.ah * scale + ' px · ' + scale + '×' : '—';
+  scales.forEach(button => button.setAttribute('aria-pressed', Number(button.dataset.scale) === scale));
+  const status = byId('status');
+  status.dataset.error = String(!selected?.valid);
+  status.textContent = selected ? (selected.valid ? '第 ' + selected.index + ' 帧在图集内' : '第 ' + selected.index + ' 帧超出图集边界') :
+    !grid ? '请输入范围内的整数图集参数。' : !valid(byId('frame')) ? '请输入有效帧序号。' : '起始位置已超出图集边界。';
+  byId('position').textContent = selected ? selected.x * scale + ' / ' + selected.y * scale + ' px' : '—';
+  byId('size').textContent = grid ? grid.fw * scale + ' × ' + grid.fh * scale + ' px' : '—';
+  byId('cell').textContent = selected ? (selected.row + 1) + ' / ' + (selected.col + 1) : '—';
+  byId('offset').textContent = selected ? -selected.x + ' / ' + -selected.y + ' px' : '—';
+
+  css.value = selected?.valid ? [
+    '.sprite {',
+    '  display: inline-block;',
+    '  width: ' + grid.fw + 'px;',
+    '  height: ' + grid.fh + 'px;',
+    '  background: url("./sprite' + (scale === 2 ? '@2x' : '') + '.png") ' + -selected.x + 'px ' + -selected.y + 'px no-repeat;',
+    '  background-size: ' + grid.aw + 'px ' + grid.ah + 'px;',
+    '}'
+  ].join('\n') : '';
+  copy.disabled = !css.value;
+  copy.textContent = '复制 CSS';
+}
+
+inputs.forEach(input => input.addEventListener('input',render));
+scales.forEach(button => button.addEventListener('click', () => {
+  scale = Number(button.dataset.scale);
+  render();
+}));
+byId('reset').addEventListener('click', () => {
+  inputs.forEach(input => { input.value = defaults[input.id]; });
+  scale = 1;
+  render();
+});
+atlas.addEventListener('click', event => {
+  if (!grid) return;
+  const rect = atlas.getBoundingClientRect();
+  const x = (event.clientX - rect.left) / rect.width * grid.aw - grid.mx;
+  const y = (event.clientY - rect.top) / rect.height * grid.ah - grid.my;
+  const col = Math.floor(x / grid.dx);
+  const row = Math.floor(y / grid.dy);
+  if (col < 0 || row < 0 || col >= grid.cols || row >= grid.rows ||
+      x - col * grid.dx >= grid.fw || y - row * grid.dy >= grid.fh) return;
+  byId('frame').value = row * grid.cols + col + 1;
+  render();
+});
+copy.addEventListener('click', async () => {
+  const value = css.value;
+  try {
+    await navigator.clipboard.writeText(value);
+  } catch {
+    if (css.value !== value) return;
+    css.focus();
+    css.select();
+    let copied = false;
+    try { copied = document.execCommand('copy'); } catch {}
+    if (!copied) {
+      copy.textContent = '已选中，请手动复制';
+      return;
+    }
+  }
+  if (css.value === value) copy.textContent = '已复制';
+});
+window.addEventListener('resize',render);
+render();
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/iso-week-number-converter/"><span class="ghub-tag">Tools</span><span>2027年第几周？ISO周数与日期互查</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/mysql-keyset-pagination-builder/"><span class="ghub-tag">Tools</span><span>MySQL游标分页SQL生成器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/two-product-mix-calculator/"><span class="ghub-tag">Tools</span><span>两种产品怎么排产？产量组合计算器</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>

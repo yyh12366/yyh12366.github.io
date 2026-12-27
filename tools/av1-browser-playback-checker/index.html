@@ -1,0 +1,280 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<meta name="description" content="离线检测当前浏览器的 AV1 MP4 和 WebM 解码支持、流畅度预测及可用回退格式，并用内置原创短片验证实际播放。">
+<title>AV1 浏览器兼容性与播放检测工具</title>
+<style>
+:root{color-scheme:dark;--bg:#101619;--panel:#192226;--line:#334247;--text:#eff5ee;--muted:#b0c0c0;--accent:#c6f5a8;--radius:18px;font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(ellipse at 76% 0,#1c3230 0,transparent 52%) var(--bg);color:var(--text);line-height:1.55}
+.wrap{width:min(1120px,calc(100% - 48px));margin:auto}
+header{border-bottom:1px solid var(--line)}
+.bar{min-height:68px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.brand,.eyebrow,.chip,.section-id,.sample{font:600 .75rem ui-monospace,monospace;letter-spacing:.09em}
+.brand{display:flex;align-items:center;gap:10px;color:var(--text)}
+.mark{display:grid;place-items:center;width:31px;height:31px;border:1px solid #69865f;border-radius:8px;color:var(--accent);font-size:18px}
+.local{font-size:.8rem;color:var(--muted);white-space:nowrap}
+.local::before{content:"";display:inline-block;width:7px;height:7px;margin-right:8px;border-radius:50%;background:var(--accent)}
+.hero{padding:57px 0 34px}
+.eyebrow,.section-id{color:var(--accent)}
+h1,h2,p{margin:0}
+h1{font-size:clamp(2rem,5vw,3.6rem);line-height:1.15;letter-spacing:-.055em;margin:12px 0 13px}
+h1 span{color:var(--accent)}
+.hero p,.note,.sample,.result-label,footer{color:var(--muted)}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.08fr);gap:16px;align-items:stretch}
+.panel{min-width:0;padding:23px;border:1px solid var(--line);background:var(--panel);border-radius:var(--radius)}
+.panel-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:18px}
+h2{font-size:1.18rem;letter-spacing:-.02em}
+.fields{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+label{display:grid;gap:5px;font-size:.8rem;color:var(--muted)}
+select,button{font:inherit;min-height:43px;border-radius:8px}
+select{width:100%;padding:0 7px;border:1px solid var(--line);background:#121b1e;color:var(--text)}
+button{border:1px solid transparent;padding:0 15px;background:var(--accent);color:#172216;font-weight:700;cursor:pointer}
+button:hover{background:#ddffc9}
+button:disabled{opacity:.65;cursor:default}
+:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+#detect{width:100%;margin:12px 0 14px}
+.results{margin:0}
+.row{display:flex;justify-content:space-between;gap:12px;align-items:baseline;border-top:1px solid var(--line);padding:9px 0;font-size:.88rem}
+dd{margin:0;text-align:right;overflow-wrap:anywhere}
+[data-state="ok"]{color:var(--accent)}
+[data-state="bad"]{color:#ffc1af}
+.note{font-size:.78rem;margin-top:9px}
+.stage{overflow:hidden;border-radius:11px;border:1px solid var(--line);background:#090f19;position:relative}
+video{display:block;width:100%;aspect-ratio:16/9;object-fit:contain}
+.chip{position:absolute;top:11px;left:11px;pointer-events:none;padding:5px 8px;color:#e4f7ea;background:#0e1723df;border:1px solid #52616a;border-radius:5px}
+.play-controls{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:13px 0}
+.sample{letter-spacing:.025em;line-height:1.5}
+footer{padding:20px 0 27px;font-size:.78rem}
+@media(max-width:760px){.grid{grid-template-columns:1fr}.hero{padding:37px 0 23px}}
+@media(max-width:420px){.wrap{width:calc(100% - 28px)}.panel{padding:15px}.fields{gap:6px}.sample{font-size:.67rem}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/av1-browser-playback-checker/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="AV1 浏览器兼容性与播放检测工具">
+<meta property="og:description" content="离线检测当前浏览器的 AV1 MP4 和 WebM 解码支持、流畅度预测及可用回退格式，并用内置原创短片验证实际播放。">
+<meta property="og:url" content="https://yyh12366.github.io/tools/av1-browser-playback-checker/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="AV1 浏览器兼容性与播放检测工具">
+<meta name="twitter:description" content="离线检测当前浏览器的 AV1 MP4 和 WebM 解码支持、流畅度预测及可用回退格式，并用内置原创短片验证实际播放。">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<header><div class="wrap bar"><div class="brand"><span class="mark" aria-hidden="true">◈</span> VIDEO LAB</div><span class="local">本地运行</span></div></header>
+<main class="wrap">
+  <div class="hero">
+    <div class="eyebrow">AV1 / BROWSER PLAYBACK</div>
+    <h1><span>AV1</span> 浏览器播放检测</h1>
+    <p>选择视频规格查看浏览器的能力预测，再用内置片段验证实际播放。</p>
+  </div>
+  <div class="grid">
+    <section class="panel" aria-labelledby="report-title">
+      <div class="panel-head"><h2 id="report-title">浏览器能力报告</h2><span class="section-id" aria-hidden="true">API</span></div>
+      <div class="fields">
+        <label>容器<select id="container"><option>MP4</option><option>WebM</option></select></label>
+        <label>分辨率<select id="size"><option value="720">720p</option><option value="1080" selected>1080p</option><option value="2160">2160p / 4K</option></select></label>
+        <label>帧率<select id="rate"><option value="30">30 fps</option><option value="60">60 fps</option></select></label>
+      </div>
+      <button id="detect" type="button">检测浏览器能力</button>
+      <dl class="results" aria-live="polite">
+        <div class="row"><dt class="result-label">AV1 解码支持</dt><dd id="supported">未知</dd></div>
+        <div class="row"><dt class="result-label">流畅度预测</dt><dd id="smooth">未知</dd></div>
+        <div class="row"><dt class="result-label">回退格式</dt><dd id="fallback">未知</dd></div>
+      </dl>
+      <p class="note" id="query">能力报告由浏览器接口提供。</p>
+    </section>
+    <section class="panel" aria-labelledby="test-title">
+      <div class="panel-head"><h2 id="test-title">实际试播</h2><span class="section-id" aria-hidden="true">PLAYBACK</span></div>
+      <div class="stage">
+        <video id="clip" poster="./orbit.webp" preload="none" playsinline muted disablepictureinpicture aria-label="原创静音短片《环轨》"></video>
+        <span class="chip" aria-hidden="true">ORBIT / AV1</span>
+      </div>
+      <div class="play-controls"><span class="sample">《环轨》 · 360p / 30 fps · 3 秒</span><button id="play" type="button">播放样片</button></div>
+      <div class="row"><span class="result-label">试播结果</span><span id="play-status" role="status">等待试播</span></div>
+      <p class="note">样片的容器随选择切换，分辨率和帧率固定，仅验证该样片的播放。</p>
+    </section>
+  </div>
+  <noscript><p class="note">启用 JavaScript 后即可检测和播放。</p></noscript>
+</main>
+<footer class="wrap">离线可用 · 不收集、存储或上传检测数据</footer>
+<script>
+'use strict';
+const byId = (id) => document.getElementById(id);
+const container = byId('container');
+const size = byId('size');
+const rate = byId('rate');
+const clip = byId('clip');
+const playButton = byId('play');
+const probe = document.createElement('video');
+const presets = {
+  720: { width: 1280, levels: ['05', '08'], bitrates: [2500000, 4000000] },
+  1080: { width: 1920, levels: ['08', '09'], bitrates: [5000000, 8000000] },
+  2160: { width: 3840, levels: ['12', '13'], bitrates: [14000000, 22000000] }
+};
+const fallbacks = [
+  ['H.264 / MP4', 'video/mp4; codecs="avc1.42001E"'],
+  ['VP9 / WebM', 'video/webm; codecs="vp09.00.10.08"'],
+  ['VP8 / WebM', 'video/webm; codecs="vp8"']
+];
+let reportRun = 0;
+let playbackRun = 0;
+let startupTimer;
+
+function show(id, label, state = '') {
+  const node = byId(id);
+  node.textContent = label;
+  node.dataset.state = state;
+}
+
+async function detect() {
+  const run = ++reportRun;
+  const height = Number(size.value);
+  const framerate = Number(rate.value);
+  const index = framerate === 60 ? 1 : 0;
+  const { width, levels, bitrates } = presets[height];
+  const bitrate = bitrates[index];
+  const mime = 'video/' + container.value.toLowerCase();
+  const contentType = mime + '; codecs="av01.0.' + levels[index] + 'M.08"';
+  byId('query').textContent = width + ' × ' + height + ' · ' + framerate + ' fps · ' +
+    bitrate / 1000000 + ' Mbps（设定码率）。回退格式为浏览器报告可尝试的基础编码。';
+
+  let fallbackLabel = '未知';
+  if (typeof probe.canPlayType === 'function') {
+    try {
+      const supported = fallbacks.filter(([, type]) => {
+        const answer = probe.canPlayType(type);
+        return answer === 'probably' || answer === 'maybe';
+      });
+      fallbackLabel = supported.map(([name]) => name).join('、') || '未报告可用格式';
+    } catch {}
+  }
+  show('fallback', fallbackLabel);
+  show('supported', '未知');
+  show('smooth', '未知');
+  if (typeof navigator.mediaCapabilities?.decodingInfo !== 'function') return;
+
+  show('supported', '检测中…');
+  show('smooth', '检测中…');
+  let timer;
+  try {
+    const result = await Promise.race([
+      navigator.mediaCapabilities.decodingInfo({
+        type: 'file', video: { contentType, width, height, bitrate, framerate }
+      }),
+      new Promise((resolve) => { timer = setTimeout(resolve, 5000); })
+    ]);
+    if (run !== reportRun) return;
+    show('supported', result?.supported === true ? '支持' : result?.supported === false ? '不支持' : '未知',
+      result?.supported === true ? 'ok' : result?.supported === false ? 'bad' : '');
+    if (result?.supported === true && typeof result.smooth === 'boolean') {
+      show('smooth', result.smooth ? '预计流畅' : '预计不流畅', result.smooth ? 'ok' : 'bad');
+    } else {
+      show('smooth', '未知');
+    }
+  } catch {
+    if (run === reportRun) {
+      show('supported', '未知');
+      show('smooth', '未知');
+    }
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+function finishPlayback(label, state) {
+  clearTimeout(startupTimer);
+  show('play-status', label, state);
+  playButton.disabled = false;
+  playButton.textContent = '重新试播';
+}
+
+function resetPlayback() {
+  ++playbackRun;
+  clearTimeout(startupTimer);
+  clip.pause();
+  clip.removeAttribute('src');
+  clip.load();
+  show('play-status', '等待试播 · ' + container.value);
+  playButton.disabled = false;
+  playButton.textContent = '播放样片';
+}
+
+playButton.addEventListener('click', async () => {
+  const run = ++playbackRun;
+  const format = container.value;
+  clip.src = format === 'MP4' ? './orbit.mp4' : './orbit.webm';
+  playButton.disabled = true;
+  show('play-status', '正在启动 · ' + format);
+  startupTimer = setTimeout(() => {
+    if (run !== playbackRun) return;
+    resetPlayback();
+    finishPlayback('试播超时 · ' + format, 'bad');
+  }, 12000);
+  try {
+    await clip.play();
+    if (run === playbackRun) show('play-status', '播放中 · ' + format, 'ok');
+  } catch (error) {
+    if (run !== playbackRun) return;
+    finishPlayback(error.name === 'NotAllowedError' ? '浏览器阻止播放 · ' + format : '试播失败 · ' + format, 'bad');
+  }
+});
+
+clip.addEventListener('ended', () => {
+  if (!clip.ended || !clip.hasAttribute('src')) return;
+  const metrics = clip.getVideoPlaybackQuality?.();
+  const frames = metrics?.totalVideoFrames > 0 ? ' · 掉帧 ' + metrics.droppedVideoFrames + '/' + metrics.totalVideoFrames : '';
+  finishPlayback('播放完成 · ' + container.value + frames, 'ok');
+});
+clip.addEventListener('error', () => {
+  if (clip.error && clip.hasAttribute('src')) finishPlayback('试播失败 · ' + container.value, 'bad');
+});
+container.addEventListener('change', resetPlayback);
+for (const field of [container, size, rate]) field.addEventListener('change', detect);
+byId('detect').addEventListener('click', detect);
+resetPlayback();
+detect();
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/mysql-explain-index-check/"><span class="ghub-tag">Tools</span><span>MySQL EXPLAIN 索引自检与慢查询练习台</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/reward-verifier-calculator/"><span class="ghub-tag">Tools</span><span>验证器误放与正奖励污染计算器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/http-404-triage/"><span class="ghub-tag">Tools</span><span>网站404处置决策台</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>
