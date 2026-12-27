@@ -1,0 +1,278 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Whisper 长录音转写分段计算器</title>
+<meta name="description" content="输入录音总时长、目标分段长度和重叠秒数，实时计算 Whisper 转写分段，预览时间轴并下载 CSV。纯静态离线工具，无需上传音频。">
+<style>
+:root{color-scheme:light;--paper:#f7f5ef;--panel:#fffefa;--ink:#222820;--muted:#5b6258;--line:#deded3;--green:#214e3a;--lime:#dbedb2;--orange:#f7ad71;font-family:system-ui,-apple-system,sans-serif}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink)}button,input{font:inherit}button{cursor:pointer}button:disabled{cursor:default;opacity:.45}button:focus-visible,input:focus-visible{outline:3px solid #50795d;outline-offset:3px}
+.wrap{width:min(1120px,calc(100% - 48px));margin:auto}.top{border-bottom:1px solid var(--line)}.top .wrap{height:63px;display:flex;align-items:center;justify-content:space-between;gap:12px}.brand{display:flex;align-items:center;gap:11px;font-weight:750}.mark{width:31px;height:31px;background:var(--green);border-radius:9px;display:inline-flex;align-items:center;justify-content:center;gap:3px}.mark i{width:2px;background:#e4f1bf;border-radius:3px;height:8px}.mark i:nth-child(2){height:16px}.mark i:nth-child(3){height:12px}.privacy{color:var(--green);font-size:.8rem}
+.hero{padding:53px 0 35px}.eyebrow{font:700 .77rem ui-monospace,monospace;letter-spacing:.16em;color:var(--green);display:flex;align-items:center;gap:10px}.eyebrow:before{content:"";width:20px;height:2px;background:currentColor}h1{font-size:clamp(2rem,5vw,4rem);letter-spacing:-.055em;line-height:1.12;margin:15px 0 13px}p{margin:0}.hero p,.hint{color:var(--muted);line-height:1.65}
+.workspace{display:grid;grid-template-columns:minmax(235px, .85fr) minmax(0,2fr);gap:18px;align-items:start}.card{background:var(--panel);border:1px solid var(--line);border-radius:17px;padding:22px}.settings h2,.list h2,.timeline h2{font-size:1.08rem;margin:0}.fields{display:grid;gap:16px;margin-top:20px}label{display:block;font-size:.87rem;font-weight:700;margin-bottom:6px}.inputbox{position:relative}.inputbox span{position:absolute;right:13px;top:10px;color:var(--muted);pointer-events:none;font-size:.86rem}input{width:100%;border:1px solid var(--line);background:#f8f8f1;color:var(--ink);border-radius:8px;padding:9px 37px 9px 12px;font-variant-numeric:tabular-nums}input:disabled{opacity:.55}.switch{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:#f0f0e8;padding:4px;border-radius:9px;margin-top:10px}.switch button{border:0;border-radius:6px;background:transparent;color:var(--ink);font-size:.85rem;padding:8px 3px}.switch button[aria-pressed=true]{background:var(--green);color:white}.hint{font-size:.79rem;margin-top:14px}.error{color:#a02e24;font-size:.86rem;margin-top:12px}
+.results{display:grid;gap:14px}.metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.metric{padding:14px 13px;border:1px solid var(--line);border-radius:12px;background:var(--panel)}.metric:last-child{background:#edf3df}.metric span{font-size:.77rem;color:var(--muted);display:block}.metric strong{font:700 clamp(.97rem,2.45vw,1.62rem) ui-monospace,monospace;display:block;margin-top:7px;overflow-wrap:anywhere}
+.timeline{background:#233d31;color:#fff;border-color:#233d31}.section-head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}.legend{display:flex;gap:12px;flex-wrap:wrap;color:#eef2e7;font-size:.75rem}.legend span:before{content:"";display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:5px;background:var(--lime)}.legend span+span:before{background:var(--orange)}.track{position:relative;height:48px;margin-top:19px;background:#344e41;border-radius:5px;overflow:hidden}.segment,.overlap{position:absolute}.segment{height:19px;background:var(--lime);border-radius:3px;box-shadow:inset 1px 0 #233d31}.segment:nth-child(even){background:#9fc6a7}.overlap{top:0;height:100%;background:var(--orange);opacity:.64}.axis{display:flex;justify-content:space-between;gap:8px;margin-top:7px;color:#eef2e7;font: .73rem ui-monospace,monospace}.timeline .hint{color:#eef2e7}
+.list{margin-top:18px}.download{border:0;border-radius:8px;background:var(--green);color:white;padding:9px 14px;font-size:.85rem;font-weight:700}.table-wrap{margin-top:13px;overflow-x:auto}table{width:100%;border-collapse:collapse;text-align:left;white-space:nowrap;font-size:.87rem;font-variant-numeric:tabular-nums}th,td{padding:10px 8px;border-bottom:1px solid var(--line)}th{font-weight:650;color:var(--muted);background:#f4f4ec}td:first-child{font-weight:750;color:var(--green)}.pager{display:flex;justify-content:flex-end;align-items:center;gap:8px;margin-top:13px;font-size:.8rem}.pager button{border:1px solid var(--line);background:var(--panel);border-radius:6px;padding:6px 9px;color:var(--ink)}footer{padding:22px 0 34px;color:var(--muted);font-size:.79rem}[hidden]{display:none!important}
+@media(max-width:700px){.wrap{width:calc(100% - 28px)}.workspace{grid-template-columns:1fr}.hero{padding:34px 0 24px}.card{padding:15px}.metric{padding:10px 7px}.metrics{gap:5px}.top .wrap{height:54px}th,td{padding:9px 6px}.axis{font-size:.65rem}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/audio-transcription-chunk-planner/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="Whisper 长录音转写分段计算器">
+<meta property="og:description" content="输入录音总时长、目标分段长度和重叠秒数，实时计算 Whisper 转写分段，预览时间轴并下载 CSV。纯静态离线工具，无需上传音频。">
+<meta property="og:url" content="https://yyh12366.github.io/tools/audio-transcription-chunk-planner/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="Whisper 长录音转写分段计算器">
+<meta name="twitter:description" content="输入录音总时长、目标分段长度和重叠秒数，实时计算 Whisper 转写分段，预览时间轴并下载 CSV。纯静态离线工具，无需上传音频。">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<header class="top"><div class="wrap"><div class="brand"><span class="mark" aria-hidden="true"><i></i><i></i><i></i></span>转写工具箱</div><span class="privacy">离线可用 · 无需上传</span></div></header>
+<main class="wrap">
+  <div class="hero"><div class="eyebrow">WHISPER / AUDIO TOOLS</div><h1>长录音转写分段计算器</h1><p>规划每一段的截取时间，预估重叠成本，再导出分段清单。</p></div>
+  <div class="workspace">
+    <section class="card settings" aria-labelledby="settings-title">
+      <h2 id="settings-title">分段设置</h2>
+      <div class="fields">
+        <div><label for="total">录音总时长</label><div class="inputbox"><input id="total" type="number" inputmode="decimal" min="0.001" max="604800" step="0.001" value="3720" required><span>秒</span></div></div>
+        <div><label for="length">目标分段长度</label><div class="inputbox"><input id="length" type="number" inputmode="decimal" min="0.001" max="604800" step="0.001" value="900" required><span>秒</span></div></div>
+        <div><label for="overlap">相邻片段重叠</label><div class="inputbox"><input id="overlap" type="number" inputmode="decimal" min="0" max="604800" step="0.001" value="30" required><span>秒</span></div></div>
+      </div>
+      <div class="switch" role="group" aria-label="分段方案">
+        <button type="button" id="zero-mode" aria-pressed="false">零重叠</button>
+        <button type="button" id="overlap-mode" aria-pressed="true">带重叠</button>
+      </div>
+      <p class="hint">以秒为单位，可输入到毫秒。例如 1 小时 2 分钟为 3720 秒。</p>
+      <p id="error" class="error" role="alert" hidden></p>
+    </section>
+    <div class="results" id="results">
+      <div class="metrics" aria-live="polite" aria-atomic="true">
+        <div class="metric"><span>分段数量</span><strong id="count"></strong></div>
+        <div class="metric"><span>末段长度</span><strong id="last"></strong></div>
+        <div class="metric"><span>额外处理时长</span><strong id="extra"></strong></div>
+      </div>
+      <section class="card timeline" aria-labelledby="timeline-title">
+        <div class="section-head"><h2 id="timeline-title">时间轴预览</h2><div class="legend"><span>分段范围</span><span>重叠区间</span></div></div>
+        <div id="track" class="track" aria-hidden="true"></div>
+        <div class="axis" aria-hidden="true"><span id="axis-start"></span><span id="axis-mid"></span><span id="axis-end"></span></div>
+        <p class="hint" id="timeline-note"></p>
+      </section>
+    </div>
+  </div>
+  <section class="card list" id="list" aria-labelledby="list-title">
+    <div class="section-head"><h2 id="list-title">分段清单</h2><button type="button" class="download" id="download">下载分段 CSV ↓</button></div>
+    <div class="table-wrap" tabindex="0" role="region" aria-label="分段起止时间表"><table>
+      <thead><tr><th scope="col">段号</th><th scope="col">起点</th><th scope="col">终点</th><th scope="col">长度</th><th scope="col">与前段重叠</th></tr></thead>
+      <tbody id="rows"></tbody>
+    </table></div>
+    <div class="pager" id="pager" hidden><button type="button" id="prev">上一页</button><span id="page-status" aria-live="polite"></span><button type="button" id="next">下一页</button></div>
+  </section>
+  <noscript><p class="hint">请启用 JavaScript 以计算分段和下载 CSV。</p></noscript>
+  <footer>所有计算都在当前浏览器内完成。</footer>
+</main>
+<script>
+'use strict';
+
+const byId = id => document.getElementById(id);
+const totalInput = byId('total');
+const lengthInput = byId('length');
+const overlapInput = byId('overlap');
+const zeroMode = byId('zero-mode');
+const overlapMode = byId('overlap-mode');
+const pageSize = 10;
+let useOverlap = true;
+let page = 0;
+let plan = null;
+
+function milliseconds(input) {
+  return input.validity.valid ? Math.round(input.valueAsNumber * 1000) : NaN;
+}
+
+function seconds(ms) {
+  return String(ms / 1000);
+}
+
+function timecode(ms) {
+  const whole = Math.floor(ms / 1000);
+  const pad = value => String(value).padStart(2, '0');
+  const fraction = ms % 1000;
+  return [Math.floor(whole / 3600), Math.floor(whole / 60) % 60, whole % 60].map(pad).join(':') +
+    (fraction ? '.' + String(fraction).padStart(3, '0') : '');
+}
+
+function segmentAt(current, index) {
+  const start = index * current.stride;
+  const end = Math.min(start + current.length, current.total);
+  return {start, end, duration: end - start, shared: index ? current.shared : 0};
+}
+
+function renderPage() {
+  const first = page * pageSize;
+  const stop = Math.min(first + pageSize, plan.count);
+  const fragment = document.createDocumentFragment();
+  for (let index = first; index < stop; index++) {
+    const segment = segmentAt(plan, index);
+    const row = document.createElement('tr');
+    for (const value of [index + 1, timecode(segment.start), timecode(segment.end),
+      seconds(segment.duration) + ' 秒', seconds(segment.shared) + ' 秒']) {
+      row.insertCell().textContent = value;
+    }
+    fragment.append(row);
+  }
+  byId('rows').replaceChildren(fragment);
+  const pages = Math.ceil(plan.count / pageSize);
+  byId('pager').hidden = pages <= 1;
+  byId('prev').disabled = page === 0;
+  byId('next').disabled = page + 1 === pages;
+  byId('page-status').textContent = (page + 1) + ' / ' + pages;
+}
+
+function renderTimeline() {
+  const track = byId('track');
+  track.replaceChildren();
+  const first = page * pageSize;
+  const stop = Math.min(first + pageSize, plan.count);
+  const zoom = plan.count > 60;
+  const start = zoom ? segmentAt(plan, first).start : 0;
+  const end = zoom ? segmentAt(plan, stop - 1).end : plan.total;
+  const span = end - start;
+  const ranges = document.createDocumentFragment();
+  const overlaps = document.createDocumentFragment();
+
+  function band(parent, className, left, right) {
+    const element = document.createElement('span');
+    element.className = className;
+    element.style.left = ((left - start) / span * 100) + '%';
+    element.style.width = ((right - left) / span * 100) + '%';
+    parent.append(element);
+    return element;
+  }
+
+  for (let index = zoom ? first : 0; index < (zoom ? stop : plan.count); index++) {
+    const segment = segmentAt(plan, index);
+    const bar = band(ranges, 'segment', segment.start, segment.end);
+    bar.style.top = (index % 2 ? 25 : 4) + 'px';
+    bar.title = '第 ' + (index + 1) + ' 段 · ' + timecode(segment.start) + ' – ' + timecode(segment.end);
+    if (segment.shared) {
+      band(overlaps, 'overlap', segment.start, segment.start + segment.shared);
+    }
+  }
+  track.append(ranges, overlaps);
+  byId('axis-start').textContent = timecode(start);
+  byId('axis-mid').textContent = timecode(start + Math.floor(span / 2));
+  byId('axis-end').textContent = timecode(end);
+  byId('timeline-note').textContent = zoom
+    ? '当前页第 ' + (first + 1) + '–' + stop + ' 段 · 翻页查看其他区间'
+    : '完整录音范围 · 分段交错排列，便于查看起止边界';
+}
+
+function update() {
+  const total = milliseconds(totalInput);
+  const length = milliseconds(lengthInput);
+  const shared = useOverlap ? milliseconds(overlapInput) : 0;
+  const stride = length - shared;
+  const count = 1 + Math.ceil(Math.max(0, total - length) / stride);
+  let message = '';
+  if (!Number.isFinite(total) || !Number.isFinite(length)) {
+    message = '总时长和目标分段长度须为 0.001 至 604800 秒，最多保留三位小数。';
+  } else if (!Number.isFinite(shared) || shared >= length) {
+    message = '重叠须为非负数且小于目标分段长度，最多保留三位小数。';
+  } else if (count > 100000) {
+    message = '分段超过 100000 段。请增大目标分段长度或减少重叠。';
+  }
+
+  byId('error').textContent = message;
+  byId('error').hidden = !message;
+  byId('results').hidden = Boolean(message);
+  byId('list').hidden = Boolean(message);
+  plan = message ? null : {total, length, shared, stride, count};
+  if (!plan) return;
+
+  page = 0;
+  byId('count').textContent = count.toLocaleString('zh-CN') + ' 段';
+  byId('last').textContent = seconds(segmentAt(plan, count - 1).duration) + ' 秒';
+  byId('extra').textContent = '+' + seconds((count - 1) * shared) + ' 秒';
+  renderPage();
+  renderTimeline();
+}
+
+function changeMode(enabled) {
+  useOverlap = enabled;
+  zeroMode.setAttribute('aria-pressed', String(!enabled));
+  overlapMode.setAttribute('aria-pressed', String(enabled));
+  overlapInput.disabled = !enabled;
+  update();
+}
+
+function changePage(offset) {
+  page += offset;
+  renderPage();
+  renderTimeline();
+}
+
+byId('download').addEventListener('click', () => {
+  if (!plan) return;
+  const lines = ['segment,start_seconds,end_seconds,duration_seconds,overlap_with_previous_seconds,start_time,end_time'];
+  for (let index = 0; index < plan.count; index++) {
+    const {start, end, duration, shared} = segmentAt(plan, index);
+    lines.push([index + 1, seconds(start), seconds(end), seconds(duration), seconds(shared),
+      timecode(start), timecode(end)].join(','));
+  }
+  const url = URL.createObjectURL(new Blob([lines.join('\r\n') + '\r\n'], {type: 'text/csv;charset=utf-8'}));
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = 'whisper-segments.csv';
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 10000);
+});
+
+for (const input of [totalInput, lengthInput, overlapInput]) input.addEventListener('input', update);
+zeroMode.addEventListener('click', () => changeMode(false));
+overlapMode.addEventListener('click', () => changeMode(true));
+byId('prev').addEventListener('click', () => changePage(-1));
+byId('next').addEventListener('click', () => changePage(1));
+update();
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/dialog-focus-demo/"><span class="ghub-tag">Tools</span><span>原生弹窗键盘交互案例</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/shell-argument-quoting/"><span class="ghub-tag">Tools</span><span>Bash 参数引号生成器：空格、变量与文件名</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/html-form-data-preview/"><span class="ghub-tag">Tools</span><span>HTML 表单提交预览器：复选框、同名字段与空值</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>
