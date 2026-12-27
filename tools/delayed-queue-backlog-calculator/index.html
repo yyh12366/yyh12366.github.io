@@ -1,0 +1,253 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>消息队列积压计算器｜延迟消息与清空时间</title>
+<meta name="description" content="估算持续或突发写入时的延迟消息等待量、到期积压峰值与清空时间。在浏览器离线计算，无需上传数据。">
+<style>
+:root{color-scheme:dark;--bg:#0b1520;--panel:#112131;--edge:#2a4053;--text:#edf5fa;--muted:#adbfce;--mint:#64e5c0;--gold:#ffbc79}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 80% 0%,#15374a 0%,transparent 46%),var(--bg);color:var(--text);font:15px/1.6 system-ui,sans-serif}main{max-width:1240px;margin:auto;padding:48px 32px 36px}header{border-bottom:1px solid var(--edge);padding-bottom:26px;margin-bottom:24px}.brand{display:flex;align-items:center;gap:9px;color:var(--mint);font-size:13px;letter-spacing:.14em}.mark{display:inline-grid;gap:3px}.mark i{display:block;width:17px;height:2px;background:var(--mint)}.mark i:nth-child(2){width:11px}.mark i:nth-child(3){width:6px}h1{font-size:clamp(30px,5vw,53px);line-height:1.15;letter-spacing:-.04em;margin:12px 0}h2{font-size:19px;margin:0}p{margin:0;color:var(--muted)}.workspace{display:grid;grid-template-columns:292px minmax(0,1fr);gap:18px;align-items:start}.panel{border:1px solid var(--edge);border-radius:18px;background:var(--panel);padding:20px}.section-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:16px}button,input{font:inherit}button{cursor:pointer;color:inherit}button:focus-visible,input:focus-visible{outline:2px solid var(--mint);outline-offset:3px}.example{border:1px solid var(--edge);background:#162c3c;border-radius:8px;padding:5px 9px;color:var(--mint);font-size:12px}.switch{display:grid;grid-template-columns:1fr 1fr;background:#0b1926;border:1px solid var(--edge);border-radius:10px;padding:4px;margin-bottom:15px}.switch button{border:0;border-radius:6px;background:transparent;color:var(--muted);padding:7px 3px}.switch [aria-pressed=true]{background:#244639;color:#a8f5da;font-weight:700}label{display:block;margin-top:11px;color:#dbe7ef;font-size:13px}.field{display:flex;align-items:center;margin-top:4px;border:1px solid var(--edge);border-radius:9px;background:#0c1a28}.field input{width:100%;min-width:0;background:none;color:var(--text);border:0;padding:8px 10px;font-variant-numeric:tabular-nums;border-radius:8px}.field span{flex:none;padding-right:10px;color:var(--muted);font-size:12px}.field:focus-within{border-color:var(--mint)}.metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:17px}.metric{padding:12px;background:#0c1a28;border:1px solid var(--edge);border-radius:11px;min-width:0}.metric span,.metric small{display:block;color:var(--muted);font-size:12px}.metric strong{display:block;margin:4px 0;font-size:clamp(18px,2.5vw,29px);line-height:1.16;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}.metric:first-child strong{color:var(--mint)}.metric:nth-child(2) strong{color:var(--gold)}.legend{display:flex;gap:15px;flex-wrap:wrap;font-size:12px;color:var(--muted)}.legend span::before{content:"";display:inline-block;width:13px;height:3px;vertical-align:middle;margin-right:6px;background:var(--mint);border-radius:5px}.legend span+span::before{background:var(--gold)}canvas{display:block;width:100%;height:250px;margin-top:6px}.status{border-left:3px solid var(--mint);padding:8px 11px;background:#132d33;border-radius:5px;font-size:13px;color:#d4eee7}.status.warn{border-color:var(--gold);color:#ffe0bd;background:#332b28}.details{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:18px}.details h2{margin-bottom:8px}.details p+p{margin-top:8px}code{color:#b7f4e2;overflow-wrap:anywhere}footer{margin-top:20px;color:var(--muted);font-size:12px}[hidden]{display:none!important}@media(max-width:830px){main{padding:26px 16px}.workspace{grid-template-columns:1fr}.inputs{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}.details{grid-template-columns:1fr}}@media(max-width:470px){.panel{padding:13px}.metrics{gap:5px}.metric{padding:7px}.metric strong{font-size:17px}.section-head{flex-wrap:wrap}canvas{height:220px}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/delayed-queue-backlog-calculator/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="消息队列积压计算器｜延迟消息与清空时间">
+<meta property="og:description" content="估算持续或突发写入时的延迟消息等待量、到期积压峰值与清空时间。在浏览器离线计算，无需上传数据。">
+<meta property="og:url" content="https://yyh12366.github.io/tools/delayed-queue-backlog-calculator/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="消息队列积压计算器｜延迟消息与清空时间">
+<meta name="twitter:description" content="估算持续或突发写入时的延迟消息等待量、到期积压峰值与清空时间。在浏览器离线计算，无需上传数据。">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<main>
+<header>
+<div class="brand"><span class="mark" aria-hidden="true"><i></i><i></i><i></i></span>队列容量规划</div>
+<h1>消息队列积压计算器</h1>
+<p>沿时间轴观察消息从延迟等待到到期消费，估算峰值与清空时间。</p>
+</header>
+<div class="workspace">
+<section class="panel" aria-labelledby="inputs-title">
+<div class="section-head"><h2 id="inputs-title">计算参数</h2><button class="example" id="example" type="button">载入 30 分钟算例</button></div>
+<div class="switch" role="group" aria-label="写入模式">
+<button type="button" id="continuous" aria-pressed="false">持续写入</button><button type="button" id="burst" aria-pressed="true">突发写入</button>
+</div>
+<div class="inputs">
+<label>写入速率<span class="field"><input id="rate" type="number" min="0" max="1000000000" step="any" value="120"><span>条 / 秒</span></span></label>
+<label>消息延迟<span class="field"><input id="delay" type="number" min="0" max="1000000000" step="any" value="30"><span>分钟</span></span></label>
+<label>消费者数量<span class="field"><input id="workers" type="number" min="0" max="1000000000" step="1" value="5"><span>个</span></span></label>
+<label>单消费者速率<span class="field"><input id="speed" type="number" min="0" max="1000000000" step="any" value="20"><span>条 / 秒</span></span></label>
+<label id="duration-field">突发写入时长<span class="field"><input id="duration" type="number" min="0" max="1000000000" step="any" value="10"><span>分钟</span></span></label>
+</div>
+</section>
+<section class="panel" aria-labelledby="timeline-title">
+<div class="section-head"><h2 id="timeline-title">积压时间轴</h2><div class="legend"><span>延迟等待</span><span>到期待处理</span></div></div>
+<div class="metrics" aria-live="polite">
+<div class="metric"><span>延迟等待峰值</span><strong id="waiting">—</strong><small id="waiting-note"></small></div>
+<div class="metric"><span>到期待处理峰值</span><strong id="backlog">—</strong><small id="backlog-note"></small></div>
+<div class="metric"><span>预计清空时间</span><strong id="clear">—</strong><small id="clear-note"></small></div>
+</div>
+<canvas id="chart" role="img" aria-label="延迟等待和到期待处理量随时间变化"></canvas>
+<p id="status" class="status" role="status"></p>
+</section>
+</div>
+<div class="details">
+<section class="panel"><h2>30 分钟延迟算例</h2><p>以 120 条/秒写入 10 分钟，5 个消费者各处理 20 条/秒。第 10 分钟有 72,000 条消息等待到期，第 30 分钟开始到期，第 40 分钟到期待处理量达到 12,000 条。</p><p>最后一批到期后再处理 2 分钟，从开始写入算起第 42 分钟清空。</p></section>
+<section class="panel"><h2>计算公式</h2><p>设 <code>λ</code> 为写入速率，<code>μ = 消费者数 × 单消费者速率</code>，<code>D</code> 为延迟秒数，<code>W</code> 为写入秒数（持续写入取无穷）。令 <code>A(t) = λ × min(max(t, 0), W)</code>。</p><p>延迟等待量为 <code>A(t) − A(t−D)</code>。到期阶段积压以 <code>max(0, λ−μ)</code> 增长，最后一批到期后以 <code>μ</code> 下降至零。突发写入有消息且 <code>μ &gt; 0</code> 时，清空时刻为 <code>D + W + W × max(0, λ−μ) / μ</code>。</p><p>模型从空队列开始，按恒定速率连续估算。持续到期期间，已有积压仅在 <code>μ &gt; λ</code> 时能以 <code>μ−λ</code> 的净速率消化。</p></section>
+</div>
+<footer>仅在当前页面计算数字，不采集或保存输入。</footer>
+</main>
+<script>
+'use strict';
+const get = id => document.getElementById(id);
+const fields = ['rate', 'delay', 'workers', 'speed', 'duration'].map(get);
+const chart = get('chart');
+const ctx = chart.getContext('2d');
+const number = new Intl.NumberFormat('zh-CN', {maximumFractionDigits: 2});
+const fmt = n => (n > 1e9 || (n > 0 && n < 0.01)) ? n.toExponential(2) : number.format(n);
+const minutes = seconds => fmt(seconds / 60) + ' 分钟';
+let burst = true;
+let plot;
+
+function calculate(rate, delay, workers, speed, duration, isBurst) {
+  const capacity = workers * speed;
+  const excess = Number((rate - Number(capacity.toPrecision(15))).toPrecision(15));
+  const growth = Math.max(0, excess);
+  const writing = isBurst ? duration : Infinity;
+  const arrivals = rate > 0 && writing > 0;
+  const waitPeak = rate * Math.min(delay, writing);
+  const backlogPeak = growth === 0 ? 0 : growth * writing;
+  const drain = arrivals && isBurst && capacity > 0 ? backlogPeak / capacity : 0;
+  const clear = !arrivals ? 0 : isBurst && capacity > 0 ? delay + duration + drain : Infinity;
+  const lastDue = delay + duration;
+  const end = isBurst
+    ? Math.max(60, Number.isFinite(clear) ? clear : lastDue) * 1.12
+    : Math.max(180, delay * 1.75);
+  const expected = [0, delay, end];
+  if (isBurst) expected.push(duration, lastDue);
+  if (Number.isFinite(clear)) expected.push(clear);
+  const points = [...new Set(expected)].filter(t => t <= end).sort((a, b) => a - b).map(t => {
+    const waitingSeconds = Math.max(0, Math.min(t, writing) - Math.max(0, t - delay));
+    const dueSeconds = Math.max(0, t - delay);
+    const backlog = t >= clear ? 0 : Math.max(0, growth * Math.min(dueSeconds, writing) - capacity * Math.max(0, dueSeconds - writing));
+    return {t, waiting: rate * waitingSeconds, backlog};
+  });
+  return {capacity, excess, waitPeak, backlogPeak, clear, drain, end, points};
+}
+
+function draw() {
+  if (!ctx) return;
+  const {width, height} = chart.getBoundingClientRect();
+  const ratio = window.devicePixelRatio || 1;
+  chart.width = Math.round(width * ratio);
+  chart.height = Math.round(height * ratio);
+  ctx.scale(ratio, ratio);
+  if (!plot) return;
+  const left = width < 450 ? 59 : 73;
+  const right = width - 14;
+  const top = 22;
+  const bottom = height - 46;
+  const peak = Math.max(1, ...plot.points.map(p => Math.max(p.waiting, p.backlog)));
+  const magnitude = 10 ** Math.floor(Math.log10(peak));
+  const ceiling = Math.ceil(peak / magnitude) * magnitude;
+  const x = t => left + t / plot.end * (right - left);
+  const y = count => bottom - count / ceiling * (bottom - top);
+  ctx.font = '11px system-ui';
+  ctx.fillStyle = '#adbfce';
+  ctx.textAlign = 'left';
+  ctx.fillText('消息量（条）', 0, 11);
+  ctx.textAlign = 'right';
+  for (let i = 0; i <= 4; i++) {
+    const value = ceiling * i / 4;
+    const line = y(value);
+    ctx.strokeStyle = '#2a4053';
+    ctx.beginPath();
+    ctx.moveTo(left, line);
+    ctx.lineTo(right, line);
+    ctx.stroke();
+    ctx.fillText(fmt(value), left - 8, line + 4);
+  }
+  const ticks = width < 450 ? 3 : 5;
+  for (let i = 0; i <= ticks; i++) {
+    const t = plot.end * i / ticks;
+    ctx.textAlign = i === ticks ? 'right' : 'center';
+    ctx.fillText(fmt(t / 60), x(t), bottom + 17);
+  }
+  ctx.textAlign = 'right';
+  ctx.fillText('自开始写入（分钟）', right, height - 6);
+  for (const [key, color] of [['waiting', '#64e5c0'], ['backlog', '#ffbc79']]) {
+    ctx.beginPath();
+    plot.points.forEach((p, i) => i ? ctx.lineTo(x(p.t), y(p[key])) : ctx.moveTo(x(p.t), y(p[key])));
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 2.4;
+    ctx.setLineDash(key === 'backlog' ? [6, 4] : []);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.lineWidth = 1;
+  }
+}
+
+function mode(next) {
+  burst = next;
+  get('burst').setAttribute('aria-pressed', String(burst));
+  get('continuous').setAttribute('aria-pressed', String(!burst));
+  get('duration-field').hidden = !burst;
+  refresh();
+}
+
+function refresh() {
+  const active = burst ? fields : fields.slice(0, 4);
+  const invalid = active.some(field => !field.validity.valid || !Number.isFinite(field.valueAsNumber));
+  const status = get('status');
+  if (invalid) {
+    plot = null;
+    for (const id of ['waiting', 'backlog', 'clear']) {
+      get(id).textContent = '—';
+      get(id + '-note').textContent = '';
+    }
+    status.classList.add('warn');
+    status.textContent = '请输入 0 至 10 亿之间的数字，消费者数量须为整数。';
+    chart.setAttribute('aria-label', '参数无效，时间轴暂无数据');
+    draw();
+    return;
+  }
+  const [rate, delay, workers, speed, duration] = fields.map(field => field.valueAsNumber);
+  plot = calculate(rate, delay * 60, workers, speed, duration * 60, burst);
+  const {capacity, excess, waitPeak, backlogPeak, clear, drain} = plot;
+  const blocked = !burst && excess >= 0;
+  get('waiting').textContent = fmt(waitPeak);
+  get('waiting-note').textContent = '条';
+  get('backlog').textContent = Number.isFinite(backlogPeak) ? fmt(backlogPeak) : '持续增长';
+  get('backlog-note').textContent = Number.isFinite(backlogPeak) ? '条' : '无有限峰值';
+  get('clear').textContent = Number.isFinite(clear) ? minutes(clear) : burst ? '无法清空' : '持续运行';
+  get('clear-note').textContent = Number.isFinite(clear) ? '自开始写入' : burst ? '消费吞吐为零' : '写入无预定结束时间';
+  status.classList.toggle('warn', blocked || (burst && !Number.isFinite(clear)));
+  const throughput = '消费吞吐 ' + fmt(capacity) + ' 条/秒。';
+  if (blocked) {
+    status.textContent = throughput + '消费吞吐低于或等于持续到期速率，无法清空已有积压。' +
+      (excess > 0 ? '到期后每秒新增 ' + fmt(excess) + ' 条待处理消息。' : '从空队列开始时，到期待处理量为零。');
+  } else if (!burst) {
+    status.textContent = throughput + '已有到期积压可按 ' + fmt(-excess) + ' 条/秒净消化。';
+  } else if (clear === 0) {
+    status.textContent = throughput + '本次没有写入消息。';
+  } else {
+    status.textContent = throughput + (Number.isFinite(clear)
+      ? '最后一批在第 ' + minutes((delay + duration) * 60) + '到期，到期后再需 ' + minutes(drain) + '清空。'
+      : '消息到期后会留在待处理队列中。');
+  }
+  chart.setAttribute('aria-label', '延迟等待峰值 ' + fmt(waitPeak) + ' 条，到期待处理峰值 ' +
+    (Number.isFinite(backlogPeak) ? fmt(backlogPeak) + ' 条' : '持续增长') + '，预计清空时间 ' + get('clear').textContent);
+  draw();
+}
+
+fields.forEach(field => field.addEventListener('input', refresh));
+get('continuous').addEventListener('click', () => mode(false));
+get('burst').addEventListener('click', () => mode(true));
+get('example').addEventListener('click', () => {
+  fields.forEach((field, index) => { field.value = [120, 30, 5, 20, 10][index]; });
+  mode(true);
+});
+window.addEventListener('resize', draw);
+refresh();
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/sse-stream-playground/"><span class="ghub-tag">Tools</span><span>SSE 流式响应调试器：分包、空行与结束标记</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/stm32-timer-calculator/"><span class="ghub-tag">Tools</span><span>STM32 定时器计算器：PSC、ARR 与 PWM 频率</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/json-lines-validator/"><span class="ghub-tag">Tools</span><span>JSONL 校验与 JSON 数组转换器</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>
