@@ -1,0 +1,357 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>年假怎么拼周末？连休排期计算器</title>
+<meta name="description" content="用年假拼周末，计算连续休假方案。自定义每周休息日、节假日、调休补班和可请假日，按连休天数或请假天数排序，查看每套方案的起止日期和具体请假日。">
+<style>
+:root{color-scheme:light;--ink:#142c29;--muted:#526863;--teal:#126153;--line:#dbe5e0;--paper:#f3f6f2;--mint:#d9f3e7;--white:#fff; font:15px/1.55 system-ui,sans-serif}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink)}button,input,select{font:inherit;color:inherit}button,select{cursor:pointer}button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #14876d;outline-offset:3px}
+.wrap{width:min(1152px,calc(100% - 48px));margin:auto}.top{background:#fff;border-bottom:1px solid var(--line)}.top .wrap{display:flex;align-items:center;justify-content:space-between;min-height:66px;gap:12px}.brand{display:flex;align-items:center;gap:10px;font-weight:800}.logo{display:grid;place-items:center;width:32px;height:32px;background:var(--teal);color:#fff;border-radius:9px}.quiet{color:var(--muted);font-size:.83rem}
+.hero{position:relative;isolation:isolate;overflow:hidden;margin:28px 0 22px;padding:33px 38px;border-radius:24px;background:#123e36;color:#fff}.hero::after{content:"";position:absolute;z-index:-1;right:-40px;top:-170px;width:510px;height:510px;border-radius:50%;background:repeating-radial-gradient(circle,transparent 0 22px,#a6dbc025 23px 24px,transparent 25px 36px);mask-image:linear-gradient(90deg,transparent,#000)}.hero small{color:#b9e9d1;font-weight:700;letter-spacing:.15em}.hero h1{font-size:clamp(31px,5vw,58px);letter-spacing:-.055em;line-height:1.13;margin:10px 0 12px}.hero p{color:#def0e8;margin:0;max-width:470px}
+.grid{display:grid;grid-template-columns:minmax(256px, .81fr) minmax(0,1.75fr);gap:20px;align-items:start}.card{background:#fff;border:1px solid var(--line);border-radius:19px;padding:23px;box-shadow:0 4px 14px #173b3007}h2{font-size:20px;margin:0 0 5px;letter-spacing:-.025em}p{margin:0}.section{margin-top:19px}label,legend{font-weight:700;font-size:.88rem}fieldset{min-width:0;border:0;padding:0;margin:19px 0 0}legend{padding:0;margin-bottom:7px}.fields{display:grid;gap:9px}.field{display:grid;gap:4px}input[type=date],input[type=number],select{width:100%;min-width:0;min-height:42px;border:1px solid var(--line);background:#f8faf8;border-radius:9px;padding:6px 9px}.week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}.week label{cursor:pointer;position:relative}.week input{position:absolute;opacity:0}.week span{display:grid;place-items:center;min-height:39px;border:1px solid var(--line);border-radius:8px;background:#f8faf8}.week input:checked+span{background:var(--mint);border-color:#93cbb8;color:#104b3c}.week input:focus-visible+span{outline:3px solid #14876d}.action{min-height:42px;border-radius:9px;padding:7px 12px;border:1px solid var(--line);background:#fff;font-weight:700}.action:hover{border-color:#6eae98}.demo{width:100%;margin-top:13px}.primary{background:var(--teal);border-color:var(--teal);color:#fff;width:100%;margin-top:18px}
+.head,.month,.results-head{display:flex;align-items:center;justify-content:space-between;gap:10px}.month{margin:16px 0 6px}.month strong{font-size:18px;font-variant-numeric:tabular-nums}.nav{width:42px;padding:0;font-size:22px}.nav:disabled{opacity:.35;cursor:default}.modes{display:flex;flex-wrap:wrap;gap:5px;margin:13px 0 0}.modes button{font-size:.78rem;min-height:35px;padding:4px 8px}.modes [aria-pressed=true]{background:#e6f4ee;border-color:#72a995;color:#114c3e}.calendar{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}.dow{text-align:center;color:var(--muted);font-size:.78rem;padding:3px 0 5px}.day{border:1px solid #e4ebe7;border-radius:9px;min-height:53px;padding:5px 2px;background:#f8faf8;display:grid;align-content:center;justify-items:center;gap:1px;font-weight:750;line-height:1.15}.day small{font-size:.67rem;font-weight:600}.day:disabled{opacity:.34;cursor:default}.day:not(:disabled):hover{border-color:#397e69}.rest{background:#e6f4ee;color:#205c49}.holiday{background:#e0f0da;color:#2f5d29}.blocked{background:#fce9dd;color:#7c3c23}.leave{background:#ece8fa;color:#523b87}.highlight{box-shadow:inset 0 0 0 2px #14705a}.results{margin:20px 0}.results-head select{width:auto}.plans{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:13px}.plan{text-align:left;border:1px solid var(--line);border-radius:12px;background:#f8faf8;padding:13px;overflow-wrap:anywhere}.plan[aria-pressed=true]{border-color:#428b75;background:#eaf6f0}.plan b,.plan span,.plan small{display:block}.plan b{color:var(--teal);font-size:18px}.plan span{font-size:.84rem;font-weight:700;margin:4px 0}.plan small{font-size:.78rem;color:var(--muted)}.notice{color:#853b24;margin-top:10px}footer{padding:0 0 28px}
+@media(max-width:720px){.wrap{width:calc(100% - 24px)}.hero{padding:25px 20px;margin-top:15px}.grid{grid-template-columns:1fr;gap:12px}.card{padding:15px}.results{margin:12px 0}.plans{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:420px){.plans{grid-template-columns:1fr}.calendar{gap:3px}.day{min-height:45px}.results-head{flex-wrap:wrap}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/annual-leave-bridge-planner/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="年假怎么拼周末？连休排期计算器">
+<meta property="og:description" content="用年假拼周末，计算连续休假方案。自定义每周休息日、节假日、调休补班和可请假日，按连休天数或请假天数排序，查看每套方案的起止日期和具体请假日。">
+<meta property="og:url" content="https://yyh12366.github.io/tools/annual-leave-bridge-planner/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="年假怎么拼周末？连休排期计算器">
+<meta name="twitter:description" content="用年假拼周末，计算连续休假方案。自定义每周休息日、节假日、调休补班和可请假日，按连休天数或请假天数排序，查看每套方案的起止日期和具体请假日。">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<header class="top"><div class="wrap"><div class="brand"><span class="logo" aria-hidden="true">▦</span> 年假拼假日历</div><span class="quiet">离线计算 · 无需账号</span></div></header>
+<main class="wrap">
+  <section class="hero"><small>连休排期计算器</small><h1>年假怎么拼周末？</h1><p>把年假放在合适的工作日，把周末和自定义节假日连成一段完整假期。</p></section>
+  <div class="grid">
+    <form class="card" id="settings">
+      <h2>排期设置</h2><p class="quiet" id="scenario">当前为虚构跨年示例，请按实际排班修改。</p>
+      <div class="fields section">
+        <label class="field">开始日期<input id="start" type="date" min="1900-01-01" max="9999-12-31" required></label>
+        <label class="field">结束日期<input id="end" type="date" min="1900-01-01" max="9999-12-31" required></label>
+      </div>
+      <fieldset><legend>每周休息日</legend><div class="week" id="week"></div></fieldset>
+      <label class="field section">可用年假天数<input id="budget" type="number" min="0" max="3660" step="1" required></label>
+      <button class="action primary" type="submit">计算连休方案</button>
+      <button class="action demo" type="button" id="example">载入虚构跨年示例</button>
+      <button class="action demo" type="button" id="clear">清除日期标记</button>
+      <p id="error" class="notice" role="alert" hidden></p>
+    </form>
+    <section class="card" aria-labelledby="calendar-title">
+      <h2 id="calendar-title">日历标记</h2><p class="quiet">普通工作日默认可请假。补班日默认必须出勤，可用「可请假」覆盖。</p>
+      <div class="modes" role="group" aria-label="日期标记类型" id="modes">
+        <button type="button" class="action" data-mode="holiday" aria-pressed="true">节假日</button>
+        <button type="button" class="action" data-mode="blocked" aria-pressed="false">补班</button>
+        <button type="button" class="action" data-mode="leave" aria-pressed="false">可请假</button>
+        <button type="button" class="action" data-mode="default" aria-pressed="false">恢复默认</button>
+      </div>
+      <div class="month"><button class="action nav" type="button" id="prev" aria-label="上个月">‹</button><strong id="month" aria-live="polite"></strong><button class="action nav" type="button" id="next" aria-label="下个月">›</button></div>
+      <div id="calendar" class="calendar" aria-label="月历"></div>
+    </section>
+  </div>
+  <section class="card results" aria-labelledby="results-title">
+    <div class="results-head"><h2 id="results-title">连休方案</h2><select id="sort" aria-label="方案排序"><option value="length">最长连休优先</option><option value="cost">最少请假优先</option></select></div>
+    <p class="quiet" id="status" aria-live="polite"></p>
+    <div class="plans" id="plans"></div><button id="more" class="action demo" type="button" hidden>显示更多方案</button>
+  </section>
+  <footer class="quiet">日期和标记仅在当前页面使用，刷新后恢复虚构示例。</footer>
+</main>
+<script>
+'use strict';
+const byId = id => document.getElementById(id);
+const dayMs = 86400000;
+const weekdays = ['一','二','三','四','五','六','日'];
+const toDay = value => Date.parse(value + 'T00:00:00Z') / dayMs;
+const dateAt = day => new Date(day * dayMs);
+const iso = day => dateAt(day).toISOString().slice(0, 10);
+const weekday = day => (dateAt(day).getUTCDay() + 6) % 7;
+const monthOf = day => {
+  const date = dateAt(day);
+  return Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), 1) / dayMs;
+};
+const shiftMonth = (day, offset) => {
+  const date = dateAt(day);
+  return Date.UTC(date.getUTCFullYear(), date.getUTCMonth() + offset, 1) / dayMs;
+};
+const typeNames = {holiday:'节假日', blocked:'补班', leave:'可请假', rest:'休息', work:'工作日'};
+const marks = new Map();
+let range, month, selected, plans = [], visible, mode = 'holiday';
+
+for (const [index, name] of weekdays.entries()) {
+  const label = document.createElement('label');
+  const input = document.createElement('input');
+  input.type = 'checkbox';
+  input.setAttribute('aria-label', '星期' + name + '休息');
+  input.value = index;
+  const caption = document.createElement('span');
+  caption.textContent = name;
+  label.append(input, caption);
+  byId('week').append(label);
+}
+
+function typeOf(day) {
+  return marks.get(day) ?? (range.rest.has(weekday(day)) ? 'rest' : 'work');
+}
+
+// Each sequence between mandatory workdays is partitioned into free runs
+// and individual leave days. For each leave count, enumerate windows with
+// every adjacent free day included.
+function* enumerate(start, end, budget, typeAt) {
+  let cursor = start;
+  while (cursor <= end) {
+    if (typeAt(cursor) === 'blocked') {
+      cursor++;
+      continue;
+    }
+    const segmentStart = cursor;
+    const leave = [];
+    while (cursor <= end && typeAt(cursor) !== 'blocked') {
+      const type = typeAt(cursor);
+      if (type === 'work' || type === 'leave') leave.push(cursor);
+      cursor++;
+    }
+    const limits = [segmentStart - 1, ...leave, cursor];
+    for (let left = 0; left <= leave.length; left++) {
+      for (let cost = 0; cost <= Math.min(budget, leave.length - left); cost++) {
+        const from = limits[left] + 1;
+        const to = limits[left + cost + 1] - 1;
+        if (to >= from) yield {from, to, cost, leave, offset:left, length:to - from + 1};
+      }
+    }
+  }
+}
+
+function renderCalendar() {
+  const date = dateAt(month);
+  byId('month').textContent = date.getUTCFullYear() + ' 年 ' + (date.getUTCMonth() + 1) + ' 月';
+  byId('prev').disabled = month <= monthOf(range.start);
+  byId('next').disabled = month >= monthOf(range.end);
+  const fragment = document.createDocumentFragment();
+  for (const name of weekdays) {
+    const heading = document.createElement('span');
+    heading.className = 'dow';
+    heading.textContent = name;
+    fragment.append(heading);
+  }
+  for (let i = 0; i < weekday(month); i++) fragment.append(document.createElement('span'));
+  const nextMonth = shiftMonth(month, 1);
+  for (let day = month; day < nextMonth; day++) {
+    const button = document.createElement('button');
+    const type = typeOf(day);
+    button.type = 'button';
+    button.className = 'day ' + type;
+    button.dataset.day = day;
+    button.textContent = dateAt(day).getUTCDate();
+    button.disabled = day < range.start || day > range.end;
+    const highlighted = selected && day >= selected.from && day <= selected.to;
+    button.classList.toggle('highlight', Boolean(highlighted));
+    button.setAttribute('aria-label', iso(day) + ' ' + typeNames[type] + (highlighted ? '，方案内' : ''));
+    if (type !== 'work') {
+      const caption = document.createElement('small');
+      caption.textContent = typeNames[type];
+      button.append(caption);
+    }
+    fragment.append(button);
+  }
+  byId('calendar').replaceChildren(fragment);
+}
+
+const pageSize = 9;
+function refreshPlans() {
+  const costFirst = byId('sort').value === 'cost';
+  // Keep the sorted results compact even for long, unrestricted ranges.
+  // Group by primary and secondary sort keys, preserving ascending start date.
+  const groups = new Map();
+  let total = 0;
+  for (const plan of enumerate(range.start, range.end, range.budget, typeOf)) {
+    const key = costFirst ? plan.cost * 3661 + (3660 - plan.length) :
+      (3660 - plan.length) * 3661 + plan.cost;
+    let group = groups.get(key);
+    if (!group) {
+      group = [];
+      groups.set(key, group);
+    }
+    if (group.length <= visible) group.push(plan);
+    total++;
+  }
+  plans = [];
+  for (const key of [...groups.keys()].sort((a,b) => a-b)) {
+    const group = groups.get(key);
+    plans.push(...group.slice(0, visible - plans.length));
+    if (plans.length >= visible) break;
+  }
+  byId('status').textContent = total ? '共 ' + total + ' 套 · 点击方案可在日历中查看' : '当前设置下没有可用的连休方案。';
+  byId('more').hidden = plans.length >= total;
+  renderPlans();
+}
+
+function renderPlans() {
+  const fragment = document.createDocumentFragment();
+  for (const plan of plans) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'plan';
+    button.setAttribute('aria-pressed', String(selected?.from === plan.from && selected?.to === plan.to));
+    const heading = document.createElement('b');
+    heading.textContent = '连休 ' + plan.length + ' 天 · 请假 ' + plan.cost + ' 天';
+    const dates = document.createElement('span');
+    dates.textContent = iso(plan.from) + ' 至 ' + iso(plan.to);
+    const details = document.createElement('small');
+    details.textContent = plan.cost ? '请假日：' + plan.leave.slice(plan.offset, plan.offset + plan.cost).map(iso).join('、') : '无需请假';
+    button.append(heading, dates, details);
+    button.addEventListener('click', () => {
+      selected = plan;
+      month = monthOf(plan.from);
+      renderCalendar();
+      for (const item of byId('plans').children) item.setAttribute('aria-pressed', String(item === button));
+    });
+    fragment.append(button);
+  }
+  byId('plans').replaceChildren(fragment);
+}
+
+function update(resetMonth = false) {
+  const start = toDay(byId('start').value);
+  const end = toDay(byId('end').value);
+  const budget = byId('budget').valueAsNumber;
+  const error = byId('error');
+  let message = '';
+  if (!byId('settings').checkValidity() || !Number.isFinite(start) || !Number.isFinite(end)) {
+    message = '请输入有效日期和非负整数年假天数。';
+  } else if (end < start) {
+    message = '结束日期须等于或晚于开始日期。';
+  } else if (end - start >= 3660) {
+    message = '日期范围最多为 3660 天。';
+  }
+  error.textContent = message;
+  error.hidden = !message;
+  if (message) {
+    range = null;
+    byId('calendar').replaceChildren();
+    byId('month').textContent = '';
+    byId('prev').disabled = byId('next').disabled = true;
+    byId('plans').replaceChildren();
+    byId('status').textContent = '修正设置后查看方案。';
+    byId('more').hidden = true;
+    return;
+  }
+  const rest = new Set([...byId('week').querySelectorAll(':checked')].map(input => Number(input.value)));
+  range = {start, end, budget, rest};
+  if (resetMonth || month === undefined || month < monthOf(start) || month > monthOf(end)) month = monthOf(start);
+  selected = null;
+  visible = pageSize;
+  renderCalendar();
+  refreshPlans();
+}
+
+function loadExample() {
+  byId('start').value = '2027-12-27';
+  byId('end').value = '2028-01-16';
+  byId('budget').value = '3';
+  for (const input of byId('week').querySelectorAll('input')) input.checked = Number(input.value) >= 5;
+  marks.clear();
+  marks.set(toDay('2027-12-31'), 'holiday');
+  marks.set(toDay('2028-01-03'), 'holiday');
+  marks.set(toDay('2028-01-02'), 'blocked');
+  byId('scenario').textContent = '当前为虚构跨年示例，请按实际排班修改。';
+  update(true);
+}
+
+function custom() {
+  byId('scenario').textContent = '当前为自定义排期，请核对每周休息日和日期标记。';
+}
+byId('settings').addEventListener('submit', event => {
+  event.preventDefault();
+  update();
+});
+byId('settings').addEventListener('change', event => {
+  custom();
+  update(event.target.id === 'start');
+});
+byId('example').addEventListener('click', loadExample);
+byId('clear').addEventListener('click', () => {
+  marks.clear();
+  custom();
+  update();
+});
+byId('modes').addEventListener('click', event => {
+  const button = event.target.closest('[data-mode]');
+  if (!button) return;
+  mode = button.dataset.mode;
+  for (const item of byId('modes').children) item.setAttribute('aria-pressed', String(item === button));
+});
+byId('calendar').addEventListener('click', event => {
+  const button = event.target.closest('[data-day]');
+  if (!button || button.disabled) return;
+  const day = Number(button.dataset.day);
+  if (mode === 'default') marks.delete(day);
+  else marks.set(day, mode);
+  custom();
+  update();
+  byId('calendar').querySelector('[data-day="' + day + '"]')?.focus();
+});
+for (const [id, offset] of [['prev', -1], ['next', 1]]) {
+  byId(id).addEventListener('click', () => {
+    month = shiftMonth(month, offset);
+    renderCalendar();
+  });
+}
+byId('sort').addEventListener('change', () => {
+  if (!range) return;
+  visible = pageSize;
+  refreshPlans();
+});
+byId('more').addEventListener('click', () => {
+  const previous = visible;
+  visible += pageSize;
+  refreshPlans();
+  byId('plans').children[previous]?.focus();
+});
+loadExample();
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/kubernetes-hpa-calculator/"><span class="ghub-tag">Tools</span><span>Kubernetes HPA 副本数计算器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/api-concurrency-calculator/"><span class="ghub-tag">Tools</span><span>API 并发计算器：QPS、响应时间与在途请求</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/task-assignment-matrix/"><span class="ghub-tag">Tools</span><span>任务分配计算器：按工时求最优匹配</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>
