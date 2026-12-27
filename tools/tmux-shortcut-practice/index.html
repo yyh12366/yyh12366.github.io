@@ -1,0 +1,371 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>tmux 快捷键练习器｜分屏、窗格与会话</title>
+<meta name="description" content="离线练习 tmux 快捷键：自选前缀，用键盘或触屏新建窗口、分割和切换窗格、分离与恢复模拟会话，并打印快捷键速查卡。">
+<style>
+:root{color-scheme:dark;--bg:#13111c;--surface:#1c1928;--edge:#373146;--muted:#b1a9c4;--ink:#f4efff;--lime:#dcfa87;--purple:#bfadff;--mono:ui-monospace,SFMono-Regular,Consolas,monospace}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(ellipse at 45% 0%,#241b39,transparent 58%),var(--bg);color:var(--ink);font:15px/1.6 system-ui,sans-serif}
+main,header,footer{width:min(1120px,calc(100% - 40px));margin:auto}
+header{display:flex;align-items:center;justify-content:space-between;padding:22px 0;border-bottom:1px solid var(--edge);gap:12px}
+.brand{display:flex;align-items:center;gap:10px;font:700 15px var(--mono)}
+.mark{background:var(--lime);color:#202511;border-radius:8px;padding:8px 10px}
+button,select{font:inherit;color:inherit;background:#272235;border:1px solid #484058;border-radius:8px;padding:7px 12px;cursor:pointer}
+button:hover,select:hover{border-color:var(--purple)}
+:focus-visible{outline:2px solid var(--lime);outline-offset:3px}
+.hero{padding:40px 0 25px}
+.eyebrow{font:700 12px var(--mono);letter-spacing:.13em;color:var(--lime)}
+h1{font-size:clamp(30px,5vw,52px);line-height:1.15;letter-spacing:-.04em;margin:12px 0}
+h2{font-size:17px;margin:0}
+p{margin:8px 0;color:var(--muted)}
+.grid{display:grid;grid-template-columns:minmax(0,2.1fr) minmax(285px,1fr);gap:18px;align-items:start}
+.card{background:var(--surface);border:1px solid var(--edge);border-radius:15px;min-width:0;overflow:hidden}
+.bar,.control,.status,.section-head,.screen-keys,.events{padding:12px 15px}
+.bar,.control,.section-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.bar{background:#262131;border-bottom:1px solid var(--edge)}
+.dots{color:var(--purple);letter-spacing:3px;font-size:11px}
+.mono,code,kbd{font-family:var(--mono)}
+.badge{font:12px var(--mono);color:var(--lime);background:#303821;padding:5px 8px;border-radius:5px}
+.control{border-bottom:1px solid var(--edge);font-size:13px}
+.control label{color:var(--muted)}
+.control select{margin-left:6px}
+.tabs{display:flex;gap:5px;overflow:auto;padding:8px 10px;background:#171420}
+.tabs button{white-space:nowrap;font:12px var(--mono)}
+.tabs .current{color:var(--lime);border-color:#77834f}
+.display{height:320px;background:#100e17;padding:9px;display:flex}
+.tree,.pane{flex:1;min-width:0;min-height:0;display:flex;gap:4px}
+.pane{display:block;overflow:auto;padding:10px;border:1px solid #392f48;border-radius:5px;background:#171420;font:13px/1.5 var(--mono)}
+.pane.active{border-color:var(--lime);background:#1c1c22}
+.pane span{color:var(--muted)}
+.prompt{color:var(--lime);margin-top:5px}
+.status{font:12px var(--mono);background:#302847;color:#e1d5ff;overflow-wrap:anywhere}
+.events{border-top:1px solid var(--edge);font-size:13px;color:var(--muted);min-height:46px}
+.screen-keys{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.screen-keys button{font-family:var(--mono);min-width:37px}
+.screen-keys .prefix, .resume button{background:var(--lime);color:#202511;font-weight:700}
+.screen-keys .armed{background:var(--purple);color:#211932}
+.section-head{border-bottom:1px solid var(--edge)}
+.reference{padding:4px 15px 12px}
+.ref-row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 0;border-bottom:1px solid var(--edge);font-size:13px}
+.ref-row:last-child{border-bottom:0}
+kbd{display:inline-block;padding:2px 5px;border:1px solid #534962;border-radius:4px;background:#2b243a;color:#eee4ff;white-space:nowrap}
+.note{padding:0 15px 14px;font-size:13px}
+.resume{display:grid;place-content:center;justify-items:center;text-align:center;width:100%;gap:9px}
+.resume code{overflow-wrap:anywhere}
+footer{border-top:1px solid var(--edge);margin-top:25px;margin-bottom:20px;padding-top:12px;color:var(--muted);font-size:12px}
+[hidden]{display:none!important}
+@media(max-width:790px){.grid{grid-template-columns:1fr}.hero{padding-top:28px}}
+@media(max-width:420px){main,header,footer{width:calc(100% - 24px)}.display{height:260px}.pane{padding:5px}.screen-keys button{min-height:42px}}
+@media print{body{background:white;color:black;color-scheme:light}header,.hero,.sim,footer,.print-hide{display:none!important}main,.grid{display:block;width:100%}.card{background:white;border:1px solid #555;break-inside:avoid}.section-head,.ref-row{border-color:#aaa}p,.note{color:#222}kbd{background:white;color:black;border-color:#555}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/tmux-shortcut-practice/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="tmux 快捷键练习器｜分屏、窗格与会话">
+<meta property="og:description" content="离线练习 tmux 快捷键：自选前缀，用键盘或触屏新建窗口、分割和切换窗格、分离与恢复模拟会话，并打印快捷键速查卡。">
+<meta property="og:url" content="https://yyh12366.github.io/tools/tmux-shortcut-practice/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="tmux 快捷键练习器｜分屏、窗格与会话">
+<meta name="twitter:description" content="离线练习 tmux 快捷键：自选前缀，用键盘或触屏新建窗口、分割和切换窗格、分离与恢复模拟会话，并打印快捷键速查卡。">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<header>
+  <div class="brand"><span class="mark" aria-hidden="true">&gt;_</span> tmux / 快捷键练习器</div>
+  <button type="button" id="print">打印速查卡</button>
+</header>
+<main>
+  <section class="hero" aria-labelledby="title">
+    <div class="eyebrow">TMUX · INTERACTIVE LAB</div>
+    <h1 id="title">在浏览器里练 tmux</h1>
+    <p>先按前缀，松开后再按命令键。试试新建窗口、分屏和分离会话。</p>
+  </section>
+  <div class="grid">
+    <section class="card sim" aria-labelledby="sim-title">
+      <div class="bar"><h2 id="sim-title"><span class="dots" aria-hidden="true">● ● ●</span> 模拟终端</h2><span class="badge" id="mode"></span></div>
+      <div class="control">
+        <label for="prefix">练习前缀<select id="prefix"></select></label>
+        <button type="button" id="reset">重置练习</button>
+      </div>
+      <div class="tabs" id="tabs" aria-label="模拟窗口"></div>
+      <div class="display" id="display"></div>
+      <div class="status" id="status"></div>
+      <div class="screen-keys" id="keys" aria-label="屏幕按键"></div>
+      <div class="events" id="message" role="status"></div>
+    </section>
+    <aside class="card" aria-labelledby="ref-title">
+      <div class="section-head"><h2 id="ref-title">tmux 快捷键速查卡</h2></div>
+      <div class="reference" id="reference"></div>
+      <p class="note">先按前缀，再按右侧命令键。输入 <kbd>%</kbd> 或 <kbd>"</kbd> 时，用键盘布局对应的组合键。</p>
+      <p class="note">恢复会话 <code>tmux attach -t practice</code><br>在真实终端中，<code>practice</code> 应替换为实际的会话名。</p>
+    </aside>
+  </div>
+</main>
+<footer>会话仅在当前页面模拟。刷新页面会重置练习。</footer>
+<script>
+'use strict';
+const byId = id => document.getElementById(id);
+const prefix = byId('prefix');
+const tabs = byId('tabs');
+const display = byId('display');
+const keys = byId('keys');
+const message = byId('message');
+const commands = [
+  ['c','新建窗口'], ['%','垂直分割（左右）'], ['"','水平分割（上下）'],
+  ['o','循环切换窗格'], ['↑ ↓ ← →','按方向切换窗格'],
+  ['n / p','下一个 / 上一个窗口'], ['d','分离会话']
+];
+const arrows = {'ArrowUp':'↑','ArrowDown':'↓','ArrowLeft':'←','ArrowRight':'→'};
+const resumeCommand = 'tmux attach -t practice';
+let windows, index, nextPane, armed, detached;
+
+for (const letter of 'abcdefghijklmnopqrstuvwxyz') {
+  prefix.add(new Option('Ctrl+' + letter.toUpperCase(), letter, false, letter === 'b'));
+}
+
+function windowState() {
+  const id = nextPane++;
+  return {tree:{id}, active:id};
+}
+function reset() {
+  index = 0;
+  nextPane = 1;
+  windows = [windowState()];
+  armed = detached = false;
+  render('准备就绪。按前缀开始练习。');
+}
+function button(label, action, description) {
+  const el = document.createElement('button');
+  el.type = 'button';
+  el.textContent = label;
+  if (description) el.setAttribute('aria-label', description);
+  el.addEventListener('click', action);
+  return el;
+}
+function paneView(node, active) {
+  const el = document.createElement('div');
+  if (node.children) {
+    el.className = 'tree';
+    el.style.flexDirection = node.direction;
+    el.append(...node.children.map(child => paneView(child, active)));
+  } else {
+    el.className = 'pane' + (node.id === active ? ' active' : '');
+    el.dataset.pane = node.id;
+    const label = document.createElement('span');
+    label.textContent = '窗格 ' + node.id + (node.id === active ? ' · 当前' : '');
+    const prompt = document.createElement('div');
+    prompt.className = 'prompt';
+    prompt.textContent = '$ ' + (node.id === active ? '▌' : '');
+    el.append(label, prompt);
+  }
+  return el;
+}
+function render(text) {
+  const focused = document.activeElement;
+  const keyFocus = keys.contains(focused) ? focused.dataset.key : undefined;
+  const tabFocus = tabs.contains(focused);
+  const resumeFocus = display.contains(focused);
+  const prefixLabel = prefix.selectedOptions[0].text;
+  byId('mode').textContent = detached ? '已分离' : armed ? '等待命令键' : '会话已连接';
+  tabs.replaceChildren();
+  display.replaceChildren();
+  keys.replaceChildren();
+  if (detached) {
+    const screen = document.createElement('div');
+    screen.className = 'resume';
+    const heading = document.createElement('h2');
+    heading.textContent = '已分离 · practice';
+    const code = document.createElement('code');
+    code.textContent = resumeCommand;
+    screen.append(heading, code, button('恢复模拟会话', () => {
+      detached = false;
+      render('已恢复会话，窗口与窗格已保留。');
+    }));
+    display.append(screen);
+  } else {
+    windows.forEach((_, i) => {
+      const tab = button(i + ': shell', () => {
+        index = i;
+        armed = false;
+        render('已切换到窗口 ' + i + '。');
+      });
+      if (index === i) {
+        tab.className = 'current';
+        tab.setAttribute('aria-current', 'true');
+      }
+      tabs.append(tab);
+    });
+    display.append(paneView(windows[index].tree, windows[index].active));
+    const lead = button(prefixLabel, arm, '前缀 ' + prefixLabel);
+    lead.className = 'prefix' + (armed ? ' armed' : '');
+    lead.dataset.key = 'prefix';
+    lead.setAttribute('aria-pressed', String(armed));
+    keys.append(lead);
+    for (const key of ['c','%','"','o',...Object.keys(arrows),'n','p','d']) {
+      const description = commands.find(([symbol]) => symbol === key)?.[1];
+      const control = button(arrows[key] || key, () => run(key), description ? key + ' · ' + description : undefined);
+      control.dataset.key = key;
+      keys.append(control);
+    }
+  }
+  byId('status').textContent = detached ? '[practice] 已分离' : '[practice]  窗口 ' + index + ' / ' + (windows.length - 1) + '  ·  窗格 ' + windows[index].active;
+  const reference = byId('reference');
+  reference.replaceChildren();
+  for (const [symbol, label] of commands) {
+    const row = document.createElement('div');
+    row.className = 'ref-row';
+    const name = document.createElement('span');
+    name.textContent = label;
+    const shortcut = document.createElement('span');
+    for (const part of [prefixLabel, symbol]) {
+      const cap = document.createElement('kbd');
+      cap.textContent = part;
+      if (shortcut.childNodes.length) shortcut.append(' ');
+      shortcut.append(cap);
+    }
+    row.append(name, shortcut);
+    reference.append(row);
+  }
+  message.textContent = text;
+  if (detached && (keyFocus || tabFocus)) display.querySelector('button').focus();
+  if (!detached && keyFocus) Array.from(keys.children).find(el => el.dataset.key === keyFocus)?.focus();
+  if (!detached && tabFocus) tabs.children[index].focus();
+  if (!detached && resumeFocus) keys.firstElementChild.focus();
+}
+
+function arm() {
+  if (detached) return;
+  armed = true;
+  render('前缀已接收。按一个命令键，或按 Esc 取消。');
+}
+function split(node, id, direction, newId) {
+  if (node.id === id) {
+    delete node.id;
+    node.direction = direction;
+    node.children = [{id}, {id:newId}];
+  } else if (node.children) {
+    node.children.forEach(child => split(child, id, direction, newId));
+  }
+}
+function neighbor(panes, active, key) {
+  const box = panes.find(pane => Number(pane.dataset.pane) === active).getBoundingClientRect();
+  const vertical = key === 'ArrowUp' || key === 'ArrowDown';
+  const before = key === 'ArrowUp' || key === 'ArrowLeft';
+  const [start, end, crossStart, crossEnd] = vertical ? ['top','bottom','left','right'] : ['left','right','top','bottom'];
+  let closest;
+  let distance = Infinity;
+  let overlap = 0;
+  for (const pane of panes) {
+    const rect = pane.getBoundingClientRect();
+    const gap = before ? box[start] - rect[end] : rect[start] - box[end];
+    const shared = Math.min(box[crossEnd], rect[crossEnd]) - Math.max(box[crossStart], rect[crossStart]);
+    if (gap >= 0 && shared > 0 && (gap < distance || (gap === distance && shared > overlap))) {
+      distance = gap;
+      overlap = shared;
+      closest = Number(pane.dataset.pane);
+    }
+  }
+  return closest;
+}
+function run(key) {
+  if (detached) return;
+  if (!armed) {
+    message.textContent = '请先按 ' + prefix.selectedOptions[0].text + ' 前缀。';
+    return;
+  }
+  armed = false;
+  const current = windows[index];
+  let result;
+  if (key === 'c') {
+    windows.push(windowState());
+    index = windows.length - 1;
+    result = '已新建窗口 ' + index + '。';
+  } else if (key === '%' || key === '"') {
+    const id = nextPane++;
+    split(current.tree, current.active, key === '%' ? 'row' : 'column', id);
+    current.active = id;
+    result = (key === '%' ? '已左右分割' : '已上下分割') + '，当前为窗格 ' + id + '。';
+  } else if (key === 'n' || key === 'p') {
+    index = (index + (key === 'n' ? 1 : -1) + windows.length) % windows.length;
+    result = '当前为窗口 ' + index + '。';
+  } else if (key === 'o' || Object.hasOwn(arrows, key)) {
+    const panes = Array.from(display.querySelectorAll('[data-pane]'));
+    const ids = panes.map(pane => Number(pane.dataset.pane));
+    const target = key === 'o' ? ids[(ids.indexOf(current.active) + 1) % ids.length] : neighbor(panes, current.active, key);
+    if (target === undefined) result = '该方向没有相邻窗格。';
+    else {
+      current.active = target;
+      result = '当前为窗格 ' + target + '。';
+    }
+  } else if (key === 'd') {
+    detached = true;
+    result = '会话已分离。可恢复会话继续练习。';
+  } else {
+    result = key === 'Escape' ? '已取消前缀。' : '此命令键未收录，请查看速查卡。';
+  }
+  render(result);
+}
+document.addEventListener('keydown', event => {
+  if (detached || event.isComposing || event.target.closest('input, textarea, [contenteditable]')) return;
+  const key = event.key;
+  const prefixPressed = event.ctrlKey && !event.altKey && !event.metaKey && !event.shiftKey && key.toLowerCase() === prefix.value;
+  if (prefixPressed) {
+    event.preventDefault();
+    if (!event.repeat) arm();
+  } else if (armed && !event.ctrlKey && !event.altKey && !event.metaKey &&
+      (key === 'Escape' || Object.hasOwn(arrows, key) || (key.length === 1 && key !== ' '))) {
+    event.preventDefault();
+    if (!event.repeat) run(key);
+  }
+});
+prefix.addEventListener('change', () => {
+  armed = false;
+  render('已切换练习前缀为 ' + prefix.selectedOptions[0].text + '。');
+});
+byId('print').addEventListener('click', () => window.print());
+byId('reset').addEventListener('click', reset);
+reset();
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/shell-argument-quoting/"><span class="ghub-tag">Tools</span><span>Bash 参数引号生成器：空格、变量与文件名</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/html-form-data-preview/"><span class="ghub-tag">Tools</span><span>HTML 表单提交预览器：复选框、同名字段与空值</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/ruby-version-upgrade-check/"><span class="ghub-tag">Tools</span><span>Ruby 升级自检：本地、CI 与 Docker 版本一致吗</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>
