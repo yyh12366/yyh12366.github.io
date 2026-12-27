@@ -1,0 +1,282 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>首次跑半马或全马：赛前领物与出发清单</title>
+<meta name="description" content="按半马或全马、本地或异地参赛生成三张可打印的赛前清单。填写公告中的起跑和检录时间，结合路程与预留时间倒推出门时刻。离线可用。">
+<style>
+:root{color-scheme:light;--paper:#f8f5ec;--ink:#20231c;--muted:#595c50;--line:#d6d2c5;--orange:#ff673d;--green:#e8eddb;--white:#fffdf7}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.6 system-ui,sans-serif}
+main{width:min(1160px,calc(100% - 48px));margin:auto}
+.masthead{display:flex;justify-content:space-between;align-items:center;gap:16px;border-bottom:1px solid var(--line);padding:18px 0;color:var(--muted);font-size:.85rem}
+.brand{display:flex;gap:10px;align-items:center;color:var(--ink);font-weight:800}
+.mark{width:22px;height:16px;transform:skewX(-22deg);background:repeating-linear-gradient(90deg,var(--ink) 0 4px,transparent 4px 7px)}
+.hero{display:grid;grid-template-columns:1fr .72fr;gap:32px;align-items:center;padding:46px 0 34px}
+h1,h2,h3,p{margin:0}
+h1{font-size:clamp(2.35rem,5.4vw,4.5rem);line-height:1.12;letter-spacing:-.055em;font-weight:900}
+.hero p{color:var(--muted);margin-top:20px;max-width:34em}
+.bib{overflow:hidden;position:relative;background:var(--orange);border-radius:16px;min-height:206px;padding:25px 27px;display:grid;align-content:center;isolation:isolate}
+.bib::after{content:"";position:absolute;width:310px;height:168px;right:-128px;bottom:-36px;border:3px solid currentColor;border-radius:110px;transform:rotate(-32deg);box-shadow:0 0 0 12px var(--orange),0 0 0 15px currentColor,0 0 0 24px var(--orange),0 0 0 27px currentColor;opacity:.42;z-index:-1}
+.bib span{font-weight:750;letter-spacing:.1em;font-size:.8rem}
+.bib strong{font-size:clamp(3.5rem,8vw,6.4rem);letter-spacing:-.085em;line-height:1.06;font-weight:900}
+.bib small{font-weight:750;margin-left:8px;letter-spacing:0}
+.planner{border:1px solid var(--line);border-radius:18px;background:var(--white);padding:24px;display:grid;grid-template-columns:minmax(0,1fr) minmax(235px,.42fr);gap:24px}
+h2{font-size:1.45rem;letter-spacing:-.035em}
+.profiles,.timings{display:grid;gap:12px;margin-top:14px}
+.profiles{grid-template-columns:repeat(2,minmax(0,1fr))}
+.timings{grid-template-columns:repeat(4,minmax(0,1fr))}
+fieldset{min-width:0;border:0;padding:0;margin:0}
+legend,.timings label{font-size:.84rem;font-weight:750;margin-bottom:5px}
+legend{padding:0}
+.options{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border-radius:9px;background:var(--paper)}
+.options label{position:relative;cursor:pointer;text-align:center}
+.options input{position:absolute;opacity:0;top:50%;left:50%}
+.options span{display:block;padding:5px 2px;border-radius:6px;font-size:.9rem}
+.options input:checked+span{background:var(--ink);color:white;font-weight:750}
+.options input:focus-visible+span,button:focus-visible,.timings input:focus-visible,.task input:focus-visible{outline:2px solid #9b361e;outline-offset:2px}
+.timings label{display:flex;flex-direction:column;gap:5px;margin:0}
+.timings input{width:100%;min-width:0;min-height:43px;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:white;color:var(--ink);font:inherit}
+.result{background:var(--green);border-radius:12px;padding:18px;display:flex;flex-direction:column;justify-content:center}
+.result h3{font-size:.9rem}
+output{font-size:clamp(1.8rem,4vw,3.1rem);font-weight:900;letter-spacing:-.045em;line-height:1.2;margin:5px 0;font-variant-numeric:tabular-nums}
+.result p,.note,footer{font-size:.83rem;color:var(--muted)}
+.note{margin-top:12px}
+.cards-heading{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:29px 0 13px}
+#profile-summary{font-size:.85rem;color:var(--muted);margin-top:2px}
+button{background:var(--orange);color:var(--ink);border:1px solid var(--ink);border-radius:8px;padding:8px 14px;font:inherit;font-weight:750;cursor:pointer}
+button:hover{background:#ff805a}
+.cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.card{border:1px solid var(--line);border-top:5px solid var(--orange);border-radius:12px;background:var(--white);padding:17px}
+.card:nth-child(2){border-top-color:#788954}
+.card:nth-child(3){border-top-color:var(--ink)}
+.card h3{font-size:1.18rem;border-bottom:1px solid var(--line);padding-bottom:9px}
+.task{display:flex;align-items:flex-start;gap:9px;padding:8px 0;font-size:.88rem;cursor:pointer}
+.task+.task{border-top:1px solid var(--line)}
+.task input{margin:3px 0 0;width:17px;height:17px;flex:none;accent-color:var(--ink)}
+.task input:checked+span{text-decoration:line-through;color:var(--muted)}
+footer{margin:22px 0;padding:14px 0;border-top:1px solid var(--line)}
+@media(max-width:880px){.timings{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:680px){main{width:calc(100% - 28px)}.hero,.planner,.cards{grid-template-columns:1fr}.hero{padding:26px 0 20px;gap:18px}.bib{min-height:130px}.planner{padding:15px;gap:14px}.card{padding:14px}.masthead{font-size:.78rem}}
+@page{size:auto;margin:12mm}
+@media print{
+  body,main{background:white;color:black;width:100%;font-size:10pt}
+  .masthead,.hero,.planner,button{display:none}
+  .cards-heading{margin:0 0 8pt}
+  .cards{display:block}
+  .card{break-inside:avoid;page-break-inside:avoid;margin:0 0 7pt;padding:6pt 9pt;background:white;border:1px solid #555}
+  .card h3{font-size:12pt;padding-bottom:2pt}
+  .task{padding:3pt 0;font-size:9pt}
+  .task input{appearance:none;width:10pt;height:10pt;border:1px solid #444;border-radius:2px;display:grid;place-items:center}
+  .task input:checked::after{content:"✓";font-size:8pt;line-height:1}
+  footer{margin:0;padding:4pt 0;color:black}
+}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/guides/marathon-race-day-checklist/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="首次跑半马或全马：赛前领物与出发清单">
+<meta property="og:description" content="按半马或全马、本地或异地参赛生成三张可打印的赛前清单。填写公告中的起跑和检录时间，结合路程与预留时间倒推出门时刻。离线可用。">
+<meta property="og:url" content="https://yyh12366.github.io/guides/marathon-race-day-checklist/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="首次跑半马或全马：赛前领物与出发清单">
+<meta name="twitter:description" content="按半马或全马、本地或异地参赛生成三张可打印的赛前清单。填写公告中的起跑和检录时间，结合路程与预留时间倒推出门时刻。离线可用。">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<main>
+<header class="masthead"><div class="brand"><span class="mark" aria-hidden="true"></span>跑步指南</div><span>离线清单 · 可打印</span></header>
+<section class="hero" aria-labelledby="title">
+  <div><h1 id="title">首次跑马拉松<br>领物与出发清单</h1><p>从领取号码布到进入起跑分区，按半马或全马、本地或异地参赛生成三张清单。</p></div>
+  <div class="bib" aria-hidden="true"><span id="bib-label">半程马拉松</span><div><strong id="bib-distance">21.1</strong><small>KM</small></div></div>
+</section>
+<section class="planner" aria-labelledby="planner-title">
+  <div>
+    <h2 id="planner-title">安排出门时间</h2>
+    <form autocomplete="off" id="planner-form">
+      <div class="profiles">
+        <fieldset><legend>参赛距离</legend><div class="options">
+          <label><input type="radio" name="distance" value="half" checked><span>半马</span></label>
+          <label><input type="radio" name="distance" value="full"><span>全马</span></label>
+        </div></fieldset>
+        <fieldset><legend>参赛地点</legend><div class="options">
+          <label><input type="radio" name="trip" value="local" checked><span>本地</span></label>
+          <label><input type="radio" name="trip" value="away"><span>异地</span></label>
+        </div></fieldset>
+      </div>
+      <div class="timings">
+        <label>起跑时间<input id="start" type="time" required aria-describedby="time-note"></label>
+        <label>检录截止<input id="cutoff" type="time" required aria-describedby="time-note"></label>
+        <label>路程（分钟）<input id="travel" type="number" min="0" max="1440" step="1" inputmode="numeric" placeholder="如 35" required aria-describedby="time-note"></label>
+        <label>预留（分钟）<input id="buffer" type="number" min="0" max="1440" step="1" inputmode="numeric" placeholder="如 45" required aria-describedby="time-note"></label>
+      </div>
+    </form>
+    <p class="note" id="time-note">按赛事当地时间填写赛日所属批次的时刻。路程包含步行和接驳，预留用于安检、存包、排队和前往检录区。</p>
+  </div>
+  <div class="result" role="status" aria-atomic="true">
+    <h3>建议最晚出门</h3>
+    <output id="departure" for="start cutoff travel buffer">—</output>
+    <p id="result-note">填完四项即可计算。</p>
+  </div>
+</section>
+<section aria-labelledby="cards-title">
+  <div class="cards-heading"><div><h2 id="cards-title">比赛清单</h2><p id="profile-summary">半马 · 本地参赛</p></div><button id="print" type="button">打印清单</button></div>
+  <div class="cards">
+    <article class="card"><h3>赛前领物</h3><div id="pickup"></div></article>
+    <article class="card"><h3>出门前</h3><div id="before"></div></article>
+    <article class="card"><h3>到场后</h3><div id="arrival"></div></article>
+  </div>
+</section>
+<footer>以赛事公告和现场指引为准。页面不收集证件号码、地址或定位，输入不上传、不保存。</footer>
+<noscript>请在浏览器中启用 JavaScript，以生成清单和计算出门时间。</noscript>
+</main>
+<script>
+'use strict';
+
+const form = document.querySelector('#planner-form');
+const inputs = ['start', 'cutoff', 'travel', 'buffer'].map(id => document.getElementById(id));
+const departure = document.querySelector('#departure');
+const resultNote = document.querySelector('#result-note');
+const profileSummary = document.querySelector('#profile-summary');
+const checkedItems = new Set();
+const groups = {
+  pickup: [
+    ['window', '核对领物日期、时段、地点和是否须预约，确认最晚领取时间。'],
+    ['documents', '按公告准备领物凭证，确认是否须本人到场及代领规则。'],
+    ['bib', '现场核对号码布、组别和计时芯片，确认固定方式。'],
+    ['bag', '核对存包袋、标签、禁存物品和赛后取包时段。'],
+    ['local-pickup', '核对领物点开放时段和往返交通。', 'local'],
+    ['away-pickup', '对照抵达时间与领物截止时间，提前确认异地行程。', 'away']
+  ],
+  before: [
+    ['wear', '穿已试过的跑鞋和比赛服，将号码布固定在公告指定位置。'],
+    ['conditions', '查看天气，准备防晒、防雨或候场保暖用品。'],
+    ['pack', '按要求整理存包袋并贴好标签，带齐进场所需凭证。'],
+    ['transport', '核对接驳上车点、运营时段及末班车，确认交通管制和步行时间。'],
+    ['local-route', '核对赛日公交或地铁首班时间，确认备用路线。', 'local'],
+    ['away-route', '核对住宿点到接驳点或入口的用时，提前准备离线路线。', 'away'],
+    ['half-fuel', '按平时训练习惯准备补给，核对半马路线上的饮水点。', 'half'],
+    ['full-fuel', '按长距离训练习惯准备补给，核对全马补给站和取用计划。', 'full']
+  ],
+  arrival: [
+    ['entry', '按公告指定入口安检，预留步行和排队时间。'],
+    ['deposit', '在存包截止前把物品交到对应车辆或柜台，确认取包方式。'],
+    ['checkin', '在检录截止前通过检录，进入号码布对应的分区。'],
+    ['warmup', '确认洗手间位置，留出时间做熟悉的热身。'],
+    ['half-finish', '确认半马终点出口、取包点和离场路线。', 'half'],
+    ['full-finish', '核对全马分段关门时间，确认终点取包和返程安排。', 'full']
+  ]
+};
+
+function updateProfile() {
+  const distance = form.elements.distance.value;
+  const trip = form.elements.trip.value;
+  const isFull = distance === 'full';
+  document.querySelector('#bib-label').textContent = isFull ? '全程马拉松' : '半程马拉松';
+  document.querySelector('#bib-distance').textContent = isFull ? '42.2' : '21.1';
+  for (const [group, tasks] of Object.entries(groups)) {
+    const visible = tasks.filter(([, , profile]) => !profile || profile === distance || profile === trip);
+    document.getElementById(group).replaceChildren(...visible.map(([key, wording]) => {
+      const label = document.createElement('label');
+      label.className = 'task';
+      const box = document.createElement('input');
+      box.type = 'checkbox';
+      box.autocomplete = 'off';
+      box.checked = checkedItems.has(key);
+      box.addEventListener('change', () => {
+        if (box.checked) checkedItems.add(key);
+        else checkedItems.delete(key);
+      });
+      const text = document.createElement('span');
+      text.textContent = wording;
+      label.append(box, text);
+      return label;
+    }));
+  }
+  updateDeparture();
+}
+
+function clockMinutes(value) {
+  const [hours, minutes] = value.split(':').map(Number);
+  return hours * 60 + minutes;
+}
+
+function updateDeparture() {
+  const [start, cutoff, travel, buffer] = inputs;
+  profileSummary.textContent = (form.elements.distance.value === 'full' ? '全马' : '半马') +
+    (form.elements.trip.value === 'away' ? ' · 异地参赛' : ' · 本地参赛');
+  departure.value = '—';
+  if (inputs.some(input => input.validity.badInput || input.validity.rangeUnderflow ||
+    input.validity.rangeOverflow || input.validity.stepMismatch)) {
+    resultNote.textContent = '路程与预留时间请输入 0 至 1440 的整数分钟。';
+    return;
+  }
+  if (inputs.some(input => !input.validity.valid)) {
+    resultNote.textContent = '填完四项即可计算。';
+    return;
+  }
+  if (clockMinutes(cutoff.value) > clockMinutes(start.value)) {
+    resultNote.textContent = '检录截止晚于起跑时间，请核对公告中的同一批次。';
+    return;
+  }
+  const minutes = clockMinutes(cutoff.value) - travel.valueAsNumber - buffer.valueAsNumber;
+  const daysEarlier = -Math.floor(minutes / 1440);
+  const timeOfDay = minutes + daysEarlier * 1440;
+  const hours = String(Math.floor(timeOfDay / 60)).padStart(2, '0');
+  const mins = String(timeOfDay % 60).padStart(2, '0');
+  const day = ['赛日', '赛前 1 天', '赛前 2 天'][daysEarlier];
+  departure.value = day + ' ' + hours + ':' + mins;
+  resultNote.textContent = '按检录截止减去路程与预留时间。';
+  profileSummary.textContent += ' · 最晚出门 ' + departure.value;
+}
+
+form.reset();
+form.addEventListener('submit', event => event.preventDefault());
+form.addEventListener('change', event => {
+  if (event.target.type === 'radio') updateProfile();
+});
+for (const input of inputs) input.addEventListener('input', updateDeparture);
+document.querySelector('#print').addEventListener('click', () => window.print());
+updateProfile();
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/guides/tv-glare-buying-guide/"><span class="ghub-tag">Guides</span><span>白天看电视反光怎么办？客厅选屏与到店验屏指南</span></a><a class="ghub-chip" href="https://yyh12366.github.io/guides/rent-deposit-refund/"><span class="ghub-tag">Guides</span><span>退租押金被扣怎么核对</span></a><a class="ghub-chip" href="https://yyh12366.github.io/guides/appliance-repair-quote/"><span class="ghub-tag">Guides</span><span>家电上门维修报价避坑清单</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>
