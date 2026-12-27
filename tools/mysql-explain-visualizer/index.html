@@ -1,0 +1,267 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="离线可用的 MySQL EXPLAIN JSON 执行计划可视化工具，支持全表扫描、索引查找和多表连接示例，可展开查看访问类型、索引和预估扫描行数。">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>MySQL EXPLAIN 执行计划可视化工具</title>
+<style>
+:root{color-scheme:light;--ink:#132923;--muted:#4b625b;--line:#d9e5df;--mint:#edf6f0;--green:#08624b;--paper:#fff;--mono:ui-monospace,Consolas,monospace}
+*{box-sizing:border-box}body{margin:0;background:#f4f7f4;color:var(--ink);font:15px/1.65 system-ui,sans-serif}button,textarea{font:inherit}button,summary{cursor:pointer}button:focus-visible,textarea:focus-visible,summary:focus-visible{outline:3px solid #28866d;outline-offset:3px}.wrap{width:min(1184px,calc(100% - 48px));margin:auto}
+.top{background:#fff;border-bottom:1px solid var(--line)}.top .wrap{height:64px;display:flex;align-items:center;justify-content:space-between;gap:12px}.brand{font-weight:750;display:flex;align-items:center;gap:10px}.mark{display:grid;place-items:center;width:32px;height:32px;background:#0c634d;color:white;border-radius:9px;font:700 13px var(--mono)}.local{font-size:12px;color:var(--green);background:var(--mint);border:1px solid var(--line);border-radius:50px;padding:3px 10px;white-space:nowrap}.local::before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:#188562;margin-right:6px}
+.hero{position:relative;overflow:hidden;margin-top:28px;padding:36px 38px;border-radius:22px;background:radial-gradient(ellipse at 92% 15%,#246a55,transparent 63%),#103b31;color:#fff}.hero-copy{position:relative;z-index:1}.eyebrow{font:700 12px var(--mono);letter-spacing:.15em;color:#a6e8cb}h1{font-size:clamp(26px,4vw,46px);line-height:1.2;letter-spacing:-.035em;margin:12px 0}p{margin:0}.hero p{color:#d6ede4}.diagram{position:absolute;right:5%;top:20px;width:235px;height:150px;opacity:.54;background-image:radial-gradient(#85c4ae 1px,transparent 1px);background-size:13px 13px}.diagram i{position:absolute;width:43px;height:24px;border:1px solid #a0e9cc;border-radius:6px;background:#286a55}.diagram i:nth-child(1){left:96px;top:26px}.diagram i:nth-child(2){left:44px;top:100px}.diagram i:nth-child(3){left:148px;top:100px}.diagram b{position:absolute;left:65px;top:74px;width:105px;height:26px;border:1px solid #a0e9cc;border-bottom:0}.diagram b::before{content:"";position:absolute;left:50%;bottom:100%;height:25px;border-left:1px solid #a0e9cc}
+.examples{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:22px 0 16px}.label{margin-right:5px;font-size:13px;font-weight:750}.btn{border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:8px;padding:6px 12px;font-size:13px;font-weight:650}.btn:hover{background:var(--mint)}.btn[aria-pressed=true]{background:#e2f2e9;border-color:#88b9a5;color:#07583f}.primary{color:#fff;background:#0b644d;border-color:#0b644d;padding:8px 16px}.primary:hover{background:#084f3d}.grid{display:grid;grid-template-columns:minmax(0, .85fr) minmax(0,1.15fr);gap:16px;align-items:start}.panel{background:#fff;border:1px solid var(--line);border-radius:15px;padding:18px;min-width:0}.panel-head{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:12px}.panel-head h2,.glossary h2{margin:0;font-size:17px}.small{font-size:12px;color:var(--muted)}textarea{display:block;width:100%;min-height:370px;padding:14px;background:#122a23;color:#d9f6ea;border:1px solid #24473c;border-radius:9px;resize:vertical;tab-size:2;font:13px/1.6 var(--mono)}.actions{display:flex;gap:9px;margin-top:12px}.error{color:#a12d24;font-size:13px;margin-top:8px}.metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin-bottom:15px}.metric{border:1px solid var(--line);background:#f6faf7;border-radius:9px;padding:7px 9px}.metric strong{display:block;font:700 20px var(--mono)}.metric span{font-size:12px;color:var(--muted)}.tree details{margin-top:7px}.tree summary{display:list-item;background:#edf5ef;border:1px solid var(--line);border-radius:8px;padding:7px 9px;font-weight:650;font-size:13px;overflow-wrap:anywhere}.tree details details summary{background:#f7faf8}.branch{margin-left:10px;border-left:1px solid #c1d9cd;padding-left:8px}.tag{display:inline-block;margin-left:7px;padding:1px 5px;border-radius:4px;background:#dcf0e7;color:#07583f;font:700 11px var(--mono)}.tag.scan{background:#fff0d8;color:#774009}.fields{margin:6px 0 3px;padding:7px 9px;background:#fff;border:1px solid var(--line);border-radius:7px;font-size:12px}.fields div{display:grid;grid-template-columns:minmax(80px,105px) minmax(0,1fr);gap:5px}.fields dt{color:var(--muted)}.fields dd{margin:0;font-family:var(--mono);overflow-wrap:anywhere}.empty{color:var(--muted);padding:12px 0}.glossary{margin:17px 0 0}.terms{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:10px 0 0}.terms dd{margin:3px 0 0;font-size:13px;color:var(--muted)}.terms dt{font-weight:700;font-size:13px}code{font-family:var(--mono);overflow-wrap:anywhere}footer{padding:18px 0 25px;color:var(--muted);font-size:12px}[hidden]{display:none}
+@media(max-width:850px){.diagram{opacity:.19}}@media(max-width:700px){.grid{grid-template-columns:1fr}.terms{grid-template-columns:repeat(2,1fr)}.wrap{width:calc(100% - 26px)}.hero{padding:24px 19px;margin-top:15px}.panel{padding:13px}textarea{min-height:240px}.branch{margin-left:4px;padding-left:4px}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/mysql-explain-visualizer/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="MySQL EXPLAIN 执行计划可视化工具">
+<meta property="og:description" content="离线可用的 MySQL EXPLAIN JSON 执行计划可视化工具，支持全表扫描、索引查找和多表连接示例，可展开查看访问类型、索引和预估扫描行数。">
+<meta property="og:url" content="https://yyh12366.github.io/tools/mysql-explain-visualizer/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="MySQL EXPLAIN 执行计划可视化工具">
+<meta name="twitter:description" content="离线可用的 MySQL EXPLAIN JSON 执行计划可视化工具，支持全表扫描、索引查找和多表连接示例，可展开查看访问类型、索引和预估扫描行数。">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<header class="top"><div class="wrap"><span class="brand"><span class="mark" aria-hidden="true">&gt;_</span> MySQL EXPLAIN</span><span class="local">仅本地处理</span></div></header>
+<main class="wrap">
+<section class="hero">
+<div class="hero-copy"><div class="eyebrow">MySQL / EXPLAIN FORMAT=JSON</div><h1>MySQL 执行计划可视化</h1><p>展开执行树，查看每张表的访问方式、索引和预估扫描行数。</p></div>
+<div class="diagram" aria-hidden="true"><b></b><i></i><i></i><i></i></div>
+</section>
+<nav class="examples" aria-label="脱敏示例"><span class="label">脱敏示例</span><button class="btn" type="button" data-example="scan" aria-pressed="false">全表扫描</button><button class="btn" type="button" data-example="lookup" aria-pressed="false">索引查找</button><button class="btn" type="button" data-example="join" aria-pressed="false">多表连接</button></nav>
+<div class="grid">
+<section class="panel" aria-labelledby="input-title">
+<div class="panel-head"><h2 id="input-title"><label for="plan">计划输入</label></h2><span class="small">JSON</span></div>
+<p class="small" id="input-hint">仅粘贴已脱敏的 EXPLAIN JSON，请先替换敏感名称和条件值。</p>
+<textarea id="plan" aria-describedby="input-hint error" autocomplete="off" spellcheck="false" autocapitalize="off" placeholder="粘贴已脱敏的 JSON 对象"></textarea>
+<div class="actions"><button class="btn primary" id="parse" type="button">解析计划</button><button class="btn" id="clear" type="button">清空</button></div>
+<p class="error" id="error" role="alert"></p>
+</section>
+<section class="panel" aria-labelledby="tree-title">
+<div class="panel-head"><h2 id="tree-title">执行树</h2><div id="tree-actions"><button class="btn" id="open-all" type="button">全部展开</button> <button class="btn" id="close-all" type="button">全部折叠</button></div></div>
+<div id="metrics" class="metrics" aria-live="polite"></div>
+<div id="tree" class="tree"></div>
+</section>
+</div>
+<section class="panel glossary" aria-labelledby="terms-title">
+<h2 id="terms-title">术语速查</h2>
+<dl class="terms">
+<div><dt>访问类型 <code>access_type</code></dt><dd><code>ALL</code> 表示全表扫描，<code>index</code> 表示全索引扫描，<code>range</code> 表示索引范围扫描，<code>ref</code> 表示按索引值查找，<code>eq_ref</code> 表示对每个外层行组合进行唯一键匹配。</dd></div>
+<div><dt>候选索引 <code>possible_keys</code></dt><dd>优化器可考虑用于查找行的索引。</dd></div>
+<div><dt>实际选用索引 <code>key</code></dt><dd>计划选用的索引。即使候选列表为空，也可能选择覆盖索引扫描。</dd></div>
+<div><dt>预估扫描行数</dt><dd><code>rows_examined_per_scan</code> 是每次扫描预计检查的行数。连接中的内层表可能被多次访问。</dd></div>
+</dl>
+</section>
+<footer>输入仅在当前页面内存中处理，无上传、持久化或遥测。</footer>
+</main>
+<script>
+'use strict';
+const byId = id => document.getElementById(id);
+const input = byId('plan');
+const error = byId('error');
+const tree = byId('tree');
+const metrics = byId('metrics');
+const treeActions = byId('tree-actions');
+const buttons = [...document.querySelectorAll('[data-example]')];
+const scan = {table_name:'demo_events',access_type:'ALL',rows_examined_per_scan:18500};
+const lookup = {table_name:'demo_orders',access_type:'ref',possible_keys:['idx_customer'],key:'idx_customer',rows_examined_per_scan:24};
+const join = [
+  {table:{table_name:'demo_customers',access_type:'range',possible_keys:['idx_region'],key:'idx_region',rows_examined_per_scan:120}},
+  {table:lookup},
+  {table:{table_name:'demo_products',access_type:'eq_ref',possible_keys:['PRIMARY'],key:'PRIMARY',rows_examined_per_scan:1}}
+];
+const examples = {
+  scan:{query_block:{select_id:1,table:scan}},
+  lookup:{query_block:{select_id:1,table:lookup}},
+  join:{query_block:{select_id:1,nested_loop:join}}
+};
+const labels = {
+  query_block:'查询块',nested_loop:'嵌套循环连接',ordering_operation:'排序',
+  grouping_operation:'分组',duplicates_removal:'去重',union_result:'UNION 结果',
+  query_specifications:'查询分支',materialized_from_subquery:'物化子查询',
+  attached_subqueries:'附加子查询',optimized_away_subqueries:'优化移除的子查询',
+  having_subqueries:'HAVING 子查询',select_list_subqueries:'SELECT 子查询',
+  windowing:'窗口运算',buffer_result:'结果缓冲',hash_join:'哈希连接'
+};
+const isObject = value => value !== null && typeof value === 'object';
+const isTable = value => typeof value.table_name === 'string' || typeof value.access_type === 'string';
+function element(tag, content, className) {
+  const node = document.createElement(tag);
+  if (content !== undefined) node.textContent = content;
+  if (className) node.className = className;
+  return node;
+}
+function field(value) {
+  if (Array.isArray(value)) return value.filter(item => typeof item === 'string').join('、') || '—';
+  if (typeof value === 'number' && Number.isFinite(value)) return value.toLocaleString('zh-CN');
+  return typeof value === 'string' && value ? value : '—';
+}
+function render(plan) {
+  const root = document.createDocumentFragment();
+  const pending = [{name:'query_block',value:plan.query_block,parent:null}];
+  let tables = 0;
+  let scans = 0;
+  let indexed = 0;
+  let visited = 0;
+  while (pending.length) {
+    const entry = pending.pop();
+    const {name,value} = entry;
+    if (++visited > 12000) throw new Error('计划节点过多，请缩小计划范围后重试。');
+    const table = !Array.isArray(value) && isTable(value);
+    const label = table ? field(value.table_name) : Object.hasOwn(labels,name) ? labels[name] : null;
+    let parent = entry.parent;
+    if (label) {
+      const details = element('details');
+      details.open = true;
+      const id = name === 'query_block' && Number.isInteger(value.select_id) ? ' #' + value.select_id : '';
+      const summary = element('summary',label + id);
+      if (table && typeof value.access_type === 'string') {
+        summary.append(element('span',value.access_type,value.access_type === 'ALL' ? 'tag scan' : 'tag'));
+      }
+      details.append(summary);
+      const branch = element('div',undefined,'branch');
+      details.append(branch);
+      if (parent) parent.append(details);
+      else root.append(details);
+      parent = branch;
+      if (table) {
+        tables++;
+        if (value.access_type === 'ALL') scans++;
+        if (typeof value.key === 'string' && value.key) indexed++;
+        const list = element('dl',undefined,'fields');
+        for (const [title, datum] of [
+          ['访问类型',value.access_type],['候选索引',value.possible_keys],
+          ['实际选用索引',value.key],['预估扫描行数',value.rows_examined_per_scan ?? value.rows]
+        ]) {
+          const row = element('div');
+          row.append(element('dt',title),element('dd',field(datum)));
+          list.append(row);
+        }
+        branch.append(list);
+      } else if (typeof value.message === 'string') {
+        branch.append(element('p','此查询块包含优化器消息。','small'));
+      }
+    }
+    const children = Object.entries(value);
+    for (let i = children.length - 1; i >= 0; i--) {
+      const [key, child] = children[i];
+      if (isObject(child)) pending.push({name:Array.isArray(value) ? '' : key,value:child,parent});
+    }
+  }
+  if (!tables) root.append(element('p','此计划没有可显示的表访问节点。','empty'));
+  tree.replaceChildren(root);
+  const cards = [['表访问节点',tables],['全表扫描',scans],['选用索引',indexed]].map(([label,count]) => {
+    const card = element('div',undefined,'metric');
+    card.append(element('strong',String(count)),element('span',label));
+    return card;
+  });
+  metrics.replaceChildren(...cards);
+  metrics.hidden = false;
+  treeActions.hidden = false;
+}
+function resetOutput(message) {
+  metrics.replaceChildren();
+  metrics.hidden = true;
+  treeActions.hidden = true;
+  tree.replaceChildren(element('p',message,'empty'));
+}
+function fail(message) {
+  resetOutput('修正输入后重新解析。');
+  input.setAttribute('aria-invalid','true');
+  error.textContent = message;
+}
+function parse() {
+  error.textContent = '';
+  input.removeAttribute('aria-invalid');
+  const source = input.value.trim();
+  if (!source) return fail('请输入 EXPLAIN JSON，或选择一个脱敏示例。');
+  if (source.length > 2000000) return fail('输入超过 200 万字符，请缩小计划范围后重试。');
+  let plan;
+  try {
+    plan = JSON.parse(source);
+  } catch {
+    return fail('JSON 格式错误，请检查双引号、逗号和括号，并移除代码围栏或命令行表格边框。');
+  }
+  if (!isObject(plan) || !Object.hasOwn(plan,'query_block') ||
+      !isObject(plan.query_block) || Array.isArray(plan.query_block)) {
+    return fail('缺少有效的 query_block 对象，请粘贴 EXPLAIN FORMAT=JSON 返回的完整 JSON。');
+  }
+  try {
+    render(plan);
+  } catch (failure) {
+    fail(failure.message === '计划节点过多，请缩小计划范围后重试。' ? failure.message : '无法显示此计划，请检查结构或缩小计划范围。');
+  }
+}
+function select(name) {
+  for (const button of buttons) button.setAttribute('aria-pressed',String(button.dataset.example === name));
+}
+function load(name) {
+  select(name);
+  input.value = JSON.stringify(examples[name],null,2);
+  parse();
+  input.scrollTop = 0;
+}
+for (const button of buttons) button.addEventListener('click',() => load(button.dataset.example));
+input.addEventListener('input',() => {
+  select(null);
+  error.textContent = '';
+  input.removeAttribute('aria-invalid');
+  resetOutput('输入已更新，点击「解析计划」查看执行树。');
+});
+byId('parse').addEventListener('click',parse);
+byId('clear').addEventListener('click',() => {
+  input.value = '';
+  select(null);
+  error.textContent = '';
+  input.removeAttribute('aria-invalid');
+  resetOutput('选择脱敏示例，或粘贴计划后点击「解析计划」。');
+  input.focus();
+});
+byId('open-all').addEventListener('click',() => tree.querySelectorAll('details').forEach(node => {node.open = true;}));
+byId('close-all').addEventListener('click',() => tree.querySelectorAll('details').forEach(node => {node.open = false;}));
+load('join');
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/ieee754-float-inspector/"><span class="ghub-tag">Tools</span><span>IEEE 754 浮点数转换器：位布局与舍入误差</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/ssd-iops-throughput-calculator/"><span class="ghub-tag">Tools</span><span>SSD 性能换算器：IOPS、吞吐量与拷贝耗时</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/docker-log-budget/"><span class="ghub-tag">Tools</span><span>Docker 日志轮转容量计算器</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>

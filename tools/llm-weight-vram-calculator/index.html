@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>本地大模型权重显存计算器｜FP16、8 位与 4 位对比</title>
+<meta name="description" content="输入模型参数量、权重位宽、量化开销、可用显存和卸载比例，即时估算本地大模型权重大小与显存余量，离线对比 FP16、8 位和 4 位。">
+<style>
+:root{color-scheme:light;--ink:#182c25;--muted:#485e54;--line:#d8e3db;--paper:#f4f7f1;--accent:#246648}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.6 system-ui,sans-serif}main{max-width:1120px;margin:auto;padding:48px 24px}h1,h2,h3,p{margin:0}h1{font-size:clamp(2rem,5vw,3.5rem);line-height:1.16;letter-spacing:-.045em;margin:10px 0 16px}h2{font-size:1.2rem;margin-bottom:14px}h3{font-size:1rem}.hero{background:radial-gradient(ellipse at top right,#2e694e,transparent 65%),#142e24;color:#fff;border-radius:28px;padding:clamp(24px,5vw,56px);margin-bottom:20px}.hero p{color:#d3e9da}.tag{font-size:.85rem;letter-spacing:.12em}.layout,.notes{display:grid;gap:16px}.layout{grid-template-columns:minmax(0,1fr) minmax(0,1.45fr)}.notes{grid-template-columns:1fr 1fr;margin-top:16px}.panel{background:#fff;border:1px solid var(--line);border-radius:22px;padding:clamp(16px,3vw,26px);min-width:0}.fields,.metrics,.compare{display:grid;gap:10px}.fields{grid-template-columns:1fr 1fr}.fields label:last-child{grid-column:1/-1}label{font-size:.86rem;font-weight:650}input{display:block;width:100%;min-width:0;margin-top:5px;padding:8px 10px;border:1px solid #a8bdb0;border-radius:9px;background:#fcfdfa;color:var(--ink);font:inherit;font-size:1rem}input:focus-visible,button:focus-visible{outline:3px solid #438a63;outline-offset:2px}button{margin-top:14px;padding:7px 12px;border:1px solid #a8bdb0;border-radius:9px;background:#fff;color:var(--accent);font:inherit;cursor:pointer}.metrics,.compare{grid-template-columns:repeat(3,minmax(0,1fr))}.metric,.preset{border-radius:13px;padding:12px;background:#edf5ec;overflow-wrap:anywhere}.metric strong{font-size:clamp(1rem,2.2vw,1.5rem);display:block}.metric small,.preset small,.muted{color:var(--muted)}.compare-title{margin:18px 0 8px}.preset{background:#fff;border:1px solid var(--line)}.preset small{display:block}.negative{color:#9b2d22}.status{margin-top:9px;font-size:.88rem}.notes p+p{margin-top:8px}footer{text-align:center;color:var(--muted);font-size:.85rem;margin-top:22px}
+@media(max-width:770px){main{padding:20px 14px}.layout,.notes{grid-template-columns:1fr}}
+@media(max-width:360px){.metrics,.compare{grid-template-columns:1fr}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/llm-weight-vram-calculator/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="本地大模型权重显存计算器｜FP16、8 位与 4 位对比">
+<meta property="og:description" content="输入模型参数量、权重位宽、量化开销、可用显存和卸载比例，即时估算本地大模型权重大小与显存余量，离线对比 FP16、8 位和 4 位。">
+<meta property="og:url" content="https://yyh12366.github.io/tools/llm-weight-vram-calculator/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="本地大模型权重显存计算器｜FP16、8 位与 4 位对比">
+<meta name="twitter:description" content="输入模型参数量、权重位宽、量化开销、可用显存和卸载比例，即时估算本地大模型权重大小与显存余量，离线对比 FP16、8 位和 4 位。">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<main>
+<header class="hero">
+<p class="tag">本地推理 · 显存预算</p>
+<h1>本地大模型权重显存计算器</h1>
+<p>估算权重占用，比较三种精度，再为运行缓冲和上下文缓存留出空间。</p>
+</header>
+<div class="layout">
+<section class="panel" aria-labelledby="input-title">
+<h2 id="input-title">模型与设备</h2>
+<form id="settings" autocomplete="off">
+<div class="fields">
+<label>模型参数量（B）<input id="params" type="number" min="0.000001" max="1000000" step="any" value="7" required></label>
+<label>权重位宽（位）<input id="bits" type="number" min="1" max="64" step="1" value="4" required></label>
+<label>量化额外开销（%）<input id="overhead" type="number" min="0" max="10000" step="any" value="10" required></label>
+<label>可用显存（GiB）<input id="available" type="number" min="0" max="1000000" step="any" value="8" required></label>
+<label>卸载到系统内存的权重比例（%）<input id="offload" type="number" min="0" max="100" step="any" value="0" required></label>
+</div>
+<button type="reset">恢复 7B 示例</button>
+</form>
+</section>
+<section class="panel" aria-labelledby="result-title">
+<h2 id="result-title">权重估算</h2>
+<div class="metrics">
+<div class="metric"><small>权重总体积</small><strong id="total"></strong><small id="totalGB"></small></div>
+<div class="metric"><small>权重显存占用</small><strong id="gpu"></strong><small id="ram"></small></div>
+<div class="metric"><small>显存余量</small><strong id="left"></strong><small>仅扣除权重</small></div>
+</div>
+<p class="status" id="status" role="status"></p>
+<h3 class="compare-title">常用精度对比</h3>
+<div class="compare" id="compare"></div>
+<p class="status muted">FP16 按 0% 额外开销计算。8 位和 4 位沿用输入的量化开销。三项使用相同的卸载比例。</p>
+</section>
+</div>
+<div class="notes">
+<section class="panel">
+<h2>7B 示例与单位换算</h2>
+<p>1 B 表示 10⁹ 个参数。7B 的 FP16 权重在无额外开销时为 7 × 10⁹ × 16 ÷ 8 = 14,000,000,000 字节，即 <strong>14 GB ≈ 13.04 GiB</strong>。</p>
+<p class="muted">1 GB = 10⁹ 字节，1 GiB = 2³⁰ 字节。权重总体积 = 参数量 × 位宽 ÷ 8 ×（1 + 开销比例）。显存占用按总权重体积扣除卸载部分。</p>
+</section>
+<section class="panel">
+<h2>额外显存预算</h2>
+<p><strong>运行缓冲</strong>随推理框架、临时张量和批大小变化。</p>
+<p><strong>上下文缓存（KV Cache）</strong>随上下文长度、并发数、模型架构和缓存精度变化。</p>
+<p class="muted">上述两项均需从权重计算后的显存余量中另行预留。</p>
+</section>
+</div>
+<footer>所有输入仅在当前页面计算，无上传、存储或遥测。</footer>
+</main>
+<script>
+'use strict';
+const byId = id => document.getElementById(id);
+const form = byId('settings');
+const inputs = ['params', 'bits', 'overhead', 'available', 'offload'].map(byId);
+const format = new Intl.NumberFormat('zh-CN', {maximumFractionDigits: 2});
+function unit(value, name) {
+  if (value !== 0 && Math.abs(value) < 0.005) {
+    return (value < 0 ? '−<0.01' : '<0.01') + ' ' + name;
+  }
+  return format.format(value) + ' ' + name;
+}
+function estimate(params, bits, overhead, available, offload) {
+  const bytes = params * 1e9 * bits / 8 * (1 + overhead / 100);
+  const total = bytes / 2 ** 30;
+  const ram = total * offload / 100;
+  const gpu = total * (1 - offload / 100);
+  return {total, gb: bytes / 1e9, ram, gpu, left: available - gpu};
+}
+const presets = [['FP16', 16], ['8 位', 8], ['4 位', 4]].map(([name, bits]) => {
+  const card = document.createElement('div');
+  card.className = 'preset';
+  const heading = document.createElement('h3');
+  heading.textContent = name;
+  const lines = ['总量', '占用', '余量'].map(label => {
+    const line = document.createElement('small');
+    card.append(line);
+    return [label, line];
+  });
+  card.prepend(heading);
+  byId('compare').append(card);
+  return {bits, lines};
+});
+function render() {
+  const valid = inputs.every(input => input.validity.valid);
+  const [params, bits, overhead, available, offload] = inputs.map(input => input.valueAsNumber);
+  const result = valid ? estimate(params, bits, overhead, available, offload) : null;
+  byId('total').textContent = valid ? unit(result.total, 'GiB') : '—';
+  byId('totalGB').textContent = valid ? unit(result.gb, 'GB') : '';
+  byId('gpu').textContent = valid ? unit(result.gpu, 'GiB') : '—';
+  byId('ram').textContent = valid ? '卸载 ' + unit(result.ram, 'GiB') : '';
+  byId('left').textContent = valid ? unit(result.left, 'GiB') : '—';
+  byId('left').classList.toggle('negative', valid && result.left < 0);
+  const status = !valid ? '请补全输入并检查数值范围，位宽须为 1 至 64 的整数。' :
+    result.left < 0 ? '可用显存无法容纳当前权重。' : '余量需另外覆盖运行缓冲和上下文缓存。';
+  if (byId('status').textContent !== status) byId('status').textContent = status;
+  for (const preset of presets) {
+    const row = valid ? estimate(params, preset.bits, preset.bits === 16 ? 0 : overhead, available, offload) : null;
+    const values = valid ? [row.total, row.gpu, row.left] : [];
+    preset.lines.forEach(([label, line], index) => {
+      line.textContent = label + ' ' + (valid ? unit(values[index], 'GiB') : '—');
+      line.classList.toggle('negative', valid && values[index] < 0);
+    });
+  }
+}
+form.addEventListener('input', render);
+form.addEventListener('reset', () => queueMicrotask(render));
+form.addEventListener('submit', event => event.preventDefault());
+render();
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/wcag-color-contrast-checker/"><span class="ghub-tag">Tools</span><span>WCAG 颜色对比度检测器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/github-actions-trigger-checker/"><span class="ghub-tag">Tools</span><span>GitHub Actions 触发条件模拟器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/cohen-kappa-calculator/"><span class="ghub-tag">Tools</span><span>Cohen’s Kappa 评审一致性计算器</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>
