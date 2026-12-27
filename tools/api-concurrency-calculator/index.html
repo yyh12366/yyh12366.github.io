@@ -1,0 +1,240 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>API 并发计算器｜QPS、响应时间与在途请求</title>
+<meta name="description" content="输入 QPS、平均响应时间和平均在途请求数中的任意两项，实时计算第三项。支持毫秒与秒切换、双方案对比与请求重叠时间轴。">
+<style>
+:root{color-scheme:light;--ink:#152b25;--muted:#52675f;--line:#d4e0d9;--green:#135941;--mint:#def4e7;--paper:#f3f7f3;--mono:ui-monospace,SFMono-Regular,Consolas,monospace}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.6 system-ui,sans-serif}button,input,select{font:inherit;color:inherit}button,select{cursor:pointer}a{color:var(--green)}:focus-visible{outline:3px solid #268765;outline-offset:3px}
+.wrap{width:min(1100px,calc(100% - 40px));margin:auto}header{border-bottom:1px solid var(--line)}header .wrap{display:flex;justify-content:space-between;align-items:center;gap:12px;padding-block:15px}.brand{font-weight:750;display:flex;gap:9px;align-items:center}.mark{display:grid;place-items:center;width:28px;height:28px;background:var(--green);color:white;border-radius:8px;font:700 17px var(--mono)}.privacy{font-size:12px;color:var(--green);background:var(--mint);padding:2px 10px;border-radius:20px}
+.hero{display:grid;grid-template-columns:1fr auto;align-items:center;gap:20px;padding-block:46px 36px}h1,h2,h3,p{margin:0}h1{font-size:clamp(32px,5vw,60px);letter-spacing:-.055em;line-height:1.12}h2{font-size:23px;letter-spacing:-.025em}h3{font-size:17px}.hero p,.sub,footer{color:var(--muted)}.hero p{margin-top:14px}.formula{background:#133b30;color:#e4f8ec;padding:17px 23px;border-radius:15px}.formula small{display:block;color:#b7d8ca}.formula strong{font:700 25px var(--mono);display:block;margin-top:3px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}.grid.single{grid-template-columns:1fr}.card,.timeline{background:white;border:1px solid var(--line);border-radius:18px;padding:21px;box-shadow:0 5px 16px #173e2a08}.sectionhead,.cardhead,.result,.axis{display:flex;justify-content:space-between;align-items:center;gap:10px}.sectionhead{margin-bottom:12px;flex-wrap:wrap}.cardhead{margin-bottom:16px}.tag{display:inline-grid;place-items:center;width:26px;height:26px;margin-right:8px;border-radius:7px;background:var(--mint);color:var(--green);font:700 13px var(--mono)}[data-plan=B] .tag{background:#ebeaff;color:#4a4195}.btn,select{border:1px solid var(--line);background:white;border-radius:8px;padding:6px 10px}.btn:hover,select:hover{background:var(--paper)}.controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:14px 0}.controls label{min-width:0;font-size:13px}.field{display:flex;align-items:center;margin-top:5px;border:1px solid var(--line);background:#f8faf8;border-radius:9px}.field input{min-width:0;width:100%;border:0;background:transparent;padding:9px 10px;font:600 19px var(--mono);border-radius:9px}.field span{padding-right:9px;color:var(--muted);white-space:nowrap}.target{display:flex;align-items:center;gap:8px;flex-wrap:wrap;color:var(--muted);font-size:13px}.target select{color:var(--ink)}.result{background:var(--mint);border-radius:11px;padding:12px;color:var(--green);flex-wrap:wrap}.result strong{font:700 clamp(19px,3vw,28px) var(--mono);overflow-wrap:anywhere}.status{font-size:12px;color:var(--muted);min-height:1.6em;margin-top:5px}
+.timeline{margin-top:18px}.sub{font-size:13px;margin-top:4px}.tracks{display:grid;gap:12px;margin-top:16px}.track{min-width:0}.axis{font:11px var(--mono);color:var(--muted);margin-top:5px}.plot{height:85px;position:relative;overflow:hidden;border:1px solid var(--line);border-radius:8px;background:repeating-linear-gradient(to right,#edf3ee 0 1px,transparent 1px 25%),#f8faf8}.bar{position:absolute;height:10px;min-width:1px;border-radius:3px;background:#258461}.track[data-plan=B] .bar{background:#6656b0}.track-title{font-size:13px;font-weight:700;margin-bottom:4px}.notes{margin:17px 0 28px;padding:13px 15px;border-left:3px solid #6ba78e;color:var(--muted);font-size:13px}footer{font-size:12px;border-top:1px solid var(--line);padding-block:14px 22px}[hidden]{display:none!important}
+@media(max-width:690px){.hero,.grid{grid-template-columns:1fr}.hero{padding-block:29px 24px}.formula{justify-self:start}.card,.timeline{padding:15px}}@media(max-width:360px){.wrap{width:calc(100% - 24px)}.controls{grid-template-columns:1fr}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/api-concurrency-calculator/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="API 并发计算器｜QPS、响应时间与在途请求">
+<meta property="og:description" content="输入 QPS、平均响应时间和平均在途请求数中的任意两项，实时计算第三项。支持毫秒与秒切换、双方案对比与请求重叠时间轴。">
+<meta property="og:url" content="https://yyh12366.github.io/tools/api-concurrency-calculator/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="API 并发计算器｜QPS、响应时间与在途请求">
+<meta name="twitter:description" content="输入 QPS、平均响应时间和平均在途请求数中的任意两项，实时计算第三项。支持毫秒与秒切换、双方案对比与请求重叠时间轴。">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<header><div class="wrap"><div class="brand"><span class="mark" aria-hidden="true">∥</span> API 工具箱</div><span class="privacy">本地计算</span></div></header>
+<main class="wrap">
+<section class="hero"><div><h1>API 并发计算器</h1><p>在稳定流量下，输入任意两项，实时求出第三项。</p></div><div class="formula"><small>Little 定律 · 响应时间以秒计</small><strong>L = λ × W</strong></div></section>
+<section aria-labelledby="compare-title"><div class="sectionhead"><h2 id="compare-title">参数对比</h2><button class="btn" id="toggle" type="button" aria-controls="plan-b" aria-expanded="true">隐藏方案 B</button></div><div class="grid" id="plans"></div></section>
+<section class="timeline" aria-labelledby="timeline-title"><h2 id="timeline-title">请求重叠时间轴</h2><p class="sub">每条横线代表一个请求。横线越长，响应时间越长。同一时刻穿过的横线代表重叠的请求。</p><div class="tracks grid" id="tracks"></div><p class="sub">示意图按均匀到达、相同耗时绘制。每组展示最先发出的至多 6 个请求，采用相同时间刻度。</p></section>
+<p class="notes"><strong>适用范围</strong>　QPS、平均响应时间与平均在途请求数应来自同一系统边界和稳态观测窗口。平均在途请求数可以是小数，服务器实际容量仍需通过压测确认。</p>
+</main>
+<footer><div class="wrap">仅处理匿名数值 · 不上传 · 不持久化</div></footer>
+<template id="plan-template">
+<article class="card"><div class="cardhead"><h3><span class="tag"></span><span class="plan-name"></span></h3><button class="btn reset" type="button">恢复示例</button></div>
+<label class="target">求解 <select class="solve"><option value="l">平均在途请求数</option><option value="q">QPS</option><option value="w">平均响应时间</option></select></label>
+<div class="target" style="margin-top:8px"><label>响应时间单位 <select class="unit"><option value="ms">毫秒（ms）</option><option value="s">秒（s）</option></select></label></div>
+<div class="controls"></div><output class="result" aria-live="polite"><span></span><strong></strong></output><p class="status"></p></article>
+</template>
+<script>
+'use strict';
+const fields = {q:['QPS','次/秒'], w:['平均响应时间','ms'], l:['平均在途请求数','个']};
+const examples = {A:{q:1000,w:0.12,l:null}, B:{q:1000,w:0.18,l:null}};
+const plans = document.querySelector('#plans');
+const tracks = document.querySelector('#tracks');
+const toggle = document.querySelector('#toggle');
+const states = Object.keys(examples).map(name => {
+  const card = document.querySelector('#plan-template').content.firstElementChild.cloneNode(true);
+  card.id = 'plan-' + name.toLowerCase();
+  card.dataset.plan = name;
+  card.querySelector('.tag').textContent = name;
+  card.querySelector('.plan-name').textContent = '方案 ' + name;
+  const controls = card.querySelector('.controls');
+  const inputs = {};
+  for (const [key,[label,suffix]] of Object.entries(fields)) {
+    const element = document.createElement('label');
+    element.append(label);
+    const box = document.createElement('span');
+    box.className = 'field';
+    const input = document.createElement('input');
+    input.type = 'number';
+    input.inputMode = 'decimal';
+    input.step = 'any';
+    input.min = '0';
+    const unit = document.createElement('span');
+    unit.textContent = suffix;
+    box.append(input, unit);
+    element.append(box);
+    controls.append(element);
+    inputs[key] = {element,input,unit};
+  }
+  plans.append(card);
+  return {name,card,inputs,solve:card.querySelector('.solve'),unit:card.querySelector('.unit'),values:{...examples[name]}};
+});
+const displayNumber = value => new Intl.NumberFormat('zh-CN',{
+  notation:value !== 0 && (value < 0.001 || value >= 1e9) ? 'scientific' : 'standard',
+  maximumSignificantDigits:8
+}).format(value);
+const scale = state => state.unit.value === 'ms' ? 1000 : 1;
+function syncInputs(state) {
+  for (const [key,item] of Object.entries(state.inputs)) {
+    const value = state.values[key];
+    const displayed = key === 'w' && value !== null ? value * scale(state) : value;
+    item.element.hidden = key === state.solve.value;
+    item.input.disabled = item.element.hidden;
+    item.input.value = displayed === null || !Number.isFinite(displayed) ? '' : String(Number(displayed.toPrecision(15)));
+  }
+  state.inputs.w.unit.textContent = state.unit.value;
+}
+function solve(state) {
+  const target = state.solve.value;
+  const {q,w,l} = state.values;
+  const invalid = Object.entries(state.values).some(([key,value]) => key !== target && (value === null || !Number.isFinite(value) || value < 0));
+  if (invalid) return {error:'请输入两项有效的非负数值。'};
+  if ((target === 'q' && w === 0) || (target === 'w' && q === 0)) return {error:'除数为 0，无法由当前两项求解。'};
+  const value = target === 'l' ? q * w : target === 'q' ? l / w : l / q;
+  if (!Number.isFinite(value) || (target === 'w' && !Number.isFinite(value * scale(state)))) return {error:'结果超出可显示的数值范围。'};
+  return {value,q:target === 'q' ? value : q,w:target === 'w' ? value : w};
+}
+function render() {
+  const visible = [];
+  for (const state of states) {
+    const result = solve(state);
+    const target = state.solve.value;
+    state.card.querySelector('output span').textContent = fields[target][0];
+    const value = target === 'w' ? result.value * scale(state) : result.value;
+    const unit = target === 'w' ? state.unit.value : fields[target][1];
+    state.card.querySelector('output strong').textContent = result.error ? '—' : displayNumber(value) + ' ' + unit;
+    state.card.querySelector('.status').textContent = result.error || '';
+    if (!state.card.hidden) visible.push({state,result});
+  }
+  const usable = result => !result.error && result.q > 0 && result.w > 0 && Number.isFinite(1 / result.q);
+  const horizon = Math.max(0,...visible.filter(({result}) => usable(result)).map(({result}) => Math.max(result.w, 1 / result.q)));
+  tracks.replaceChildren();
+  for (const {state,result} of visible) {
+    const track = document.createElement('div');
+    track.className = 'track';
+    track.dataset.plan = state.name;
+    const title = document.createElement('p');
+    title.className = 'track-title';
+    title.textContent = '方案 ' + state.name;
+    track.append(title);
+    if (usable(result)) {
+      const plot = document.createElement('div');
+      plot.className = 'plot';
+      const spacing = (1 / result.q) / horizon / 6;
+      const width = result.w / horizon / 6;
+      const overlaps = result.w > 1 / result.q;
+      plot.setAttribute('role','img');
+      plot.setAttribute('aria-label', overlaps ? '相邻请求存在时间重叠' : '相邻请求没有时间重叠');
+      for (let i = 0; i < 6; i++) {
+        const bar = document.createElement('span');
+        bar.className = 'bar';
+        bar.style.left = i * spacing * 100 + '%';
+        bar.style.width = width * 100 + '%';
+        bar.style.top = 7 + i * 12 + 'px';
+        plot.append(bar);
+      }
+      const axis = document.createElement('div');
+      axis.className = 'axis';
+      const useMs = horizon < 1;
+      const factor = useMs ? 1000 : 1;
+      for (const tick of [0,3,6]) {
+        const label = document.createElement('span');
+        const time = horizon * (tick * factor);
+        label.textContent = Number.isFinite(time) ? displayNumber(time) + (useMs ? ' ms' : ' s') : displayNumber(horizon) + ' × ' + tick + ' s';
+        axis.append(label);
+      }
+      track.append(plot,axis);
+    } else {
+      const info = document.createElement('p');
+      info.className = 'sub';
+      info.textContent = '需要有效且大于 0 的 QPS 和响应时间才能绘制时间轴。';
+      track.append(info);
+    }
+    tracks.append(track);
+  }
+}
+for (const state of states) {
+  for (const [key,{input}] of Object.entries(state.inputs)) {
+    input.addEventListener('input', () => {
+      const value = input.valueAsNumber;
+      state.values[key] = Number.isFinite(value) ? value / (key === 'w' ? scale(state) : 1) : null;
+      render();
+    });
+  }
+  state.solve.addEventListener('change', () => {
+    const previous = state.solve.value;
+    state.solve.value = state.target;
+    const result = solve(state);
+    if (!result.error) state.values[state.target] = result.value;
+    state.solve.value = previous;
+    state.target = previous;
+    syncInputs(state);
+    render();
+  });
+  state.unit.addEventListener('change', () => {syncInputs(state);render();});
+  state.card.querySelector('.reset').addEventListener('click', () => {
+    state.values = {...examples[state.name]};
+    state.target = state.solve.value = 'l';
+    state.unit.value = 'ms';
+    syncInputs(state);
+    render();
+  });
+  state.target = state.solve.value;
+  syncInputs(state);
+}
+toggle.addEventListener('click', () => {
+  const secondary = states[1].card;
+  secondary.hidden = !secondary.hidden;
+  toggle.textContent = secondary.hidden ? '显示方案 B' : '隐藏方案 B';
+  toggle.setAttribute('aria-expanded', String(!secondary.hidden));
+  for (const grid of [plans,tracks]) grid.classList.toggle('single', secondary.hidden);
+  render();
+});
+render();
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/thysrael-horizon-0c9630/"><span class="ghub-tag">Tools</span><span>实用工具：围绕「Thysrael/Horizon」的交互工作台</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/json-pointer-playground/"><span class="ghub-tag">Tools</span><span>JSON Pointer 路径试验台</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/calendar-year-match/"><span class="ghub-tag">Tools</span><span>同款日历查询器：哪些年份的公历完全一样</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>
