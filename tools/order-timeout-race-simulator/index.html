@@ -1,0 +1,306 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>订单超时关闭模拟器 · 支付竞态与幂等自检</title>
+<meta name="description" content="离线模拟支付成功、支付回调与订单超时关闭的竞态，逐步查看条件更新、幂等拦截与退款处理，并复制测试断言。">
+<style>
+:root{color-scheme:dark;--bg:#0b101c;--panel:#121a2a;--line:#29354b;--ink:#edf2ff;--muted:#a2afc7;--mint:#76f1cf;--blue:#a6bcff;--amber:#ffca86;font:15px/1.55 system-ui,sans-serif}
+*{box-sizing:border-box}body{margin:0;color:var(--ink);background:radial-gradient(ellipse at 76% -12%,#24385d 0,transparent 52%),var(--bg)}main,header,footer{width:min(1180px,calc(100% - 40px));margin:auto}header{display:flex;align-items:center;justify-content:space-between;padding:22px 0;border-bottom:1px solid var(--line)}.brand{display:flex;gap:10px;align-items:center;font-weight:750}.mark{display:grid;place-items:center;background:var(--mint);color:#0b2824;width:28px;height:28px;border-radius:8px}.local,.eyebrow,.mono,time,pre{font-family:ui-monospace,monospace}.local,.eyebrow{color:var(--mint);font-size:.8rem;letter-spacing:.1em}.hero{padding:47px 0 28px}h1{font-size:clamp(2rem,5vw,3.8rem);line-height:1.12;margin:9px 0 13px;letter-spacing:-.045em}p{margin:0;color:var(--muted)}h2{font-size:1.18rem;margin:0}h3{font-size:.95rem;margin:0}.presets,.actions,.controls{display:flex;flex-wrap:wrap;gap:8px}.presets{margin:0 0 16px}.grid{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:16px;align-items:start}.panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:20px;min-width:0}.head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:12px}.sub{font-size:.86rem}.mono,time{color:var(--blue);font-size:.77rem}button{min-height:38px;padding:6px 12px;border:1px solid var(--line);border-radius:8px;background:#192439;color:var(--ink);font:inherit;cursor:pointer}button:hover:not(:disabled){border-color:var(--mint)}button:focus-visible,input:focus-visible{outline:2px solid var(--mint);outline-offset:3px}button:disabled{opacity:.4;cursor:default}.primary,button[aria-pressed=true]{background:var(--mint);color:#102421;border-color:var(--mint);font-weight:750}.queue{padding:0;margin:14px 0;list-style:none;display:grid;gap:7px}.queue li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;padding:9px 10px;border:1px solid var(--line);border-radius:10px;background:#0e1625}.queue li.current{border-color:var(--mint)}.queue li.done .event{color:var(--muted)}.event{font-weight:650}.queue time{display:block}.controls{gap:4px}.controls button{min-width:34px;padding:3px 7px}.transport{margin-top:15px;padding-top:14px;border-top:1px solid var(--line)}.switch{display:flex;align-items:center;gap:7px;color:var(--muted);font-size:.88rem}input{accent-color:var(--mint);width:17px;height:17px}.stats,.compare{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0}.stats>div,.compare>div{background:#0e1625;border:1px solid var(--line);border-radius:10px;padding:10px 12px}.stats small,.compare small{display:block;color:var(--muted)}.stats strong{font-size:1.2rem;color:var(--mint)}.detail{border-left:2px solid var(--blue);padding:4px 0 4px 12px;margin:14px 0;overflow-wrap:anywhere}.detail p{font-size:.88rem}.log{margin:0;padding:0;list-style:none;max-height:225px;overflow:auto}.log li{padding:8px 0;border-top:1px solid var(--line);font-size:.85rem}.log time{margin-right:8px}.log span{color:var(--muted)}.wide{margin-top:16px}.compare{margin-bottom:0}.compare .selected{border-color:var(--mint)}.compare p{font-size:.86rem}.assertion{margin:0;background:#0b1220;border:1px solid var(--line);border-radius:10px;padding:12px;white-space:pre-wrap;overflow-wrap:anywhere;color:#c3d2f1;font-size:.79rem}.notice{color:var(--amber);font-size:.83rem}footer{padding:23px 0 32px;color:var(--muted);font-size:.8rem}@media(max-width:760px){.grid{grid-template-columns:1fr}.hero{padding-top:32px}}@media(max-width:400px){main,header,footer{width:calc(100% - 24px)}.panel{padding:13px}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/order-timeout-race-simulator/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="订单超时关闭模拟器 · 支付竞态与幂等自检">
+<meta property="og:description" content="离线模拟支付成功、支付回调与订单超时关闭的竞态，逐步查看条件更新、幂等拦截与退款处理，并复制测试断言。">
+<meta property="og:url" content="https://yyh12366.github.io/tools/order-timeout-race-simulator/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="订单超时关闭模拟器 · 支付竞态与幂等自检">
+<meta name="twitter:description" content="离线模拟支付成功、支付回调与订单超时关闭的竞态，逐步查看条件更新、幂等拦截与退款处理，并复制测试断言。">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<header><div class="brand"><span class="mark" aria-hidden="true">↯</span> 订单竞态实验台</div><span class="local">● 离线模拟</span></header>
+<main>
+<section class="hero"><div class="eyebrow">PAYMENT RACE SIMULATOR</div><h1>订单超时关闭模拟器</h1><p>调换支付、回调和关单的处理顺序，观察条件更新是否命中，以及何时需要退款。</p></section>
+<nav class="presets" aria-label="匿名预设"><button data-preset="late">回调晚到</button><button data-preset="tie">同时触发</button><button data-preset="repeat">重复投递</button></nav>
+<div class="grid">
+<section class="panel" aria-labelledby="queue-title">
+<div class="head"><h2 id="queue-title">事件队列</h2><span class="mono">DEMO-ORDER-001</span></div>
+<p class="sub" id="scenario"></p>
+<ol class="queue" id="queue"></ol>
+<div class="actions"><button id="add-callback">＋ 回调副本</button><button id="add-timeout">＋ 关单副本</button></div>
+<div class="actions transport"><button id="step" class="primary">下一步</button><button id="play">自动播放</button><button id="reset">回到起点</button></div>
+</section>
+<section class="panel" aria-labelledby="trace-title">
+<div class="head"><h2 id="trace-title">执行轨迹</h2><label class="switch"><input type="checkbox" id="idem" checked>启用幂等判断</label></div>
+<div class="stats" id="stats" aria-live="polite"></div>
+<div class="detail" id="detail" aria-live="polite"></div>
+<ol class="log" id="log" aria-label="已执行事件"></ol>
+</section>
+</div>
+<section class="panel wide" aria-labelledby="compare-title">
+<div class="head"><h2 id="compare-title">最终状态对照</h2><span class="mono">完整队列 · 双模式</span></div>
+<p class="sub">两种模式均保留条件更新。幂等开关控制同一消息的去重和同一订单的退款请求去重。</p>
+<div class="compare" id="compare"></div>
+</section>
+<section class="panel wide" aria-labelledby="assert-title">
+<div class="head"><h2 id="assert-title">测试断言</h2><button id="copy">复制断言</button></div>
+<pre class="assertion" id="assertion" tabindex="0"></pre><p class="notice" id="copy-status" role="status"></p>
+</section>
+</main>
+<footer>仅使用虚构订单与相对时间。模拟数据仅保存在当前页面内存中。</footer>
+<script>
+'use strict';
+const labels = {payment:'支付成功', callback:'支付回调', timeout:'超时关单'};
+const states = {PENDING:'待支付', PAID:'已支付', CLOSED:'已关闭'};
+const presets = {
+  late:{events:['payment','timeout','callback'], description:'支付已成功，关单先于回调提交。'},
+  tie:{events:['payment','callback','timeout'], description:'初始回调与关单同在 T+1 秒，同一时刻按列表顺序提交。'},
+  repeat:{events:['payment','timeout','callback','callback','timeout'], description:'关单后收到两次相同回调，再收到一次关单重投。'}
+};
+const byId = id => document.getElementById(id);
+let queue, preset, cursor, timer;
+function simulate(events, idempotent) {
+  let status = 'PENDING', paid = false, refunds = 0, ignored = 0, completed = 0;
+  const handled = new Set();
+  const trace = events.map(({kind}) => {
+    const before = status;
+    let rows = null, result, effect = '无后续操作';
+    if (kind === 'payment') {
+      paid = true;
+      result = '支付渠道记录成功 · 未执行订单更新';
+      effect = '订单状态等待回调推进。';
+    } else if (idempotent && handled.has(kind)) {
+      ignored++;
+      result = '重复消息已拦截 · 未执行条件更新';
+      effect = '复用首次处理结果，不重复发起后续操作。';
+    } else if (kind === 'callback' && !paid) {
+      result = '尚未确认支付成功 · 未执行条件更新';
+      effect = '等待支付确认后重投回调，本次不标记为已处理。';
+    } else {
+      handled.add(kind);
+      rows = Number(status === 'PENDING');
+      if (rows) status = kind === 'callback' ? 'PAID' : 'CLOSED';
+      result = 'WHERE status = PENDING · ' + rows + ' 行';
+      if (kind === 'callback' && rows) {
+        completed++;
+        effect = '发出一次支付完成通知。';
+      } else if (kind === 'callback' && status === 'CLOSED') {
+        if (idempotent && refunds > 0) effect = '该订单已有退款请求，无需重复提交。';
+        else {
+          refunds++;
+          effect = refunds === 1 ? '提交退款请求，等待退款结果。' : '再次提交退款请求，需核对渠道并防止重复退款。';
+        }
+      } else if (kind === 'timeout' && rows && paid) {
+        effect = '订单已关闭。回调确认已收款时提交退款请求。';
+      } else if (!rows) {
+        effect = '当前状态为' + states[status] + '，无需重复推进。';
+      }
+    }
+    return {before, status, rows, result, effect, paid, refunds, ignored, completed};
+  });
+  return {status, paid, refunds, ignored, completed, trace};
+}
+function relativeTime(index) {
+  return 'T+' + (preset === 'tie' && (index === 1 || index === 2) ? 1 : index) + ' 秒';
+}
+function element(tag, text, className) {
+  const node = document.createElement(tag);
+  node.textContent = text;
+  if (className) node.className = className;
+  return node;
+}
+function queueButton(text, title, disabled, action) {
+  const button = element('button', text);
+  button.type = 'button';
+  button.setAttribute('aria-label', title);
+  button.title = title;
+  button.disabled = disabled;
+  button.onclick = action;
+  return button;
+}
+function stop() {
+  clearInterval(timer);
+  timer = null;
+}
+function restart() {
+  stop();
+  cursor = 0;
+  render();
+}
+function render() {
+  const on = byId('idem').checked;
+  const current = simulate(queue.slice(0,cursor), on);
+  const enabled = simulate(queue,true), disabled = simulate(queue,false);
+  const full = on ? enabled : disabled;
+  const last = current.trace.at(-1);
+  for (const button of document.querySelectorAll('[data-preset]')) {
+    button.setAttribute('aria-pressed', String(button.dataset.preset === preset));
+  }
+  byId('scenario').textContent = presets[preset].description + ' 调整顺序或插入副本后从头播放。';
+  const list = byId('queue');
+  list.replaceChildren();
+  queue.forEach(({kind, duplicate}, index) => {
+    const name = labels[kind] + (duplicate ? ' · 副本' : '');
+    const item = element('li','',index === cursor ? 'current' : index < cursor ? 'done' : '');
+    if (index === cursor) item.setAttribute('aria-current','step');
+    const title = element('div',name,'event');
+    title.append(element('time',relativeTime(index)));
+    const controls = element('div','','controls');
+    function move(offset) {
+      const target = index + offset;
+      [queue[index], queue[target]] = [queue[target], queue[index]];
+      restart();
+      byId('queue').children[target].querySelectorAll('button')[target === 0 ? 1 : 0].focus();
+    }
+    controls.append(
+      queueButton('↑','上移' + name,index === 0,() => move(-1)),
+      queueButton('↓','下移' + name,index === queue.length-1,() => move(1))
+    );
+    if (duplicate) controls.append(queueButton('×','删除' + name,false,() => {
+      queue.splice(index,1);
+      restart();
+      byId('add-' + kind).focus();
+    }));
+    item.append(title,controls);
+    list.append(item);
+  });
+  for (const kind of ['callback','timeout']) byId('add-' + kind).disabled = queue.length >= 20;
+  byId('step').disabled = cursor >= queue.length;
+  byId('play').disabled = cursor >= queue.length;
+  byId('play').textContent = timer ? '暂停播放' : '自动播放';
+  byId('reset').disabled = cursor === 0 && !timer;
+  const stats = byId('stats');
+  stats.replaceChildren();
+  for (const [label,value] of [['当前订单',states[current.status]],['退款请求',current.refunds + ' 次']]) {
+    const card = element('div','');
+    card.append(element('small', label),element('strong',value));
+    stats.append(card);
+  }
+  byId('detail').replaceChildren(
+    element('h3',last ? last.result : '等待执行 · 0 / ' + queue.length),
+    element('p',last ? last.effect : '点击「下一步」执行队列中的第一条事件。')
+  );
+  byId('log').replaceChildren(...current.trace.map((entry,index) => {
+    const item = element('li','');
+    item.append(element('time',relativeTime(index)),
+      element('strong',labels[queue[index].kind] + ' · '),
+      element('span',states[entry.before] + ' → ' + states[entry.status] + ' · ' + entry.result + '。' + entry.effect));
+    return item;
+  }));
+  byId('compare').replaceChildren(...[enabled,disabled].map((result,index) => {
+    const active = index === (on ? 0 : 1);
+    const card = element('div','',active ? 'selected' : '');
+    card.append(element('small',(index === 0 ? '启用幂等' : '关闭幂等') + (active ? ' · 当前播放' : '')),
+      element('strong',states[result.status]),
+      element('p','退款 ' + result.refunds + ' 次 · 拦截 ' + result.ignored + ' 条 · 支付完成通知 ' + result.completed + ' 次'));
+    return card;
+  }));
+  const expected = ['status','paid','refunds','ignored','completed'].map(key =>
+    'assert.equal(actual.' + key + ', ' + JSON.stringify(full[key]) + ')');
+  const steps = full.trace.map(({status,rows}) => [status,rows]);
+  byId('assertion').textContent = [
+    '// 将 actual 替换成被测系统的归一化结果，null 表示未尝试更新',
+    '// ' + (on ? '启用' : '关闭') + '幂等 · DEMO-ORDER-001 · 初始 PENDING',
+    '// ' + queue.map(({kind},index) => relativeTime(index) + ' ' + labels[kind] + ' [' + kind + ']').join(' → '),
+    ...expected,
+    'assert.deepEqual(actual.steps, ' + JSON.stringify(steps) + ')',
+    '// steps 每项为 [订单状态, 条件更新行数]'
+  ].join('\n');
+  byId('copy-status').textContent = '';
+}
+function advance() {
+  cursor++;
+  if (cursor >= queue.length) stop();
+  render();
+  const log = byId('log');
+  log.scrollTop = log.scrollHeight;
+}
+function load(key) {
+  preset = key;
+  const seen = new Set();
+  queue = presets[key].events.map(kind => {
+    const duplicate = seen.has(kind);
+    seen.add(kind);
+    return {kind,duplicate};
+  });
+  restart();
+}
+for (const button of document.querySelectorAll('[data-preset]')) {
+  button.onclick = () => load(button.dataset.preset);
+}
+for (const kind of ['callback','timeout']) {
+  byId('add-' + kind).onclick = () => {
+    queue.push({kind,duplicate:true});
+    restart();
+  };
+}
+byId('step').onclick = () => { stop(); advance(); };
+byId('play').onclick = () => {
+  if (timer) stop();
+  else timer = setInterval(advance,800);
+  render();
+};
+byId('reset').onclick = restart;
+byId('idem').onchange = restart;
+byId('copy').onclick = async () => {
+  const assertion = byId('assertion');
+  try {
+    await navigator.clipboard.writeText(assertion.textContent);
+    byId('copy-status').textContent = '已复制测试断言。';
+  } catch {
+    const range = document.createRange();
+    range.selectNodeContents(assertion);
+    const selection = window.getSelection();
+    selection.removeAllRanges();
+    selection.addRange(range);
+    let copied = false;
+    try { copied = document.execCommand('copy'); } catch {}
+    if (copied) selection.removeAllRanges();
+    byId('copy-status').textContent = copied ? '已复制测试断言。' : '已选中断言，请使用系统复制功能。';
+  }
+};
+load('late');
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/indie-saas-break-even/"><span class="ghub-tag">Tools</span><span>独立开发订阅盈亏平衡计算器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/nextlevelbuilder-ui-ux-c6cf06/"><span class="ghub-tag">Tools</span><span>实用工具：围绕「nextlevelbuilder/ui-ux-p」的交互工作台</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/crawler-origin-load/"><span class="ghub-tag">Tools</span><span>CDN 切换后爬虫回源压力诊断器</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>
