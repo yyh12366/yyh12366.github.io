@@ -1,0 +1,367 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="在浏览器中离线双向转换 SRT 与 WebVTT 字幕。支持粘贴、本地文件、字幕预览、错误行定位、WebVTT 信息丢失提示和结果下载。">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>SRT 与 WebVTT 离线字幕转换器</title>
+<style>
+:root{color-scheme:dark;--bg:#10111d;--surface:#181a2b;--border:#353750;--ink:#f4f2ff;--muted:#bcbcd4;--lime:#dcff80;--mono:ui-monospace,SFMono-Regular,Consolas,monospace}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 78% 0%,#292244 0%,transparent 43rem),var(--bg);color:var(--ink);font:15px/1.6 system-ui,sans-serif}button,textarea{font:inherit}button{cursor:pointer}button:disabled{cursor:default;opacity:.48}:focus-visible{outline:2px solid var(--lime);outline-offset:3px}
+.wrap{width:min(1120px,calc(100% - 48px));margin:auto}.top{border-bottom:1px solid var(--border)}.top .wrap{min-height:65px;display:flex;align-items:center;justify-content:space-between;gap:12px}.brand{display:flex;align-items:center;gap:11px;font-weight:750}.mark{display:grid;place-items:center;width:34px;height:30px;color:#171b11;background:var(--lime);border-radius:8px;font:800 13px var(--mono)}.local{color:var(--muted);font-size:13px}.local::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--lime);margin-right:8px}
+.hero{padding:46px 0 30px}.hero h1{font-size:clamp(29px,5vw,54px);letter-spacing:-.05em;line-height:1.15;margin:0 0 13px}.hero h1 span{color:var(--lime)}.hero p{margin:0;color:var(--muted)}
+.workspace{border:1px solid var(--border);border-radius:18px;overflow:hidden;background:var(--surface);box-shadow:0 24px 65px #08081260}.toolbar,.pane-head,.foot{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.toolbar{padding:14px 17px;border-bottom:1px solid var(--border)}.directions,.actions{display:flex;gap:6px;flex-wrap:wrap}.directions{padding:4px;background:#10111e;border-radius:11px}.btn{border:1px solid var(--border);background:#202237;color:var(--ink);padding:7px 11px;border-radius:8px;font-size:13px;font-weight:650}.btn:hover:not(:disabled){border-color:#a29cbe}.directions .btn{font-family:var(--mono);border-color:transparent;background:transparent;color:var(--muted)}.directions .btn[aria-pressed=true],.primary{background:var(--lime);color:#1d2711;border-color:var(--lime)}.panes{display:grid;grid-template-columns:1fr 1fr}.pane{padding:17px;min-width:0}.pane+.pane{border-left:1px solid var(--border)}h2{font-size:15px;margin:0}.ext{font:12px var(--mono);color:#d7c7ff;background:#302747;padding:4px 8px;border-radius:6px}.pane-head{margin-bottom:10px}textarea{display:block;width:100%;height:245px;min-height:125px;resize:vertical;border:1px solid var(--border);border-radius:10px;background:#10111e;color:var(--ink);padding:13px;font:13px/1.65 var(--mono);tab-size:4}textarea::placeholder{color:#a2a2ba}.foot{padding:12px 17px;border-top:1px solid var(--border);color:var(--muted);font-size:13px}
+.review{margin:20px 0 35px;display:grid;gap:12px}.box{border:1px solid var(--border);border-radius:12px;background:var(--surface);padding:14px 17px;min-width:0}.box p{color:var(--muted);margin:6px 0 0}.errors{border-color:#a35a72}.losses{border-color:#887240;margin:0 17px 14px}.issues{padding-inline-start:23px;margin-bottom:0}.issues button{color:inherit;background:transparent;border:0;padding:0;text-decoration:underline;text-underline-offset:3px;text-align:left;overflow-wrap:anywhere}.issues pre,.cue pre{white-space:pre-wrap;overflow-wrap:anywhere;font:13px/1.6 var(--mono);margin:5px 0}.issues pre{color:#f6d99e}.cue{display:grid;grid-template-columns:minmax(185px,1fr) 3fr;gap:12px;border-top:1px solid var(--border);padding:9px 0}.cue time{font:12px/1.6 var(--mono);color:var(--lime);overflow-wrap:anywhere}.cue pre{margin:0}.cue:first-child{margin-top:9px}[hidden]{display:none!important}
+@media(max-width:690px){.wrap{width:calc(100% - 28px)}.hero{padding:32px 0 23px}.panes{grid-template-columns:1fr}.pane+.pane{border-left:0;border-top:1px solid var(--border)}.pane,.toolbar,.foot{padding:12px}textarea{height:174px}.cue{grid-template-columns:1fr;gap:3px}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/srt-webvtt-converter/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="SRT 与 WebVTT 离线字幕转换器">
+<meta property="og:description" content="在浏览器中离线双向转换 SRT 与 WebVTT 字幕。支持粘贴、本地文件、字幕预览、错误行定位、WebVTT 信息丢失提示和结果下载。">
+<meta property="og:url" content="https://yyh12366.github.io/tools/srt-webvtt-converter/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="SRT 与 WebVTT 离线字幕转换器">
+<meta name="twitter:description" content="在浏览器中离线双向转换 SRT 与 WebVTT 字幕。支持粘贴、本地文件、字幕预览、错误行定位、WebVTT 信息丢失提示和结果下载。">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<header class="top"><div class="wrap"><div class="brand"><span class="mark" aria-hidden="true">CC</span> 字幕转换器</div><span class="local">离线 · 本机处理</span></div></header>
+<main class="wrap">
+<section class="hero"><h1><span>SRT ↔ WebVTT</span> 离线转换</h1><p>粘贴字幕或打开本地文件，检查预览后下载。</p></section>
+<section class="workspace" aria-label="字幕转换工作区">
+<div class="toolbar">
+<div class="directions" role="group" aria-label="转换方向">
+<button class="btn" type="button" data-source="srt" aria-pressed="true">SRT → VTT</button>
+<button class="btn" type="button" data-source="vtt" aria-pressed="false">VTT → SRT</button>
+</div>
+<div class="actions">
+<input id="file" type="file" accept=".srt,.vtt,.txt,text/plain,text/vtt,application/x-subrip" hidden>
+<button id="open" class="btn" type="button">打开本地文件</button>
+<button id="example" class="btn" type="button">载入示例</button>
+<button id="clear" class="btn" type="button">清空</button>
+</div></div>
+<div class="panes">
+<div class="pane"><div class="pane-head"><h2><label for="source">源字幕</label></h2><span id="from" class="ext">.srt</span></div><textarea id="source" autocomplete="off" spellcheck="false" placeholder="在这里粘贴 SRT 字幕…"></textarea></div>
+<div class="pane"><div class="pane-head"><h2><label for="output">转换结果</label></h2><span id="to" class="ext">.vtt</span></div><textarea id="output" readonly spellcheck="false" placeholder="转换后的字幕会显示在这里"></textarea></div>
+</div>
+<section id="losses" class="box losses" hidden><h2 id="loss-title">转换时会丢失的信息</h2><p>下载前可点击行号查看源字幕里的内容。</p><ul class="issues"></ul></section>
+<div class="foot"><span id="status" role="status">等待字幕输入</span><button id="download" class="btn primary" type="button" disabled>下载 .vtt ↓</button></div>
+</section>
+<div class="review">
+<section id="errors" class="box errors" hidden><h2>格式错误</h2><ul class="issues"></ul></section>
+<section class="box"><h2>字幕预览</h2><p id="empty-preview">输入有效字幕后，在这里查看时间和每条字幕的正文。</p><div id="preview"></div></section>
+</div>
+</main>
+<script>
+'use strict';
+const byId = id => document.getElementById(id);
+const source = byId('source');
+const output = byId('output');
+const picker = byId('file');
+const download = byId('download');
+const directions = document.querySelectorAll('[data-source]');
+let format = 'srt';
+let filename = 'subtitles';
+let revision = 0;
+let readError = '';
+
+function parseTimestamp(value, kind) {
+  const pattern = kind === 'srt'
+    ? /^(\d{2,}):([0-5]\d):([0-5]\d),(\d{3})$/
+    : /^(?:(\d{2,}):)?([0-5]\d):([0-5]\d)\.(\d{3})$/;
+  const parts = pattern.exec(value);
+  if (!parts) return null;
+  const hours = Number(parts[1] || 0);
+  const total = ((hours * 60 + Number(parts[2])) * 60 + Number(parts[3])) * 1000 + Number(parts[4]);
+  if (!Number.isSafeInteger(total)) return null;
+  return { total, clock: [String(hours).padStart(2, '0'), parts[2], parts[3]].join(':'), fraction: parts[4] };
+}
+
+function timestamp(time, kind) {
+  return time.clock + (kind === 'srt' ? ',' : '.') + time.fraction;
+}
+
+function srtBody(line) {
+  return line.replace(/<\/?[biu]>|&(amp|lt|gt|nbsp|lrm|rlm);|[&<>]/g, part => {
+    if (part.length > 1) return part;
+    return { '&': '&amp;', '<': '&lt;', '>': '&gt;' }[part];
+  });
+}
+
+function vttBody(line) {
+  return line
+    .replace(/<\/?(?:v|lang|c|ruby|rt|b|i|u)(?:\.[^\s<>]+)*(?:[ \t]+[^<>]*)?>|<\/?\d[\d:.]*>/g, tag => {
+      if (/^<\/?[biu]>$/.test(tag)) return tag;
+      return '';
+    });
+}
+
+function parse(text, kind) {
+  const lines = text.replace(/^\uFEFF/, '').split(/\r\n|\r|\n/);
+  const cues = [];
+  const errors = [];
+  const losses = [];
+  const error = (index, label) => errors.push({ index, label });
+  const loss = (index, label, content) => losses.push({ index, label, content });
+  const blank = line => /^[ \t]*$/.test(line);
+  let i = 0;
+  if (kind === 'vtt') {
+    if (!/^WEBVTT(?:[ \t].*)?$/.test(lines[0]) || lines[0].includes('-->')) {
+      error(0, 'WebVTT 第一行必须是 WEBVTT 文件头。');
+      return { cues, errors, losses };
+    }
+    if (lines[0].slice(6).trim()) loss(0, 'WebVTT 文件头备注', lines[0]);
+    i = 1;
+    while (i < lines.length && !blank(lines[i])) {
+      if (lines[i].includes('-->')) {
+        error(i, 'WebVTT 文件头与第一条字幕之间需要空行。');
+        break;
+      }
+      loss(i, 'WebVTT 文件头元数据', lines[i]);
+      i++;
+    }
+  }
+
+  while (i < lines.length) {
+    if (blank(lines[i])) {
+      i++;
+      continue;
+    }
+    const first = i;
+    while (i < lines.length && !blank(lines[i])) i++;
+    const block = lines.slice(first, i);
+
+    if (kind === 'vtt' && (/^NOTE(?:[ \t]|$)/.test(block[0]) || /^(?:STYLE|REGION)[ \t]*$/.test(block[0]))) {
+      const label = block[0].startsWith('NOTE') ? 'NOTE 备注' : block[0].trim() === 'STYLE' ? 'STYLE 样式' : 'REGION 区域';
+      loss(first, label, block.join('\n'));
+      continue;
+    }
+
+    const hasId = !block[0].includes('-->') && !(kind === 'srt' && /^\s*\d.*:/.test(block[0]));
+    const timingOffset = hasId ? 1 : 0;
+    const timingIndex = first + timingOffset;
+    if (kind === 'srt' && hasId && !/^\d+$/.test(block[0].trim())) error(first, 'SRT 字幕编号应为整数。');
+    const timing = /^[ \t]*(\S+)[ \t]+-->[ \t]+(\S+)(?:[ \t]+(.*?))?[ \t]*$/.exec(block[timingOffset] || '');
+    if (!timing) {
+      error(Math.min(timingIndex, i - 1), '缺少有效时间行，需使用「开始时间 --> 结束时间」。');
+      continue;
+    }
+    const start = parseTimestamp(timing[1], kind);
+    const end = parseTimestamp(timing[2], kind);
+    if (!start || !end) {
+      error(timingIndex, kind === 'srt' ? '时间应使用 HH:MM:SS,mmm。' : '时间应使用 HH:MM:SS.mmm 或 MM:SS.mmm。');
+      continue;
+    }
+    if (end.total <= start.total) error(timingIndex, '结束时间必须晚于开始时间。');
+
+    const settings = (timing[3] || '').trim();
+    if (settings) {
+      if (kind === 'vtt') loss(timingIndex, '字幕定位或显示设置', settings);
+      else if (/^(?:(?:X1|X2|Y1|Y2):\d+(?:[ \t]+|$))+$/.test(settings)) loss(timingIndex, 'SRT 坐标设置', settings);
+      else error(timingIndex, 'SRT 时间码后有无法识别的内容。');
+    }
+    if (kind === 'vtt' && hasId) loss(first, 'WebVTT 字幕标识符将改为 SRT 顺序编号', block[0]);
+
+    const body = block.slice(timingOffset + 1);
+    if (!body.length) error(timingIndex, '时间行后缺少字幕正文。');
+    const converted = body.map((line, offset) => {
+      const lineIndex = timingIndex + offset + 1;
+      if ((kind === 'vtt' && line.includes('-->')) || /^\s*\d[\d:,.]*\s+-->\s+\d/.test(line)) {
+        error(lineIndex, '正文中出现时间箭头，请检查字幕块之间是否缺少空行。');
+      }
+      if (kind === 'srt') return srtBody(line);
+      const clean = vttBody(line);
+      if (/<\/?(?:v|lang|c|ruby|rt)(?:[.\s>])|<\d[\d:.]*>|<\/?[biu][.\s]/.test(line)) {
+        loss(lineIndex, 'WebVTT 正文样式、标注或内嵌时间', line);
+      }
+      return clean;
+    });
+    const visibleLines = converted.filter(line => !blank(line));
+    if (body.length && !visibleLines.length) error(timingIndex, '移除 WebVTT 标记后，字幕块没有可输出的正文。');
+    cues.push({ start, end, body: visibleLines });
+  }
+  if (!cues.length && !errors.length) error(0, '未发现可转换的字幕。');
+  return { cues, errors, losses };
+}
+
+function serialize(cues, target) {
+  const blocks = cues.map((cue, index) => {
+    const timing = timestamp(cue.start, target) + ' --> ' + timestamp(cue.end, target);
+    return [...(target === 'srt' ? [index + 1] : []), timing, ...cue.body].join('\n');
+  });
+  return (target === 'vtt' ? 'WEBVTT\n\n' : '') + blocks.join('\n\n') + '\n';
+}
+
+function focusLine(index) {
+  const lines = source.value.split('\n');
+  const start = lines.slice(0, index).reduce((sum, line) => sum + line.length + 1, 0);
+  source.focus();
+  source.setSelectionRange(start, start + (lines[index] || '').length);
+}
+
+function showIssues(id, entries) {
+  const section = byId(id);
+  const list = section.querySelector('ul');
+  list.replaceChildren();
+  section.hidden = !entries.length;
+  for (const entry of entries) {
+    const item = document.createElement('li');
+    const link = document.createElement('button');
+    link.type = 'button';
+    link.textContent = '第 ' + (entry.index + 1) + ' 行 · ' + entry.label;
+    link.addEventListener('click', () => focusLine(entry.index));
+    item.append(link);
+    if (entry.content !== undefined) {
+      const details = document.createElement('pre');
+      details.textContent = entry.content;
+      item.append(details);
+    }
+    list.append(item);
+  }
+}
+
+function render() {
+  const target = format === 'srt' ? 'vtt' : 'srt';
+  byId('from').textContent = '.' + format;
+  byId('to').textContent = '.' + target;
+  source.placeholder = '在这里粘贴 ' + (format === 'srt' ? 'SRT' : 'WebVTT') + ' 字幕…';
+  download.textContent = '下载 .' + target + ' ↓';
+  for (const button of directions) button.setAttribute('aria-pressed', button.dataset.source === format);
+  const hasInput = Boolean(source.value.trim());
+  const { cues, errors, losses } = hasInput ? parse(source.value, format) : { cues: [], errors: [], losses: [] };
+  output.value = hasInput && !errors.length ? serialize(cues, target) : '';
+  download.disabled = !output.value;
+  byId('status').textContent = readError || (errors.length ? '发现 ' + errors.length + ' 处格式错误' :
+    hasInput ? cues.length + ' 条字幕' + (losses.length ? ' · ' + losses.length + ' 项信息会丢失' : ' · 可下载') : '等待字幕输入');
+  showIssues('errors', errors);
+  showIssues('losses', losses);
+  const preview = byId('preview');
+  preview.replaceChildren();
+  byId('empty-preview').hidden = Boolean(cues.length);
+  const rows = document.createDocumentFragment();
+  for (const cue of cues) {
+    const row = document.createElement('div');
+    row.className = 'cue';
+    const time = document.createElement('time');
+    time.textContent = timestamp(cue.start, target) + ' → ' + timestamp(cue.end, target);
+    const body = document.createElement('pre');
+    body.textContent = cue.body.join('\n')
+      .replace(/<\/?[biu]>/g, '')
+      .replace(/&(amp|lt|gt|nbsp|lrm|rlm);/g, (_, name) => (
+        { amp: '&', lt: '<', gt: '>', nbsp: '\u00a0', lrm: '\u200e', rlm: '\u200f' }[name]
+      ));
+    row.append(time, body);
+    rows.append(row);
+  }
+  preview.append(rows);
+}
+
+for (const button of directions) button.addEventListener('click', () => {
+  revision++;
+  readError = '';
+  format = button.dataset.source;
+  render();
+});
+source.addEventListener('input', () => {
+  revision++;
+  readError = '';
+  render();
+});
+byId('open').addEventListener('click', () => picker.click());
+picker.addEventListener('change', async () => {
+  const file = picker.files[0];
+  picker.value = '';
+  if (!file) return;
+  const request = ++revision;
+  try {
+    const data = await file.arrayBuffer();
+    const bytes = new Uint8Array(data);
+    const encoding = bytes[0] === 255 && bytes[1] === 254 ? 'utf-16le' :
+      bytes[0] === 254 && bytes[1] === 255 ? 'utf-16be' : 'utf-8';
+    const content = new TextDecoder(encoding, { fatal: true }).decode(bytes);
+    if (request !== revision) return;
+    format = /^WEBVTT(?:[ \t\r\n]|$)/.test(content) || /\.vtt$/i.test(file.name) ? 'vtt' : 'srt';
+    filename = file.name.replace(/\.[^.]+$/, '') || 'subtitles';
+    source.value = content.replace(/\r\n?/g, '\n');
+    readError = '';
+  } catch {
+    if (request !== revision) return;
+    readError = '无法读取文件，请检查编码（UTF-8 或带 BOM 的 UTF-16）。';
+  }
+  render();
+});
+byId('example').addEventListener('click', () => {
+  revision++;
+  filename = 'example';
+  readError = '';
+  source.value = format === 'srt'
+    ? '7\n00:00:01,000 --> 00:00:03,500\n月球温室即将开启。\n请沿蓝色指示灯前行。\n\n12\n00:00:04,000 --> 00:00:06,200\n第一株星光薄荷已经发芽。'
+    : 'WEBVTT\n\nNOTE 虚构场景：月球温室\n这一段备注仅用于展示转换提示。\n\nSTYLE\n::cue { color: lime; }\n\ngreenhouse\n00:01.000 --> 00:03.500 line:85% align:center\n月球温室即将开启。\n请沿蓝色指示灯前行。\n\n00:04.000 --> 00:06.200\n第一株星光薄荷已经发芽。';
+  render();
+});
+byId('clear').addEventListener('click', () => {
+  revision++;
+  filename = 'subtitles';
+  readError = '';
+  source.value = '';
+  picker.value = '';
+  render();
+  source.focus();
+});
+download.addEventListener('click', () => {
+  if (!output.value) return;
+  const target = format === 'srt' ? 'vtt' : 'srt';
+  const mime = target === 'vtt' ? 'text/vtt;charset=utf-8' : 'application/x-subrip;charset=utf-8';
+  const url = URL.createObjectURL(new Blob([output.value], { type: mime }));
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = filename + '.' + target;
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+});
+render();
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/url-publish-preview/"><span class="ghub-tag">Tools</span><span>网址编码与发布预检工具</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/agent-session-latency-benchmark/"><span class="ghub-tag">Tools</span><span>多 Agent 会话延迟与工具调用对比台</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/annual-review-prompt-builder/"><span class="ghub-tag">Tools</span><span>年终工作总结提纲与AI提示词生成器</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>
