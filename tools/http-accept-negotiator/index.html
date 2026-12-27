@@ -1,0 +1,277 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; form-action 'none'; base-uri 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HTTP Accept Header Negotiator — Test Media Types, q Values &amp; 406</title>
+<meta name="description" content="Test HTTP Accept header content negotiation against server media types. Inspect wildcard and parameter precedence, effective q values, rankings, and optional 406 responses offline.">
+<style>
+:root{color-scheme:light;--paper:#f4f3eb;--ink:#172e26;--muted:#53635a;--line:#d8ded2;--green:#163b30;--lime:#dbf89a;--white:#fffef9;--mono:ui-monospace,SFMono-Regular,Consolas,monospace}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.5 system-ui,sans-serif}button,textarea,input{font:inherit}button{cursor:pointer}button:focus-visible,textarea:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid #578149;outline-offset:3px}.wrap{width:min(1120px,calc(100% - 48px));margin:auto}
+header{background:var(--green);color:#fffef6;padding:24px 0 45px}.brand{display:flex;align-items:center;gap:12px;font:600 .76rem var(--mono);letter-spacing:.12em;text-transform:uppercase}.mark{display:grid;place-items:center;width:38px;height:34px;border:1px solid #7f9a81;border-radius:8px;color:var(--lime);font-size:1rem}.hero{display:grid;grid-template-columns:1fr auto;align-items:end;gap:24px;padding-top:26px}h1{font-family:Georgia,serif;font-size:clamp(2.4rem,6vw,5.4rem);font-weight:500;letter-spacing:-.055em;line-height:.98;margin:0}header p{color:#dfebdb;margin:17px 0 0;max-width:560px}.stamp{font:.8rem var(--mono);color:var(--lime);border-bottom:1px solid #7f9a81;padding-bottom:9px;white-space:nowrap}
+main{padding:24px 0 50px}.examples{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:18px}.examples>span{font:700 .74rem var(--mono);letter-spacing:.12em;text-transform:uppercase;margin-right:5px}.chip{background:transparent;color:var(--ink);border:1px solid #adb9a9;border-radius:99px;padding:7px 13px;font-size:.84rem}.chip[aria-pressed=true]{background:var(--lime);border-color:#839a57}.chip:hover{border-color:var(--green)}
+.grid{display:grid;grid-template-columns:minmax(0, .84fr) minmax(0, 1.16fr);gap:18px;align-items:start}.panel{min-width:0;background:var(--white);border:1px solid var(--line);border-radius:18px;padding:22px;box-shadow:0 3px 0 #e7e9df}h2{font-family:Georgia,serif;font-weight:500;font-size:1.8rem;letter-spacing:-.035em;margin:0 0 14px}label{font-weight:650;display:block}.hint{margin:3px 0 8px;color:var(--muted);font-size:.84rem}textarea{width:100%;resize:vertical;font: .87rem/1.65 var(--mono);color:var(--ink);background:#f8f9f2;border:1px solid #c8d2c4;border-radius:9px;padding:11px;margin:0 0 15px;display:block}.check{display:flex;align-items:flex-start;gap:8px;font-size:.87rem;font-weight:500}.check input{accent-color:var(--green);width:16px;height:16px;margin:3px 0 0;flex:none}.primary{margin-top:16px;background:var(--green);color:white;border:0;border-radius:9px;padding:11px 16px;width:100%;display:flex;justify-content:space-between;font-weight:650}.primary:hover{background:#235342}
+.outcome{border:1px solid #d9e6c8;background:#eef5df;border-radius:11px;padding:13px 15px;margin-bottom:14px;overflow-wrap:anywhere}.outcome[data-tone=negative]{background:#f9eee0;border-color:#ead7bf}.eyebrow{display:block;font:700 .71rem var(--mono);letter-spacing:.09em;text-transform:uppercase;margin-bottom:4px}.value{display:block;font:700 clamp(.96rem,2.3vw,1.24rem)/1.4 var(--mono)}.sub{display:block;color:var(--muted);font-size:.83rem;margin-top:3px}.results{list-style:none;margin:0;padding:0}.row{display:grid;grid-template-columns:33px minmax(0,1fr) auto;gap:9px;border-top:1px solid var(--line);padding:11px 0;align-items:start}.rank{font:.79rem var(--mono);color:var(--muted);padding-top:4px}.media{font:700 .84rem/1.65 var(--mono);overflow-wrap:anywhere}.detail{font-size:.79rem;color:var(--muted);overflow-wrap:anywhere}.quality{font:700 .75rem var(--mono);background:#e9f0e6;padding:5px 7px;border-radius:6px}.quality.excluded{background:#f7ede1}.warnings{color:#704219;font-size:.82rem;overflow-wrap:anywhere;margin:0 0 12px;padding-left:20px}.warnings:empty,.results:empty{display:none}.rules{margin-top:17px;font-size:.87rem;color:var(--muted);border-top:1px solid var(--line);padding-top:10px}.rules summary{cursor:pointer;font-weight:700;color:var(--ink)}.rules p{margin:8px 0 0}code{font-family:var(--mono)}
+@media(max-width:740px){.grid{grid-template-columns:1fr}.hero{grid-template-columns:1fr}.stamp{display:none}.wrap{width:calc(100% - 28px)}header{padding-bottom:30px}.panel{padding:16px}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/http-accept-negotiator/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="HTTP Accept Header Negotiator — Test Media Types, q Values &amp; 406">
+<meta property="og:description" content="Test HTTP Accept header content negotiation against server media types. Inspect wildcard and parameter precedence, effective q values, rankings, and optional…">
+<meta property="og:url" content="https://yyh12366.github.io/tools/http-accept-negotiator/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="HTTP Accept Header Negotiator — Test Media Types, q Values &amp; 406">
+<meta name="twitter:description" content="Test HTTP Accept header content negotiation against server media types. Inspect wildcard and parameter precedence, effective q values, rankings, and optional…">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<header><div class="wrap">
+<div class="brand"><span class="mark" aria-hidden="true">&gt;_</span> HTTP negotiation lab</div>
+<div class="hero"><div><h1>Accept Header<br>Negotiator</h1><p>See which response format wins, which media range sets its quality, and when a server can return 406.</p></div><div class="stamp">HTTP / CONTENT NEGOTIATION</div></div>
+</div></header>
+<main class="wrap">
+<nav class="examples" aria-label="Load an example"><span>Examples</span><button class="chip" type="button" data-example="wildcard" aria-pressed="true">Wildcard precedence</button><button class="chip" type="button" data-example="parameters" aria-pressed="false">Media parameters</button><button class="chip" type="button" data-example="empty" aria-pressed="false">Empty header</button><button class="chip" type="button" data-example="invalid" aria-pressed="false">Invalid q values</button></nav>
+<div class="grid">
+<section class="panel" aria-labelledby="input-title">
+<h2 id="input-title">Request &amp; candidates</h2>
+<form id="form">
+<label for="accept">Accept header</label>
+<p class="hint" id="accept-hint">Paste comma-separated media ranges. Blank input simulates an omitted header.</p>
+<textarea id="accept" rows="3" spellcheck="false" aria-describedby="accept-hint"></textarea>
+<label for="candidates">Server media types</label>
+<p class="hint" id="candidate-hint">Enter concrete types in server preference order, one per line.</p>
+<textarea id="candidates" rows="5" spellcheck="false" aria-describedby="candidate-hint"></textarea>
+<label class="check"><input id="strict" type="checkbox" checked> Show HTTP 406 when no valid candidate is acceptable</label>
+<button class="primary" type="submit">Run negotiation <span aria-hidden="true">→</span></button>
+</form>
+</section>
+<section class="panel" aria-labelledby="result-title">
+<h2 id="result-title">Negotiation result</h2>
+<div class="outcome" id="outcome" role="status" aria-atomic="true"><span class="eyebrow" id="status"></span><strong class="value" id="winner"></strong><span class="sub" id="context"></span></div>
+<ul class="warnings" id="warnings" aria-label="Input warnings"></ul>
+<ol class="results" id="results" aria-label="Candidate ranking"></ol>
+<details class="rules"><summary>Precedence and tie-break rules</summary><p>For each candidate, exact type/subtype beats type/*, which beats */*. Within the same tier, more matching media parameters win. When both tie, the first range in Accept sets the effective q.</p><p>Rank candidates with q &gt; 0 by effective q, then by the winning range’s tier and parameter count, then by server input order. This simulator uses those tie-breaks and skips malformed entries.</p></details>
+</section>
+</div>
+</main>
+<script>
+"use strict";
+const examples = {
+  wildcard: ["text/*;q=0.8, text/html;q=0, */*;q=0.2", "text/html\ntext/plain\napplication/json\nimage/png", true],
+  parameters: ['text/html;level=1;q=0.4, text/html;q=0.9, application/json;profile="v1, compact";q=0.9', 'text/html;level=1\ntext/html\napplication/json;profile="v1, compact"\napplication/json', true],
+  empty: ["", "application/json\ntext/html\ntext/plain", true],
+  invalid: ["text/html;q=1.2, application/json;q=.8, text/plain;q=0.1234, image/png;q=0", "text/html\napplication/json\ntext/plain\nimage/png", true]
+};
+const token = /^[!#$%&'*+.^_`|~0-9A-Za-z-]+$/;
+const quoted = /^"(?:[\t\x20-\x21\x23-\x5b\x5d-\x7e\x80-\xff]|\\[\t\x20-\x7e\x80-\xff])*"$/;
+const weight = /^(?:0(?:\.[0-9]{0,3})?|1(?:\.0{0,3})?)$/;
+const trim = value => value.replace(/^[ \t]+|[ \t]+$/g, "");
+
+function splitOutsideQuotes(value, separator) {
+  const parts = [];
+  let start = 0;
+  let inQuote = false;
+  for (let i = 0; i < value.length; i += 1) {
+    const char = value[i];
+    if (inQuote && char === "\\") {
+      i += 1;
+    } else if (char === '"') {
+      inQuote = !inQuote;
+    } else if (!inQuote && char === separator) {
+      parts.push(value.slice(start, i));
+      start = i + 1;
+    }
+  }
+  parts.push(value.slice(start));
+  return parts;
+}
+
+function parseMedia(raw, isRange, order) {
+  const [media, ...attributes] = splitOutsideQuotes(raw, ";").map(trim);
+  const pieces = media.split("/");
+  const [type, subtype] = pieces;
+  if (pieces.length !== 2 || !token.test(type) || !token.test(subtype) ||
+      (type.includes("*") && type !== "*") || (subtype.includes("*") && subtype !== "*") ||
+      (type === "*" && subtype !== "*") || (!isRange && subtype === "*")) {
+    throw new Error(isRange ? "invalid media range" : "expected a concrete type/subtype");
+  }
+
+  const params = new Map();
+  let q = 1;
+  let hasWeight = false;
+  for (const attribute of attributes) {
+    if (attribute === "") continue;
+    const equals = attribute.indexOf("=");
+    const parameterName = attribute.slice(0, equals);
+    const value = attribute.slice(equals + 1);
+    if (equals < 1 || !token.test(parameterName)) throw new Error("invalid parameter assignment");
+    const name = parameterName.toLowerCase();
+    if (isRange && name === "q") {
+      if (hasWeight || !weight.test(value)) throw new Error("invalid or repeated q value");
+      q = Number(value);
+      hasWeight = true;
+      continue;
+    }
+    if (hasWeight) throw new Error("q must follow all media parameters");
+    if (params.has(name)) throw new Error("repeated media parameter");
+    if (!token.test(value) && !quoted.test(value)) throw new Error("invalid parameter value");
+    const decoded = value.startsWith('"') ? value.slice(1, -1).replace(/\\(.)/gs, "$1") : value;
+    params.set(name, name === "charset" ? decoded.toLowerCase() : decoded);
+  }
+
+  return { raw, type: type.toLowerCase(), subtype: subtype.toLowerCase(), params, q, order, tier: type === "*" ? 0 : subtype === "*" ? 1 : 2 };
+}
+
+function matches(range, candidate) {
+  return (range.type === "*" || range.type === candidate.type) &&
+    (range.subtype === "*" || range.subtype === candidate.subtype) &&
+    [...range.params].every(([name, value]) => candidate.params.get(name) === value);
+}
+
+function bySpecificity(a, b) {
+  return b.tier - a.tier || b.params.size - a.params.size;
+}
+
+function negotiate(header, candidateText) {
+  const warnings = [];
+  function parseList(items, isRange) {
+    return items.flatMap((item, index) => {
+      const raw = trim(item);
+      if (!raw) return [];
+      try {
+        return [parseMedia(raw, isRange, index)];
+      } catch (error) {
+        warnings.push((isRange ? "Accept entry " : "Candidate line ") + (index + 1) + " skipped · " + error.message + " (" + raw + ")");
+        return [];
+      }
+    });
+  }
+  const omitted = /^[ \t\r\n]*$/.test(header);
+  const ranges = omitted ? [parseMedia("*/*", true, 0)] : parseList(splitOutsideQuotes(header, ","), true);
+  const candidates = parseList(candidateText.split(/\r?\n/), false);
+  const rows = candidates.map(candidate => {
+    const matched = ranges.filter(range => matches(range, candidate))
+      .sort((a, b) => bySpecificity(a, b) || a.order - b.order);
+    return { candidate, matched, range: matched[0], q: matched[0]?.q };
+  });
+  const ranked = rows.filter(row => row.q > 0).sort((a, b) =>
+    b.q - a.q || bySpecificity(a.range, b.range) || a.candidate.order - b.candidate.order);
+  return { warnings, omitted, ranked, excluded: rows.filter(row => !(row.q > 0)) };
+}
+
+const get = id => document.getElementById(id);
+const chips = [...document.querySelectorAll("[data-example]")];
+function append(parent, tag, className, content) {
+  const child = document.createElement(tag);
+  child.className = className;
+  child.textContent = content;
+  parent.append(child);
+  return child;
+}
+const tiers = ["any type", "type wildcard", "exact type"];
+
+function render() {
+  const { warnings, omitted, ranked, excluded } = negotiate(get("accept").value, get("candidates").value);
+  const best = ranked[0];
+  const hasCandidates = Boolean(best || excluded.length);
+  const strict = get("strict").checked;
+  get("outcome").dataset.tone = best ? "positive" : "negative";
+  get("status").textContent = best ? "Selected representation" : "Negotiation outcome";
+  get("winner").textContent = best ? best.candidate.raw : !hasCandidates ? "No valid server candidates" :
+    strict ? "406 Not Acceptable" : "Server fallback available";
+  get("context").textContent = best ?
+    (omitted ? "Blank input → implicit */*;q=1. " : "") + "Effective q = " + best.q :
+    !hasCandidates ? "Enter at least one concrete media type to simulate a response." :
+    strict ? "Every valid candidate is excluded by the Accept header." :
+    "First valid server candidate if Accept is disregarded: " + excluded[0].candidate.raw;
+
+  const warningList = get("warnings");
+  warningList.replaceChildren();
+  for (const warning of warnings) append(warningList, "li", "", warning);
+
+  const resultList = get("results");
+  resultList.replaceChildren();
+  for (const [index, row] of [...ranked, ...excluded].entries()) {
+    const { candidate, range, matched, q } = row;
+    const accepted = q > 0;
+    const item = append(resultList, "li", "row", "");
+    append(item, "span", "rank", accepted ? "#" + (index + 1) : "×");
+    const info = append(item, "div", "", "");
+    append(info, "div", "media", candidate.raw);
+    const rangeLabel = match => (omitted ? "implicit */*" : match.raw + " (Accept entry " + (match.order + 1) + ")");
+    append(info, "div", "detail", range ?
+      "Sets q: " + rangeLabel(range) + " · " + tiers[range.tier] + " · " + range.params.size +
+      " media parameter(s) · server line " + (candidate.order + 1) :
+      "No matching range · server line " + (candidate.order + 1));
+    if (matched.length > 1) {
+      const details = append(info, "details", "detail", "");
+      append(details, "summary", "", "Other matching ranges (" + (matched.length - 1) + ")");
+      const list = append(details, "ul", "", "");
+      for (const match of matched.slice(1)) append(list, "li", "", rangeLabel(match));
+    }
+    append(item, "span", "quality" + (accepted ? "" : " excluded"),
+      accepted ? "q=" + q : q === 0 ? "q=0 · excluded" : "Excluded");
+  }
+}
+
+function loadExample(name) {
+  const [header, candidates, strict] = examples[name];
+  get("accept").value = header;
+  get("candidates").value = candidates;
+  get("strict").checked = strict;
+  for (const chip of chips) chip.setAttribute("aria-pressed", String(chip.dataset.example === name));
+  render();
+}
+for (const chip of chips) chip.addEventListener("click", () => loadExample(chip.dataset.example));
+get("form").addEventListener("input", () => {
+  for (const chip of chips) chip.setAttribute("aria-pressed", "false");
+});
+get("strict").addEventListener("change", render);
+get("form").addEventListener("submit", event => {
+  event.preventDefault();
+  render();
+});
+loadExample("wildcard");
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/mysql-keyset-pagination-builder/"><span class="ghub-tag">Tools</span><span>MySQL游标分页SQL生成器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/two-product-mix-calculator/"><span class="ghub-tag">Tools</span><span>两种产品怎么排产？产量组合计算器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/utc-timezone-converter/"><span class="ghub-tag">Tools</span><span>UTC 与时区会议时间转换器</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>
