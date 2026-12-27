@@ -1,0 +1,367 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SQL JOIN Visualizer — Interactive INNER, LEFT, RIGHT &amp; FULL JOIN Tool</title>
+<meta name="description" content="Visualize SQL joins with two editable tables. Pick matching columns and explore INNER, LEFT, RIGHT, and FULL OUTER JOIN results, including duplicate keys and NULL values.">
+<style>
+:root{color-scheme:light;--ink:#202036;--muted:#5d5a70;--paper:#f8f7f4;--line:#e5e1eb;--purple:#563bd3;--lav:#eee9ff;--orange:#fff0df;--green:#e1f4e9;font-family:system-ui,sans-serif}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);line-height:1.5}
+.wrap{width:min(1120px,calc(100% - 40px));margin:auto}
+.top{border-bottom:1px solid var(--line);background:#fff}
+.top .wrap{min-height:62px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:750}
+.mark{display:grid;place-items:center;background:var(--purple);color:white;width:34px;height:34px;border-radius:10px;font:700 14px ui-monospace,monospace}
+.stamp{font:650 11px ui-monospace,monospace;letter-spacing:.09em;color:var(--muted)}
+.hero{padding:36px 0 26px}
+.kicker,.caption{color:var(--purple);font:700 11px ui-monospace,monospace;letter-spacing:.14em;text-transform:uppercase}
+h1,h2,p{margin:0}
+h1{font-size:clamp(37px,6vw,65px);letter-spacing:-.065em;line-height:1.03;margin:8px 0 12px}
+.hero p,.hint,.sub{color:var(--muted);font-size:14px}
+.modes{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:22px}
+button,select,input{font:inherit;color:inherit}
+button,select{cursor:pointer}
+button:focus-visible,select:focus-visible,input:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--purple);outline-offset:2px}
+.mode{position:relative;display:flex;text-align:left;align-items:center;gap:13px;padding:14px 12px;background:white;border:1px solid var(--line);border-radius:13px;min-height:76px}
+.mode:hover{border-color:var(--purple)}
+.mode[aria-pressed=true]{background:var(--lav);border-color:var(--purple);box-shadow:inset 0 0 0 1px var(--purple)}
+.mode strong,.mode small{display:block}
+.mode strong{font-size:13px}
+.mode small{font-size:11px;color:var(--muted)}
+.venn{width:47px;height:33px;flex:0 0 47px;position:relative}
+.venn i,.venn b{position:absolute;top:2px;width:29px;height:29px;border:1px solid #8272c6;border-radius:50%}
+.venn i{left:0}.venn b{right:0}
+.venn em{position:absolute;inset:2px 0;background:#876bec;clip-path:circle(14.5px at 14.5px 14.5px)}
+.venn em::after{content:"";position:absolute;inset:0;background:#876bec;clip-path:circle(14.5px at 32.5px 14.5px)}
+.inner em{background:transparent}.right em{clip-path:circle(14.5px at 32.5px 14.5px)}
+.full em{clip-path:none;background:radial-gradient(circle at 14.5px 14.5px,#876bec 14px,transparent 14.5px)}
+.workbench{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.panel{background:#fff;border:1px solid var(--line);border-radius:15px;overflow:hidden;box-shadow:0 3px 10px #27204208}
+.panel-head{padding:13px 16px;display:flex;justify-content:space-between;align-items:center;gap:9px;flex-wrap:wrap}
+.head-name{display:flex;align-items:center;gap:9px}
+h2{font-size:17px;letter-spacing:-.025em}
+.tag{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:8px;background:var(--lav);color:#4d32b5;font-weight:750;font-size:13px}
+.right-panel .tag{background:var(--orange);color:#8b4a13}
+label{font-size:12px;color:var(--muted)}
+select,.quiet{border:1px solid var(--line);background:#fff;border-radius:7px;padding:5px 9px;font-size:12px}
+.quiet:hover{border-color:var(--purple);color:var(--purple)}
+.scroll{overflow:auto}
+table{border-collapse:collapse;width:100%;text-align:left;font-size:13px}
+th{background:#f4f2f8;color:#554d68;font:650 11px ui-monospace,monospace;white-space:nowrap}
+td,th{padding:7px 12px;border-bottom:1px solid #efedf3}
+td{white-space:pre-wrap;overflow-wrap:anywhere}
+.edit td{padding:3px 8px}
+.edit td:first-child,.edit th:first-child{width:38px;text-align:center;color:var(--muted)}
+.edit td:last-child{width:38px;text-align:center}
+.edit input{border:1px solid transparent;border-radius:5px;width:100%;min-width:50px;padding:4px 5px;background:transparent;font:inherit}
+.edit input:hover{border-color:var(--line)}
+.edit input[data-null=true]{color:#76678e;font-family:ui-monospace,monospace}
+.key{background:#f1ebff}
+.remove{border:0;background:transparent;border-radius:5px;color:var(--muted);padding:1px 6px}
+.remove:hover{background:#ffebe7;color:#9d2c20}
+.panel-foot{padding:8px 13px}
+.hint{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:9px 0 14px;font-size:12px}
+code,pre{font-family:ui-monospace,monospace}
+.hint code{color:#563796}
+.query{margin:0 0 14px;background:#25213a;color:#f5f0ff;border-radius:11px;padding:12px 16px;overflow:auto;font-size:12px}
+.results .panel-head{border-bottom:1px solid var(--line)}
+.legend{display:flex;gap:6px;flex-wrap:wrap}
+.pill{display:inline-block;padding:2px 7px;border-radius:6px;font-size:11px;font-weight:650;white-space:nowrap}
+.matched{background:var(--green);color:#235d42}
+.left-only{background:var(--lav);color:#503395}
+.right-only{background:var(--orange);color:#874413}
+.null-fill{background:repeating-linear-gradient(135deg,#faf7ff,#faf7ff 5px,#f0ebf7 5px,#f0ebf7 10px);color:#604d78}
+.source-null{color:#665a73}
+.result-table td{min-width:82px}
+.result-table td:last-child{min-width:140px}
+.result-table tbody tr:last-child td{border-bottom:0}
+.blank{padding:20px 16px;color:var(--muted);font-size:14px}
+footer{padding:17px 0 25px;color:var(--muted);font-size:12px}
+@media(max-width:730px){.modes{grid-template-columns:1fr 1fr}.workbench{grid-template-columns:1fr}.hero{padding-top:26px}}
+@media(max-width:380px){.wrap{width:calc(100% - 24px)}.mode{gap:6px;padding:8px}.mode small{font-size:10px}.stamp{font-size:9px}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/sql-join-visualizer/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="SQL JOIN Visualizer — Interactive INNER, LEFT, RIGHT &amp; FULL JOIN Tool">
+<meta property="og:description" content="Visualize SQL joins with two editable tables. Pick matching columns and explore INNER, LEFT, RIGHT, and FULL OUTER JOIN results, including duplicate keys and…">
+<meta property="og:url" content="https://yyh12366.github.io/tools/sql-join-visualizer/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="SQL JOIN Visualizer — Interactive INNER, LEFT, RIGHT &amp; FULL JOIN Tool">
+<meta name="twitter:description" content="Visualize SQL joins with two editable tables. Pick matching columns and explore INNER, LEFT, RIGHT, and FULL OUTER JOIN results, including duplicate keys and…">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<header class="top"><div class="wrap"><div class="brand"><span class="mark" aria-hidden="true">⟷</span> Join Workbench</div><span class="stamp">SQL PRACTICE TOOL</span></div></header>
+<main class="wrap">
+  <section class="hero">
+    <div class="kicker">Interactive SQL lab</div>
+    <h1>SQL JOIN Visualizer</h1>
+    <p>Edit two tables, choose the join columns, and see exactly which rows SQL keeps.</p>
+  </section>
+  <div class="modes" role="group" aria-label="Join type">
+    <button class="mode inner" data-join="INNER" aria-pressed="true"><span class="venn" aria-hidden="true"><i></i><b></b><em></em></span><span><strong>INNER JOIN</strong><small>Matching pairs</small></span></button>
+    <button class="mode left" data-join="LEFT" aria-pressed="false"><span class="venn" aria-hidden="true"><i></i><b></b><em></em></span><span><strong>LEFT JOIN</strong><small>Keep all left rows</small></span></button>
+    <button class="mode right" data-join="RIGHT" aria-pressed="false"><span class="venn" aria-hidden="true"><i></i><b></b><em></em></span><span><strong>RIGHT JOIN</strong><small>Keep all right rows</small></span></button>
+    <button class="mode full" data-join="FULL" aria-pressed="false"><span class="venn" aria-hidden="true"><i></i><b></b><em></em></span><span><strong>FULL JOIN</strong><small>Keep both sides</small></span></button>
+  </div>
+  <div class="workbench" id="workbench"></div>
+  <div class="hint"><span>Type <code>NULL</code> for a missing value. Use <code>\NULL</code> for the literal text.</span><button class="quiet" id="reset">Reset sample</button></div>
+  <pre class="query" id="query" aria-label="Equivalent SQL query"></pre>
+  <section class="panel results" aria-labelledby="results-title">
+    <div class="panel-head">
+      <div><h2 id="results-title">Join result</h2><p class="sub" id="stats" role="status"></p></div>
+      <div class="legend" aria-label="Result legend"><span class="pill matched">Matched</span><span class="pill left-only">Left only</span><span class="pill right-only">Right only</span><span class="pill null-fill">Padded NULL</span></div>
+    </div>
+    <div class="scroll" tabindex="0" role="region" aria-label="Join result table"><table class="result-table" aria-label="Joined rows"><thead id="result-head"></thead><tbody id="result-body"></tbody></table></div>
+  </section>
+  <footer>Rows match on exact, case-sensitive text. SQL NULL never matches another value, including NULL.</footer>
+</main>
+<script>
+"use strict";
+const tables = [
+  {name: "projects", columns: ["project_id", "project"], key: 0, sample: [["P10", "Atlas"], ["P20", "Beacon"], ["P30", "Comet"], ["NULL", "Draft"]]},
+  {name: "tasks", columns: ["project_id", "task"], key: 0, sample: [["P10", "Sketch"], ["P10", "Review"], ["P20", "Build"], ["P40", "Archive"], ["NULL", "Triage"]]}
+];
+let join = "INNER";
+const modes = document.querySelectorAll(".mode");
+
+function decode(value) {
+  if (value === "NULL") return null;
+  return value.startsWith("\\") ? value.slice(1) : value;
+}
+
+function joinRows(left, right, leftKey, rightKey, type) {
+  const rightByKey = new Map();
+  right.forEach((row, index) => {
+    const key = decode(row[rightKey]);
+    if (key === null) return;
+    if (!rightByKey.has(key)) rightByKey.set(key, []);
+    rightByKey.get(key).push(index);
+  });
+  const result = [];
+  const matchedRight = new Set();
+  left.forEach((row, index) => {
+    const key = decode(row[leftKey]);
+    const matches = key === null ? [] : (rightByKey.get(key) ?? []);
+    for (const rightIndex of matches) {
+      result.push([index, rightIndex]);
+      matchedRight.add(rightIndex);
+    }
+    if (!matches.length && (type === "LEFT" || type === "FULL")) result.push([index, null]);
+  });
+  if (type === "RIGHT" || type === "FULL") {
+    right.forEach((row, index) => {
+      if (!matchedRight.has(index)) result.push([null, index]);
+    });
+  }
+  return result;
+}
+
+function node(tag, content, className) {
+  const element = document.createElement(tag);
+  element.textContent = content;
+  if (className) element.className = className;
+  return element;
+}
+
+function columnHeader(content, className) {
+  const cell = node("th", content, className);
+  cell.scope = "col";
+  return cell;
+}
+
+function renderWorkbench() {
+  const panels = tables.map((table, side) => {
+    const letter = side === 0 ? "A" : "B";
+    const panel = node("section", "", side === 0 ? "panel" : "panel right-panel");
+    const head = node("div", "", "panel-head");
+    const title = node("h2", table.name);
+    title.id = "table-" + letter;
+    panel.setAttribute("aria-labelledby", title.id);
+    const name = node("div", "", "head-name");
+    const tag = node("span", letter, "tag");
+    tag.setAttribute("aria-hidden", "true");
+    name.append(tag, title);
+    const label = node("label", "Join column ");
+    const select = node("select", "");
+    select.setAttribute("aria-label", table.name + " join column");
+    table.columns.forEach((column, index) => select.add(new Option(column, index)));
+    select.value = table.key;
+    select.addEventListener("change", () => {
+      table.key = Number(select.value);
+      header.cells[1].classList.toggle("key", table.key === 0);
+      header.cells[2].classList.toggle("key", table.key === 1);
+      renderResults();
+    });
+    label.append(select);
+    head.append(name, label);
+
+    const scroller = node("div", "", "scroll");
+    const grid = node("table", "", "edit");
+    grid.setAttribute("aria-label", table.name + " editable rows");
+    const header = grid.createTHead().insertRow();
+    header.append(columnHeader("#"), ...table.columns.map((column, index) =>
+      columnHeader(column, table.key === index ? "key" : "")), columnHeader("Actions"));
+    const body = grid.createTBody();
+    function renderRows() {
+      body.replaceChildren();
+      table.rows.forEach((row, rowIndex) => {
+        const line = body.insertRow();
+        line.insertCell().textContent = rowIndex + 1;
+        row.forEach((value, columnIndex) => {
+          const input = node("input", "");
+          input.value = value;
+          input.autocomplete = "off";
+          input.spellcheck = false;
+          input.dataset.null = decode(value) === null;
+          input.setAttribute("aria-label", table.name + " row " + (rowIndex + 1) + " " + table.columns[columnIndex]);
+          input.addEventListener("input", () => {
+            row[columnIndex] = input.value;
+            input.dataset.null = decode(input.value) === null;
+            renderResults();
+          });
+          line.insertCell().append(input);
+        });
+        const remove = node("button", "×", "remove");
+        remove.setAttribute("aria-label", "Remove " + table.name + " row " + (rowIndex + 1));
+        remove.addEventListener("click", () => {
+          table.rows.splice(rowIndex, 1);
+          renderRows();
+          renderResults();
+          const nextRow = body.rows[Math.min(rowIndex, body.rows.length - 1)];
+          (nextRow?.querySelector("button") ?? add).focus();
+        });
+        line.insertCell().append(remove);
+      });
+    }
+
+    const foot = node("div", "", "panel-foot");
+    const add = node("button", "+ Add row", "quiet");
+    add.setAttribute("aria-label", "Add row to " + table.name);
+    add.addEventListener("click", () => {
+      table.rows.push(["", ""]);
+      renderRows();
+      renderResults();
+      body.lastElementChild.querySelector("input").focus();
+    });
+    foot.append(add);
+    renderRows();
+    scroller.append(grid);
+    panel.append(head, scroller, foot);
+    return panel;
+  });
+  document.querySelector("#workbench").replaceChildren(...panels);
+}
+
+function renderResults() {
+  const [left, right] = tables;
+  const pairs = joinRows(left.rows, right.rows, left.key, right.key, join);
+  document.querySelector("#query").textContent =
+    "SELECT a.*, b.*\nFROM projects AS a " + join + (join === "FULL" ? " OUTER" : "") +
+    " JOIN tasks AS b\n  ON a." + left.columns[left.key] + " = b." + right.columns[right.key] + ";";
+  const matches = pairs.filter(([a, b]) => a !== null && b !== null).length;
+  document.querySelector("#stats").textContent = pairs.length + " " + (pairs.length === 1 ? "row" : "rows") + " · " + matches + " matched";
+  const head = node("tr", "");
+  head.append(...left.columns.map(column => columnHeader("a." + column)),
+    ...right.columns.map(column => columnHeader("b." + column)), columnHeader("Source rows"));
+  document.querySelector("#result-head").replaceChildren(head);
+
+  const body = document.querySelector("#result-body");
+  const fragment = document.createDocumentFragment();
+  pairs.forEach(([a, b]) => {
+    const row = node("tr", "");
+    tables.forEach((table, side) => {
+      const index = side === 0 ? a : b;
+      table.columns.forEach((column, position) => {
+        const cell = row.insertCell();
+        const padded = index === null;
+        const value = padded ? null : decode(table.rows[index][position]);
+        if (value === null) {
+          cell.className = padded ? "null-fill" : "source-null";
+          const marker = node("code", "NULL");
+          marker.title = padded ? "NULL added by the outer join" : "NULL in the input row";
+          marker.setAttribute("aria-label", marker.title);
+          cell.append(marker);
+        } else {
+          cell.textContent = value;
+        }
+      });
+    });
+    const label = a === null ? "B" + (b + 1) + " · Right only"
+      : b === null ? "A" + (a + 1) + " · Left only"
+      : "A" + (a + 1) + " × B" + (b + 1) + " · Match";
+    row.insertCell().append(node("span", label, "pill " +
+      (a === null ? "right-only" : b === null ? "left-only" : "matched")));
+    fragment.append(row);
+  });
+  if (!pairs.length) {
+    const cell = node("td", "No rows for this join. Try different keys or a different join type.", "blank");
+    cell.colSpan = 5;
+    const row = fragment.appendChild(node("tr", ""));
+    row.append(cell);
+  }
+  body.replaceChildren(fragment);
+}
+
+function setJoin(type) {
+  join = type;
+  modes.forEach(button => button.setAttribute("aria-pressed", button.dataset.join === type));
+  renderResults();
+}
+
+function reset() {
+  tables.forEach(table => {
+    table.key = 0;
+    table.rows = table.sample.map(row => [...row]);
+  });
+  renderWorkbench();
+  setJoin("INNER");
+}
+
+modes.forEach(button => button.addEventListener("click", () => setJoin(button.dataset.join)));
+document.querySelector("#reset").addEventListener("click", reset);
+reset();
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/html-form-data-preview/"><span class="ghub-tag">Tools</span><span>HTML 表单提交预览器：复选框、同名字段与空值</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/ruby-version-upgrade-check/"><span class="ghub-tag">Tools</span><span>Ruby 升级自检：本地、CI 与 Docker 版本一致吗</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/llm-kv-cache/"><span class="ghub-tag">Tools</span><span>大模型 KV 缓存容量计算器</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>
