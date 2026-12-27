@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<meta name="description" content="Calculate Base64 output size from a byte count or UTF-8 text. See standard padded length, unpadded length, and percentage size increase instantly, offline.">
+<title>Base64 Size Calculator | UTF-8 Bytes to Base64 Length</title>
+<style>
+:root{color-scheme:light;--ink:#172b25;--paper:#f6f5ed;--line:#cdd4c5;--muted:#496056;--lime:#e3f68a}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.55 system-ui,sans-serif}
+.wrap{width:min(1120px,calc(100% - 48px));margin-inline:auto}
+header .wrap{display:flex;justify-content:space-between;align-items:center;gap:12px;padding-block:20px;border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:10px;font-weight:750}
+.mark{display:grid;place-items:center;width:34px;height:34px;border-radius:9px;background:var(--ink);color:var(--lime);font:700 14px ui-monospace,monospace}
+.status{color:var(--muted);font-size:.82rem}
+.status::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:#508254;margin-right:8px}
+.hero{padding:54px 0 31px}
+h1,h2,p{margin:0}
+h1{font-size:clamp(2.35rem,6.7vw,5.65rem);line-height:1.02;letter-spacing:-.075em}
+.hero p{margin-top:16px;color:var(--muted);max-width:60ch}
+.calculator{display:grid;grid-template-columns: .9fr 1.1fr;gap:14px}
+.panel{min-width:0;border-radius:22px;padding:clamp(19px,3vw,34px)}
+.input{background:#fff;border:1px solid var(--line)}
+.results{background:var(--ink);color:#f6f8ef}
+h2{font-size:1.3rem;letter-spacing:-.025em}
+fieldset{min-width:0;border:0;padding:0;margin:19px 0}
+legend{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.switch{display:flex;gap:4px;padding:4px;background:#eef1e9;border-radius:12px}
+.switch label{flex:1;position:relative}
+.switch input{position:absolute;opacity:0}
+.switch span{display:block;text-align:center;border-radius:9px;padding:8px;font-size:.9rem;font-weight:650;cursor:pointer}
+.switch input:checked + span{background:var(--ink);color:white}
+.switch input:focus-visible + span,input:focus-visible,textarea:focus-visible{outline:3px solid #527637;outline-offset:3px}
+.field label{display:block;font-size:.9rem;font-weight:700;margin-bottom:7px}
+.field input,.field textarea{display:block;width:100%;border:1px solid #a5b3a5;border-radius:10px;padding:12px;color:var(--ink);background:#fbfcf8;font:inherit}
+.field textarea{min-height:108px;resize:vertical}
+.hint{font-size:.83rem;color:var(--muted);margin-top:8px}
+#error{font-size:.85rem;color:#a01925;margin-top:8px}
+dl{margin:16px 0 0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.metric{padding:13px 14px;border:1px solid #4a6056;border-radius:12px}
+.featured{background:var(--lime);color:var(--ink);border-color:var(--lime)}
+dt{font-size:.8rem}
+dd{margin:2px 0 0;overflow-wrap:anywhere;font:650 clamp(1.2rem,3.4vw,2rem)/1.2 ui-monospace,monospace;letter-spacing:-.06em}
+dd.unit{display:block;font-family:inherit;font-weight:400;letter-spacing:normal;font-size:.72rem;margin-top:5px}
+.math{margin-block:28px 42px;display:grid;grid-template-columns:.9fr 1.1fr;gap:18px;padding:20px 0;border-top:1px solid var(--line)}
+.math p{color:var(--muted);font-size:.9rem}
+code{font-family:ui-monospace,monospace;overflow-wrap:anywhere}
+@media(max-width:680px){.wrap{width:calc(100% - 28px)}.hero{padding:36px 0 24px}.calculator,.math{grid-template-columns:1fr}.math{gap:6px}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/base64-size-calculator/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="Base64 Size Calculator | UTF-8 Bytes to Base64 Length">
+<meta property="og:description" content="Calculate Base64 output size from a byte count or UTF-8 text. See standard padded length, unpadded length, and percentage size increase instantly, offline.">
+<meta property="og:url" content="https://yyh12366.github.io/tools/base64-size-calculator/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="Base64 Size Calculator | UTF-8 Bytes to Base64 Length">
+<meta name="twitter:description" content="Calculate Base64 output size from a byte count or UTF-8 text. See standard padded length, unpadded length, and percentage size increase instantly, offline.">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<header><div class="wrap"><div class="brand"><span class="mark" aria-hidden="true">64</span> Encoding tools</div><span class="status">Works offline</span></div></header>
+<main class="wrap">
+  <section class="hero">
+    <h1>Base64 Size Calculator</h1>
+    <p>Enter a byte count or paste text to see how many Base64 characters it will produce, with and without padding.</p>
+  </section>
+  <div class="calculator">
+    <section class="panel input" aria-labelledby="input-heading">
+      <h2 id="input-heading">Input</h2>
+      <fieldset>
+        <legend>Input mode</legend>
+        <div class="switch">
+          <label><input type="radio" name="mode" value="bytes" checked><span>Byte count</span></label>
+          <label><input type="radio" name="mode" value="text"><span>UTF-8 text</span></label>
+        </div>
+      </fieldset>
+      <div class="field" id="bytes-field">
+        <label for="bytes">Original byte count</label>
+        <input id="bytes" type="text" inputmode="numeric" value="1024" autocomplete="off" spellcheck="false" aria-describedby="bytes-hint error">
+        <p class="hint" id="bytes-hint">Enter a non-negative whole number in bytes.</p>
+        <p id="error" hidden>Enter a whole number using digits 0–9.</p>
+      </div>
+      <div class="field" id="text-field" hidden>
+        <label for="source">Text to measure</label>
+        <textarea id="source" placeholder="Paste or type text here" spellcheck="false" aria-describedby="text-hint"></textarea>
+        <p class="hint" id="text-hint">Spaces and line breaks count toward the UTF-8 byte total.</p>
+      </div>
+    </section>
+    <section class="panel results" aria-labelledby="results-heading">
+      <h2 id="results-heading">Size breakdown</h2>
+      <dl aria-live="polite" aria-atomic="true">
+        <div class="metric"><dt>Original size</dt><dd id="original">1,024</dd><dd class="unit">bytes</dd></div>
+        <div class="metric featured"><dt>Standard Base64</dt><dd id="padded">1,368</dd><dd class="unit">characters · with padding</dd></div>
+        <div class="metric"><dt>Unpadded Base64</dt><dd id="unpadded">1,366</dd><dd class="unit">characters · without padding</dd></div>
+        <div class="metric"><dt>Size increase</dt><dd id="increase">33.59%</dd><dd class="unit">with padding</dd></div>
+      </dl>
+    </section>
+  </div>
+  <section class="math" aria-labelledby="math-heading">
+    <h2 id="math-heading">How Base64 size is calculated</h2>
+    <p>Standard Base64 uses four ASCII characters per three input bytes: <code>4 × ceil(bytes / 3)</code>. The last group adds two <code>=</code> signs for one leftover byte or one <code>=</code> sign for two. Each encoded character occupies one byte. Size increase compares the padded output with the original, and is undefined for zero bytes.</p>
+  </section>
+</main>
+<script>
+const bytes = document.getElementById('bytes');
+const source = document.getElementById('source');
+const modes = document.querySelectorAll('input[name="mode"]');
+const error = document.getElementById('error');
+const encoder = new TextEncoder();
+const format = new Intl.NumberFormat('en-US');
+const outputs = ['original', 'padded', 'unpadded', 'increase'].map(id => document.getElementById(id));
+let textMode = false;
+
+function calculateSize(count) {
+  const padded = 4n * ((count + 2n) / 3n);
+  const padding = (3n - count % 3n) % 3n;
+  let increase = 'N/A';
+  if (count > 0n) {
+    const hundredths = ((padded - count) * 10000n + count / 2n) / count;
+    increase = format.format(hundredths / 100n) + '.' + String(hundredths % 100n).padStart(2, '0') + '%';
+  }
+  return [format.format(count), format.format(padded), format.format(padded - padding), increase];
+}
+
+function update() {
+  const raw = bytes.value.trim();
+  const valid = textMode || /^[0-9]+$/.test(raw);
+  error.hidden = valid;
+  bytes.setAttribute('aria-invalid', String(!valid));
+  const values = valid
+    ? calculateSize(textMode ? BigInt(encoder.encode(source.value).length) : BigInt(raw))
+    : ['—', '—', '—', '—'];
+  outputs.forEach((output, index) => { output.textContent = values[index]; });
+}
+
+modes.forEach(mode => mode.addEventListener('change', () => {
+  textMode = mode.value === 'text';
+  document.getElementById('bytes-field').hidden = textMode;
+  document.getElementById('text-field').hidden = !textMode;
+  update();
+}));
+bytes.addEventListener('input', update);
+source.addEventListener('input', update);
+update();
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/cohen-kappa-calculator/"><span class="ghub-tag">Tools</span><span>Cohen’s Kappa 评审一致性计算器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/claude-vs-gemini-long-context/"><span class="ghub-tag">Tools</span><span>百万上下文长文档哪家模型最省钱</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/mcp-security-checklist/"><span class="ghub-tag">Tools</span><span>AI Coding Agent 安全自检清单</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>
