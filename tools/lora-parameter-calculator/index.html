@@ -1,0 +1,261 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LoRA Parameter Count Calculator | Trainable Parameters &amp; Adapter Size</title>
+<meta name="description" content="Calculate LoRA trainable parameters from input dimension, output dimension, rank, and layer count. Estimate adapter weight size by precision and compare with your base model.">
+<style>
+:root{color-scheme:light;--ink:#201c29;--muted:#625d6c;--paper:#f7f6f3;--line:#dedbe2;--lime:#def986;--dark:#262131;--violet:#584578}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
+.wrap{width:min(1160px,calc(100% - 64px));margin-inline:auto}
+header{background:var(--dark);color:#fff}
+.brand{display:flex;align-items:center;gap:12px;padding:20px 0;border-bottom:1px solid #51495c;font-size:14px;font-weight:700;letter-spacing:.06em}
+.mark{display:grid;place-items:center;width:31px;height:31px;border-radius:8px;background:var(--lime);color:var(--dark);font:700 18px ui-monospace,monospace}
+.hero{position:relative;isolation:isolate;overflow:hidden}
+.hero::after{content:"";position:absolute;inset:0 0 0 51%;z-index:-1;background:radial-gradient(circle,#b7a5cd 1px,transparent 1.5px) 0 0/18px 18px;opacity:.24;mask-image:linear-gradient(90deg,transparent,#000)}
+.intro{padding-block:44px 49px}
+h1,h2,p{margin:0}
+h1{max-width:740px;font-size:clamp(38px,6vw,69px);line-height:1.02;letter-spacing:-.065em}
+.intro p{margin-top:18px;max-width:610px;color:#e1dae9}
+main{padding-block:32px 48px}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(260px,320px);gap:20px;align-items:start}
+.panel{background:#fff;border:1px solid var(--line);border-radius:18px;padding:23px;min-width:0}
+h2{font-size:22px;line-height:1.25;letter-spacing:-.03em}
+.hint{font-size:14px;color:var(--muted);margin-top:5px}
+.groups{display:grid;gap:12px;margin:20px 0 14px}
+.group{padding:13px;background:#f8f7fa;border:1px solid #e6e2ea;border-radius:12px}
+.group-head{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px}
+.group-title{font-weight:750;font-size:14px}
+.fields,.settings{display:grid;gap:10px;grid-template-columns:repeat(4,minmax(0,1fr))}
+.settings{grid-template-columns:repeat(2,minmax(0,1fr));margin-top:20px;padding-top:18px;border-top:1px solid var(--line)}
+label{display:grid;align-content:start;gap:5px;font-size:13px;font-weight:650;min-width:0}
+input,select,button{font:inherit;color:inherit}
+input,select{height:41px;border:1px solid #c9c3d0;border-radius:8px;background:white;padding:6px 9px;width:100%;min-width:0;font-variant-numeric:tabular-nums}
+button{cursor:pointer}
+button:disabled{cursor:default;opacity:.55}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--violet);outline-offset:2px}
+[aria-invalid="true"]{border-color:#a52b43}
+.remove{border:0;background:transparent;border-radius:6px;color:var(--violet);font-size:13px;padding:4px 5px}
+.add{background:#eee9f4;border:1px solid #dfd5ea;border-radius:8px;color:#423052;padding:8px 13px;font-size:14px;font-weight:750}
+.add:hover,.remove:hover:not(:disabled){background:#e4daef}
+.group-result{margin-top:10px;font-size:13px;color:var(--muted);overflow-wrap:anywhere}
+.group-result output{font-weight:800;color:var(--ink)}
+.summary{background:var(--lime);border-color:#cede91}
+.summary dl{margin:15px 0 0}
+.summary dt{font-size:13px;font-weight:650}
+.summary dd{margin:0;font-size:29px;font-weight:800;line-height:1.15;letter-spacing:-.04em;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.summary dl div{padding:13px 0;border-top:1px solid #aebf70}
+.summary dl div:last-child{padding-bottom:0}
+.summary .total{font-size:clamp(33px,5vw,47px)}
+.method{margin-top:20px}
+.method p{margin-top:9px;color:var(--muted)}
+.formula{display:inline-block;margin-top:12px;background:#eee9f4;border-radius:8px;padding:8px 11px;color:#423052;font:650 14px/1.5 ui-monospace,monospace}
+@media(max-width:850px){.layout{grid-template-columns:minmax(0,1fr) 245px}.fields{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:640px){.wrap{width:calc(100% - 32px)}.layout{grid-template-columns:minmax(0,1fr)}.intro{padding-block:33px}.panel{padding:17px}main{padding-top:18px}}
+@media(max-width:360px){.settings{grid-template-columns:minmax(0,1fr)}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/lora-parameter-calculator/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="LoRA Parameter Count Calculator | Trainable Parameters &amp; Adapter Size">
+<meta property="og:description" content="Calculate LoRA trainable parameters from input dimension, output dimension, rank, and layer count. Estimate adapter weight size by precision and compare with…">
+<meta property="og:url" content="https://yyh12366.github.io/tools/lora-parameter-calculator/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="LoRA Parameter Count Calculator | Trainable Parameters &amp; Adapter Size">
+<meta name="twitter:description" content="Calculate LoRA trainable parameters from input dimension, output dimension, rank, and layer count. Estimate adapter weight size by precision and compare with…">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<header>
+  <div class="wrap brand"><span class="mark" aria-hidden="true">∑</span> Fine-tuning tools</div>
+  <div class="hero"><div class="wrap intro">
+    <h1>LoRA Parameter<br>Count Calculator</h1>
+    <p>Count trainable LoRA parameters across your target layers, estimate adapter weight size, and see what share of the base model you’ll train.</p>
+  </div></div>
+</header>
+<main class="wrap">
+  <div class="layout">
+    <section class="panel" aria-labelledby="layers-heading">
+      <h2 id="layers-heading">Target layers</h2>
+      <p class="hint">Group layers that share the same dimensions and LoRA rank.</p>
+      <div class="groups" id="groups"></div>
+      <button class="add" id="add" type="button">+ Add layer group</button>
+      <div class="settings">
+        <label>Weight precision<select id="precision">
+          <option value="32">FP32 · 4 bytes</option>
+          <option value="16" selected>FP16 / BF16 · 2 bytes</option>
+          <option value="8">8-bit · 1 byte</option>
+          <option value="4">4-bit · ½ byte</option>
+        </select></label>
+        <label>Base model parameters (optional)<input id="base" inputmode="numeric" maxlength="30" placeholder="e.g. 7000000000" aria-describedby="base-hint">
+          <span class="hint" id="base-hint">Enter the full parameter count.</span>
+        </label>
+      </div>
+      <noscript><p class="hint">Enable JavaScript to calculate results locally.</p></noscript>
+    </section>
+    <section class="panel summary" aria-labelledby="results-heading">
+      <h2 id="results-heading">Adapter summary</h2>
+      <dl aria-live="polite" aria-atomic="true">
+        <div><dt>Trainable parameters</dt><dd class="total" id="total">—</dd></div>
+        <div><dt>Estimated weight size</dt><dd id="size">—</dd></div>
+        <div><dt>Share of base model</dt><dd id="ratio">—</dd></div>
+      </dl>
+    </section>
+  </div>
+  <section class="panel method" aria-labelledby="method-heading">
+    <h2 id="method-heading">How LoRA parameters are counted</h2>
+    <span class="formula">rank × (input dim + output dim) × layer count</span>
+    <p>Standard LoRA trains two low-rank matrices per linear layer. Weight size is estimated from their raw storage, excluding file metadata and quantization overhead. The base-model share divides trainable LoRA parameters by the base model’s parameter count.</p>
+  </section>
+</main>
+<template id="group-template">
+  <div class="group" role="group">
+    <div class="group-head"><span class="group-title"></span><button class="remove" type="button">Remove</button></div>
+    <div class="fields">
+      <label>Input dim<input inputmode="numeric" maxlength="30" required></label>
+      <label>Output dim<input inputmode="numeric" maxlength="30" required></label>
+      <label>LoRA rank<input inputmode="numeric" maxlength="30" required></label>
+      <label>Layer count<input inputmode="numeric" maxlength="30" required></label>
+    </div>
+    <p class="group-result"><output></output></p>
+  </div>
+</template>
+<script>
+'use strict';
+const groups = document.querySelector('#groups');
+const template = document.querySelector('#group-template');
+const add = document.querySelector('#add');
+const base = document.querySelector('#base');
+const precision = document.querySelector('#precision');
+const totalOutput = document.querySelector('#total');
+const sizeOutput = document.querySelector('#size');
+const ratioOutput = document.querySelector('#ratio');
+const format = new Intl.NumberFormat('en-US');
+let nextId = 0;
+
+function readCount(input, optional = false) {
+  const value = input.value.trim();
+  const count = /^\d+$/.test(value) ? BigInt(value) : 0n;
+  input.setAttribute('aria-invalid', String(count === 0n && !(optional && value === '')));
+  return count;
+}
+
+function decimal(numerator, denominator, places) {
+  const scale = 10n ** BigInt(places);
+  const rounded = (numerator * scale + denominator / 2n) / denominator;
+  const fraction = (rounded % scale).toString().padStart(places, '0').replace(/0+$/, '');
+  return format.format(rounded / scale) + (fraction ? '.' + fraction : '');
+}
+
+function weightSize(bytes) {
+  const units = ['B', 'KiB', 'MiB', 'GiB', 'TiB', 'PiB', 'EiB'];
+  let unit = 0;
+  let divisor = 1n;
+  while (unit < units.length - 1 && bytes >= divisor * 1024n) {
+    unit++;
+    divisor *= 1024n;
+  }
+  return decimal(bytes, divisor, 2) + ' ' + units[unit];
+}
+
+function update() {
+  let total = 0n;
+  let valid = true;
+  for (const row of groups.children) {
+    const [input, output, rank, layers] = Array.from(row.querySelectorAll('input'), field => readCount(field));
+    const count = rank * (input + output) * layers;
+    const rowValid = input > 0n && output > 0n && count > 0n;
+    valid = valid && rowValid;
+    total += count;
+    row.querySelector('output').textContent = rowValid ? format.format(count) + ' parameters' : 'Enter a positive whole number in each field.';
+  }
+  const baseCount = readCount(base, true);
+  const bytes = (total * BigInt(precision.value) + 7n) / 8n;
+  totalOutput.textContent = valid ? format.format(total) : '—';
+  sizeOutput.textContent = valid ? weightSize(bytes) : '—';
+  ratioOutput.textContent = '—';
+  if (valid && baseCount > 0n) {
+    const percent = decimal(total * 100n, baseCount, 6);
+    ratioOutput.textContent = percent === '0' ? '<0.000001%' : percent + '%';
+  } else if (base.getAttribute('aria-invalid') === 'true') {
+    ratioOutput.textContent = 'Enter a positive whole number';
+  }
+}
+
+function refreshGroups() {
+  Array.from(groups.children).forEach((row, index) => {
+    const name = 'Group ' + (index + 1);
+    row.querySelector('.group-title').textContent = name;
+    const remove = row.querySelector('.remove');
+    remove.setAttribute('aria-label', 'Remove ' + name);
+    remove.disabled = groups.children.length === 1;
+  });
+  update();
+}
+
+function addGroup(values, focus = false) {
+  const row = template.content.firstElementChild.cloneNode(true);
+  const title = row.querySelector('.group-title');
+  title.id = 'group-title-' + (++nextId);
+  row.setAttribute('aria-labelledby', title.id);
+  const inputs = row.querySelectorAll('input');
+  inputs.forEach((input, index) => { input.value = values[index]; });
+  row.querySelector('.remove').addEventListener('click', () => {
+    const neighbor = row.nextElementSibling || row.previousElementSibling;
+    row.remove();
+    refreshGroups();
+    (neighbor?.querySelector('input') || add).focus();
+  });
+  groups.append(row);
+  refreshGroups();
+  if (focus) inputs[0].focus();
+}
+
+groups.addEventListener('input', update);
+base.addEventListener('input', update);
+precision.addEventListener('change', update);
+add.addEventListener('click', () => addGroup(['4096', '4096', '16', '1'], true));
+addGroup(['4096', '4096', '16', '1']);
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/meeting-room-schedule-checker/"><span class="ghub-tag">Tools</span><span>会议室排期工具：冲突检测与自动分配</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/local-llm-inference-time/"><span class="ghub-tag">Tools</span><span>本地大模型推理耗时计算器：首字与生成速度</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/hreflang-reciprocity-checker/"><span class="ghub-tag">Tools</span><span>hreflang 检查器：多语言页面互链自检</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>
