@@ -1,0 +1,365 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="离线搭建脱敏 Cargo 依赖图，比较 resolver 1、2、3 在构建与测试中的 feature 合并、默认项和触发链，并生成 cargo tree 核对命令。">
+<title>Cargo Feature 合并规则预览器 · Rust 工具</title>
+<style>
+:root{color-scheme:light;--paper:#f6f4ee;--ink:#182924;--muted:#52645a;--line:#d8ded4;--green:#173b31;--accent:#e5f2bd;--white:#fffefa;font-family:system-ui,sans-serif}*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink)}button,input,select{font:inherit}button,select{cursor:pointer}button{border:1px solid var(--line);border-radius:8px;background:var(--white);color:var(--ink);padding:.6rem .85rem;font-weight:650}button:hover{border-color:var(--green);background:#edf3e5}button[aria-pressed=true],.primary{background:var(--green);color:white;border-color:var(--green)}:focus-visible{outline:3px solid #648639;outline-offset:3px}header{background:#142c25;color:#f7f7ea;border-bottom:5px solid #c7da8c}nav,.hero,main,footer{width:min(1160px,calc(100% - 40px));margin:auto}nav{padding:22px 0;border-bottom:1px solid #ffffff30;font:700 .8rem ui-monospace,monospace;letter-spacing:.12em;color:#d4e6a7}.hero{padding:46px 0 48px;background:radial-gradient(ellipse at 90% 100%,#2d4d35,transparent 60%)}h1{font-size:clamp(2rem,6vw,4rem);letter-spacing:-.055em;line-height:1.08;margin:0 0 .45em}.hero p{color:#d6e4d8;margin:0;max-width:40rem;line-height:1.75}main{padding:26px 0 45px}.layout{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:18px;align-items:start}.panel{background:var(--white);border:1px solid var(--line);border-radius:15px;padding:clamp(14px,2.4vw,25px);min-width:0}.examples{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px}.examples button{font-size:.88rem}h2{margin:0 0 12px;font-size:1.24rem}h3{margin:0;font-size:1rem}p,.hint{line-height:1.6}.hint{font-size:.84rem;color:var(--muted);margin:.4rem 0 .85rem}.controls,.edge{display:grid;gap:8px}.controls{grid-template-columns:1fr 1fr;margin-bottom:16px}.edge{grid-template-columns:1fr 1fr 1fr;align-items:end;border:1px solid var(--line);background:#f9faf5;border-radius:10px;padding:10px;margin-bottom:8px}.edge .features{grid-column:span 2}.edge-actions,.toolbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.edge-actions{grid-column:1/-1;justify-content:space-between}label{font-size:.78rem;font-weight:700;min-width:0}input:not([type=checkbox]),select{display:block;width:100%;min-width:0;margin-top:4px;padding:.49rem .55rem;border:1px solid #adb9ae;border-radius:6px;background:white;color:var(--ink)}input[type=checkbox]{accent-color:var(--green)}.result{border-top:1px solid var(--line);padding:12px 0}.package{display:flex;justify-content:space-between;gap:8px;align-items:baseline}.badge{background:var(--accent);color:#253624;border-radius:20px;padding:3px 8px;font-size:.72rem;font-weight:700}.chain{font-size:.8rem;color:var(--muted);overflow-wrap:anywhere;margin:4px 0}.feature{margin-top:8px}summary{cursor:pointer;overflow-wrap:anywhere}code,pre{font-family:ui-monospace,monospace}pre{background:#142c25;color:#edf5db;padding:13px;border-radius:8px;overflow:auto;font-size:.8rem}.verify{margin-top:18px}#error{color:#a1261c;font-weight:650}footer{padding:0 0 26px;color:var(--muted);font-size:.8rem}@media(max-width:800px){.layout{grid-template-columns:1fr}}@media(max-width:420px){nav,.hero,main,footer{width:calc(100% - 24px)}.edge{grid-template-columns:1fr 1fr}.edge .features{grid-column:auto}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/cargo-feature-resolver-preview/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="Cargo Feature 合并规则预览器 · Rust 工具">
+<meta property="og:description" content="离线搭建脱敏 Cargo 依赖图，比较 resolver 1、2、3 在构建与测试中的 feature 合并、默认项和触发链，并生成 cargo tree 核对命令。">
+<meta property="og:url" content="https://yyh12366.github.io/tools/cargo-feature-resolver-preview/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="Cargo Feature 合并规则预览器 · Rust 工具">
+<meta name="twitter:description" content="离线搭建脱敏 Cargo 依赖图，比较 resolver 1、2、3 在构建与测试中的 feature 合并、默认项和触发链，并生成 cargo tree 核对命令。">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<header><nav>RUST TOOLBOX / CARGO</nav><div class="hero"><h1>Cargo Feature 合并预览器</h1><p>搭建一张脱敏依赖图，查看当前构建会启用哪些 feature，以及每项请求是沿哪条路径传入的。</p></div></header>
+<main>
+<div class="examples" aria-label="内置示例">
+<button type="button" data-example="merge" aria-pressed="true">两条路径合并</button>
+<button type="button" data-example="defaults" aria-pressed="false">另一条路径启用默认项</button>
+<button type="button" data-example="split" aria-pressed="false">普通、构建与开发依赖</button>
+</div>
+<div class="layout">
+<section class="panel" aria-labelledby="graph-title">
+<h2 id="graph-title">依赖图</h2>
+<div class="controls">
+<label>Resolver<select id="resolver"><option value="1">1 · 全局合并</option><option value="2" selected>2 · 按构建用途隔离</option><option value="3">3 · 同 2 的 feature 规则</option></select></label>
+<label>构建场景<select id="scenario"><option value="build">cargo build</option><option value="test">cargo test</option></select></label>
+</div>
+<p class="hint">从根包 <code>app</code> 开始。每行表示一条依赖边，可填多个 feature（逗号分隔）。</p>
+<div id="edges"></div>
+<button type="button" id="add">＋ 添加依赖</button>
+<p id="error" role="status" hidden></p>
+</section>
+<section class="panel" aria-labelledby="result-title">
+<h2 id="result-title">启用结果</h2>
+<p class="hint" id="result-note" role="status"></p>
+<div id="results"></div>
+</section>
+</div>
+<section class="panel verify" aria-labelledby="verify-title">
+<h2 id="verify-title">用 Cargo 核对</h2>
+<p class="hint">复制完整脚本，在空示例目录运行。它会生成仅含本地路径依赖的最小工程；resolver 3 需要 Cargo 1.84 或更新版本。</p>
+<div class="toolbar"><button type="button" id="copy" class="primary">复制完整脚本</button><span id="copy-status" role="status"></span></div>
+<pre id="commands"></pre>
+<details><summary>查看生成工程脚本</summary><pre id="script" tabindex="0"></pre></details>
+</section>
+</main>
+<footer>仅在当前页面内计算 · 包名和 feature 请使用虚构名称 · 刷新后恢复示例</footer>
+<script>
+'use strict';
+const byId = id => document.getElementById(id);
+const examples = {
+  merge: [
+    ['app','reader','normal','',false], ['app','writer','normal','',false],
+    ['reader','shared','normal','read',false], ['writer','shared','normal','write',false]
+  ],
+  defaults: [
+    ['app','reader','normal','',false], ['app','writer','normal','',false],
+    ['reader','shared','normal','read',false], ['writer','shared','normal','write',true]
+  ],
+  split: [
+    ['app','shared','normal','runtime',false], ['app','shared','build','codegen',false],
+    ['app','shared','dev','fixtures',false]
+  ]
+};
+const kinds = {normal:'普通',build:'构建',dev:'开发'};
+const names = {target:'目标依赖',host:'宿主构建依赖',all:'全局合并'};
+const fields = [
+  ['from','来源包','text'], ['to','依赖包','text'], ['kind','依赖类型','select'],
+  ['features','请求的 feature','text'], ['defaults','启用默认 feature','checkbox']
+];
+let scriptText = '';
+function element(tag, content, className) {
+  const node = document.createElement(tag);
+  if (content !== undefined) node.textContent = content;
+  if (className) node.className = className;
+  return node;
+}
+function addEdge(values) {
+  const row = element('div', undefined, 'edge');
+  const actions = element('div', undefined, 'edge-actions');
+  fields.forEach(([key, title, type], index) => {
+    const label = element('label', title, key);
+    const input = element(type === 'select' ? 'select' : 'input');
+    input.dataset.field = key;
+    if (type === 'select') {
+      for (const [value, name] of Object.entries(kinds)) input.add(new Option(name, value));
+    } else {
+      input.type = type;
+      input.autocomplete = 'off';
+      input.spellcheck = false;
+    }
+    if (type === 'checkbox') {
+      input.checked = values[index];
+      label.prepend(input);
+      actions.append(label);
+    } else {
+      input.value = values[index];
+      label.append(input);
+      row.append(label);
+    }
+  });
+  const remove = element('button', '删除');
+  remove.type = 'button';
+  remove.addEventListener('click', () => { row.remove(); markExample(''); update(); });
+  actions.append(remove);
+  row.append(actions);
+  byId('edges').append(row);
+}
+function readGraph() {
+  const packageName = /^[a-z][a-z0-9_]{0,39}$/;
+  const featureName = /^[A-Za-z0-9_][A-Za-z0-9_+-]{0,39}$/;
+  const edges = [];
+  const packages = new Map([['app', new Set()]]);
+  const pairs = new Set();
+  for (const [index, row] of [...byId('edges').children].entries()) {
+    const field = key => row.querySelector('[data-field="' + key + '"]');
+    const from = field('from').value.trim();
+    const to = field('to').value.trim();
+    const kind = field('kind').value;
+    const defaults = field('defaults').checked;
+    const features = [...new Set(field('features').value.split(/[,，]/).map(value => value.trim()).filter(Boolean))];
+    if (!packageName.test(from) || !packageName.test(to) || from === to || to === 'app') {
+      throw Error('第 ' + (index + 1) + ' 行：包名须以小写字母开头，只含小写字母、数字和下划线；依赖包不能是自身或 app。');
+    }
+    if (kind === 'dev' && from !== 'app') throw Error('开发依赖只支持从根包 app 发出。');
+    if (features.some(feature => !featureName.test(feature))) throw Error('第 ' + (index + 1) + ' 行存在无效 feature 名称。');
+    const pair = [from, to, kind].join(':');
+    if (pairs.has(pair)) throw Error('同一来源、依赖包和类型只能填写一次。');
+    pairs.add(pair);
+    if (!packages.has(from)) packages.set(from, new Set());
+    if (!packages.has(to)) packages.set(to, new Set());
+    features.forEach(feature => packages.get(to).add(feature));
+    edges.push({from, to, kind, defaults, features});
+  }
+  const outgoing = new Map([...packages.keys()].map(name => [name, []]));
+  edges.forEach(edge => outgoing.get(edge.from).push(edge));
+  const visiting = new Set();
+  const visited = new Set();
+  function visit(name) {
+    if (visiting.has(name)) throw Error('依赖图存在环。');
+    if (visited.has(name)) return;
+    visiting.add(name);
+    outgoing.get(name).forEach(edge => visit(edge.to));
+    visiting.delete(name);
+    visited.add(name);
+  }
+  visit('app');
+  if (visited.size !== packages.size) throw Error('每个包都需要一条从 app 出发的依赖路径。');
+  return {packages, outgoing};
+}
+function resolve(outgoing, resolver, scenario) {
+  const groups = new Map();
+  const activeContexts = new Map();
+  let paths = 0;
+  function walk(from, context, path, active) {
+    for (const edge of outgoing.get(from)) {
+      const nextActive = active && (edge.kind !== 'dev' || scenario === 'test');
+      if (!nextActive && resolver !== '1') continue;
+      if (++paths > 4000) throw Error('触发路径超过 4000 条，请缩小依赖图。');
+      const nextContext = context === 'host' || edge.kind === 'build' ? 'host' : 'target';
+      const nextPath = path + ' → ' + edge.to + '（' + kinds[edge.kind] + '）';
+      const key = edge.to + ':' + (resolver === '1' ? 'all' : nextContext);
+      if (!groups.has(key)) groups.set(key, new Map());
+      if (nextActive) {
+        if (!activeContexts.has(key)) activeContexts.set(key, new Set());
+        activeContexts.get(key).add(nextContext);
+      }
+      const requests = groups.get(key);
+      const note = nextActive ? '' : ' · 来自未参与本次构建的开发路径';
+      function request(feature, reason) {
+        if (!requests.has(feature)) requests.set(feature, new Set());
+        requests.get(feature).add(nextPath + ' · ' + reason + note);
+      }
+      edge.features.forEach(feature => request(feature, '显式请求 ' + feature));
+      if (edge.defaults) request('default', '启用默认 feature');
+      if (edge.defaults || edge.features.includes('default')) {
+        request('base', 'default → base');
+      }
+      walk(edge.to, nextContext, nextPath, nextActive);
+    }
+  }
+  walk('app', 'target', 'app', true);
+  return [...activeContexts].map(([key, contexts]) => {
+    const [name, context] = key.split(':');
+    return {name, context, contexts, features: groups.get(key)};
+  }).sort((left, right) => left.name.localeCompare(right.name) || left.context.localeCompare(right.context));
+}
+function fixture(packages, outgoing, resolver, scenario) {
+  const edgeKinds = scenario === 'test' ? 'normal,build,dev' : 'normal,build';
+  const commands = [
+    "cargo tree --offline -e " + edgeKinds + " -f '{p} [{f}]'",
+    'cargo tree --offline -e features,' + edgeKinds,
+    'cargo ' + scenario + ' --offline -vv'
+  ];
+  const lines = ['set -eu', 'mkdir cargo-feature-demo', 'cd cargo-feature-demo'];
+  const tables = {normal:'dependencies',build:'build-dependencies',dev:'dev-dependencies'};
+  for (const [name, features] of packages) {
+    const dir = name === 'app' ? '.' : 'crates/' + name;
+    lines.push('mkdir -p ' + dir + '/src');
+    lines.push("cat > " + dir + "/Cargo.toml <<'CARGO_TOML'");
+    if (name === 'app') lines.push('[workspace]', 'resolver = "' + resolver + '"', 'exclude = ["crates/*"]', '');
+    lines.push('[package]', 'name = "' + name + '"', 'version = "0.1.0"', 'edition = "2021"', '',
+      '[features]', 'default = ["base"]', 'base = []');
+    [...features].sort().filter(feature => feature !== 'default' && feature !== 'base')
+      .forEach(feature => lines.push('"' + feature + '" = []'));
+    for (const [kind, table] of Object.entries(tables)) {
+      const selected = outgoing.get(name).filter(edge => edge.kind === kind);
+      if (!selected.length) continue;
+      lines.push('', '[' + table + ']');
+      for (const edge of selected) {
+        const path = name === 'app' ? 'crates/' + edge.to : '../' + edge.to;
+        lines.push(edge.to + ' = { path = "' + path + '", default-features = ' + edge.defaults +
+          ', features = ' + JSON.stringify(edge.features) + ' }');
+      }
+    }
+    lines.push('CARGO_TOML', ': > ' + dir + '/src/lib.rs');
+    if (outgoing.get(name).some(edge => edge.kind === 'build')) {
+      lines.push("printf '%s\\n' 'fn main() {}' > " + dir + '/build.rs');
+    }
+  }
+  return {commands, script: [...lines, '', ...commands, ''].join('\n')};
+}
+function render(results, resolver, scenario) {
+  const container = byId('results');
+  const context = scenario === 'test' ? 'cargo test' : 'cargo build';
+  byId('result-note').textContent = context + ' · Resolver ' + resolver + ' · ' + results.length + ' 个依赖分组（根包未列出）';
+  if (!results.length) container.append(element('p', '本次构建没有参与的依赖。', 'hint'));
+  for (const result of results) {
+    const section = element('article', undefined, 'result');
+    const header = element('div', undefined, 'package');
+    const title = element('h3');
+    title.append(element('code', result.name));
+    header.append(title, element('span', names[result.context], 'badge'));
+    section.append(header);
+    if (result.context === 'all') {
+      section.append(element('p', '应用于 · ' + [...result.contexts].map(key => names[key]).join('、'), 'hint'));
+    }
+    if (!result.features.size) section.append(element('p', '无启用 feature', 'hint'));
+    for (const [feature, chains] of [...result.features].sort(([a], [b]) => a.localeCompare(b))) {
+      const details = element('details', undefined, 'feature');
+      details.open = true;
+      const summary = element('summary');
+      summary.append(element('code', feature), document.createTextNode(' · ' + chains.size + ' 条触发链'));
+      details.append(summary);
+      for (const chain of chains) details.append(element('p', chain, 'chain'));
+      section.append(details);
+    }
+    container.append(section);
+  }
+}
+function update() {
+  const error = byId('error');
+  byId('results').replaceChildren();
+  byId('result-note').textContent = '';
+  byId('commands').textContent = '';
+  byId('script').textContent = '';
+  byId('copy-status').textContent = '';
+  byId('copy').disabled = true;
+  scriptText = '';
+  try {
+    const {packages, outgoing} = readGraph();
+    const resolver = byId('resolver').value;
+    const scenario = byId('scenario').value;
+    const results = resolve(outgoing, resolver, scenario);
+    const output = fixture(packages, outgoing, resolver, scenario);
+    render(results, resolver, scenario);
+    byId('commands').textContent = output.commands.join('\n');
+    byId('script').textContent = scriptText = output.script;
+    byId('copy').disabled = false;
+    error.hidden = true;
+  } catch (problem) {
+    error.textContent = problem.message;
+    error.hidden = false;
+  }
+}
+function markExample(name) {
+  document.querySelectorAll('[data-example]').forEach(button => {
+    button.setAttribute('aria-pressed', String(button.dataset.example === name));
+  });
+}
+function loadExample(name) {
+  byId('edges').replaceChildren();
+  examples[name].forEach(addEdge);
+  markExample(name);
+  update();
+}
+document.querySelectorAll('[data-example]').forEach(button => {
+  button.addEventListener('click', () => loadExample(button.dataset.example));
+});
+byId('add').addEventListener('click', () => {
+  markExample('');
+  addEdge(['app','','normal','',false]);
+  byId('edges').lastElementChild.querySelector('[data-field="to"]').focus();
+  update();
+});
+byId('edges').addEventListener('input', () => { markExample(''); update(); });
+byId('resolver').addEventListener('change', update);
+byId('scenario').addEventListener('change', update);
+byId('copy').addEventListener('click', async () => {
+  try {
+    await navigator.clipboard.writeText(scriptText);
+    byId('copy-status').textContent = '已复制';
+  } catch {
+    const script = byId('script');
+    script.parentElement.open = true;
+    script.focus();
+    const range = document.createRange();
+    range.selectNodeContents(script);
+    const selection = window.getSelection();
+    selection.removeAllRanges();
+    selection.addRange(range);
+    byId('copy-status').textContent = '已选中脚本，可手动复制';
+  }
+});
+loadExample('merge');
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/crawler-origin-load/"><span class="ghub-tag">Tools</span><span>CDN 切换后爬虫回源压力诊断器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/gear-role-comparison/"><span class="ghub-tag">Tools</span><span>游戏装备改版前后定位对比器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/video-bitrate-file-size/"><span class="ghub-tag">Tools</span><span>视频码率与文件大小计算器：按上传上限反推</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>

@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>电视游戏模式怎么开？高刷与 VRR 排查指南</title>
+<meta name="description" content="按主机、当前分辨率、刷新率及游戏模式和 VRR 状态生成排查清单，解决只显示 60Hz、画面撕裂和操作拖延感。附三张可离线打印的原创设置图卡。">
+<style>
+:root{color-scheme:dark;--bg:#101513;--panel:#191f1b;--line:#39483e;--text:#f0f5e8;--muted:#b6c4b8;--accent:#d3fa78}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.65 system-ui,sans-serif}
+.wrap{width:min(1120px,calc(100% - 32px));margin:auto}
+header .wrap{min-height:68px;display:flex;justify-content:space-between;align-items:center;gap:14px}
+header{border-bottom:1px solid var(--line)}
+header strong{letter-spacing:.04em}
+a{color:var(--accent);text-underline-offset:4px}
+.hero{display:grid;grid-template-columns:1.3fr 1fr;gap:36px;align-items:center;padding:65px 0 48px}
+h1,h2,h3,p{margin:0}h1{font-size:clamp(2.1rem,5vw,4.6rem);line-height:1.12;letter-spacing:-.045em}h1 span{display:block;color:var(--accent)}
+h2{font-size:1.65rem;line-height:1.25}h3{font-size:1.14rem}
+.hero p,.intro,.card p,.summary,footer{color:var(--muted)}
+.hero p{max-width:40ch;margin-top:20px}
+.signal{min-width:0;padding:25px;border:1px solid #536751;border-radius:24px;background:repeating-linear-gradient(0deg,transparent 0 19px,#a4e99215 19px 20px),repeating-linear-gradient(90deg,transparent 0 19px,#a4e99215 19px 20px),radial-gradient(ellipse at 65% 30%,#314932,#171f1a);color:var(--accent)}
+.signal strong{display:block;font-size:clamp(3rem,7vw,6rem);line-height:1;letter-spacing:-.08em}
+.signal svg{display:block;width:100%;height:68px;margin:10px 0}
+.signal small{letter-spacing:.1em}
+.work{display:grid;grid-template-columns:1fr 1.04fr;gap:18px;align-items:start}
+.panel,.card{background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:clamp(16px,3vw,28px);min-width:0}
+.intro{margin:.5rem 0 1rem}
+.fields{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+label{display:block}
+select,button{font:inherit;border-radius:10px;min-height:44px}
+select{display:block;width:100%;margin-top:4px;padding:7px;background:#101713;color:var(--text);border:1px solid #647467}
+.wide{grid-column:1/-1}
+fieldset{padding:0;border:0;margin:18px 0 0;min-width:0}
+legend{padding:0;margin-bottom:5px}
+.chips{display:flex;flex-wrap:wrap;gap:7px}
+.chips label{padding:6px 9px;border:1px solid #647467;border-radius:9px;cursor:pointer}
+.chips label:has(:checked){background:var(--accent);color:#162016;border-color:var(--accent)}
+input{accent-color:#5b8027;margin-right:5px}
+:focus-visible{outline:2px solid #e1abff;outline-offset:3px}
+.summary{margin-top:8px;font-size:.94rem}
+ol{padding-left:1.5rem;margin:12px 0 0}
+ol li{padding:9px 0;border-top:1px solid var(--line)}
+ol li::marker{color:var(--accent);font-weight:700}
+.cards-section{margin:48px 0}
+.cards-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:16px}
+button{padding:7px 16px;background:var(--accent);color:#162016;border:0;font-weight:700;cursor:pointer}
+.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.mock{margin:14px 0;padding:12px;border:1px solid #647467;border-radius:10px;background:#101713}
+.mock b{display:block;margin-bottom:5px}
+.row{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 8px;padding:3px 5px;border-top:1px solid var(--line);font-size:.9rem}
+.row em{font-style:normal;color:var(--accent)}
+footer{padding:0 0 26px;font-size:.9rem}
+@media(max-width:800px){.hero,.work,.cards{grid-template-columns:1fr}.hero{padding:36px 0 26px;gap:20px}.signal svg{height:43px}}
+@media(max-width:350px){.fields{grid-template-columns:1fr}}
+@page{margin:13mm}
+@media print{
+:root{color-scheme:light;--panel:white;--line:#666;--text:#000;--muted:#222;--accent:#000}
+body{background:white;font-size:10pt}
+.wrap{width:100%}
+header,.hero,.work,footer,button{display:none}
+.cards-section{margin:0}
+.cards{display:block}
+.card{break-inside:avoid;margin:0 0 3mm;padding:3mm;border-radius:3mm}
+.mock{background:white;margin:1mm 0;padding:1mm 2mm}.row{font-size:9pt}
+}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/guides/tv-game-mode-setup-guide/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="电视游戏模式怎么开？高刷与 VRR 排查指南">
+<meta property="og:description" content="按主机、当前分辨率、刷新率及游戏模式和 VRR 状态生成排查清单，解决只显示 60Hz、画面撕裂和操作拖延感。附三张可离线打印的原创设置图卡。">
+<meta property="og:url" content="https://yyh12366.github.io/guides/tv-game-mode-setup-guide/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="电视游戏模式怎么开？高刷与 VRR 排查指南">
+<meta name="twitter:description" content="按主机、当前分辨率、刷新率及游戏模式和 VRR 状态生成排查清单，解决只显示 60Hz、画面撕裂和操作拖延感。附三张可离线打印的原创设置图卡。">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<header><div class="wrap"><strong>电视游戏设置指南</strong><a href="#cards">可打印图卡 ↓</a></div></header>
+<main class="wrap">
+<section class="hero" aria-labelledby="title">
+<div><h1 id="title">电视游戏模式怎么开？<span>高刷与 VRR 排查</span></h1><p>先记下电视在游戏运行时显示的信号，再按症状核对游戏、主机和电视的设置。</p></div>
+<div class="signal" aria-hidden="true"><small>高刷信号示意</small><strong>120 Hz</strong><svg viewBox="0 0 360 54" preserveAspectRatio="none"><path d="M0 40h31l8-25 9 25h33l8-25 9 25h33l8-25 9 25h33l8-25 9 25h33l8-25 9 25h33l8-25 9 25h33l8-25 9 25h30" fill="none" stroke="currentColor" stroke-width="2"/></svg><small>游戏 → 主机 HDMI 输出 → 电视</small></div>
+</section>
+<div class="work">
+<section class="panel" aria-labelledby="setup">
+<h2 id="setup">当前设置</h2><p class="intro">按电视信号详情填写。菜单名称会随型号与系统版本变化。</p>
+<form id="settings">
+<div class="fields">
+<label class="wide">主机类型<select id="console"><option value="ps5">PS5 / PS5 Pro</option><option value="xbox">Xbox Series X / S</option><option value="switch2">Nintendo Switch 2</option><option value="switch">Nintendo Switch / OLED</option><option value="other">其他主机</option></select></label>
+<label>当前分辨率<select id="resolution"><option>不确定</option><option>720p</option><option>1080p</option><option>1440p</option><option>2160p（4K）</option><option>其他</option></select></label>
+<label>当前刷新率<select id="rate"><option>不确定</option><option>30 Hz</option><option>50 Hz</option><option>60 Hz</option><option>120 Hz</option><option>其他</option></select></label>
+<label>电视游戏模式<select id="game"><option>不确定</option><option>已开启</option><option>未开启</option></select></label>
+<label>电视显示 VRR<select id="vrr"><option>不确定</option><option>已开启</option><option>未开启</option></select></label>
+</div>
+<fieldset><legend>遇到的问题</legend><div class="chips">
+<label><input type="radio" name="issue" value="low" checked>只显示 60Hz</label>
+<label><input type="radio" name="issue" value="tear">画面撕裂</label>
+<label><input type="radio" name="issue" value="lag">操作有拖延感</label>
+</div></fieldset>
+</form>
+</section>
+<section class="panel" aria-labelledby="result">
+<h2 id="result">分步核对清单</h2>
+<div aria-live="polite" aria-atomic="true"><p class="summary" id="summary"></p><ol id="steps"></ol></div>
+<noscript><p>启用 JavaScript 后可生成清单，也可直接查看下方图卡。</p></noscript>
+</section>
+</div>
+<section class="cards-section" id="cards" aria-labelledby="cards-title">
+<div class="cards-head"><h2 id="cards-title">设置图卡</h2><button type="button" id="print" hidden>打印图卡</button></div>
+<div class="cards">
+<article class="card"><h3>游戏内 · 性能模式</h3><div class="mock"><b>画面设置（示意）</b><div class="row"><span>画质预设</span><em>性能优先</em></div><div class="row"><span>120 Hz 模式</span><em>支持时开启</em></div></div><p>部分游戏需要重启或进入对局才切到高刷。性能模式可能以画质换帧率，具体上限由游戏决定。</p></article>
+<article class="card"><h3>主机 · 视频输出</h3><div class="mock"><b>显示选项（示意）</b><div class="row"><span>刷新率</span><em>120 Hz / 自动</em></div><div class="row"><span>VRR</span><em>兼容时启用</em></div></div><p>在主机上核对分辨率、120 Hz 和 VRR 支持情况。4K 120 Hz 还需要兼容的电视输入和 HDMI 线。</p></article>
+<article class="card"><h3>电视 · HDMI 与画面</h3><div class="mock"><b>当前 HDMI 输入（示意）</b><div class="row"><span>信号格式</span><em>增强 / 高带宽</em></div><div class="row"><span>画面模式</span><em>游戏</em></div><div class="row"><span>运动补偿</span><em>关闭</em></div></div><p>针对主机所在输入设置。若经过回音壁或功放，可先直连电视，再用信号详情确认刷新率和 VRR 状态。</p></article>
+</div>
+</section>
+<footer>Hz 表示视频信号刷新率，fps 表示游戏渲染帧率。VRR 让兼容的显示器在支持范围内跟随帧率变化。</footer>
+</main>
+<script>
+const form = document.querySelector('#settings');
+const byId = id => document.getElementById(id);
+const consoles = {
+  ps5: { high: '在「设置 → 屏幕和视频 → 视频输出」将「120 Hz 输出」设为自动。', vrr: '在「设置 → 屏幕和视频 → 视频输出」将 VRR 设为自动。' },
+  xbox: { high: '在「设置 → 常规 → 电视和显示选项」查看 4K 电视详细信息，支持时选择 120 Hz。', vrr: '在「设置 → 常规 → 电视和显示选项 → 视频模式」选择适用的可变刷新率选项。' },
+  switch2: { high: 'Nintendo Switch 2 的电视模式最高支持 1080p 或 1440p 下的 120 Hz，4K 最高 60 Hz。在主机的电视输出设置中核对分辨率及 120 Hz 输出。', vrr: 'Nintendo Switch 2 的电视模式不支持 VRR，可在游戏支持时选择稳定帧率模式。', fixed: true },
+  switch: { high: 'Nintendo Switch 和 OLED 机型的电视输出最高为 1080p、60 Hz，游戏实际帧率由游戏决定。', vrr: 'Nintendo Switch 和 OLED 机型的电视模式不支持 VRR，可在游戏支持时选择稳定帧率模式。', fixed: true },
+  other: { high: '在主机的显示设置中确认设备、游戏及输出分辨率都支持目标刷新率。', vrr: '在主机的显示设置中确认是否支持 VRR，并核对电视支持的 VRR 格式。' }
+};
+
+function renderChecklist() {
+  const device = consoles[byId('console').value];
+  const resolution = byId('resolution').value;
+  const rate = byId('rate').value;
+  const game = byId('game').value;
+  const vrr = byId('vrr').value;
+  const issue = new FormData(form).get('issue');
+  const gameStep = game === '已开启'
+    ? '电视已显示游戏模式。检查当前 HDMI 输入是否仍开启运动补偿或降噪，有这些选项时可关闭后复测。'
+    : '在电视当前 HDMI 输入的画面设置中选择「游戏」。如有 ALLM，可让兼容主机自动切换，并查看电视是否实际进入游戏模式。';
+  const hdmi = '确认电视的 HDMI 端口支持目标规格，按型号启用增强或高带宽格式。用随附的兼容线直连电视，先排除转接器、功放或回音壁。';
+  const signal = rate === '不确定'
+    ? '进入实际对局并打开电视信号详情，记录当前分辨率和刷新率。'
+    : '在同一游戏场景复测，查看电视信号详情是否匹配目标输出。';
+  let steps;
+  if (issue === 'low') {
+    if (byId('console').value === 'switch') {
+      steps = [device.high, signal, '如画面仍有明显卡顿，核对该游戏的帧率上限和可用画质选项。'];
+    } else {
+      steps = [rate === '120 Hz'
+        ? '已选 120 Hz。若仪表只在菜单或特定游戏回到 60 Hz，先确认该游戏和当前场景是否支持高刷。'
+        : '确认游戏支持 120 fps 或 120 Hz 输出，选择性能模式，若有独立的 120 Hz 开关也一并开启。', device.high, hdmi];
+      if (resolution.startsWith('2160p') && byId('console').value !== 'switch2') {
+        steps.push('可先用 1080p 120 Hz 测试。若低分辨率可用，再逐项核对 4K 120 Hz 所需的端口、信号格式和线材。');
+      }
+      steps.push(signal);
+    }
+  } else if (issue === 'tear') {
+    steps = [
+      '在同一场景缓慢横向转动视角，确认是否出现横向错位的断层。',
+      device.vrr
+    ];
+    if (!device.fixed) {
+      steps.push(vrr === '已开启'
+        ? '电视已显示 VRR。核对当前分辨率和刷新率下的 VRR 支持范围，观察撕裂是否随帧率波动出现。'
+        : '在电视当前 HDMI 输入开启兼容的 VRR 或相应游戏信号格式，再看运行中的游戏是否使电视显示 VRR 已启用。', hdmi);
+    }
+    steps.push('若仍撕裂，试用游戏提供的更稳定的帧率模式或垂直同步，并在同一场景对比。');
+  } else {
+    steps = [gameStep, '在游戏内选择性能模式，若游戏和整条链路都支持，再对比 120 Hz 模式。', device.high,
+      '在同一离线训练场景对比按键到画面反馈的时间。若只在线上出现，检查游戏内的网络延迟指标。'];
+  }
+  byId('summary').textContent = byId('console').selectedOptions[0].textContent
+    + ' · ' + resolution + ' / ' + rate + ' · 游戏模式' + game + ' · VRR ' + vrr;
+  byId('steps').replaceChildren(...steps.map(step => {
+    const item = document.createElement('li');
+    item.textContent = step;
+    return item;
+  }));
+}
+form.addEventListener('change', renderChecklist);
+const printButton = byId('print');
+printButton.hidden = false;
+printButton.addEventListener('click', () => window.print());
+renderChecklist();
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/guides/eyeglass-lens-cleaning-guide/"><span class="ghub-tag">Guides</span><span>眼镜片怎么擦？湿巾选购与镀膜清洁指南</span></a><a class="ghub-chip" href="https://yyh12366.github.io/guides/snack-nutrition-label-guide/"><span class="ghub-tag">Guides</span><span>零食营养标签怎么看？每份和整包换算指南</span></a><a class="ghub-chip" href="https://yyh12366.github.io/guides/desk-setup-checklist/"><span class="ghub-tag">Guides</span><span>办公工位怎么调？屏幕、座椅和键鼠自检</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>
