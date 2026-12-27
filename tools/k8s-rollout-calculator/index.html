@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>Kubernetes Rolling Update Calculator | Deployment Pod Capacity, maxSurge &amp; maxUnavailable</title>
+<meta name="description" content="Calculate Kubernetes Deployment rolling update capacity from replicas, maxSurge and maxUnavailable. See percentage rounding, minimum available Pods, maximum non-terminating Pods and terminating Pod overhead.">
+<style>
+:root{font-family:system-ui,sans-serif;color:#142840;background:#ecf1f6;line-height:1.5;--muted:#465b71;--line:#dce4ed;--accent:#084fbd}
+*{box-sizing:border-box}body{margin:0}main{width:min(1120px,calc(100% - 40px));margin:44px auto 36px}
+.hero{position:relative;overflow:hidden;background:#112740;color:#fff;border-radius:25px;padding:clamp(25px,5vw,54px);isolation:isolate}
+.hero::after{content:"";position:absolute;z-index:-1;inset:0 0 0 58%;background:radial-gradient(ellipse at 70% 35%,#2155a3,transparent 75%),repeating-linear-gradient(90deg,transparent 0 27px,#ffffff18 28px 29px),repeating-linear-gradient(0deg,transparent 0 27px,#ffffff18 28px 29px);mask-image:linear-gradient(90deg,transparent,#000 55%)}
+.eyebrow{color:#9fd9ff;font:700 .76rem ui-monospace,monospace;letter-spacing:.12em;text-transform:uppercase;margin:0 0 14px}
+h1{font-size:clamp(2.1rem,5.5vw,4rem);line-height:1.04;letter-spacing:-.055em;margin:0;max-width:720px;text-wrap:balance}
+.hero p:last-child{color:#d3e4f6;max-width:540px;margin:20px 0 0}
+.workspace{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.42fr);gap:18px;margin-top:18px}
+.panel{background:#fff;border:1px solid var(--line);border-radius:20px;padding:clamp(18px,3vw,29px);min-width:0}
+h2{font-size:1.24rem;margin:0 0 14px;letter-spacing:-.025em}p{margin:0;color:var(--muted)}label{display:block;font-weight:690;margin:15px 0 5px}
+input{width:100%;border:1px solid #aebdcd;border-radius:9px;padding:10px 12px;color:inherit;background:#fbfcfe;font:1rem ui-monospace,monospace}
+:focus-visible{outline:3px solid #2567d0;outline-offset:3px}
+.hint{font-size:.83rem;margin-top:8px}.examples{border-top:1px solid var(--line);margin-top:20px;padding-top:14px}
+h3{font-size:.9rem;margin:0 0 8px}.buttons{display:flex;flex-wrap:wrap;gap:7px}
+button{border:1px solid #bcd0ec;color:#12477f;background:#eff6ff;border-radius:8px;padding:7px 10px;font:inherit;font-size:.82rem;font-weight:650;cursor:pointer}button:hover{background:#dcecff}
+.metrics{display:grid;grid-template-columns:1fr 1fr;gap:10px}.metric{min-width:0;border-radius:13px;padding:14px;background:#eaf4ff;color:#153e6d}.metric:last-child{background:#e8f6f1;color:#145441}
+.metric span{display:block;font-size:.84rem;font-weight:650}.metric output{display:block;font-weight:760;font-size:clamp(1.5rem,3vw,2.65rem);line-height:1.15;overflow-wrap:anywhere}
+.steps{margin:15px 0;padding:0;list-style:none}.steps li{border-bottom:1px solid var(--line);padding:9px 0;overflow-wrap:anywhere;font-size:.87rem}.steps strong{display:block}.steps span{font-family:ui-monospace,monospace;color:#374f6a}
+.note{padding:12px 14px;border-radius:10px;background:#f3f6fa;font-size:.86rem}
+.error{color:#9c2530;background:#fff0f1;border-radius:10px;padding:12px;margin-bottom:12px}.adjust{font-size:.86rem;margin:12px 0;color:#704600}
+@media(max-width:730px){main{width:calc(100% - 24px);margin:12px auto 24px}.workspace{grid-template-columns:1fr;gap:12px;margin-top:12px}.hero{border-radius:19px}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/k8s-rollout-calculator/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="Kubernetes Rolling Update Calculator | Deployment Pod Capacity, maxSurge &amp; maxUnavailable">
+<meta property="og:description" content="Calculate Kubernetes Deployment rolling update capacity from replicas, maxSurge and maxUnavailable. See percentage rounding, minimum available Pods, maximum…">
+<meta property="og:url" content="https://yyh12366.github.io/tools/k8s-rollout-calculator/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="Kubernetes Rolling Update Calculator | Deployment Pod Capacity, maxSurge &amp; maxUnavailable">
+<meta name="twitter:description" content="Calculate Kubernetes Deployment rolling update capacity from replicas, maxSurge and maxUnavailable. See percentage rounding, minimum available Pods, maximum…">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<main>
+<header class="hero">
+<p class="eyebrow">Kubernetes / Deployment capacity</p>
+<h1>Kubernetes Rolling Update Calculator</h1>
+<p>Plan Pod capacity during a Deployment update. See how Kubernetes rounds each setting and what it means for your replica counts.</p>
+</header>
+<div class="workspace">
+<section class="panel" aria-labelledby="settings">
+<h2 id="settings">Deployment settings</h2>
+<label for="replicas">Desired replicas</label>
+<input id="replicas" inputmode="numeric" value="3" autocomplete="off">
+<label for="surge">maxSurge</label>
+<input id="surge" value="25%" autocomplete="off" aria-describedby="format" spellcheck="false">
+<label for="unavailable">maxUnavailable</label>
+<input id="unavailable" value="25%" autocomplete="off" aria-describedby="format" spellcheck="false">
+<p class="hint" id="format">Use a whole Pod count (2) or a whole percentage (25%).</p>
+<div class="examples">
+<h3>Try an example</h3>
+<div class="buttons">
+<button type="button" data-values="3,25%,25%">3 replicas · 25% / 25%</button>
+<button type="button" data-values="0,25%,25%">Zero replicas</button>
+<button type="button" data-values="3,0,0%">Both settings zero</button>
+</div>
+</div>
+</section>
+<section class="panel" aria-labelledby="bounds">
+<h2 id="bounds">Rolling update bounds</h2>
+<div role="status" aria-live="polite" aria-atomic="true">
+<p class="error" id="error" hidden></p>
+<div id="results">
+<div class="metrics">
+<div class="metric"><output id="minimum" for="replicas unavailable surge" aria-labelledby="minimum-label"></output><span id="minimum-label">Minimum available Pods</span></div>
+<div class="metric"><output id="maximum" for="replicas surge unavailable" aria-labelledby="maximum-label"></output><span id="maximum-label">Maximum non-terminating Pods</span></div>
+</div>
+<ul class="steps">
+<li><strong>maxSurge · round up</strong><span id="surge-step"></span></li>
+<li><strong>maxUnavailable · round down</strong><span id="unavailable-step"></span></li>
+<li><strong>Capacity arithmetic</strong><span id="capacity-step"></span></li>
+</ul>
+<p class="adjust" id="adjustment" hidden></p>
+</div>
+</div>
+<noscript><p class="error">Enable JavaScript to calculate rollout bounds offline.</p></noscript>
+<p class="note"><strong>Capacity planning.</strong> Terminating Pods may still consume CPU and memory during their grace period, so total resource use can exceed the non-terminating Pod ceiling. The availability floor is a rollout target and assumes Pods remain healthy.</p>
+</section>
+</div>
+</main>
+<script>
+"use strict";
+const int32Max = 2147483647n;
+const element = id => document.getElementById(id);
+
+function setting(raw, name) {
+  const value = raw.trim();
+  if (!/^[0-9]+%?$/.test(value)) throw new Error(name + " must be a non-negative whole number or percentage.");
+  const percentage = value.endsWith("%");
+  const count = BigInt(percentage ? value.slice(0, -1) : value);
+  if (!percentage && count > int32Max) throw new Error(name + " Pod count must fit in a Kubernetes int32 field.");
+  if (percentage && name === "maxUnavailable" && count > 100n) throw new Error("maxUnavailable cannot exceed 100% when expressed as a percentage.");
+  return { count, percentage };
+}
+
+function resolve(replicas, setting, roundUp) {
+  if (!setting.percentage) return { count: setting.count, step: setting.count + " Pods (integer setting)" };
+  const product = replicas * setting.count;
+  const count = (product + (roundUp ? 99n : 0n)) / 100n;
+  const decimal = product / 100n + (product % 100n === 0n ? "" : "." + String(product % 100n).padStart(2, "0").replace(/0$/, ""));
+  return { count, step: replicas + " × " + setting.count + "% = " + decimal + " → " + count };
+}
+
+function calculate(rawReplicas, rawSurge, rawUnavailable) {
+  const desired = rawReplicas.trim();
+  if (!/^[0-9]+$/.test(desired) || BigInt(desired) > int32Max) {
+    throw new Error("Desired replicas must be a whole number from 0 to 2,147,483,647.");
+  }
+  const replicas = BigInt(desired);
+  const surgeSetting = setting(rawSurge, "maxSurge");
+  const unavailableSetting = setting(rawUnavailable, "maxUnavailable");
+  if (surgeSetting.count === 0n && unavailableSetting.count === 0n) {
+    throw new Error("Invalid configuration. maxSurge and maxUnavailable cannot both be zero, including 0%.");
+  }
+  const surge = resolve(replicas, surgeSetting, true);
+  const unavailable = resolve(replicas, unavailableSetting, false);
+  const fallback = replicas > 0n && surge.count === 0n && unavailable.count === 0n;
+  const allowance = fallback ? 1n : unavailable.count;
+  const effective = allowance > replicas ? replicas : allowance;
+  const adjustments = [];
+  if (fallback) adjustments.push("Both settings resolved to zero. The Deployment controller uses maxUnavailable = 1 so the rollout can progress.");
+  if (allowance > replicas) adjustments.push("Effective maxUnavailable is capped at the desired replica count (" + replicas + ").");
+  return { replicas, surge, unavailable, effective, minimum: replicas - effective, maximum: replicas + surge.count, adjustment: adjustments.join(" ") };
+}
+
+const inputs = ["replicas", "surge", "unavailable"].map(element);
+
+function update() {
+  try {
+    const result = calculate(...inputs.map(input => input.value));
+    element("minimum").value = result.minimum.toString();
+    element("maximum").value = result.maximum.toString();
+    element("surge-step").textContent = result.surge.step;
+    element("unavailable-step").textContent = result.unavailable.step;
+    element("capacity-step").textContent = result.replicas + " − " + result.effective + " = " + result.minimum + " minimum · " +
+      result.replicas + " + " + result.surge.count + " = " + result.maximum + " maximum";
+    element("adjustment").textContent = result.adjustment;
+    element("adjustment").hidden = !result.adjustment;
+    element("results").hidden = false;
+    element("error").hidden = true;
+  } catch (error) {
+    element("error").textContent = error.message;
+    element("error").hidden = false;
+    element("results").hidden = true;
+  }
+}
+
+inputs.forEach(input => input.addEventListener("input", update));
+document.querySelectorAll("[data-values]").forEach(button => {
+  button.addEventListener("click", () => {
+    button.dataset.values.split(",").forEach((value, index) => { inputs[index].value = value; });
+    update();
+  });
+});
+update();
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/calendar-year-match/"><span class="ghub-tag">Tools</span><span>同款日历查询器：哪些年份的公历完全一样</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/readme-template-builder/"><span class="ghub-tag">Tools</span><span>GitHub README 生成器：按项目类型组装模板</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/data-lineage-impact-checker/"><span class="ghub-tag">Tools</span><span>数据血缘影响分析器：改一张表会影响哪些报表</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>
