@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>JavaScript 日期越界与月份下标试验台 | Date Lab</title>
+<meta name="description" content="在 UTC 下试验 JavaScript Date 构造器与 setMonth 的日期归一化，查看零基月份下标与跨月天数，并复制可复现的 JavaScript 代码。">
+<style>
+:root{color-scheme:dark;--bg:#101218;--panel:#191c25;--inset:#12151d;--line:#303440;--muted:#aeb6c7;--white:#f4f5f9;--accent:#ffba75;--mono:ui-monospace,SFMono-Regular,Consolas,monospace}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--white);font:15px/1.6 system-ui,sans-serif}button,input{font:inherit}button{cursor:pointer}button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:3px}[hidden]{display:none!important}
+.shell{width:min(1080px,calc(100% - 40px));margin:auto}.top{border-bottom:1px solid var(--line)}.top .shell{min-height:65px;display:flex;justify-content:space-between;align-items:center;gap:10px}.brand{font:700 15px var(--mono);letter-spacing:.08em;display:flex;align-items:center;gap:10px}.mark{color:#19130f;background:var(--accent);border-radius:8px;padding:7px 8px;letter-spacing:0}.utc{font:12px var(--mono);color:var(--muted)}.utc::before{content:"";display:inline-block;width:7px;height:7px;background:#8bdfb4;border-radius:50%;margin-right:8px}
+.hero{padding:44px 0 28px}.kicker{font:12px var(--mono);color:var(--accent);letter-spacing:.12em;margin:0 0 10px}h1{font-size:clamp(27px,5vw,49px);line-height:1.15;letter-spacing:-.045em;margin:0 0 13px}p{margin:0;color:var(--muted)}.examples{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 18px}.examples button,.copy{border:1px solid var(--line);background:var(--panel);color:var(--white);border-radius:8px;padding:7px 11px;font-size:13px}.examples button[aria-pressed=true],.examples button:hover,.copy:hover{border-color:var(--accent);color:var(--accent)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}.panel{min-width:0;border:1px solid var(--line);border-radius:16px;background:var(--panel);padding:19px}.heading{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:13px}h2{font-size:17px;margin:0}.tag{font:11px var(--mono);color:var(--muted)}.switch{display:flex;gap:5px;padding:4px;border:1px solid var(--line);background:var(--inset);border-radius:9px;margin-bottom:15px}.switch button{flex:1;background:transparent;border:0;border-radius:6px;color:var(--muted);padding:6px;font-size:14px}.switch button[aria-pressed=true]{color:var(--accent);background:#362a24}
+.fields{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}label{min-width:0;display:block;color:var(--muted);font-size:13px}input{width:100%;border:1px solid var(--line);border-radius:8px;background:var(--inset);color:var(--white);margin-top:4px;padding:8px;font:16px var(--mono)}#target-field{margin-top:9px;max-width:180px}.hint{margin-top:11px;font-size:12px}.result{min-height:82px;background:linear-gradient(120deg,#322820,#201e25);border:1px solid #554036;border-radius:10px;padding:9px 12px}.result strong{display:block;color:var(--accent);font:700 clamp(20px,4vw,32px) var(--mono);overflow-wrap:anywhere}.result small{color:var(--muted);font:12px var(--mono);overflow-wrap:anywhere}.stats{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}.stat{border:1px solid var(--line);border-radius:8px;padding:6px 9px;color:var(--muted);font-size:12px}.stat output{display:block;color:var(--white);font:700 14px var(--mono);overflow-wrap:anywhere}.code{margin-top:16px}pre{margin:0 0 5px;background:var(--inset);border:1px solid var(--line);border-radius:8px;padding:11px 13px;overflow:auto;color:#c9efdb;font:13px/1.55 var(--mono)}#status{font-size:12px;min-height:1.6em}footer{padding:16px 0 20px;color:var(--muted);font-size:12px}
+@media(max-width:690px){.shell{width:calc(100% - 24px)}.grid{grid-template-columns:1fr}.hero{padding:29px 0 20px}.panel{padding:14px}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/javascript-date-rollover-playground/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="JavaScript 日期越界与月份下标试验台 | Date Lab">
+<meta property="og:description" content="在 UTC 下试验 JavaScript Date 构造器与 setMonth 的日期归一化，查看零基月份下标与跨月天数，并复制可复现的 JavaScript 代码。">
+<meta property="og:url" content="https://yyh12366.github.io/tools/javascript-date-rollover-playground/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="JavaScript 日期越界与月份下标试验台 | Date Lab">
+<meta name="twitter:description" content="在 UTC 下试验 JavaScript Date 构造器与 setMonth 的日期归一化，查看零基月份下标与跨月天数，并复制可复现的 JavaScript 代码。">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<header class="top"><div class="shell"><div class="brand"><span class="mark" aria-hidden="true">JS</span> DATE LAB</div><span class="utc">UTC · 离线运行</span></div></header>
+<main class="shell">
+<div class="hero">
+<p class="kicker">JAVASCRIPT / DATE</p>
+<h1>日期越界与月份下标试验台</h1>
+<p>改动年、月、日参数，观察 JavaScript 如何把越界日期归一化。</p>
+</div>
+<div class="examples" aria-label="可编辑示例">
+<button type="button" data-example="0">12 月 32 日</button>
+<button type="button" data-example="1">闰年 2 月 29 日</button>
+<button type="button" data-example="2">日参数为 0</button>
+<button type="button" data-example="3">1 月 31 日 → 2 月</button>
+</div>
+<div class="grid">
+<section class="panel" aria-labelledby="input-title">
+<div class="heading"><h2 id="input-title">日期参数</h2><span class="tag">整数</span></div>
+<div class="switch" role="group" aria-label="日期操作">
+<button type="button" id="constructor-mode" aria-pressed="true">Date 构造器</button>
+<button type="button" id="month-mode" aria-pressed="false">setMonth</button>
+</div>
+<div class="fields">
+<label>年<input id="year" type="text" value="2024" spellcheck="false"></label>
+<label>月下标<input id="month" type="text" value="11" spellcheck="false"></label>
+<label>日<input id="day" type="text" value="32" spellcheck="false"></label>
+</div>
+<label id="target-field" hidden>目标月下标<input id="target" type="text" value="1" spellcheck="false"></label>
+<p class="hint" id="mode-hint"></p>
+</section>
+<section class="panel" aria-labelledby="result-title">
+<div class="heading"><h2 id="result-title">归一化结果</h2><span class="tag">UTC</span></div>
+<div aria-live="polite">
+<div class="result"><strong id="date-result"></strong><small id="iso"></small></div>
+<div class="stats">
+<div class="stat">跨月天数<output id="spill"></output></div>
+<div class="stat">月份下标<output id="index"></output></div>
+</div>
+<p class="hint" id="result-hint"></p>
+</div>
+</section>
+</div>
+<section class="panel code" aria-labelledby="code-title">
+<div class="heading"><h2 id="code-title">复现代码</h2><button type="button" class="copy" id="copy">复制代码</button></div>
+<pre tabindex="0"><code id="snippet"></code></pre>
+<p id="status" role="status"></p>
+</section>
+<footer>月份下标从 0 开始，0 为 1 月，11 为 12 月。日期参数仅在当前页面内计算。</footer>
+</main>
+<script>
+'use strict';
+const byId = id => document.getElementById(id);
+const fields = ['year', 'month', 'day', 'target'].map(byId);
+const examples = [
+  [2024, 11, 32, 1, false],
+  [2024, 1, 29, 1, false],
+  [2024, 2, 0, 1, false],
+  [2023, 0, 31, 1, true]
+];
+const exampleButtons = [...document.querySelectorAll('[data-example]')];
+let setMonthMode = false;
+
+function readInteger(field) {
+  const value = field.value.trim();
+  return /^[+-]?\d+$/.test(value) && Number.isSafeInteger(Number(value)) ? Number(value) : NaN;
+}
+
+function daysInMonth(year, monthIndex) {
+  const month = ((monthIndex % 12) + 12) % 12;
+  const normalizedYear = year + Math.floor(monthIndex / 12);
+  const leap = normalizedYear % 4 === 0 && (normalizedYear % 100 !== 0 || normalizedYear % 400 === 0);
+  return [31, leap ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][month];
+}
+
+function update() {
+  byId('constructor-mode').setAttribute('aria-pressed', String(!setMonthMode));
+  byId('month-mode').setAttribute('aria-pressed', String(setMonthMode));
+  byId('target-field').hidden = !setMonthMode;
+  byId('mode-hint').textContent = setMonthMode
+    ? '先归一化起始日期，再保留其日参数切换到目标月（setUTCMonth）。'
+    : '用 Date.UTC 传入参数。年份 0–99 会映射为 1900–1999。';
+  byId('status').textContent = '';
+  const values = fields.map(readInteger);
+  const [year, month, day, target] = values;
+  const valid = values.slice(0, setMonthMode ? 4 : 3).every(Number.isSafeInteger);
+  fields.forEach((field, i) => field.setAttribute('aria-invalid', String((setMonthMode || i < 3) && Number.isNaN(values[i]))));
+  exampleButtons.forEach((button, i) => {
+    const example = examples[i];
+    const active = valid && example[4] === setMonthMode &&
+      example.slice(0, setMonthMode ? 4 : 3).every((value, j) => value === values[j]);
+    button.setAttribute('aria-pressed', String(active));
+  });
+
+  const date = valid ? new Date(Date.UTC(year, month, day)) : new Date(NaN);
+  const sourceYear = date.getUTCFullYear();
+  const sourceDay = date.getUTCDate();
+  const baseYear = setMonthMode ? sourceYear : year >= 0 && year <= 99 ? year + 1900 : year;
+  const baseDay = setMonthMode ? sourceDay : day;
+  const baseMonth = setMonthMode ? target : month;
+  if (valid && setMonthMode) date.setUTCMonth(target);
+
+  const hasDate = Number.isFinite(date.getTime());
+  const iso = hasDate ? date.toISOString() : '';
+  byId('date-result').textContent = hasDate ? iso.split('T')[0] : valid ? 'Invalid Date' : '请输入整数';
+  byId('iso').textContent = iso || (valid ? '日期超出 JavaScript Date 的可表示范围。' : '每个参数都需要是 JavaScript 安全整数。');
+  const monthLength = daysInMonth(baseYear, baseMonth);
+  const spill = baseDay < 1 ? baseDay - 1 : Math.max(0, baseDay - monthLength);
+  byId('spill').textContent = hasDate ? (spill > 0 ? '+' : '') + spill + ' 天' : '—';
+  const index = date.getUTCMonth();
+  byId('index').textContent = hasDate ? index + ' → ' + (index + 1) + ' 月' : '—';
+  byId('result-hint').textContent = '跨月天数从目标月的月初或月末算起，负数表示向前跨月。';
+
+  const lines = [`const date = new Date(Date.UTC(${year}, ${month}, ${day}));`];
+  if (setMonthMode) lines.push(`date.setUTCMonth(${target});`);
+  lines.push('console.log(Number.isNaN(date.getTime()) ? "Invalid Date" : date.toISOString());');
+  byId('snippet').textContent = valid ? lines.join('\n') : '// 输入有效整数后生成复现代码。';
+  byId('copy').disabled = !valid;
+}
+
+function applyExample(index) {
+  const example = examples[index];
+  fields.forEach((field, i) => { field.value = String(example[i]); });
+  setMonthMode = example[4];
+  update();
+}
+
+fields.forEach(field => field.addEventListener('input', update));
+exampleButtons.forEach(button => button.addEventListener('click', () => applyExample(Number(button.dataset.example))));
+byId('constructor-mode').addEventListener('click', () => { setMonthMode = false; update(); });
+byId('month-mode').addEventListener('click', () => { setMonthMode = true; update(); });
+byId('copy').addEventListener('click', async () => {
+  const snippet = byId('snippet');
+  const source = snippet.textContent;
+  try {
+    await navigator.clipboard.writeText(source);
+    byId('status').textContent = '已复制代码。';
+  } catch {
+    const range = document.createRange();
+    range.selectNodeContents(snippet);
+    const selection = window.getSelection();
+    selection.removeAllRanges();
+    selection.addRange(range);
+    byId('status').textContent = document.execCommand('copy') ? '已复制代码。' : '代码已选中，请使用系统复制命令。';
+  }
+});
+update();
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/cohen-kappa-calculator/"><span class="ghub-tag">Tools</span><span>Cohen’s Kappa 评审一致性计算器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/base64-size-calculator/"><span class="ghub-tag">Tools</span><span>Base64 编码体积计算器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/robots-txt-rule-tester/"><span class="ghub-tag">Tools</span><span>robots.txt规则测试器：排查误屏蔽</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>
