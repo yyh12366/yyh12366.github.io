@@ -1,0 +1,301 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="离线 WCAG 颜色对比度检测器，支持拾色、HEX 和 RGB，实时预览文字和按钮边框，检查 AA、AAA 与非文本对比度。">
+<title>WCAG 颜色对比度检测器｜离线无障碍配色工具</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:light;--ink:#182825;--muted:#4d625b;--line:#d7e1da;--green:#174c3e;--paper:#f5f7f2}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.6 system-ui,sans-serif}
+main{width:min(1080px,calc(100% - 36px));margin:auto;padding:clamp(28px,6vw,72px) 0 28px}
+.hero{background:#153d33;color:#fff;padding:clamp(24px,5vw,56px);border-radius:24px;position:relative;overflow:hidden}
+.hero:before{content:"";position:absolute;inset:0 0 0 48%;background:repeating-radial-gradient(circle at 100% 115%,transparent 0 25px,#ffffff30 26px 27px,transparent 28px 47px);mask-image:linear-gradient(90deg,transparent,#000);pointer-events:none}
+.hero>*{position:relative}.tag{font:700 13px/1.5 system-ui;letter-spacing:.14em;color:#b8e4c9}
+h1,h2,p{margin:0}h1{font-size:clamp(29px,5.4vw,56px);line-height:1.18;margin:12px 0}
+.hero p{color:#d7ece0}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:18px;margin-top:18px;align-items:start}
+.panel{background:white;border:1px solid var(--line);border-radius:20px;padding:clamp(16px,3vw,28px);min-width:0}
+h2{font-size:21px;margin-bottom:14px}.hint,footer{color:var(--muted);font-size:14px}
+fieldset{min-width:0;margin:16px 0 0;padding:0;border:0}legend{font-weight:700;padding:0;margin-bottom:8px}
+.fields{display:grid;grid-template-columns:48px minmax(0,.86fr) minmax(0,1.14fr);align-items:start;gap:8px}
+label{display:block;font-size:13px;color:var(--muted);font-weight:700}
+input{display:block;width:100%;height:44px;margin-top:4px;border:1px solid #a6b8ae;border-radius:9px;color:var(--ink);background:white;font:14px ui-monospace,monospace;padding:0 8px}
+input[type=color]{padding:4px;cursor:pointer}input[aria-invalid=true]{border-color:#a33330}
+.error{color:#9b2d2a;font-size:13px}.error:not(:empty){margin-top:6px}
+button{font:inherit;font-weight:700;cursor:pointer;padding:9px 14px;border-radius:10px;border:1px solid var(--green);color:var(--green);background:#fff;min-height:44px}
+button:focus-visible,input:focus-visible{outline:3px solid #326cb1;outline-offset:3px}
+button.primary{color:#fff;background:var(--green)}button:disabled{opacity:.55;cursor:default}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:20px}
+#copy-status{min-height:1.6em;margin-top:6px}
+.preview{padding:clamp(16px,3vw,28px);border-radius:14px;border:1px solid var(--line);background:var(--bg);color:var(--fg);overflow-wrap:anywhere}
+.sample-title{font-size:28px;font-weight:700;line-height:1.25;margin-bottom:8px}
+.sample-button{display:inline-block;margin-top:14px;border:2px solid currentColor;border-radius:8px;padding:5px 13px;font-weight:700}
+.ratio{display:flex;align-items:baseline;gap:12px;margin:14px 0 8px}.ratio strong{color:var(--green);font:700 clamp(34px,6vw,52px)/1.15 ui-monospace,monospace;font-variant-numeric:tabular-nums}
+table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:left;padding:9px 3px;border-top:1px solid var(--line)}thead th{color:var(--muted)}th:last-child,td:last-child{text-align:right}
+.badge{display:inline-block;white-space:nowrap;border-radius:30px;padding:2px 8px;font-weight:700}.pass{background:#dcefe2;color:#195135}.fail{background:#f9e2de;color:#842e28}
+.note{margin-top:18px}.note h2{margin-bottom:6px}footer{padding-top:18px}
+#manual{width:100%;min-height:10em;margin-top:10px;font:inherit}
+@media(max-width:760px){.grid{grid-template-columns:1fr}}
+@media(max-width:340px){.fields{grid-template-columns:44px 1fr}.fields label:last-child{grid-column:1/-1}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/wcag-color-contrast-checker/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="WCAG 颜色对比度检测器｜离线无障碍配色工具">
+<meta property="og:description" content="离线 WCAG 颜色对比度检测器，支持拾色、HEX 和 RGB，实时预览文字和按钮边框，检查 AA、AAA 与非文本对比度。">
+<meta property="og:url" content="https://yyh12366.github.io/tools/wcag-color-contrast-checker/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="WCAG 颜色对比度检测器｜离线无障碍配色工具">
+<meta name="twitter:description" content="离线 WCAG 颜色对比度检测器，支持拾色、HEX 和 RGB，实时预览文字和按钮边框，检查 AA、AAA 与非文本对比度。">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<main>
+<header class="hero">
+<div class="tag">WCAG 2.2 · 离线工具</div>
+<h1>颜色对比度检测器</h1>
+<p>调整前景和背景，即时检查文字与界面元素的对比度。</p>
+</header>
+<div class="grid">
+<section class="panel" aria-labelledby="colors-title">
+<h2 id="colors-title">配色设置</h2>
+<p class="hint">支持 3 位或 6 位 HEX，以及 0–255 的整数 RGB。</p>
+<fieldset id="fg">
+<legend>前景色</legend>
+<div class="fields">
+<label>拾色<input type="color" aria-label="拾取前景色"></label>
+<label>HEX<input type="text" data-format="hex" aria-label="前景色 HEX" aria-describedby="fg-error" maxlength="7" autocomplete="off" spellcheck="false"></label>
+<label>RGB<input type="text" data-format="rgb" aria-label="前景色 RGB" aria-describedby="fg-error" autocomplete="off" spellcheck="false"></label>
+</div>
+<p class="error" id="fg-error" aria-live="polite"></p>
+</fieldset>
+<fieldset id="bg">
+<legend>背景色</legend>
+<div class="fields">
+<label>拾色<input type="color" aria-label="拾取背景色"></label>
+<label>HEX<input type="text" data-format="hex" aria-label="背景色 HEX" aria-describedby="bg-error" maxlength="7" autocomplete="off" spellcheck="false"></label>
+<label>RGB<input type="text" data-format="rgb" aria-label="背景色 RGB" aria-describedby="bg-error" autocomplete="off" spellcheck="false"></label>
+</div>
+<p class="error" id="bg-error" aria-live="polite"></p>
+</fieldset>
+<div class="actions"><button id="swap" type="button">交换前景与背景</button><button id="copy" type="button" class="primary">复制结果</button></div>
+<p id="copy-status" class="hint" role="status"></p>
+<textarea id="manual" aria-label="可手动复制的检测结果" readonly hidden></textarea>
+</section>
+<section class="panel" aria-labelledby="result-title">
+<h2 id="result-title">预览与检测结果</h2>
+<div class="preview" id="preview">
+<p class="sample-title">让文字清晰可读</p>
+<p>这是一段正文示例。比较不同字号和界面边框在当前背景上的可辨识度。</p>
+<span class="sample-button">按钮边框示例</span>
+</div>
+<div class="ratio"><span>对比度</span><strong id="ratio">—</strong></div>
+<table aria-label="WCAG 对比度达标状态">
+<thead><tr><th scope="col">检测项目</th><th scope="col">最低比值</th><th scope="col">结果</th></tr></thead>
+<tbody id="checks"></tbody>
+</table>
+</section>
+</div>
+<section class="panel note" aria-labelledby="size-title">
+<h2 id="size-title">什么算大字号？</h2>
+<p class="hint">常规字重至少 18 pt（24 CSS px），或粗体至少 14 pt（约 18.67 CSS px）。中日韩文字可采用能产生相当视觉大小的字号。非文本 AA 适用于识别界面组件、状态和理解图形所必需的视觉信息，对比的是相邻颜色；这里以按钮边框和背景为例。</p>
+</section>
+<footer>颜色输入仅在当前页面内存中处理。点击复制时，结果会写入剪贴板。</footer>
+</main>
+<script>
+'use strict';
+const byId = id => document.getElementById(id);
+const checks = [
+  ['正文 AA', 4.5], ['正文 AAA', 7],
+  ['大字 AA', 3], ['大字 AAA', 4.5], ['非文本 AA', 3]
+];
+const groups = ['fg', 'bg'].map((id, index) => {
+  const field = byId(id);
+  const [picker, hex, rgb] = field.querySelectorAll('input');
+  return {picker, hex, rgb, error: byId(id + '-error'),
+    value: index === 0 ? '#244C3C' : '#E7F2E8', valid: true};
+});
+const rows = checks.map(([label, min]) => {
+  const row = byId('checks').insertRow();
+  const heading = document.createElement('th');
+  heading.scope = 'row';
+  heading.textContent = label;
+  row.append(heading);
+  row.insertCell().textContent = min + ':1';
+  const badge = document.createElement('span');
+  row.insertCell().append(badge);
+  return badge;
+});
+const preview = byId('preview');
+const copy = byId('copy');
+const manual = byId('manual');
+const status = byId('copy-status');
+let report = '';
+let revision = 0;
+
+function channels(hex) {
+  return hex.slice(1).match(/../g).map(channel => parseInt(channel, 16));
+}
+function parseHex(input) {
+  const digits = input.trim().replace(/^#/, '');
+  if (!/^(?:[0-9a-f]{3}|[0-9a-f]{6})$/i.test(digits)) return null;
+  return '#' + (digits.length === 3 ? [...digits].map(d => d + d).join('') : digits).toUpperCase();
+}
+function parseRgb(input) {
+  let value = input.trim();
+  const wrapped = /^rgb\(\s*([^()]*)\s*\)$/i.exec(value);
+  if (wrapped) value = wrapped[1].trim();
+  if (!/^(?:\d{1,3}\s*,\s*\d{1,3}\s*,\s*\d{1,3}|\d{1,3}\s+\d{1,3}\s+\d{1,3})$/.test(value)) return null;
+  const values = value.split(/[\s,]+/).map(Number);
+  if (values.some(channel => channel > 255)) return null;
+  return '#' + values.map(channel => channel.toString(16).padStart(2, '0')).join('').toUpperCase();
+}
+function luminance(hex) {
+  const [r, g, b] = channels(hex).map(channel => {
+    const srgb = channel / 255;
+    return srgb <= 0.04045 ? srgb / 12.92 : ((srgb + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+function ratioLabel(ratio) {
+  const rounded = ratio.toFixed(2);
+  const boundary = checks.find(([, min]) => ratio < min && Number(rounded) >= min);
+  return boundary ? '<' + boundary[1].toFixed(2) + ':1' : rounded + ':1';
+}
+function sync(group, source) {
+  group.picker.value = group.value.toLowerCase();
+  if (source !== group.hex) group.hex.value = group.value;
+  if (source !== group.rgb) group.rgb.value = channels(group.value).join(', ');
+  group.hex.removeAttribute('aria-invalid');
+  group.rgb.removeAttribute('aria-invalid');
+  group.error.textContent = '';
+  group.valid = true;
+}
+function render() {
+  revision++;
+  const [fg, bg] = groups;
+  const valid = fg.valid && bg.valid;
+  preview.style.setProperty('--fg', fg.value);
+  preview.style.setProperty('--bg', bg.value);
+  const a = luminance(fg.value);
+  const b = luminance(bg.value);
+  const ratio = (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+  const label = ratioLabel(ratio);
+  byId('ratio').textContent = valid ? label : '—';
+  copy.disabled = !valid;
+  status.textContent = '';
+  manual.hidden = true;
+  manual.value = '';
+  const lines = checks.map(([name, min], index) => {
+    const pass = ratio >= min;
+    const result = pass ? '达标' : '未达标';
+    rows[index].className = valid ? 'badge ' + (pass ? 'pass' : 'fail') : '';
+    rows[index].textContent = valid ? result : '待修正';
+    return name + '（≥ ' + min + ':1）' + result;
+  });
+  report = valid ? ['WCAG 颜色对比度检测结果',
+    '前景 ' + fg.value + ' / RGB ' + channels(fg.value).join(', '),
+    '背景 ' + bg.value + ' / RGB ' + channels(bg.value).join(', '),
+    '对比度 ' + label, ...lines].join('\n') : '';
+}
+for (const group of groups) {
+  sync(group);
+  for (const [input, parse, message] of [
+    [group.hex, parseHex, '请输入有效的 3 位或 6 位 HEX，例如 #246。'],
+    [group.rgb, parseRgb, '请输入三个 0–255 的整数，例如 36, 76, 60。']
+  ]) {
+    input.addEventListener('input', () => {
+      const value = parse(input.value);
+      if (value) {
+        group.value = value;
+        sync(group, input);
+      } else {
+        group.valid = false;
+        const other = input === group.hex ? group.rgb : group.hex;
+        other.value = other === group.hex ? group.value : channels(group.value).join(', ');
+        other.removeAttribute('aria-invalid');
+        input.setAttribute('aria-invalid', 'true');
+        group.error.textContent = message;
+      }
+      render();
+    });
+  }
+  group.picker.addEventListener('input', () => {
+    group.value = group.picker.value.toUpperCase();
+    sync(group);
+    render();
+  });
+}
+byId('swap').addEventListener('click', () => {
+  const [fg, bg] = groups;
+  [fg.value, bg.value] = [bg.value, fg.value];
+  groups.forEach(group => sync(group));
+  render();
+});
+copy.addEventListener('click', async () => {
+  const currentRevision = revision;
+  const result = report;
+  try {
+    await navigator.clipboard.writeText(result);
+    if (revision === currentRevision) status.textContent = '已复制检测结果。';
+    return;
+  } catch {
+    if (revision !== currentRevision) return;
+  }
+  manual.value = result;
+  manual.hidden = false;
+  manual.focus();
+  manual.select();
+  let copied = false;
+  try { copied = document.execCommand('copy'); } catch {}
+  if (copied) {
+    copy.focus();
+    manual.hidden = true;
+    manual.value = '';
+  }
+  status.textContent = copied ? '已复制检测结果。' : '结果已选中，请使用系统复制操作。';
+});
+render();
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/design-token-reference-checker/"><span class="ghub-tag">Tools</span><span>设计变量引用检查器：缺失、循环与主题覆盖</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/nas-backup-retention-calculator/"><span class="ghub-tag">Tools</span><span>NAS 备份容量计算器：保留版本要预留多少空间</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/css-specificity-calculator/"><span class="ghub-tag">Tools</span><span>CSS 选择器权重计算器</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>

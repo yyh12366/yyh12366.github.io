@@ -1,0 +1,299 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>GitHub Actions 触发条件模拟器｜分支与路径过滤自检</title>
+<meta name="description" content="离线模拟 GitHub Actions 的 push 与 pull_request 分支和路径过滤，逐条查看规则命中、否定模式顺序与最终触发判断。">
+<style>
+:root{color-scheme:dark;--bg:#101317;--panel:#191e24;--stroke:#343e49;--text:#f1f5f8;--muted:#b0bdca;--mint:#a9f2ce;--yellow:#ffd597;font-family:system-ui,sans-serif}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top right,#213b39 0,transparent 45rem),var(--bg);color:var(--text);line-height:1.55}main{max-width:1190px;margin:auto;padding:clamp(18px,5vw,58px)}header{margin-bottom:28px}.brand{color:var(--mint);font:600 .84rem ui-monospace,monospace;letter-spacing:.12em}h1{font-size:clamp(2rem,5vw,3.75rem);letter-spacing:-.045em;line-height:1.15;margin:13px 0}p{margin:8px 0;color:var(--muted)}.presets,.actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:20px}button,select,input,textarea{font:inherit}button{cursor:pointer;color:var(--text);background:#222b33;border:1px solid #536371;border-radius:8px;padding:8px 13px}button:hover{border-color:var(--mint)}button[aria-pressed=true]{background:#25463e;color:var(--mint);border-color:#709b89}.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:start}.panel{background:var(--panel);border:1px solid var(--stroke);border-radius:16px;padding:clamp(14px,2.5vw,25px);min-width:0}h2{font-size:1.18rem;margin:0 0 15px}h3{font-size:1rem;margin:18px 0 5px}.row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.35fr);gap:10px}label{display:block;font-weight:600;font-size:.9rem}select,input,textarea{width:100%;min-width:0;margin:5px 0 10px;padding:8px 10px;color:var(--text);border:1px solid #536371;border-radius:7px;background:#11161a}input,textarea,code{font-family:ui-monospace,monospace}textarea{min-height:72px;resize:vertical}textarea:disabled{opacity:.5}small{color:var(--muted);display:block}.primary{background:var(--mint);color:#10261e;border-color:var(--mint);font-weight:750}.banner{padding:13px;background:#222b33;border-radius:9px;overflow-wrap:anywhere}.banner[data-state=pass]{background:#223b32;color:var(--mint)}.banner[data-state=fail],.banner[data-state=error]{background:#3c2f23;color:var(--yellow)}.summary{margin:8px 0 0}.status{font-weight:700;color:var(--mint)}.status.fail{color:var(--yellow)}details{border-top:1px solid var(--stroke);padding:8px 0;overflow-wrap:anywhere}summary{cursor:pointer}ol{margin:7px 0;padding-left:23px}li{margin:4px 0;color:var(--muted)}code{color:var(--text);overflow-wrap:anywhere}.footer{margin-top:16px}:focus-visible{outline:2px solid var(--mint);outline-offset:2px}@media(max-width:760px){.grid{grid-template-columns:1fr}}@media(max-width:360px){.row{grid-template-columns:1fr}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/github-actions-trigger-checker/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="GitHub Actions 触发条件模拟器｜分支与路径过滤自检">
+<meta property="og:description" content="离线模拟 GitHub Actions 的 push 与 pull_request 分支和路径过滤，逐条查看规则命中、否定模式顺序与最终触发判断。">
+<meta property="og:url" content="https://yyh12366.github.io/tools/github-actions-trigger-checker/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="GitHub Actions 触发条件模拟器｜分支与路径过滤自检">
+<meta name="twitter:description" content="离线模拟 GitHub Actions 的 push 与 pull_request 分支和路径过滤，逐条查看规则命中、否定模式顺序与最终触发判断。">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<main>
+<header>
+<div class="brand">GITHUB ACTIONS / TRIGGER CHECKER</div>
+<h1>触发条件模拟器</h1>
+<p>逐条检查分支和变更文件，看看哪条规则改变了匹配结果。</p>
+<div class="presets" aria-label="内置示例">
+<button type="button" data-preset="docs" aria-pressed="true">文档目录排除</button>
+<button type="button" data-preset="mono" aria-pressed="false">单体仓库子目录触发</button>
+</div>
+<p id="example"></p>
+</header>
+<div class="grid">
+<form id="form" class="panel" autocomplete="off">
+<h2>模拟输入</h2>
+<div class="row">
+<label>事件<select id="event"><option>push</option><option>pull_request</option></select></label>
+<label><span id="branch-label">推送分支</span><input id="branch" required placeholder="main" maxlength="200" spellcheck="false"></label>
+</div>
+<label>变更文件（每行一个仓库相对路径）<textarea id="files" maxlength="12000" spellcheck="false"></textarea></label>
+<div class="row">
+<label>分支过滤<select id="branch-mode"><option value="off">未设置</option><option value="include">branches</option><option value="ignore">branches-ignore</option></select></label>
+<label>路径过滤<select id="path-mode"><option value="off">未设置</option><option value="include">paths</option><option value="ignore">paths-ignore</option></select></label>
+</div>
+<div class="row">
+<label>分支模式<textarea id="branches" maxlength="6000" spellcheck="false" placeholder="每行一个模式"></textarea></label>
+<label>路径模式<textarea id="paths" maxlength="6000" spellcheck="false" placeholder="每行一个模式"></textarea></label>
+</div>
+<small>每行填写一个原始模式。包含模式以 <code>!</code> 开头时表示排除，后续正向命中可重新包含。</small>
+<div class="actions"><button type="submit" class="primary">模拟触发</button></div>
+</form>
+<section class="panel" aria-labelledby="result-title">
+<h2 id="result-title">匹配结果</h2>
+<div id="verdict" class="banner" role="status"></div>
+<div id="trace"></div>
+</section>
+</div>
+<section class="panel footer" aria-labelledby="scope">
+<h2 id="scope">模拟范围</h2>
+<p>只判断分支上的 <code>push</code> 与 <code>pull_request</code> 的分支和路径过滤。PR 使用目标分支。两类过滤都通过才满足触发条件。路径过滤已启用时，空变更列表不通过。</p>
+<p>文件列表由你提供。GitHub 实际使用对应事件的 diff，并受 300 个文件的比较上限以及超过 1,000 次提交或 diff 超时的例外影响。此页不模拟这些限制、标签推送、活动类型、提交跳过指令或运行权限。</p>
+<p>请使用匿名示例。输入仅在当前页面内计算，无上传、无持久化存储。</p>
+</section>
+</main>
+<script>
+'use strict';
+const el = id => document.getElementById(id);
+const presets = {
+  docs: {
+    event: 'push', branch: 'main', files: 'docs/guide.md\ndocs/images/sample.png',
+    'branch-mode': 'include', branches: 'main\nrelease/**\n!release/preview/**',
+    'path-mode': 'include', paths: '**\n!docs/**',
+    description: 'main 分支通过，但这次只改了 docs/。在变更清单加一行 src/app.js 可查看两类过滤同时通过。'
+  },
+  mono: {
+    event: 'pull_request', branch: 'main', files: 'packages/web/generated/client.js\npackages/web/generated/schema.json\npackages/api/index.js',
+    'branch-mode': 'include', branches: 'main',
+    'path-mode': 'include', paths: 'packages/web/**\n!packages/web/generated/**\npackages/web/generated/schema.json',
+    description: 'PR 目标为 main。生成目录先排除，再包含 schema.json。把最后两条路径规则交换顺序，可看到触发结论翻转。'
+  }
+};
+const lines = value => value.split(/\r?\n/).map(line => line.trim()).filter(Boolean);
+const literal = char => char.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+function compile(pattern) {
+  const tokens = [];
+  for (let i = 0; i < pattern.length; i++) {
+    const char = pattern[i];
+    if (char === '\\') {
+      if (++i === pattern.length) throw Error('转义符后缺少字符');
+      tokens.push({test: new RegExp('^' + literal(pattern[i]) + '$')});
+    } else if (char === '*') {
+      if (pattern[i + 1] === '*') {
+        i++;
+        tokens.push({star: true, slash: true});
+      } else tokens.push({star: true, slash: false});
+    } else if (char === '[') {
+      const end = pattern.indexOf(']', i + 1);
+      const group = end < 0 ? '' : pattern.slice(i + 1, end);
+      if (!/^[a-zA-Z0-9-]+$/.test(group)) throw Error('字符组须使用字母、数字或范围');
+      tokens.push({test: new RegExp('^[' + group + ']$')});
+      i = end;
+    } else if (char === '?' || char === '+') {
+      const previous = tokens.at(-1);
+      if (!previous?.test || previous.quantifier) throw Error(char + ' 须紧跟单个字符或字符组');
+      previous.quantifier = char;
+    } else tokens.push({test: new RegExp('^' + literal(char) + '$'), separator: char === '/'});
+  }
+  return value => {
+    let positions = new Uint8Array(value.length + 1);
+    positions[0] = 1;
+    for (let i = 0; i < tokens.length; i++) {
+      const token = tokens[i];
+      const next = new Uint8Array(positions.length);
+      if (token.star) {
+        let active = false;
+        for (let j = 0; j <= value.length; j++) {
+          active = Boolean(positions[j] || (active && (token.slash || value[j - 1] !== '/')));
+          next[j] = Number(active);
+        }
+        // A globstar followed by slash can also consume zero directory levels.
+        if (token.slash && tokens[i + 1]?.separator && !tokens[i + 1].quantifier) {
+          for (let j = value.length; j >= 0; j--) {
+            next[j] = Number(Boolean(positions[j] || (j > 0 && next[j - 1] && value[j - 1] === '/')));
+          }
+          i++;
+        }
+      } else {
+        if (token.quantifier === '?') next.set(positions);
+        for (let j = 0; j < value.length; j++) {
+          if ((positions[j] || (token.quantifier === '+' && next[j])) && token.test.test(value[j])) next[j + 1] = 1;
+        }
+      }
+      positions = next;
+    }
+    return Boolean(positions[value.length]);
+  };
+}
+
+function readRules(mode, value, label) {
+  if (mode === 'off') return [];
+  const rules = lines(value).map(raw => {
+    const negative = raw.startsWith('!');
+    if (negative && (mode === 'ignore' || raw.length === 1)) {
+      throw Error(label + '模式无效。忽略过滤直接填写排除模式，正向过滤的 ! 后须填写模式。');
+    }
+    try {
+      return {raw, negative, matches: compile(negative ? raw.slice(1) : raw)};
+    } catch (error) {
+      throw Error(label + '模式「' + raw + '」：' + error.message);
+    }
+  });
+  if (!rules.some(rule => !rule.negative)) throw Error(label + '过滤至少需要一条正向模式。');
+  return rules;
+}
+
+function evaluate(value, mode, rules) {
+  let included = mode !== 'include';
+  const steps = rules.map(rule => {
+    const hit = rule.matches(value);
+    if (hit) included = mode === 'include' && !rule.negative;
+    return {raw: rule.raw, hit, included};
+  });
+  return {value, included, steps};
+}
+
+function node(tag, value, className) {
+  const element = document.createElement(tag);
+  element.textContent = value;
+  if (className) element.className = className;
+  return element;
+}
+function renderGroup(trace, title, passed, items, explanation) {
+  const heading = node('h3', title + ' · ');
+  heading.append(node('span', passed ? '通过' : '未通过', passed ? 'status' : 'status fail'));
+  trace.append(heading, node('p', explanation));
+  for (const item of items) {
+    const detail = document.createElement('details');
+    detail.open = items.length <= 5;
+    const summary = node('summary', '');
+    summary.append(node('code', item.value), document.createTextNode(item.included ? ' · 保留' : ' · 排除'));
+    detail.append(summary);
+    if (item.steps.length) {
+      const list = document.createElement('ol');
+      for (const step of item.steps) {
+        const row = node('li', '');
+        row.append(node('code', step.raw), document.createTextNode(
+          ' · ' + (step.hit ? '命中' : '未命中') + ' → ' + (step.included ? '保留' : '排除')
+        ));
+        list.append(row);
+      }
+      detail.append(list);
+    }
+    trace.append(detail);
+  }
+}
+
+function simulate() {
+  const verdict = el('verdict');
+  const trace = el('trace');
+  trace.replaceChildren();
+  try {
+    const branch = el('branch').value.trim();
+    if (!branch) throw Error('请填写分支名称。');
+    const branchMode = el('branch-mode').value;
+    const pathMode = el('path-mode').value;
+    const branchRules = readRules(branchMode, el('branches').value, '分支');
+    const pathRules = readRules(pathMode, el('paths').value, '路径');
+    const files = lines(el('files').value);
+    const branchResult = evaluate(branch, branchMode, branchRules);
+    const pathResults = files.map(file => evaluate(file, pathMode, pathRules));
+    const pathsPassed = pathMode === 'off' || pathResults.some(result => result.included);
+    const passed = branchResult.included && pathsPassed;
+    verdict.dataset.state = passed ? 'pass' : 'fail';
+    verdict.textContent = (el('event').value + ' · ') + (passed ? '满足触发条件' : '不满足触发条件');
+    renderGroup(trace, '分支过滤', branchResult.included, [branchResult],
+      branchMode === 'off' ? '未设置分支过滤。' : '最后一条命中的模式决定分支是否保留。');
+    renderGroup(trace, '路径过滤', pathsPassed, pathResults,
+      pathMode === 'off' ? '未设置路径过滤。' : files.length ?
+        '保留 ' + pathResults.filter(result => result.included).length + ' / ' + files.length + ' 个文件，至少保留一个才通过。' :
+        '没有变更文件，路径过滤未通过。');
+  } catch (error) {
+    verdict.dataset.state = 'error';
+    verdict.textContent = error.message;
+  }
+}
+
+function updateFields() {
+  el('branch-label').textContent = el('event').value === 'pull_request' ? 'PR 目标分支' : '推送分支';
+  el('branches').disabled = el('branch-mode').value === 'off';
+  el('paths').disabled = el('path-mode').value === 'off';
+}
+const buttons = document.querySelectorAll('[data-preset]');
+function loadPreset(name) {
+  const {description, ...fields} = presets[name];
+  for (const [id, value] of Object.entries(fields)) el(id).value = value;
+  for (const button of buttons) button.setAttribute('aria-pressed', String(button.dataset.preset === name));
+  el('example').textContent = description;
+  updateFields();
+  simulate();
+}
+for (const button of buttons) button.addEventListener('click', () => loadPreset(button.dataset.preset));
+el('form').addEventListener('input', () => {
+  updateFields();
+  for (const button of buttons) button.setAttribute('aria-pressed', 'false');
+  el('example').textContent = '';
+  el('verdict').dataset.state = '';
+  el('verdict').textContent = '输入已修改，点击「模拟触发」查看结果。';
+  el('trace').replaceChildren();
+});
+el('form').addEventListener('submit', event => {
+  event.preventDefault();
+  simulate();
+});
+loadPreset('docs');
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/hreflang-reciprocity-checker/"><span class="ghub-tag">Tools</span><span>hreflang 检查器：多语言页面互链自检</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/llm-token-estimator/"><span class="ghub-tag">Tools</span><span>大模型 Token 与上下文余量估算器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/regex-match-tester/"><span class="ghub-tag">Tools</span><span>JavaScript 正则匹配与替换预览器</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>
