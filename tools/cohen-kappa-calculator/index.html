@@ -1,0 +1,296 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cohen’s Kappa 评审一致性计算器｜双评审者分类质检</title>
+<meta name="description" content="离线计算两位评审者的 Cohen’s Kappa、观察一致率与随机预期一致率。支持二分类和多分类，使用匿名汇总计数定位主要分歧并复制结果。">
+<style>
+:root{color-scheme:light;--ink:#192d28;--muted:#52665e;--line:#d9e4dc;--green:#24694e;--mint:#e7f2e8;--paper:#f5f7f2}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.65 system-ui,sans-serif}button,input{font:inherit}button{border:1px solid var(--line);background:white;color:var(--ink);padding:8px 13px;border-radius:8px;cursor:pointer}button:hover{border-color:var(--green)}button:focus-visible,input:focus-visible{outline:3px solid #509b75;outline-offset:2px}button[aria-pressed=true],.primary{background:var(--green);border-color:var(--green);color:white}button:disabled{opacity:.55;cursor:default}header{background:#142d25;color:#f9fbf7;border-bottom:5px solid #9bcca6}.wrap{width:min(1120px,calc(100% - 40px));margin:auto}.hero{padding:46px 0 50px}.eyebrow{color:#b6d8bf;font-size:.8rem;letter-spacing:.15em;font-weight:700}h1{margin:9px 0 8px;font-size:clamp(2rem,5vw,3.65rem);line-height:1.12;letter-spacing:-.035em}header p{margin:0;color:#d1dfd6}main{padding:28px 0 36px}.grid{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:20px;align-items:start}.panel{background:white;border:1px solid var(--line);border-radius:17px;padding:24px;box-shadow:0 8px 24px #183e2308}h2{margin:0;font-size:1.35rem}p{margin:7px 0 14px}.muted,small{color:var(--muted)}.actions{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}.table-wrap{overflow:auto;margin:14px 0 8px}table{width:100%;border-spacing:5px;text-align:center}caption{text-align:left;color:var(--muted);font-size:.86rem;padding:0 5px 6px}th{font-size:.87rem;white-space:nowrap;padding:3px 5px}td{min-width:61px}td input{width:100%;min-width:58px;text-align:center;border:1px solid var(--line);border-radius:7px;padding:7px 4px;color:var(--ink);background:#f8faf8;font-variant-numeric:tabular-nums;appearance:textfield}input::-webkit-inner-spin-button,input::-webkit-outer-spin-button{appearance:none;margin:0}.diag input{background:var(--mint)}.peak input{background:#fff0d8;border-color:#a66826}input[aria-invalid=true]{border-color:#b43630}.metrics{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0}.metric{background:var(--paper);border-radius:10px;padding:11px 13px}.metric strong{display:block;font-size:1.45rem;font-variant-numeric:tabular-nums}.metric:first-child{grid-column:1/-1;background:var(--mint);color:#164732}.metric:first-child strong{font-size:2.55rem;line-height:1.2}.disagreement{border-top:1px solid var(--line);padding-top:12px}.disagreement ul{margin:5px 0 10px;padding-left:22px}.status{min-height:1.65em;margin:6px 0;color:var(--muted)}.privacy{margin-top:17px;font-size:.9rem}details{margin-top:20px}summary{cursor:pointer;font-weight:700}details p:last-child{margin-bottom:0}
+@media(max-width:760px){.grid{grid-template-columns:1fr}.hero{padding:34px 0}.panel{padding:17px}.wrap{width:calc(100% - 28px)}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/cohen-kappa-calculator/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="Cohen’s Kappa 评审一致性计算器｜双评审者分类质检">
+<meta property="og:description" content="离线计算两位评审者的 Cohen’s Kappa、观察一致率与随机预期一致率。支持二分类和多分类，使用匿名汇总计数定位主要分歧并复制结果。">
+<meta property="og:url" content="https://yyh12366.github.io/tools/cohen-kappa-calculator/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="Cohen’s Kappa 评审一致性计算器｜双评审者分类质检">
+<meta name="twitter:description" content="离线计算两位评审者的 Cohen’s Kappa、观察一致率与随机预期一致率。支持二分类和多分类，使用匿名汇总计数定位主要分歧并复制结果。">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<header><div class="wrap hero">
+<div class="eyebrow">评审工具 / 双评审者</div>
+<h1>Cohen’s Kappa<br>评审一致性计算器</h1>
+<p>用匿名交叉计数衡量两位评审者对同一批样本的分类一致性。</p>
+</div></header>
+<main class="wrap">
+<div class="grid">
+<section class="panel" aria-labelledby="matrix-title">
+<h2 id="matrix-title">交叉计数矩阵</h2>
+<p class="muted">每个样本只计入一格。对角线为一致，空格按零处理。</p>
+<div class="actions" role="group" aria-label="分类模式">
+<button id="binary" type="button" aria-pressed="true">二分类</button>
+<button id="multi" type="button" aria-pressed="false">多分类</button>
+</div>
+<div class="actions">
+<button id="remove" type="button" hidden>减少类别</button>
+<button id="add" type="button" hidden>增加类别</button>
+<button id="example" type="button">载入 AI 答复质检示例</button>
+<button id="clear" type="button">清空当前矩阵</button>
+</div>
+<div class="table-wrap" tabindex="0" role="region" aria-label="可横向滚动的交叉计数矩阵"><table id="matrix"></table></div>
+<small id="legend"></small>
+</section>
+<section class="panel" aria-labelledby="result-title">
+<h2 id="result-title">一致性结果</h2>
+<div class="metrics" aria-live="polite" aria-atomic="true">
+<div class="metric">Cohen’s Kappa<strong id="kappa">—</strong></div>
+<div class="metric">观察一致率<strong id="observed">—</strong></div>
+<div class="metric">随机预期一致率<strong id="expected">—</strong></div>
+</div>
+<p id="status" class="status" role="status"></p>
+<div class="disagreement"><strong>分歧最多的类别组合</strong><ul id="pairs"></ul></div>
+<button id="copy" class="primary" type="button" disabled>复制汇总</button>
+<p id="copy-status" class="status" role="status"></p>
+<textarea id="manual-copy" rows="6" aria-label="可手动复制的汇总" readonly hidden></textarea>
+</section>
+</div>
+<details class="panel">
+<summary>指标如何计算</summary>
+<p>观察一致率是对角线计数之和除以总样本数。随机预期一致率是各类别的行占比与列占比乘积之和。Kappa =（观察一致率 − 随机预期一致率）÷（1 − 随机预期一致率）。</p>
+<p>分歧按类别组合统计，将两个方向的计数相加。随机预期一致率为 100% 时，Kappa 无定义。</p>
+</details>
+<p class="privacy muted">仅填写汇总计数。数据在当前页面内计算，刷新即清空。复制汇总会写入本机剪贴板。</p>
+</main>
+<script>
+'use strict';
+const byId = id => document.getElementById(id);
+const blank = size => Array.from({length:size}, () => Array(size).fill(''));
+const matrices = {binary:blank(2), multi:blank(3)};
+const samples = {binary:false, multi:false};
+const letters = 'ABCDEFGH';
+const emptyMessage = '暂无分歧。';
+let mode = 'binary';
+let inputs = [];
+let summary = '';
+const table = byId('matrix');
+const percent = value => (value * 100).toFixed(2) + '%';
+
+function renderMatrix() {
+  const data = matrices[mode];
+  const labels = [...letters.slice(0, data.length)];
+  byId('binary').setAttribute('aria-pressed', mode === 'binary');
+  byId('multi').setAttribute('aria-pressed', mode === 'multi');
+  byId('remove').hidden = byId('add').hidden = mode === 'binary';
+  byId('remove').disabled = data.length <= 3;
+  byId('add').disabled = data.length >= letters.length;
+  byId('legend').textContent = samples[mode]
+    ? (mode === 'binary' ? 'AI 答复质检示例 · A 通过，B 需返工。' : 'AI 答复质检示例 · A 通过，B 需修订，C 不通过。')
+    : '两位评审者使用同一套类别。';
+  table.replaceChildren();
+  table.createCaption().textContent = '行：评审者 1　列：评审者 2';
+  const header = table.createTHead().insertRow();
+  for (const label of ['类别', ...labels]) {
+    const cell = document.createElement('th');
+    cell.scope = 'col';
+    cell.textContent = label;
+    header.append(cell);
+  }
+  const body = table.createTBody();
+  inputs = data.map((values, rowIndex) => {
+    const row = body.insertRow();
+    const heading = document.createElement('th');
+    heading.scope = 'row';
+    heading.textContent = labels[rowIndex];
+    row.append(heading);
+    return values.map((value, colIndex) => {
+      const cell = row.insertCell();
+      cell.classList.toggle('diag', rowIndex === colIndex);
+      const input = document.createElement('input');
+      input.type = 'text';
+      input.inputMode = 'numeric';
+      input.autocomplete = 'off';
+      input.value = value;
+      input.setAttribute('aria-label', '评审者 1 类别 ' + labels[rowIndex] + '，评审者 2 类别 ' + labels[colIndex]);
+      input.addEventListener('input', () => {
+        values[colIndex] = input.value;
+        calculate();
+      });
+      cell.append(input);
+      return input;
+    });
+  });
+  calculate();
+}
+
+function calculate() {
+  const data = matrices[mode];
+  const rows = data.map(() => 0n);
+  const cols = data.map(() => 0n);
+  let total = 0n;
+  let agreement = 0n;
+  let valid = true;
+  const counts = data.map((row, i) => row.map((raw, j) => {
+    const value = raw.trim();
+    const ok = /^\d{0,12}$/.test(value);
+    inputs[i][j].setAttribute('aria-invalid', String(!ok));
+    inputs[i][j].parentElement.classList.remove('peak');
+    if (!ok) {
+      valid = false;
+      return 0n;
+    }
+    const count = BigInt(value || '0');
+    total += count;
+    rows[i] += count;
+    cols[j] += count;
+    if (i === j) agreement += count;
+    return count;
+  }));
+
+  const list = byId('pairs');
+  list.replaceChildren();
+  summary = '';
+  byId('copy').disabled = true;
+  byId('copy-status').textContent = '';
+  byId('manual-copy').hidden = true;
+  const addPairText = value => {
+    const item = document.createElement('li');
+    item.textContent = value;
+    list.append(item);
+  };
+  if (!valid || total === 0n) {
+    for (const id of ['kappa','observed','expected']) byId(id).textContent = '—';
+    byId('status').textContent = valid ? '总样本为 0，指标无定义。' : '每格请输入最多 12 位的非负整数。';
+    addPairText('—');
+    return;
+  }
+
+  const expectedNumerator = rows.reduce((sum, row, i) => sum + row * cols[i], 0n);
+  const totalSquared = total * total;
+  const denominator = totalSquared - expectedNumerator;
+  const observed = percent(Number(agreement) / Number(total));
+  const expected = percent(Number(expectedNumerator) / Number(totalSquared));
+  const kappa = denominator === 0n ? '无定义' : (Number(agreement * total - expectedNumerator) / Number(denominator)).toFixed(4);
+  byId('observed').textContent = observed;
+  byId('expected').textContent = expected;
+  byId('kappa').textContent = kappa;
+  const sampleText = '总样本 ' + total + '，一致 ' + agreement + '。';
+  const status = sampleText + (denominator === 0n ? ' 随机预期一致率为 100%，Kappa 无定义。' : '');
+  byId('status').textContent = status;
+  let maximum = 0n;
+  let pairs = [];
+  counts.forEach((row, i) => row.slice(i + 1).forEach((forward, offset) => {
+    const j = i + offset + 1;
+    const reverse = counts[j][i];
+    const combined = forward + reverse;
+    if (combined === 0n || combined < maximum) return;
+    if (combined > maximum) pairs = [];
+    maximum = combined;
+    pairs.push({i, j, forward, reverse});
+  }));
+  const descriptions = pairs.map(({i, j, forward, reverse}) => {
+    inputs[i][j].parentElement.classList.add('peak');
+    inputs[j][i].parentElement.classList.add('peak');
+    return letters[i] + ' ↔ ' + letters[j] + ' · ' + maximum + '（' +
+      letters[i] + '→' + letters[j] + ' ' + forward + '，' + letters[j] + '→' + letters[i] + ' ' + reverse + '）';
+  });
+  (descriptions.length ? descriptions : [emptyMessage]).forEach(addPairText);
+  summary = ['Cohen’s Kappa 评审一致性汇总', '类别数：' + data.length, status,
+    '观察一致率：' + observed, '随机预期一致率：' + expected, 'Cohen’s Kappa：' + kappa,
+    '分歧最多的类别组合（行 → 列）', ...descriptions.length ? descriptions : [emptyMessage]].join('\n');
+  byId('copy').disabled = false;
+}
+
+for (const id of ['binary','multi']) byId(id).addEventListener('click', () => {
+  mode = id;
+  renderMatrix();
+});
+byId('add').addEventListener('click', () => {
+  const data = matrices.multi;
+  data.forEach(row => row.push(''));
+  data.push(Array(data.length + 1).fill(''));
+  renderMatrix();
+});
+byId('remove').addEventListener('click', () => {
+  const data = matrices.multi;
+  data.pop();
+  data.forEach(row => row.pop());
+  renderMatrix();
+});
+byId('example').addEventListener('click', () => {
+  matrices[mode] = (mode === 'binary' ? [[62,8],[10,20]] : [[48,7,2],[9,20,4],[1,5,14]]).map(row => row.map(String));
+  samples[mode] = true;
+  renderMatrix();
+});
+byId('clear').addEventListener('click', () => {
+  matrices[mode] = blank(matrices[mode].length);
+  samples[mode] = false;
+  renderMatrix();
+});
+byId('copy').addEventListener('click', async () => {
+  const value = summary;
+  try {
+    await navigator.clipboard.writeText(value);
+    byId('copy-status').textContent = '已复制汇总。';
+  } catch {
+    if (value !== summary) return;
+    const manual = byId('manual-copy');
+    manual.value = value;
+    manual.hidden = false;
+    manual.focus();
+    manual.select();
+    if (document.execCommand && document.execCommand('copy')) {
+      manual.hidden = true;
+      byId('copy').focus();
+      byId('copy-status').textContent = '已复制汇总。';
+      return;
+    }
+    byId('copy-status').textContent = '汇总已选中，请使用设备的复制功能。';
+  }
+});
+renderMatrix();
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/blind-code-review-audit/"><span class="ghub-tag">Tools</span><span>代码审查盲测台：独立复审多发现了什么</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/search-topic-opportunity-planner/"><span class="ghub-tag">Tools</span><span>搜索选题机会计算器：从曝光和点击找方向</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/order-expiry-timeline/"><span class="ghub-tag">Tools</span><span>订单超时关闭模拟器：倒计时与延迟消息</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>
