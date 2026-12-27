@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="离线评估 Webhook 并发回归测试的删除证据，记录同一事件的写入数与四组运行结果，复制脱敏摘要。">
+<title>Webhook 并发回归测试删前评估器</title>
+<style>
+:root{color-scheme:light;--ink:#17261f;--muted:#4e6056;--line:#d5ded4;--paper:#fffefa;--green:#153b2c;--lime:#d9f88b;font-family:system-ui,-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif}
+*{box-sizing:border-box}body{margin:0;background:#eef2e9;color:var(--ink);line-height:1.55}button,input,select{font:inherit;color:inherit}button{cursor:pointer}button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #34865f;outline-offset:3px}.wrap{width:min(1120px,calc(100% - 48px));margin:auto}.top{background:var(--green);color:#fff;border-bottom:4px solid var(--lime)}.top .wrap{min-height:65px;display:flex;align-items:center;justify-content:space-between;gap:14px}.brand{display:flex;align-items:center;gap:10px;font-weight:750}.mark{display:grid;place-items:center;background:var(--lime);color:var(--green);width:30px;height:30px;border-radius:8px}.local{font-size:.8rem;color:#d1e7d9}.intro{display:flex;justify-content:space-between;align-items:end;gap:20px;margin:38px 0 26px}.eyebrow{margin:0;color:#376451;font:700 .76rem ui-monospace,monospace;letter-spacing:.12em}h1{font-size:clamp(1.75rem,4.2vw,2.75rem);line-height:1.2;letter-spacing:-.04em;margin:8px 0 10px}p{margin:0}.muted{color:var(--muted)}.actions{display:flex;gap:8px;flex-wrap:wrap}.secondary,.copy{border:1px solid #9aac9d;border-radius:9px;padding:9px 13px;font-weight:680;background:var(--paper);white-space:nowrap}.secondary:hover{background:#e2eadf}.grid{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:20px;align-items:start}.panel,.verdict{border-radius:17px;overflow:hidden}.panel{background:var(--paper);border:1px solid var(--line)}.section{padding:20px 22px}.section + .section{border-top:1px solid var(--line)}h2{font-size:1.1rem;margin:0 0 5px}.small{font-size:.86rem}.counts{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px}.counts label{display:grid;gap:6px;font-weight:650;font-size:.87rem}input[type=number],select{width:100%;min-width:0;border:1px solid #aab9aa;background:#f7f9f3;border-radius:8px;padding:8px 10px;min-height:42px}input[type=number]{font-variant-numeric:tabular-nums}table{width:100%;border-collapse:collapse;margin-top:10px;table-layout:fixed}th{text-align:left}thead th{color:var(--muted);font-size:.76rem;font-weight:650;padding:3px 0 6px}thead th:first-child{width:49%}tbody th,td{padding:7px 0;border-top:1px solid #e5ebe1;font-size:.88rem}tbody th{padding-right:10px}.check{display:flex;align-items:flex-start;gap:9px;font-size:.9rem;font-weight:650}input[type=checkbox]{width:18px;height:18px;flex:none;margin:2px 0 0;accent-color:var(--green)}.verdict{background:var(--green);color:#fff;padding:24px;box-shadow:0 10px 24px #163b2b19}.verdict .eyebrow,.verdict .small{color:#d1e7d9}.verdict h2{font-size:clamp(1.55rem,3vw,2rem);margin:11px 0 8px;color:var(--lime)}.verdict[data-state=keep] h2{color:#ffdb9b}.verdict[data-state=insufficient] h2{color:#fff}.reason{min-height:3em}.scope{border-top:1px solid #ffffff36;margin-top:20px;padding-top:14px}.copy{width:100%;margin-top:18px;background:var(--lime);border-color:transparent;color:#173123}.copy:hover{background:#e8ffad}.feedback{margin-top:8px}.feedback:empty{display:none}textarea{width:100%;min-height:116px;margin-top:10px;resize:vertical;padding:8px;border-radius:8px}footer{padding:22px 0 30px;color:var(--muted);font-size:.82rem}
+@media(max-width:760px){.wrap{width:calc(100% - 28px)}.intro{align-items:start;flex-direction:column;margin:25px 0 18px;gap:13px}.grid{grid-template-columns:1fr;gap:14px}.section,.verdict{padding:16px}.top .wrap{min-height:55px}.local{font-size:.74rem}}@media(max-width:355px){.top .wrap{flex-wrap:wrap}.section{padding:12px}thead th:first-child{width:44%}tbody th,td{font-size:.8rem}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/webhook-test-removal-check/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="Webhook 并发回归测试删前评估器">
+<meta property="og:description" content="离线评估 Webhook 并发回归测试的删除证据，记录同一事件的写入数与四组运行结果，复制脱敏摘要。">
+<meta property="og:url" content="https://yyh12366.github.io/tools/webhook-test-removal-check/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="Webhook 并发回归测试删前评估器">
+<meta name="twitter:description" content="离线评估 Webhook 并发回归测试的删除证据，记录同一事件的写入数与四组运行结果，复制脱敏摘要。">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<header class="top"><div class="wrap"><div class="brand"><span class="mark" aria-hidden="true">↳</span> 回归测试工作台</div><span class="local">本地运行 · 无数据上传</span></div></header>
+<main class="wrap">
+  <div class="intro">
+    <div><p class="eyebrow">WEBHOOK / TEST REVIEW</p><h1>并发回归测试删前评估器</h1><p class="muted">用同一事件的写入计数和四组运行结果，判断候选测试是否提供独立检出。</p></div>
+    <div class="actions"><button class="secondary" id="example" type="button">切换虚构示例</button><button class="secondary" id="reset" type="button">清空</button></div>
+  </div>
+  <div class="grid">
+    <form class="panel" id="evidence" autocomplete="off">
+      <section class="section" aria-labelledby="counts-title">
+        <h2 id="counts-title">同一事件的写入数</h2><p class="small muted">实测填写本次并发故障下观察到的写入次数。</p>
+        <div class="counts"><label>预期写入数<input id="expected" type="number" min="0" step="1" inputmode="numeric" placeholder="例如 1"></label><label>实测写入数<input id="actual" type="number" min="0" step="1" inputmode="numeric" placeholder="例如 2"></label></div>
+      </section>
+      <section class="section" aria-labelledby="runs-title">
+        <h2 id="runs-title">运行结果</h2><p class="small muted">只有重复写入断言失败计为检出。排除候选用例后，运行其余整套测试。</p>
+        <table aria-labelledby="runs-title"><thead><tr><th scope="col">运行组</th><th scope="col">结果</th></tr></thead><tbody id="runs"></tbody></table>
+      </section>
+      <section class="section"><label class="check"><input type="checkbox" id="comparable"> 三组故障运行使用同一版本与并发场景</label></section>
+    </form>
+    <aside class="verdict" id="verdict" data-state="insufficient" aria-labelledby="result">
+      <p class="eyebrow">实时评估</p>
+      <div role="status"><h2 id="result">证据不足</h2><p class="reason" id="reason">请填入预期和实测写入数。</p></div>
+      <p class="scope small">结论仅适用于本次场景与套件。</p>
+      <button class="copy" id="copy" type="button">一键复制脱敏摘要</button>
+      <p class="small feedback" id="feedback" role="status"></p>
+      <textarea id="manual" aria-label="脱敏摘要，供手动复制" readonly hidden></textarea>
+    </aside>
+  </div>
+  <footer>输入只在当前页面内使用，工具不采集、不上传、不持久化输入。</footer>
+</main>
+<script>
+'use strict';
+const byId = id => document.getElementById(id);
+const runNames = ['基线全套', '故障全套', '故障单测（仅候选）', '故障排除候选后'];
+const outcomes = { unrun: '未运行', pass: '通过', duplicate: '重复写入断言失败', other: '其他失败' };
+const selections = runNames.map((name, index) => {
+  const row = byId('runs').insertRow();
+  const heading = document.createElement('th');
+  heading.scope = 'row';
+  heading.id = 'run-' + index;
+  heading.textContent = name;
+  row.append(heading);
+  const select = document.createElement('select');
+  select.setAttribute('aria-labelledby', heading.id);
+  for (const [value, label] of Object.entries(outcomes)) select.add(new Option(label, value));
+  row.insertCell().append(select);
+  return select;
+});
+const scope = '结论仅适用于本次场景与套件。';
+function assess(expected, actual, comparable, [baseline, full, candidate, remaining]) {
+  const insufficient = reason => ['insufficient', '证据不足', reason];
+  if (![expected, actual].every(value => Number.isSafeInteger(value) && value >= 0)) {
+    return insufficient('请为两项写入数填写有效的非负整数。');
+  }
+  if (actual <= expected) return insufficient('实测写入数未超过预期，计数没有显示重复写入。');
+  if (!comparable) return insufficient('请确认三组故障运行使用同一版本与并发场景。');
+  if (baseline !== 'pass') return insufficient('需要基线全套通过，才能使用这组证据。');
+  if (full !== 'duplicate' || candidate !== 'duplicate') {
+    return insufficient('故障全套和候选单测均需出现重复写入断言失败。');
+  }
+  if (remaining === 'pass') return ['keep', '应保留', '候选单测检出重复写入，排除候选后其余测试全部通过。'];
+  if (remaining === 'duplicate') return ['covered', '已有其他用例检出', '排除候选后，其余测试仍出现重复写入断言失败。'];
+  return insufficient(remaining === 'other' ? '排除候选后出现其他失败，尚无法确认其余测试是否检出重复写入。' : '请运行排除候选后的其余整套测试。');
+}
+function snapshot() {
+  return {
+    expected: byId('expected').valueAsNumber,
+    actual: byId('actual').valueAsNumber,
+    comparable: byId('comparable').checked,
+    runs: selections.map(select => select.value)
+  };
+}
+function evaluate(data) {
+  return assess(data.expected, data.actual, data.comparable, data.runs);
+}
+function render() {
+  const [state, title, reason] = evaluate(snapshot());
+  byId('verdict').dataset.state = state;
+  byId('result').textContent = title;
+  byId('reason').textContent = reason;
+  byId('feedback').textContent = '';
+  byId('manual').value = '';
+  byId('manual').hidden = true;
+}
+let exampleIndex = 0;
+const examples = [
+  ['pass', '候选独立检出'],
+  ['duplicate', '其余用例仍检出'],
+  ['other', '其余用例出现其他失败']
+];
+byId('evidence').addEventListener('input', render);
+byId('evidence').addEventListener('submit', event => event.preventDefault());
+byId('example').addEventListener('click', () => {
+  const [remaining, label] = examples[exampleIndex];
+  exampleIndex = (exampleIndex + 1) % examples.length;
+  byId('expected').value = 1;
+  byId('actual').value = 2;
+  byId('comparable').checked = true;
+  ['pass', 'duplicate', 'duplicate', remaining].forEach((value, index) => { selections[index].value = value; });
+  render();
+  byId('feedback').textContent = '已载入虚构示例 · ' + label;
+});
+byId('reset').addEventListener('click', () => {
+  byId('evidence').reset();
+  exampleIndex = 0;
+  render();
+});
+function summary(data) {
+  const [, title, reason] = evaluate(data);
+  const count = value => Number.isSafeInteger(value) && value >= 0 ? String(value) : '未填写或无效';
+  return [
+    'Webhook 并发回归测试删前评估（脱敏）',
+    '预期写入数：' + count(data.expected),
+    '实测写入数：' + count(data.actual),
+    ...data.runs.map((value, index) => runNames[index] + '：' + outcomes[value]),
+    '同一版本与并发场景：' + (data.comparable ? '已确认' : '未确认'),
+    '结论：' + title,
+    '依据：' + reason,
+    scope
+  ].join('\n');
+}
+byId('copy').addEventListener('click', async () => {
+  const content = summary(snapshot());
+  const manual = byId('manual');
+  try {
+    await navigator.clipboard.writeText(content);
+  } catch {
+    manual.value = content;
+    manual.hidden = false;
+    manual.focus();
+    manual.select();
+    let copied = false;
+    try { copied = document.execCommand('copy'); } catch {}
+    if (!copied) {
+      byId('feedback').textContent = '浏览器限制自动复制，已选中摘要，可手动复制。';
+      return;
+    }
+  }
+  manual.hidden = true;
+  manual.value = '';
+  byId('copy').focus();
+  byId('feedback').textContent = '已复制脱敏摘要。';
+});
+render();
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/css-grid-builder/"><span class="ghub-tag">Tools</span><span>CSS Grid 布局代码生成器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/web-vitals-checker/"><span class="ghub-tag">Tools</span><span>Core Web Vitals 阈值检查器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/workday-deadline-calculator/"><span class="ghub-tag">Tools</span><span>工作日计算器：相差几天与交付日期倒推</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>
