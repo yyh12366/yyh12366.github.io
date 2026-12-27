@@ -1,0 +1,254 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="家庭电费突然变高怎么查？按账单天数比较日均用电量，核对实际抄表、补收、阶梯和峰谷计价，估算家电耗电量并一键复制电费核对清单。">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<link rel="icon" href="data:,">
+<title>家庭电费突然变高排查清单｜日均用电对比、阶梯峰谷核对与家电耗电估算</title>
+<style>
+:root{color-scheme:light;--ink:#172a25;--dim:#465a51;--paper:#f6f5ee;--line:#d8ddd2;--lime:#e6f49a;--green:#21473b}
+*{box-sizing:border-box}
+html{scroll-padding-top:1rem}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.65 system-ui,-apple-system,sans-serif}
+.wrap{width:min(1100px,calc(100% - 48px));margin:auto}
+header{background:var(--green);color:#fff}
+.top{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:18px 0;border-bottom:1px solid #ffffff40;font-size:.9rem}
+.brand{font-weight:750;letter-spacing:.08em}.brand span{color:var(--lime);margin-right:.45rem}
+nav{display:flex;flex-wrap:wrap;gap:.25rem 1.15rem}a{color:inherit;text-underline-offset:.25em}nav a{text-decoration:none}nav a:hover{text-decoration:underline}
+.hero{display:grid;grid-template-columns:1.35fr 1fr;align-items:center;gap:clamp(20px,5vw,72px);padding:42px 0 48px}
+h1,h2,h3,p{margin:0}h1{font-size:clamp(2.25rem,5.8vw,4.7rem);line-height:1.12;letter-spacing:-.055em}h1 span{color:var(--lime)}.hero p{margin-top:18px;color:#e1ede6}
+.figure{background:var(--lime);color:var(--ink);padding:20px 24px;border-radius:18px;margin:0}.figure figcaption{font-size:.86rem;font-weight:750;border-bottom:1px solid #21473b55;padding-bottom:9px;margin-bottom:8px}.plot{display:grid;grid-template-columns:5.6em 1fr 4em;gap:8px;align-items:center;font-size:.86rem;margin:9px 0}.plot strong{text-align:right}.track{height:10px;background:#21473b22;border-radius:100px}.bar{display:block;height:100%;background:var(--green);border-radius:inherit}.figure small{display:block;margin-top:10px}
+main{padding:24px 0 36px}.card{background:#fffefa;border:1px solid var(--line);border-radius:22px;padding:clamp(16px,3vw,30px);margin-bottom:16px}
+.heading{display:flex;align-items:baseline;gap:12px;margin-bottom:6px}.step{font-size:.82rem;background:var(--lime);border-radius:8px;padding:1px 8px;font-weight:800;font-variant-numeric:tabular-nums}h2{font-size:clamp(1.35rem,3vw,2rem);line-height:1.25;letter-spacing:-.04em}.lede,.hint{color:var(--dim)}.hint{font-size:.88rem;margin-top:8px}
+.billgrid,.calcgrid{display:grid;gap:12px;margin-top:16px}.billgrid{grid-template-columns:repeat(2,minmax(0,1fr))}.calcgrid{grid-template-columns:repeat(3,minmax(0,1fr))}
+fieldset{margin:0;min-width:0;padding:9px 12px 12px;border:1px solid var(--line);border-radius:12px}legend{padding:0 6px;font-weight:750}.fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+label.field{display:block;font-size:.9rem;font-weight:650}input[type=number],textarea{display:block;width:100%;margin-top:4px;border:1px solid #aab8ae;border-radius:8px;background:#fff;color:var(--ink);padding:9px;font:inherit}input[aria-invalid=true]{border-color:#a53a22}
+:focus-visible{outline:3px solid #507b3e;outline-offset:3px}header :focus-visible,.summary :focus-visible{outline-color:#bbd854}
+.result{margin-top:12px;background:#edf2e8;border-radius:10px;padding:9px 12px;font-weight:700;overflow-wrap:anywhere}
+.checks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:14px}.check{display:flex;align-items:flex-start;gap:10px;padding:10px;border-radius:10px;border:1px solid var(--line);cursor:pointer}.check:has(input:checked){background:#edf2e8}.check input{accent-color:var(--green);width:18px;height:18px;flex:none;margin:4px 0 0}.check strong,.check small{display:block}.check small{color:var(--dim);font-size:.88rem}.summary{background:var(--green);color:white;border-color:var(--green)}.summary .lede{color:#e1ede6}.summary textarea{resize:vertical;min-height:10rem;font-size:.9rem;margin:14px 0}.actions{display:flex;align-items:center;flex-wrap:wrap;gap:8px}button{font:inherit;font-weight:750;border:1px solid transparent;border-radius:9px;padding:8px 14px;cursor:pointer;background:var(--lime);color:var(--ink)}button:hover{filter:brightness(.92)}button.secondary{background:none;color:white;border-color:#ffffff68}.status{min-height:1.65em;margin-top:6px;font-size:.88rem;color:#e1ede6}
+@media(max-width:680px){.wrap{width:calc(100% - 28px)}.hero{grid-template-columns:minmax(0,1fr);padding:28px 0}.top{align-items:flex-start;flex-direction:column;gap:6px}.checks,.billgrid{grid-template-columns:minmax(0,1fr)}.calcgrid{grid-template-columns:repeat(2,minmax(0,1fr))}.figure{padding:14px}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/guides/electricity-bill-checklist/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="家庭电费突然变高排查清单｜日均用电对比、阶梯峰谷核对与家电耗电估算">
+<meta property="og:description" content="家庭电费突然变高怎么查？按账单天数比较日均用电量，核对实际抄表、补收、阶梯和峰谷计价，估算家电耗电量并一键复制电费核对清单。">
+<meta property="og:url" content="https://yyh12366.github.io/guides/electricity-bill-checklist/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="家庭电费突然变高排查清单｜日均用电对比、阶梯峰谷核对与家电耗电估算">
+<meta name="twitter:description" content="家庭电费突然变高怎么查？按账单天数比较日均用电量，核对实际抄表、补收、阶梯和峰谷计价，估算家电耗电量并一键复制电费核对清单。">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<header>
+<div class="wrap">
+<div class="top"><div class="brand"><span aria-hidden="true">ϟ</span>家庭用电核对</div><nav aria-label="清单导航"><a href="#bills">账单对比</a><a href="#rates">计价核对</a><a href="#usage">用电排查</a></nav></div>
+<div class="hero">
+<div><h1>电费突然变高？<br><span>先算每天用几度。</span></h1><p>账期长短不同，先比日均用电量，再查抄表、计价和家电。</p></div>
+<figure class="figure">
+<figcaption>虚构账单 · 总量涨，日均没涨</figcaption>
+<div class="plot"><span>上期 30 天</span><span class="track" aria-hidden="true"><i class="bar" style="width:67%"></i></span><strong>180 度</strong></div>
+<div class="plot"><span>本期 45 天</span><span class="track" aria-hidden="true"><i class="bar" style="width:100%"></i></span><strong>270 度</strong></div>
+<small>两期都是 6 度／天。1 度 = 1 千瓦时（kWh）。</small>
+</figure>
+</div>
+</div>
+</header>
+<main class="wrap">
+<noscript>请启用浏览器的 JavaScript 使用计算和文案生成。下方排查清单仍可阅读和勾选。</noscript>
+<section class="card" id="bills">
+<div class="heading"><span class="step">01</span><h2>账单对比</h2></div>
+<p class="lede">按账单所示计费天数计算。日均用电量 = 本期用电量 ÷ 本期天数，两期各自计算。</p>
+<div class="billgrid">
+<fieldset><legend>上期账单</legend><div class="fields">
+<label class="field">账期（天）<input id="old-days" type="number" min="1" step="1" inputmode="numeric" placeholder="如 30" aria-describedby="bill-result"></label>
+<label class="field">用电量（度）<input id="old-kwh" type="number" min="0" step="any" inputmode="decimal" placeholder="如 180" aria-describedby="bill-result"></label>
+</div></fieldset>
+<fieldset><legend>本期账单</legend><div class="fields">
+<label class="field">账期（天）<input id="new-days" type="number" min="1" step="1" inputmode="numeric" placeholder="如 45" aria-describedby="bill-result"></label>
+<label class="field">用电量（度）<input id="new-kwh" type="number" min="0" step="any" inputmode="decimal" placeholder="如 270" aria-describedby="bill-result"></label>
+</div></fieldset>
+</div>
+<p class="result" id="bill-result" role="status"></p>
+</section>
+<section class="card" id="rates">
+<div class="heading"><span class="step">02</span><h2>计价核对</h2></div>
+<p class="lede">对照账单明细，查过一项就勾一项。各地阶梯规则、峰谷时段及电价以当地居民用电政策和账单为准。</p>
+<div class="checks">
+<label class="check"><input type="checkbox" value="抄表方式与读数"><span><strong>抄表方式与读数</strong><small>确认实际抄表还是估抄，对照起止读数与抄表日期。</small></span></label>
+<label class="check"><input type="checkbox" value="补收与退补"><span><strong>补收与退补</strong><small>查看是否有往期差额补收或冲减，确认对应账期，避免把跨期电量当成本期用量。</small></span></label>
+<label class="check"><input type="checkbox" value="阶梯档位"><span><strong>阶梯档位</strong><small>核对累计周期、累计电量、各档电量和单价，确认是否跨档。</small></span></label>
+<label class="check"><input type="checkbox" value="峰谷计价"><span><strong>峰谷计价</strong><small>确认是否开通分时计价，按账单核对各时段电量与单价。有平段也一起核对。</small></span></label>
+</div>
+</section>
+<section class="card" id="usage">
+<div class="heading"><span class="step">03</span><h2>用电排查</h2></div>
+<p class="lede">回想这个账期哪些电器开得更久或更频繁。可先估算一件电器的用电量。</p>
+<div class="checks">
+<label class="check"><input type="checkbox" value="季节性设备与使用变化"><span><strong>季节性设备与使用变化</strong><small>回看空调、电暖器、电热水器的使用时长，以及新增电器或居家时间变化。</small></span></label>
+<label class="check"><input type="checkbox" value="长时间运行的设备"><span><strong>长时间运行的设备</strong><small>留意冰箱、除湿机等运行是否变频繁。有合适的插座电量计时，可查看一段时间的累计用量。</small></span></label>
+</div>
+<div class="calcgrid">
+<label class="field">功率（W）<input id="watts" type="number" min="0" step="any" inputmode="decimal" placeholder="如 1500" aria-describedby="calc-result"></label>
+<label class="field">每天使用（小时）<input id="hours" type="number" min="0" max="24" step="any" inputmode="decimal" placeholder="如 0.5" aria-describedby="calc-result"></label>
+<label class="field">使用天数（可选）<input id="days-used" type="number" min="1" step="1" inputmode="numeric" placeholder="如 20" aria-describedby="calc-result"></label>
+</div>
+<p class="result" id="calc-result" role="status"></p>
+<p class="hint">估算公式为功率（W）÷ 1000 × 每天使用小时数。有使用天数时再乘天数。变频、间歇运行或保温设备的实测耗电量可能不同。</p>
+</section>
+<section class="card summary">
+<div class="heading"><h2><label for="copy-text">电费核对文案</label></h2></div>
+<p class="lede">文案随核对进度和有效计算结果更新。复制失败时，可选中文案后用 Ctrl+C、⌘C 或手机长按复制。</p>
+<textarea id="copy-text" rows="7" readonly></textarea>
+<div class="actions"><button type="button" id="copy">一键复制</button><button type="button" id="select" class="secondary">选中文案</button></div>
+<p class="status" id="copy-status" role="status"></p>
+</section>
+</main>
+<script>
+'use strict';
+const byId = (id) => document.getElementById(id);
+const number = new Intl.NumberFormat('zh-CN', { maximumFractionDigits: 4 });
+const fmt = (value) => value !== 0 && Math.abs(value) < 0.0001
+  ? value.toExponential(3)
+  : number.format(value);
+const read = (id) => {
+  const input = byId(id);
+  const invalid = !input.validity.valid;
+  input.setAttribute('aria-invalid', String(invalid));
+  return { invalid, value: input.value === '' ? null : input.valueAsNumber };
+};
+
+function compareBills() {
+  const fields = ['old-days', 'old-kwh', 'new-days', 'new-kwh'].map(read);
+  if (fields.some(({ invalid }) => invalid)) {
+    return { hint: '账期请填至少 1 天的整数，用电量请填非负数。' };
+  }
+  const [oldDays, oldKwh, newDays, newKwh] = fields.map(({ value }) => value);
+  if (fields.some(({ value }) => value === null)) {
+    return { hint: '填齐两期账单的天数和用电量后，显示日均对比。' };
+  }
+  const oldDaily = oldKwh / oldDays;
+  const newDaily = newKwh / newDays;
+  const change = newDaily - oldDaily;
+  const same = Math.abs(change) <= Number.EPSILON * Math.max(oldDaily, newDaily);
+  const direction = change > 0 ? '增加' : '减少';
+  const percent = change / oldDaily * 100;
+  const percentNote = oldDaily > 0 && Number.isFinite(percent) ? '（约 ' + fmt(Math.abs(percent)) + '%）' : '';
+  const delta = same ? '日均持平。' : '日均' + direction + ' ' + fmt(Math.abs(change)) + ' 度/天' + percentNote + '。';
+  const detail = '上期 ' + fmt(oldKwh) + ' 度 ÷ ' + fmt(oldDays) + ' 天 = ' + fmt(oldDaily)
+    + ' 度/天；本期 ' + fmt(newKwh) + ' 度 ÷ ' + fmt(newDays) + ' 天 = ' + fmt(newDaily) + ' 度/天。';
+  return { detail: detail + delta, hint: detail + delta };
+}
+
+function estimateUsage() {
+  const fields = ['watts', 'hours', 'days-used'].map(read);
+  if (fields.some(({ invalid }) => invalid)) {
+    return { hint: '功率须为非负数，每天使用时长须在 0 至 24 小时之间，使用天数须为正整数或留空。' };
+  }
+  const [watts, hours, days] = fields.map(({ value }) => value);
+  if (watts === null || hours === null) {
+    return { hint: '填入功率和每天使用时长，即可估算每日用电。' };
+  }
+  const daily = watts / 1000 * hours;
+  const total = days === null ? daily : daily * days;
+  if (!Number.isFinite(daily) || !Number.isFinite(total)) {
+    return { hint: '计算结果超出范围，请核对功率和使用天数。' };
+  }
+  const detail = fmt(watts) + ' W × 每天 ' + fmt(hours) + ' 小时，约 ' + fmt(daily) + ' 度/天'
+    + (days === null ? '。' : '，使用 ' + fmt(days) + ' 天约 ' + fmt(total) + ' 度。');
+  return { detail, hint: detail };
+}
+
+function update() {
+  const bill = compareBills();
+  const estimate = estimateUsage();
+  byId('bill-result').textContent = bill.hint;
+  byId('calc-result').textContent = estimate.hint;
+  const list = Array.from(document.querySelectorAll('.check input'));
+  const labels = (checked) => list.filter((item) => item.checked === checked).map((item) => item.value).join('、') || '无';
+  byId('copy-text').value = [
+    '家庭电费核对记录',
+    '账单对比：' + (bill.detail || '待补充两期账单数据。'),
+    '已核对：' + labels(true) + '。',
+    '待核对：' + labels(false) + '。',
+    '家电估算：' + (estimate.detail || '未填写有效估算数据。')
+  ].join('\n');
+  byId('copy-status').textContent = '';
+}
+
+function selectCopyText() {
+  const area = byId('copy-text');
+  area.focus();
+  area.select();
+  area.setSelectionRange(0, area.value.length);
+}
+byId('select').addEventListener('click', () => {
+  selectCopyText();
+  byId('copy-status').textContent = '已选中文案，请使用系统复制。';
+});
+byId('copy').addEventListener('click', async () => {
+  const area = byId('copy-text');
+  const status = byId('copy-status');
+  const value = area.value;
+  try {
+    await navigator.clipboard.writeText(value);
+    if (area.value === value) status.textContent = '已复制电费核对文案。';
+  } catch {
+    if (area.value !== value) return;
+    selectCopyText();
+    let copied = false;
+    try {
+      copied = document.execCommand('copy');
+    } catch {
+      // Browsers may block programmatic copying of local files.
+    }
+    status.textContent = copied ? '已复制电费核对文案。' : '已选中文案，请使用系统复制。';
+  }
+});
+document.querySelectorAll('input[type=number]').forEach((input) => input.addEventListener('input', update));
+document.querySelectorAll('input[type=checkbox]').forEach((input) => input.addEventListener('change', update));
+window.addEventListener('pageshow', update);
+update();
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/guides/spring-travel-refund/"><span class="ghub-tag">Guides</span><span>春节机票火车票退改签省钱避坑</span></a><a class="ghub-chip" href="https://yyh12366.github.io/guides/phone-storage-clean/"><span class="ghub-tag">Guides</span><span>微信占50G内存安全清理不丢聊天记录</span></a><a class="ghub-chip" href="https://yyh12366.github.io/guides/year-end-credit-card/"><span class="ghub-tag">Guides</span><span>年底信用卡年费与积分清零止损清单</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>
