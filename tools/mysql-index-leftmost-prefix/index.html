@@ -1,0 +1,338 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MySQL 联合索引最左前缀自检 | 索引实验室</title>
+<meta name="description" content="拖拽比较两套 MySQL 联合索引列序，设置等值、范围或缺省条件，逐列查看 B-tree 定位前缀、首个范围和断点。内置三组示例，支持离线运行和复制结果。">
+<style>
+:root{color-scheme:light;--ink:#211b35;--muted:#615b70;--line:#e7e2ef;--violet:#6337c5;--paper:#fff;--wash:#f7f5fb;--green:#176442;--amber:#815000;--red:#9b354f}
+*{box-sizing:border-box}
+body{margin:0;background:var(--wash);color:var(--ink);font:15px/1.6 system-ui,-apple-system,sans-serif}
+button,select{font:inherit;color:inherit}
+button,select{cursor:pointer}
+button:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #a980ff;outline-offset:3px}
+.shell{width:min(1120px,calc(100% - 48px));margin-inline:auto}
+.hero{color:#fff;background:radial-gradient(ellipse at 88% 5%,#503080 0%,transparent 57%),#21172f;border-bottom:4px solid #a281f0}
+.brand{display:flex;align-items:center;gap:11px;padding:23px 0;border-bottom:1px solid #ffffff26;font-weight:700;letter-spacing:.08em}
+.logo{display:grid;place-items:center;width:32px;height:32px;border-radius:9px;background:#cbb3ff;color:#291740;font-size:20px}
+.intro{padding:36px 0 42px}
+.intro p{margin:8px 0 0;color:#e1d6ee}
+h1,h2,h3,p{margin:0}
+h1{font-size:clamp(27px,4.2vw,48px);letter-spacing:-.04em;line-height:1.25}
+h2{font-size:19px}h3{font-size:17px}
+main{padding:26px 0 38px;display:grid;gap:20px}
+.panel,.card{background:var(--paper);border:1px solid var(--line);border-radius:16px;box-shadow:0 4px 15px #33205708;min-width:0}
+.panel,.card{padding:20px}
+.toolbar,.section-head,.card-head,.examples,.legend,.actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.toolbar,.section-head,.card-head{justify-content:space-between}
+.toolbar{gap:12px;margin-bottom:16px}
+button{border:1px solid #ded6eb;background:#fff;border-radius:8px;padding:7px 11px;font-size:13px;font-weight:650;min-height:36px}
+button:hover{background:#f2ebff}
+button[aria-pressed=true]{background:#eee5ff;border-color:#c1a9f2;color:#50239d}
+.fields,.comparison{display:grid;gap:12px}
+.fields{grid-template-columns:repeat(4,minmax(0,1fr))}
+.fields label{display:grid;gap:6px;padding:10px 12px;background:#f8f6fc;border:1px solid #ede7f4;border-radius:10px}
+code{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:.92em;overflow-wrap:anywhere}
+select{width:100%;background:#fff;border:1px solid #ded6eb;border-radius:7px;padding:6px 8px}
+.section-head{margin-bottom:5px}
+.hint,.summary,.foot{color:var(--muted);font-size:13px}
+.legend{margin:13px 0 11px}
+.comparison{grid-template-columns:repeat(2,minmax(0,1fr))}
+.card-head{margin-bottom:11px}
+.index-label{color:var(--violet);display:block;margin-bottom:13px}
+ol{list-style:none;padding:0;margin:0;display:grid;gap:7px}
+.row{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;gap:8px;align-items:center;border:1px solid #ece7f2;background:#faf9fc;border-radius:9px;padding:7px 8px;min-height:49px}
+.row[data-state=equal]{background:#f3faf6;border-color:#deeee4}
+.row[data-state=range]{background:#fffbef;border-color:#f4e8c8}
+.row[data-state=break]{background:#fff5f7;border-color:#f2dfe6}
+.row.target{outline:2px dashed var(--violet);outline-offset:1px}
+.grip{cursor:grab;color:#6a597f;font-size:18px;line-height:1;padding:5px 3px}
+.row small{display:block;color:var(--muted);font-size:12px}
+.badge{display:inline-block;border-radius:20px;padding:3px 8px;font-size:12px;font-weight:700;white-space:nowrap;background:#edeaf2;color:#585064}
+.badge.equal{background:#ddf3e6;color:var(--green)}
+.badge.range{background:#fff0c7;color:var(--amber)}
+.badge.break{background:#f9e1e8;color:var(--red)}
+.actions{gap:3px;flex-wrap:nowrap}
+.actions button{padding:0;width:30px;min-height:32px}
+button:disabled{opacity:.35;cursor:default;background:#fff}
+.summary{border-top:1px solid var(--line);margin-top:13px;padding-top:10px}
+.copy{background:var(--violet);border-color:var(--violet);color:#fff}
+.copy:hover{background:#5128a7}
+.notice{background:#eee8fa;border:1px solid #e6dcf6;border-radius:11px;padding:12px 15px;color:#49365f;font-size:13px}
+#status:empty{display:none}
+#fallback{width:100%;min-height:9em;border:1px solid var(--line);border-radius:8px;padding:8px}
+@media(max-width:780px){.comparison{grid-template-columns:1fr}}
+@media(max-width:540px){.shell{width:calc(100% - 24px)}.intro{padding:26px 0 32px}.panel,.card{padding:13px}.fields{grid-template-columns:repeat(2,minmax(0,1fr))}.row{gap:5px;padding-inline:5px}.badge{padding-inline:6px}.examples{gap:5px}.examples button{padding-inline:7px}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/mysql-index-leftmost-prefix/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="MySQL 联合索引最左前缀自检 | 索引实验室">
+<meta property="og:description" content="拖拽比较两套 MySQL 联合索引列序，设置等值、范围或缺省条件，逐列查看 B-tree 定位前缀、首个范围和断点。内置三组示例，支持离线运行和复制结果。">
+<meta property="og:url" content="https://yyh12366.github.io/tools/mysql-index-leftmost-prefix/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="MySQL 联合索引最左前缀自检 | 索引实验室">
+<meta name="twitter:description" content="拖拽比较两套 MySQL 联合索引列序，设置等值、范围或缺省条件，逐列查看 B-tree 定位前缀、首个范围和断点。内置三组示例，支持离线运行和复制结果。">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<header class="hero">
+  <div class="shell">
+    <div class="brand"><span class="logo" aria-hidden="true">≡</span>索引实验室</div>
+    <div class="intro">
+      <h1>MySQL 联合索引最左前缀自检</h1>
+      <p>同一组查询条件，两套列顺序。观察 B-tree 能从哪里开始定位，又在哪里停下。</p>
+    </div>
+  </div>
+</header>
+<main class="shell">
+  <section class="panel" aria-labelledby="query-title">
+    <div class="toolbar">
+      <h2 id="query-title">查询条件</h2>
+      <div class="examples" id="examples" role="group" aria-label="可复现示例"></div>
+    </div>
+    <form class="fields" id="fields" aria-label="虚构字段条件"></form>
+  </section>
+  <section aria-labelledby="comparison-title">
+    <div class="section-head"><h2 id="comparison-title">索引对比</h2><button class="copy" id="copy" type="button">复制结果</button></div>
+    <p class="hint">拖拽每行左侧的把手排序，也可通过 ↑ / ↓ 调整。</p>
+    <div class="legend" aria-label="状态图例">
+      <span class="badge equal">等值定位</span><span class="badge range">首个范围</span><span class="badge break">断点</span><span class="badge">后续过滤 / 缺省</span>
+    </div>
+    <div class="comparison" id="comparison"></div>
+  </section>
+  <p class="foot" id="status" role="status"></p>
+  <textarea id="fallback" aria-label="可手动复制的结果" readonly hidden></textarea>
+  <aside class="notice"><strong>判读规则</strong>　从最左列向右连续使用等值条件，遇到首个范围时将该列计入定位前缀，遇到缺省时在该列断开。停止后的条件仍可能通过索引条件下推等方式参与过滤。实际执行计划以 <code>EXPLAIN</code> 为准。</aside>
+</main>
+<script>
+'use strict';
+const keys = ['realm_id', 'phase_code', 'cycle_no', 'mark_code'];
+const values = {
+  realm_id: ['= 7', '>= 7 AND realm_id < 12'],
+  phase_code: ['= 2', '>= 2 AND phase_code < 5'],
+  cycle_no: ['= 42', '>= 40 AND cycle_no < 50'],
+  mark_code: ['= 3', '>= 3 AND mark_code < 8']
+};
+const conditionLabels = { equal: '等值', range: '范围', absent: '缺省' };
+const examples = [
+  { name: '等值在前', conditions: ['equal', 'equal', 'range', 'absent'], orders: [keys, ['cycle_no', 'realm_id', 'phase_code', 'mark_code']] },
+  { name: '中间缺列', conditions: ['equal', 'absent', 'equal', 'range'], orders: [keys, ['realm_id', 'cycle_no', 'mark_code', 'phase_code']] },
+  { name: '首列缺省', conditions: ['absent', 'equal', 'equal', 'equal'], orders: [keys, ['phase_code', 'cycle_no', 'mark_code', 'realm_id']] }
+];
+const fields = document.querySelector('#fields');
+const exampleBar = document.querySelector('#examples');
+const comparison = document.querySelector('#comparison');
+const status = document.querySelector('#status');
+const fallback = document.querySelector('#fallback');
+const conditions = {};
+let orders;
+let activeExample;
+let dragged;
+
+function conditionText(key) {
+  const condition = conditions[key];
+  return condition === 'absent' ? '缺省' : key + ' ' + values[key][condition === 'equal' ? 0 : 1];
+}
+
+function analyze(order) {
+  let stopped = false;
+  return order.map(key => {
+    if (stopped) return { key, state: conditions[key] === 'absent' ? 'absent' : 'filter' };
+    if (conditions[key] === 'equal') return { key, state: 'equal' };
+    stopped = true;
+    return { key, state: conditions[key] === 'range' ? 'range' : 'break' };
+  });
+}
+
+const labels = { equal: '等值定位', range: '首个范围', break: '断点', filter: '后续过滤', absent: '缺省' };
+
+function summarize(rows) {
+  const prefix = rows.filter(row => row.state === 'equal' || row.state === 'range').map(row => row.key);
+  const stop = rows.find(row => row.state === 'range' || row.state === 'break');
+  const ending = stop ? (stop.state === 'range' ? '首个范围 ' : '缺省断点 ') + stop.key : '全部列均为等值';
+  return '定位前缀 ' + (prefix.join(' → ') || '无') + ' · ' + ending;
+}
+
+function render() {
+  [...exampleBar.children].forEach((button, i) => button.setAttribute('aria-pressed', i === activeExample));
+  fallback.hidden = true;
+  status.textContent = '';
+  comparison.innerHTML = orders.map((order, side) => {
+    const rows = analyze(order);
+    return `<article class="card" data-side="${side}">
+      <div class="card-head"><h3>索引 ${side === 0 ? 'A' : 'B'}</h3></div>
+      <code class="index-label">(${order.join(', ')})</code>
+      <ol>${rows.map(({ key, state }, index) => `<li class="row" data-index="${index}" data-state="${state}">
+        <span class="grip" draggable="true" aria-hidden="true" title="拖拽排序">⠿</span>
+        <span><code>${key}</code><small>${conditionLabels[conditions[key]]}</small></span>
+        <span class="badge ${state}">${labels[state]}</span>
+        <span class="actions">
+          <button type="button" data-step="-1" aria-label="上移 ${key}" ${index === 0 ? 'disabled' : ''}>↑</button>
+          <button type="button" data-step="1" aria-label="下移 ${key}" ${index === order.length - 1 ? 'disabled' : ''}>↓</button>
+        </span>
+      </li>`).join('')}</ol>
+      <p class="summary">${summarize(rows)}</p>
+    </article>`;
+  }).join('');
+}
+
+function loadExample(index) {
+  const example = examples[index];
+  activeExample = index;
+  orders = example.orders.map(order => [...order]);
+  keys.forEach((key, i) => {
+    conditions[key] = example.conditions[i];
+    fields.elements[key].value = conditions[key];
+  });
+  render();
+}
+
+function move(side, from, to) {
+  const order = orders[side];
+  if (from === to || to < 0 || to >= order.length) return;
+  const [key] = order.splice(from, 1);
+  order.splice(to, 0, key);
+  activeExample = null;
+  render();
+  status.textContent = key + ' 已移至第 ' + (to + 1) + ' 列';
+}
+
+fields.innerHTML = keys.map(key => `<label><code>${key}</code><select name="${key}">${Object.entries(conditionLabels).map(([value, label]) => `<option value="${value}">${label}</option>`).join('')}</select></label>`).join('');
+fields.addEventListener('submit', event => event.preventDefault());
+fields.addEventListener('change', event => {
+  conditions[event.target.name] = event.target.value;
+  activeExample = null;
+  render();
+});
+examples.forEach((example, index) => {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.textContent = example.name;
+  button.addEventListener('click', () => loadExample(index));
+  exampleBar.append(button);
+});
+comparison.addEventListener('click', event => {
+  const button = event.target.closest('button[data-step]');
+  if (!button) return;
+  const side = Number(button.closest('[data-side]').dataset.side);
+  const from = Number(button.closest('.row').dataset.index);
+  const to = from + Number(button.dataset.step);
+  move(side, from, to);
+  const row = comparison.querySelector(`[data-side="${side}"] [data-index="${to}"]`);
+  const sameDirection = row.querySelector(`[data-step="${button.dataset.step}"]`);
+  (sameDirection.disabled ? row.querySelector('button:enabled') : sameDirection).focus();
+});
+
+function clearTarget() {
+  comparison.querySelector('.target')?.classList.remove('target');
+}
+
+comparison.addEventListener('dragstart', event => {
+  const grip = event.target.closest('.grip');
+  if (!grip) return;
+  dragged = { side: grip.closest('[data-side]').dataset.side, from: Number(grip.closest('.row').dataset.index) };
+  event.dataTransfer.setData('text/plain', grip.closest('.row').querySelector('code').textContent);
+  event.dataTransfer.effectAllowed = 'move';
+});
+comparison.addEventListener('dragover', event => {
+  const row = event.target.closest('.row');
+  if (!row || !dragged || row.closest('[data-side]').dataset.side !== dragged.side) return;
+  event.preventDefault();
+  event.dataTransfer.dropEffect = 'move';
+  clearTarget();
+  row.classList.add('target');
+});
+comparison.addEventListener('dragleave', event => {
+  const row = event.target.closest('.row');
+  if (row && !row.contains(event.relatedTarget)) row.classList.remove('target');
+});
+comparison.addEventListener('dragend', () => {
+  dragged = null;
+  clearTarget();
+});
+comparison.addEventListener('drop', event => {
+  const row = event.target.closest('.row');
+  if (!row || !dragged || row.closest('[data-side]').dataset.side !== dragged.side) return;
+  event.preventDefault();
+  const { side, from } = dragged;
+  dragged = null;
+  clearTarget();
+  move(Number(side), from, Number(row.dataset.index));
+});
+
+function resultText() {
+  const where = keys.filter(key => conditions[key] !== 'absent').map(conditionText);
+  const lines = ['MySQL 联合索引最左前缀自检', '条件：' + (where.join(' AND ') || '无')];
+  orders.forEach((order, side) => {
+    const rows = analyze(order);
+    lines.push('', '索引 ' + (side === 0 ? 'A' : 'B') + ' (' + order.join(', ') + ')', summarize(rows));
+    rows.forEach(row => lines.push('  ' + conditionText(row.key) + ' · ' + labels[row.state]));
+  });
+  lines.push('', '后续条件可能参与过滤，实际执行计划以 EXPLAIN 为准。');
+  return lines.join('\n');
+}
+
+document.querySelector('#copy').addEventListener('click', async () => {
+  const text = resultText();
+  try {
+    await navigator.clipboard.writeText(text);
+    fallback.hidden = true;
+    status.textContent = '已复制结果';
+  } catch {
+    fallback.value = text;
+    fallback.hidden = false;
+    fallback.focus();
+    fallback.select();
+    if (document.queryCommandSupported?.('copy') && document.execCommand('copy')) {
+      fallback.hidden = true;
+      document.querySelector('#copy').focus();
+      status.textContent = '已复制结果';
+    } else {
+      status.textContent = '结果已选中，可手动复制。';
+    }
+  }
+});
+loadExample(0);
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/editor-memory-compare/"><span class="ghub-tag">Tools</span><span>VS Code 和 Zed 内存占用对比计算器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/srt-reading-speed-checker/"><span class="ghub-tag">Tools</span><span>SRT 字幕校验器：阅读速度与时间轴重叠</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/happy-eyeballs-timeline/"><span class="ghub-tag">Tools</span><span>IPv4 与 IPv6 连接回退时间轴模拟器</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>
