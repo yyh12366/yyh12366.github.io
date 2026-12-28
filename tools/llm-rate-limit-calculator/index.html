@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>大模型 API 限流计算器｜RPM 与 TPM 配额规划</title>
+<meta name="description" content="离线计算大模型 API 的 RPM 与 TPM 限额、每分钟可安排请求数和剩余配额，并对比两种长短请求混跑方案。">
+<style>
+:root{color-scheme:dark;--bg:#101418;--panel:#181e24;--line:#313c46;--text:#edf3f5;--muted:#a5b4bf;--mint:#9df4cf;--amber:#ffcb8a}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 88% 0,#1b302e 0,transparent 45%),var(--bg);color:var(--text);font:16px/1.55 system-ui,sans-serif}main,footer{width:min(1120px,calc(100% - 40px));margin:auto}
+header{padding:46px 0 27px}.brand{display:flex;align-items:center;gap:10px;font-size:.81rem;letter-spacing:.12em;color:var(--mint);font-weight:750}.glyph{display:grid;place-items:center;border-radius:8px;background:var(--mint);color:#13241e;width:29px;height:29px;font-size:1.1rem}h1{font-size:clamp(2rem,5.3vw,3.75rem);line-height:1.13;letter-spacing:-.045em;margin:21px 0 10px}h1 span{color:var(--mint);white-space:nowrap}p{margin:0;color:var(--muted)}h2,h3{margin:0;line-height:1.3}h2{font-size:1.27rem}h3{font-size:1rem}.board,.compare,.examples{display:grid;grid-template-columns:1fr 1fr;gap:16px}.panel{background:var(--panel);border:1px solid var(--line);border-radius:17px;padding:22px;min-width:0}.panel-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:18px}button{font:inherit;font-size:.8rem;cursor:pointer;color:var(--mint);background:#213631;border:1px solid #38584d;border-radius:8px;padding:6px 11px}button:hover{background:#2b483f}button:focus-visible,input:focus-visible{outline:2px solid var(--mint);outline-offset:2px}
+.fields,.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}label{display:block;color:var(--muted);font-size:.83rem}.wide{grid-column:1/-1}input{display:block;width:100%;margin-top:5px;background:#10151a;border:1px solid #394650;border-radius:8px;color:var(--text);font:600 1rem ui-monospace,monospace;padding:9px 10px}input[aria-invalid=true]{border-color:var(--amber)}.hint,.notice{font-size:.81rem;margin-top:12px}.notice{color:var(--amber)}.notice:empty{display:none}.result{border-color:#3c6256}.badge{font-size:.77rem;color:var(--mint);background:#223b33;padding:4px 9px;border-radius:7px;overflow-wrap:anywhere}.badge.alert{color:var(--amber);background:#3b3026}.hero-number{color:var(--mint);font-size:clamp(2.1rem,5vw,3.5rem);line-height:1.05;font-weight:750;overflow-wrap:anywhere}.metric-label{color:var(--muted);font-size:.82rem}.stats{margin-top:14px}.stat{background:#11171c;padding:9px 11px;border-radius:9px;min-width:0}.stat b{display:block;overflow-wrap:anywhere}.meter{margin-top:12px}.meter div{display:flex;justify-content:space-between;gap:8px;color:var(--muted);font-size:.8rem}progress{width:100%;height:6px;border:0;display:block;border-radius:8px;overflow:hidden;margin-top:5px;background:#303b43}progress::-webkit-progress-bar{background:#303b43}progress::-webkit-progress-value{background:var(--mint)}progress::-moz-progress-bar{background:var(--mint)}
+.section-head{margin:30px 0 13px}.section-head p{font-size:.86rem;margin-top:5px}.mix-fields{margin-bottom:16px}.scheme .panel-head{margin-bottom:12px}.scheme .stats{margin-top:11px}.examples p{font-size:.88rem;margin-top:7px}.example{border-left:2px solid #557f70;padding-left:13px}footer{padding:29px 0;color:var(--muted);font-size:.8rem;border-top:1px solid var(--line);margin-top:28px}strong{color:var(--text)}@media(max-width:700px){main,footer{width:calc(100% - 28px)}header{padding-top:28px}.board,.compare,.examples{grid-template-columns:1fr}.panel{padding:16px}}@media(max-width:350px){.fields,.stats{grid-template-columns:1fr}.panel-head{flex-wrap:wrap}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/llm-rate-limit-calculator/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="大模型 API 限流计算器｜RPM 与 TPM 配额规划">
+<meta property="og:description" content="离线计算大模型 API 的 RPM 与 TPM 限额、每分钟可安排请求数和剩余配额，并对比两种长短请求混跑方案。">
+<meta property="og:url" content="https://yyh12366.github.io/tools/llm-rate-limit-calculator/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="大模型 API 限流计算器｜RPM 与 TPM 配额规划">
+<meta name="twitter:description" content="离线计算大模型 API 的 RPM 与 TPM 限额、每分钟可安排请求数和剩余配额，并对比两种长短请求混跑方案。">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<main>
+<header>
+<div class="brand"><span class="glyph" aria-hidden="true">↗</span> API 容量规划</div>
+<h1>大模型 API <span>限流计算器</span></h1>
+<p>同时核对 RPM 与 TPM，估算一分钟能安排多少请求、还剩多少配额。</p>
+</header>
+<div class="board">
+<section class="panel" aria-labelledby="quota-title">
+<div class="panel-head"><h2 id="quota-title">配额与请求</h2><button id="reset" type="button">恢复示例</button></div>
+<div class="fields">
+<label>每分钟请求上限（RPM）<input id="rpm" type="number" inputmode="numeric" min="0" max="1000000000" step="1" value="120"></label>
+<label>每分钟词元上限（TPM）<input id="tpm" type="number" inputmode="numeric" min="0" max="1000000000" step="1" value="90000"></label>
+<label>单次计入的输入词元<input id="short-in" type="number" inputmode="numeric" min="0" max="1000000000" step="1" value="500"></label>
+<label>单次计入的输出词元<input id="short-out" type="number" inputmode="numeric" min="0" max="1000000000" step="1" value="250"></label>
+<label class="wide">每分钟计划请求数<input id="plan" type="number" inputmode="numeric" min="0" max="1000000000" step="1" value="100"></label>
+</div>
+<p class="hint">请输入 0 至 10 亿之间的整数。混跑时，单次输入与输出词元作为短请求用量。</p>
+</section>
+<section class="panel result" aria-labelledby="result-title">
+<div class="panel-head"><h2 id="result-title">单类请求</h2><span class="badge" id="single-limit"></span></div>
+<div aria-live="polite" aria-atomic="true">
+<div class="metric-label">当前计划每分钟可安排</div><div class="hero-number" id="single-scheduled">—</div>
+<p class="hint" id="single-detail"></p><p class="notice" id="single-notice"></p>
+<div class="meter"><div><span>RPM 使用率</span><span id="rpm-percent">—</span></div><progress id="rpm-meter" aria-label="RPM 使用率" max="100" value="0"></progress></div>
+<div class="meter"><div><span>TPM 使用率</span><span id="tpm-percent">—</span></div><progress id="tpm-meter" aria-label="TPM 使用率" max="100" value="0"></progress></div>
+<div class="stats" id="single-stats"></div>
+</div>
+</section>
+</div>
+<section aria-labelledby="mix-title">
+<div class="section-head"><h2 id="mix-title">长短请求混跑</h2><p>两种方案共享上方的配额和计划量。每分钟从队列起点安排，前 N 条中长请求数为向下取整的 N × 长请求占比。</p></div>
+<div class="panel">
+<div class="fields mix-fields">
+<label>长请求计入的输入词元<input id="long-in" type="number" inputmode="numeric" min="0" max="1000000000" step="1" value="1800"></label>
+<label>长请求计入的输出词元<input id="long-out" type="number" inputmode="numeric" min="0" max="1000000000" step="1" value="600"></label>
+</div>
+<div class="compare">
+<section class="panel scheme" aria-labelledby="a-title"><div class="panel-head"><h3 id="a-title">方案 A</h3><span class="badge" id="a-limit"></span></div>
+<label>长请求占比（%）<input id="a-share" type="number" inputmode="numeric" min="0" max="100" step="1" value="20"></label>
+<div aria-live="polite" aria-atomic="true"><div class="stats" id="a-stats"></div><p class="notice" id="a-notice"></p></div></section>
+<section class="panel scheme" aria-labelledby="b-title"><div class="panel-head"><h3 id="b-title">方案 B</h3><span class="badge" id="b-limit"></span></div>
+<label>长请求占比（%）<input id="b-share" type="number" inputmode="numeric" min="0" max="100" step="1" value="50"></label>
+<div aria-live="polite" aria-atomic="true"><div class="stats" id="b-stats"></div><p class="notice" id="b-notice"></p></div></section>
+</div>
+</div>
+</section>
+<section aria-labelledby="examples-title">
+<div class="section-head"><h2 id="examples-title">配额口径示例</h2></div>
+<div class="examples">
+<div class="example"><h3>单次请求超过 TPM</h3><p>TPM 为 1,000 时，输入 800 加上输出 400 共计 1,200。即使 RPM 还有余额，这条请求也排不进该分钟。</p></div>
+<div class="example"><h3>限流估算与费用口径</h3><p>假设输入 800，输出上限 500，实际输出 120。若限流按输入加预留输出计算，应填 800 和 500（共 1,300）；若按实际用量计算，则填 800 和 120（共 920）。费用也可能按实际输入、输出或缓存命中分别计价，填写前请核对服务商与模型的规则。</p></div>
+</div>
+</section>
+</main>
+<footer>仅在当前页面处理数值，不上传、不保存。按独立一分钟估算，实际限流亦可能采用滚动窗口或短时突发限制。</footer>
+<script>
+'use strict';
+const get = id => document.getElementById(id);
+const inputs = [...document.querySelectorAll('input')];
+const format = value => value === undefined ? '—' : value.toLocaleString('zh-CN');
+function read(input) {
+  const value = input.valueAsNumber;
+  const valid = Number.isSafeInteger(value) && input.validity.valid;
+  input.setAttribute('aria-invalid', String(!valid));
+  return valid ? BigInt(value) : undefined;
+}
+function calculate(rpm, tpm, plan, short, long, share) {
+  const longCount = count => count * share / 100n;
+  const usage = count => (count - longCount(count)) * short + longCount(count) * long;
+  const oversized = [];
+  if (share < 100n && short > tpm) oversized.push('短请求');
+  if (share > 0n && long > tpm) oversized.push('长请求');
+  let lower = 0n;
+  let upper = rpm + 1n;
+  while (upper - lower > 1n) {
+    const middle = (upper + lower) / 2n;
+    if (usage(middle) <= tpm) lower = middle;
+    else upper = middle;
+  }
+  const capacity = lower;
+  const scheduled = capacity < plan ? capacity : plan;
+  const tokens = usage(scheduled);
+  const limit = capacity < rpm ? 'TPM 先触发' : usage(rpm + 1n) > tpm ? 'RPM 与 TPM 同时触发' : 'RPM 先触发';
+  return { capacity, scheduled, tokens, limit, oversized, shortCount: scheduled - longCount(scheduled), longCount: longCount(scheduled), rpmLeft: rpm - scheduled, tpmLeft: tpm - tokens, deferred: plan - scheduled };
+}
+function stats(id, rows) {
+  get(id).replaceChildren(...rows.map(([label, value]) => {
+    const box = document.createElement('div');
+    box.className = 'stat';
+    const title = document.createElement('span');
+    title.className = 'metric-label';
+    title.textContent = label;
+    const number = document.createElement('b');
+    number.textContent = format(value);
+    box.append(title, number);
+    return box;
+  }));
+}
+function badge(id, result) {
+  const el = get(id);
+  el.textContent = result?.limit ?? '等待有效输入';
+  el.classList.toggle('alert', Boolean(result?.oversized.length));
+}
+function meter(prefix, used, quota) {
+  const percent = quota ? Number(used * 10000n / quota) / 100 : 0;
+  get(prefix + '-meter').value = percent;
+  get(prefix + '-percent').textContent = quota === undefined ? '—' : quota === 0n ? '无配额' : percent + '%';
+}
+function render() {
+  const [rpm,tpm,sin,sout,plan,lin,lout,a,b] = inputs.map(read);
+  const ready = [rpm,tpm,sin,sout,plan].every(value => value !== undefined);
+  const short = ready ? sin + sout : undefined;
+  const single = ready ? calculate(rpm,tpm,plan,short,0n,0n) : undefined;
+  badge('single-limit', single);
+  get('single-scheduled').textContent = format(single?.scheduled);
+  get('single-detail').textContent = single ? '每次计入 ' + format(short) + ' 词元，待安排 ' + format(single.deferred) + ' 条' : '';
+  get('single-notice').textContent = !single ? '请补全有效的配额、词元和计划请求数。' : single.oversized.length ? '单次请求已超过 TPM，无法安排。' : '';
+  meter('rpm',single?.scheduled,single ? rpm : undefined);
+  meter('tpm',single?.tokens,single ? tpm : undefined);
+  stats('single-stats',[['配额下每分钟上限',single?.capacity],['剩余请求配额',single?.rpmLeft],['剩余词元配额',single?.tpmLeft],['已用词元',single?.tokens]]);
+  for (const [id,share] of [['a',a],['b',b]]) {
+    const mixReady = ready && share !== undefined && (share === 0n || (lin !== undefined && lout !== undefined));
+    const result = mixReady ? calculate(rpm,tpm,plan,short,share === 0n ? 0n : lin + lout,share) : undefined;
+    badge(id + '-limit',result);
+    stats(id + '-stats',[['当前计划可安排',result?.scheduled],['配额下每分钟上限',result?.capacity],['已安排短请求',result?.shortCount],['已安排长请求',result?.longCount],['剩余请求配额',result?.rpmLeft],['剩余词元配额',result?.tpmLeft],['待安排请求',result?.deferred],['已用词元',result?.tokens]]);
+    get(id + '-notice').textContent = !result ? '请检查配额、请求词元和占比。' : result.oversized.length ? result.oversized.join('与') + '单次已超过 TPM，队列遇到该类请求时停止安排。' : '';
+  }
+}
+for (const input of inputs) input.addEventListener('input',render);
+get('reset').addEventListener('click',() => {
+  for (const input of inputs) input.value = input.defaultValue;
+  render();
+});
+render();
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/responsive-srcset-calculator/"><span class="ghub-tag">Tools</span><span>响应式图片 srcset 尺寸计算器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/title-length-preview/"><span class="ghub-tag">Tools</span><span>SEO标题长度检测器：字符计数与截断预览</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/c-struct-padding-calculator/"><span class="ghub-tag">Tools</span><span>C语言结构体大小计算器：对齐与填充</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>
