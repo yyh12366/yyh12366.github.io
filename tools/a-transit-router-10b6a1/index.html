@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Transit Bench · 公交路由压测工作台 | Transit Router Load Planner</title>
+<meta name="description" content="离线估算公交路由服务的峰值请求、并发与副本数，复制压测清单并导出 Markdown。An offline, bilingual load-test planner for transit routing services.">
+<style>
+:root{color-scheme:dark;--bg:#101613;--panel:#18201c;--line:#333e37;--ink:#f0f3e9;--muted:#a9b6ac;--mint:#c4f67b;--mono:ui-monospace,SFMono-Regular,Consolas,monospace}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 system-ui,sans-serif}button,input,textarea{font:inherit}button{cursor:pointer}button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid var(--mint);outline-offset:3px}.wrap{width:min(1120px,calc(100% - 48px));margin:auto}
+header{border-bottom:1px solid var(--line)}nav{height:68px;display:flex;align-items:center;justify-content:space-between}.brand{display:flex;gap:12px;align-items:center;font:700 17px var(--mono)}.mark{background:var(--mint);color:#172214;padding:7px;border-radius:8px;display:grid;place-items:center}.lang,.secondary{color:var(--ink);background:transparent;border:1px solid #56635a;border-radius:8px;padding:9px 13px}.lang:hover,.secondary:hover{background:#28342c}
+.hero{position:relative;isolation:isolate;overflow:hidden;min-height:275px;display:flex;align-items:center;border-bottom:1px solid var(--line)}.hero-copy{padding:40px 0;width:min(560px,100%)}.eyebrow{font:700 12px var(--mono);letter-spacing:.13em;color:var(--mint);display:flex;align-items:center;gap:9px}.eyebrow:before{content:"";background:var(--mint);width:7px;height:7px;border-radius:50%;box-shadow:0 0 14px #bbf67b95}h1{font-size:clamp(32px,5.5vw,60px);line-height:1.13;margin:18px 0;letter-spacing:-.055em;text-wrap:balance}.hero p,.muted,footer{color:var(--muted)}.hero p{max-width:450px;margin:0}.map{position:absolute;z-index:-1;right:0;top:0;width:53%;height:100%;mask-image:linear-gradient(90deg,transparent,#000 35%)}.board{display:grid;grid-template-columns:1fr 1.05fr;gap:18px;margin-top:24px}.panel{background:var(--panel);border:1px solid var(--line);border-radius:15px;padding:23px;min-width:0}.heading{display:flex;gap:10px;align-items:center;margin:0 0 5px;font-size:20px}.icon{color:var(--mint);font:700 17px var(--mono)}.muted{margin:0;font-size:13px}.fields,.metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px;margin-top:22px}label{display:block;font-size:13px;color:#d5ded4;margin-bottom:6px}.field{position:relative}input{width:100%;min-width:0;background:#111814;border:1px solid #415045;border-radius:8px;color:var(--ink);padding:10px 47px 10px 12px;font:15px var(--mono);appearance:textfield}input::-webkit-inner-spin-button{appearance:none}.unit{position:absolute;right:11px;top:10px;color:var(--muted);font:12px/19px var(--mono);pointer-events:none}input:invalid{border-color:#f1aa93}.metric{background:#121a15;border:1px solid var(--line);border-radius:9px;padding:14px;min-width:0}.metric span{display:block;color:#b6c4b9;font-size:13px}.metric strong{display:block;font:700 clamp(20px,3vw,32px)/1.25 var(--mono);margin-top:5px;overflow-wrap:anywhere}.metric:first-child strong{color:var(--mint)}.note{margin:16px 0 0;font-size:12px;color:var(--muted)}.note[data-error="true"]{color:#f1aa93}.output{margin-top:18px}.output-head{display:flex;justify-content:space-between;gap:14px;align-items:center;flex-wrap:wrap}.actions{display:flex;gap:8px;flex-wrap:wrap}.primary{background:var(--mint);border:1px solid var(--mint);border-radius:8px;color:#152111;padding:9px 13px;font-weight:700}.primary:hover{background:#d7ffa2}button:disabled{opacity:.48;cursor:default}textarea{display:block;margin-top:16px;width:100%;resize:vertical;min-height:145px;border:1px solid var(--line);border-radius:8px;padding:13px;color:#d2e4d1;background:#111814;font:13px/1.65 var(--mono)}#status:empty{display:none}footer{padding:22px 0 28px;font-size:12px}
+@media(max-width:760px){.board{grid-template-columns:1fr}.hero{min-height:235px}.map{width:75%;opacity:.55}.wrap{width:calc(100% - 32px)}}@media(max-width:390px){.panel{padding:15px}.fields,.metrics{gap:9px}input{padding-right:40px}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/a-transit-router-10b6a1/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="Transit Bench · 公交路由压测工作台 | Transit Router Load Planner">
+<meta property="og:description" content="离线估算公交路由服务的峰值请求、并发与副本数，复制压测清单并导出 Markdown。An offline, bilingual load-test planner for transit routing services.">
+<meta property="og:url" content="https://yyh12366.github.io/tools/a-transit-router-10b6a1/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="Transit Bench · 公交路由压测工作台 | Transit Router Load Planner">
+<meta name="twitter:description" content="离线估算公交路由服务的峰值请求、并发与副本数，复制压测清单并导出 Markdown。An offline, bilingual load-test planner for transit routing services.">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<header><nav class="wrap" aria-label="Transit Bench"><div class="brand"><span class="mark" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 15h4l4-10h4"/><circle cx="4" cy="15" r="2" fill="#c4f67b"/><circle cx="16" cy="5" r="2" fill="#c4f67b"/></svg></span>Transit Bench</div><button type="button" class="lang" id="language" lang="en">English</button></nav></header>
+<main class="wrap">
+<section class="hero">
+<svg class="map" viewBox="0 0 560 275" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+<defs><pattern id="grid" width="22" height="22" patternUnits="userSpaceOnUse"><path d="M22 0H0v22" fill="none" stroke="#2d3a30"/></pattern></defs><path fill="url(#grid)" d="M0 0h560v275H0z"/>
+<g fill="none" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path stroke="#435b49" d="M30 226h136l54-54h213l105-105"/><path stroke="#72a68a" d="M87 71h139l109 109h157l66 66"/><path stroke="#c4f67b" d="M98 201h142l104-104h112l65-65"/><path stroke="#bcb384" d="M287 26v96l94 94h129"/></g>
+<g fill="#101613" stroke-width="3"><circle stroke="#c4f67b" cx="344" cy="97" r="7"/><circle stroke="#c4f67b" cx="456" cy="97" r="7"/><circle stroke="#c4f67b" cx="521" cy="32" r="6"/><circle stroke="#72a68a" cx="335" cy="180" r="6"/><circle stroke="#bcb384" cx="287" cy="122" r="6"/><circle stroke="#bcb384" cx="381" cy="216" r="6"/></g>
+</svg>
+<div class="hero-copy"><div class="eyebrow">TRANSIT ROUTER / LOAD PLANNER</div><h1 data-t="title">公交路由压测工作台</h1><p data-t="intro">为纯 Python 公交路由服务规划压测。输入流量与实测数据，即时估算峰值吞吐、在途请求和副本数。</p></div>
+</section>
+<div class="board">
+<section class="panel" aria-labelledby="inputs-title"><h2 class="heading" id="inputs-title"><span class="icon" aria-hidden="true">≡</span><span data-t="inputs">输入参数</span></h2><p class="muted" data-t="inputHelp">默认值仅用于演示，可替换为预期流量和单副本实测值。</p>
+<div class="fields">
+<div><label for="daily" data-t="daily">每日查询量</label><div class="field"><input required id="daily" type="number" min="1" max="1000000000000" step="1" value="120000" aria-describedby="daily-unit"><span class="unit" id="daily-unit" data-t="perDay">次/日</span></div></div>
+<div><label for="peak" data-t="peak">峰值倍数</label><div class="field"><input required id="peak" type="number" min="1" max="1000" step="any" value="8" aria-describedby="peak-unit"><span id="peak-unit" class="unit">×</span></div></div>
+<div><label for="latency" data-t="latency">峰值平均响应时间</label><div class="field"><input required id="latency" type="number" min="1" max="3600000" step="any" value="180" aria-describedby="latency-unit"><span id="latency-unit" class="unit">ms</span></div></div>
+<div><label for="capacity" data-t="capacity">单副本可持续吞吐</label><div class="field"><input required id="capacity" type="number" min="0.01" max="10000000" step="any" value="6" aria-describedby="capacity-unit"><span id="capacity-unit" class="unit">RPS</span></div></div>
+<div><label for="util" data-t="util">目标利用率</label><div class="field"><input required id="util" type="number" min="1" max="100" step="any" value="70" aria-describedby="util-unit"><span id="util-unit" class="unit">%</span></div></div>
+<div><label for="duration" data-t="duration">稳态压测时长</label><div class="field"><input required id="duration" type="number" min="1" max="1440" step="any" value="15" aria-describedby="duration-unit"><span id="duration-unit" class="unit" data-t="minutes">分钟</span></div></div>
+</div></section>
+<section class="panel" aria-labelledby="results-title"><h2 class="heading" id="results-title"><span class="icon" aria-hidden="true">↗</span><span data-t="results">容量估算</span></h2><p class="muted" data-t="resultHelp">RPS 表示每秒请求数。并发按峰值窗口的平均值估算。</p>
+<div class="metrics" aria-live="polite" aria-atomic="true">
+<div class="metric"><span data-t="rps">峰值 RPS</span><strong id="rps">—</strong></div>
+<div class="metric"><span data-t="inflight">平均在途请求</span><strong id="inflight">—</strong></div>
+<div class="metric"><span data-t="replicas">所需副本数</span><strong id="replicas">—</strong></div>
+<div class="metric"><span data-t="requests">预计压测请求数</span><strong id="requests">—</strong></div>
+</div><p class="note" id="note" role="status"></p></section>
+</div>
+<section class="panel output" aria-labelledby="output-title"><div class="output-head"><div><h2 class="heading" id="output-title"><span class="icon" aria-hidden="true">▤</span><span data-t="template">压测清单</span></h2><p class="muted" data-t="templateHelp">复制当前清单，或导出含参数和估算结果的 Markdown 报告。</p></div><div class="actions"><button type="button" class="secondary" id="copy" data-t="copy">复制清单</button><button type="button" class="primary" id="export" data-t="export">导出 Markdown</button></div></div>
+<textarea id="preview" readonly rows="6" spellcheck="false" aria-label="压测清单"></textarea><p class="note" id="status" role="status"></p></section>
+<noscript><p>请启用 JavaScript 使用计算器。 Enable JavaScript to use the calculator.</p></noscript>
+</main>
+<footer class="wrap" data-t="footer">离线运行 · 参数仅在当前页面内处理</footer>
+<script>
+'use strict';
+const strings = {
+  zh: {
+    title:'公交路由压测工作台', intro:'为纯 Python 公交路由服务规划压测。输入流量与实测数据，即时估算峰值吞吐、在途请求和副本数。',
+    inputs:'输入参数', inputHelp:'默认值仅用于演示，可替换为预期流量和单副本实测值。',
+    daily:'每日查询量', perDay:'次/日', peak:'峰值倍数', latency:'峰值平均响应时间', capacity:'单副本可持续吞吐', util:'目标利用率', duration:'稳态压测时长', minutes:'分钟',
+    results:'容量估算', resultHelp:'RPS 表示每秒请求数。并发按峰值窗口的平均值估算。',
+    rps:'峰值 RPS', inflight:'平均在途请求', replicas:'所需副本数', requests:'预计压测请求数',
+    note:'副本数按有效吞吐向上取整。请用生产相近的线路数据与查询分布验证容量。',
+    template:'压测清单', templateHelp:'复制当前清单，或导出含参数和估算结果的 Markdown 报告。',
+    copy:'复制清单', export:'导出 Markdown', invalid:'请填写有效参数', copied:'已复制清单。', manual:'清单已选中，请使用浏览器的复制功能。', exported:'已发起 Markdown 下载。',
+    footer:'离线运行 · 参数仅在当前页面内处理',
+    warm:'预热路网与进程，混合短途、跨线换乘和无解查询。',
+    run:(r,d,n)=>'以 '+r+' RPS 持续 '+d+' 分钟，部署 '+n+' 个副本。',
+    observe:'记录实际 RPS、平均与 P95/P99 延迟、错误率、CPU 和内存。',
+    compare:'比较冷启动、稳态与突发阶段，确认目标延迟和错误率是否达标。'
+  },
+  en: {
+    title:'Transit router load planner', intro:'Plan a load test for a plain Python transit router. Estimate peak throughput, in-flight requests, and replicas from traffic forecasts and measured capacity.',
+    inputs:'Input parameters', inputHelp:'Replace the example values with your expected traffic and single-replica measurements.',
+    daily:'Daily queries', perDay:'/day', peak:'Peak multiplier', latency:'Mean latency at peak', capacity:'Sustained RPS per replica', util:'Target utilization', duration:'Steady test duration', minutes:'min',
+    results:'Capacity estimate', resultHelp:'RPS means requests per second. Concurrency is the average during peak traffic.',
+    rps:'Peak RPS', inflight:'Mean in-flight requests', replicas:'Required replicas', requests:'Estimated test requests',
+    note:'Replica count rounds up based on usable throughput. Validate with production-like transit data and query mixes.',
+    template:'Load-test checklist', templateHelp:'Copy the checklist or export a Markdown report with inputs and estimates.',
+    copy:'Copy checklist', export:'Export Markdown', invalid:'Enter a valid value for', copied:'Checklist copied.', manual:'Checklist selected. Use your browser’s copy command.', exported:'Markdown download started.',
+    footer:'Works offline · Inputs are processed in this tab',
+    warm:'Warm up the route graph and workers. Mix short trips, transfers, and no-route queries.',
+    run:(r,d,n)=>'Run at '+r+' RPS for '+d+' minutes with '+n+' replicas.',
+    observe:'Record achieved RPS, mean and P95/P99 latency, error rate, CPU, and memory.',
+    compare:'Compare cold-start, steady-state, and burst phases against latency and error-rate targets.'
+  }
+};
+const byId = id => document.getElementById(id);
+const fields = ['daily','peak','latency','capacity','util','duration'].map(byId);
+const outcomes = ['rps','inflight','replicas','requests'];
+let locale = 'zh';
+let report = '';
+function render() {
+  const t = strings[locale];
+  document.documentElement.lang = locale === 'zh' ? 'zh-CN' : 'en';
+  document.querySelectorAll('[data-t]').forEach(node => { node.textContent = t[node.dataset.t]; });
+  const language = byId('language');
+  language.textContent = locale === 'zh' ? 'English' : '简体中文';
+  language.lang = locale === 'zh' ? 'en' : 'zh-CN';
+  byId('preview').setAttribute('aria-label',t.template);
+  byId('status').textContent = '';
+  const invalid = fields.filter(field => !field.validity.valid);
+  const note = byId('note');
+  note.dataset.error = String(invalid.length > 0);
+  if (invalid.length) {
+    outcomes.forEach(id => { byId(id).textContent = '—'; });
+    note.textContent = t.invalid + (locale === 'zh' ? '：' : ' ') + invalid.map(field => t[field.id]+' ('+field.min+'–'+field.max+')').join(', ');
+    byId('preview').value = '';
+    byId('copy').disabled = byId('export').disabled = true;
+    report = '';
+    return;
+  }
+  const [daily,peak,latency,capacity,util,duration] = fields.map(field => field.valueAsNumber);
+  const rps = daily / 86400 * peak;
+  const estimates = [rps,rps * latency / 1000,Math.ceil(rps / (capacity * util / 100)),Math.round(rps * duration * 60)];
+  const formatter = new Intl.NumberFormat(locale, {maximumFractionDigits:3});
+  const display = n => n > 0 && n < 0.001 ? n.toExponential(2) : formatter.format(n);
+  outcomes.forEach((id,i) => { byId(id).textContent = display(estimates[i]); });
+  note.textContent = t.note;
+  const checklist = [t.warm,t.run(rps.toPrecision(12).replace(/(\.\d*?[1-9])0+(?=e|$)|\.0+(?=e|$)/,'$1'),String(duration),String(estimates[2])),t.observe,t.compare].map(item => '- [ ] '+item).join('\n');
+  byId('preview').value = checklist;
+  byId('copy').disabled = byId('export').disabled = false;
+  const units = [t.perDay,'×','ms','RPS','%',t.minutes];
+  const inputs = fields.map((field,i) => '- '+t[field.id]+' — '+field.value+' '+units[i]);
+  const results = outcomes.map((id,i) => '- '+t[id]+' — '+display(estimates[i]));
+  report = ['# '+t.title,'','## '+t.inputs,...inputs,'','## '+t.results,...results,'',t.note,'','## '+t.template,checklist,''].join('\n');
+}
+fields.forEach(field => field.addEventListener('input',render));
+byId('language').addEventListener('click',() => {
+  locale = locale === 'zh' ? 'en' : 'zh';
+  render();
+});
+byId('copy').addEventListener('click',async () => {
+  const preview = byId('preview');
+  const t = strings[locale];
+  try {
+    await navigator.clipboard.writeText(preview.value);
+    byId('status').textContent = t.copied;
+  } catch {
+    preview.focus();
+    preview.select();
+    let copied = false;
+    try { copied = document.execCommand('copy'); } catch {}
+    byId('status').textContent = copied ? t.copied : t.manual;
+  }
+});
+byId('export').addEventListener('click',() => {
+  const url = URL.createObjectURL(new Blob([report],{type:'text/markdown;charset=utf-8'}));
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = 'transit-bench.md';
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url),1000);
+  byId('status').textContent = strings[locale].exported;
+});
+render();
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/regex-match-tester/"><span class="ghub-tag">Tools</span><span>JavaScript 正则匹配与替换预览器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/sitemap-xml-checker/"><span class="ghub-tag">Tools</span><span>Sitemap XML 校验器：查重复链接与域名错误</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/project-critical-path-calculator/"><span class="ghub-tag">Tools</span><span>项目关键路径计算器：工期、浮动时间与延期影响</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>
