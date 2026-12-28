@@ -1,0 +1,250 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Java 容器内存预算与 OOM 自检计算器</title>
+<meta name="description" content="离线计算 Java 容器的堆、元空间、直接内存和线程栈预算，对比两套 JVM 配置，查看剩余余量，并区分 Java 堆溢出与容器触及内存上限。">
+<style>
+:root{color-scheme:dark;--bg:#101319;--panel:#191e27;--line:#343d49;--text:#f3f5f7;--muted:#b0bac8;--accent:#ffbd82;--good:#8de0bf;--bad:#ffa3a3}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(ellipse at 86% 0%,#29212a,transparent 36rem),var(--bg);color:var(--text);font:16px/1.6 system-ui,sans-serif}
+main,header,footer{width:min(1080px,calc(100% - 36px));margin:auto}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:19px 0;border-bottom:1px solid var(--line);font-size:.85rem}
+.brand{font-weight:750;letter-spacing:.04em}.mark{display:inline-grid;place-items:center;color:var(--accent);background:#392b2b;border:1px solid #614536;border-radius:8px;width:32px;height:32px;margin-right:9px;font:700 16px ui-monospace,monospace}
+header a{color:var(--muted);text-underline-offset:4px}
+.hero{padding:45px 0 28px}.eyebrow{color:var(--accent);font-size:.79rem;letter-spacing:.15em;font-weight:700}
+h1{font-size:clamp(2rem,5.6vw,3.7rem);line-height:1.12;letter-spacing:-.04em;margin:10px 0 15px}
+p{margin:0;color:var(--muted)}h2,h3{line-height:1.25;margin:0}.hero p{max-width:48em}
+.controls{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}.controls h2,#cases h2{font-size:1.25rem}
+button{font:inherit;font-size:.88rem;font-weight:720;border:1px solid #705444;background:#352a2b;color:var(--accent);padding:8px 13px;border-radius:8px;cursor:pointer}
+button:hover{background:#49352f} a:focus-visible,button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.grid,.cases{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}.grid.single{grid-template-columns:minmax(0,1fr);max-width:660px}
+.card,.example{border:1px solid var(--line);background:var(--panel);border-radius:16px;padding:clamp(15px,2.6vw,26px);min-width:0}
+.card-head{display:flex;align-items:center;gap:10px;margin-bottom:18px}.card-head span{background:#2c3543;color:#e1ebf9;border-radius:7px;padding:3px 10px;font:700 16px/1.55 ui-monospace,monospace}.card-head h3{font-size:1.13rem}
+.fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+label{display:block;color:#d6dce4;font-size:.86rem;min-width:0}.field{display:flex;align-items:center;background:#11151c;border:1px solid #3a4452;border-radius:8px;margin-top:4px;padding-right:9px;color:var(--muted);font-size:.75rem}
+input{width:100%;min-width:0;background:transparent;border:0;color:var(--text);padding:9px 8px;font:inherit;font-size:16px;font-variant-numeric:tabular-nums;border-radius:7px}
+input[aria-invalid=true]{outline:1px solid var(--bad)}
+.results{border-top:1px solid var(--line);margin-top:20px;padding-top:16px}
+.metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.metrics span{display:block;font-size:.8rem;color:var(--muted)}.metrics strong{display:block;font-size:clamp(1.2rem,3vw,1.75rem);line-height:1.35;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.status{font-size:.84rem;margin:10px 0;color:var(--good)}.status.alert{color:var(--bad)}.status.edge{color:var(--accent)}
+.bar{display:flex;height:9px;overflow:hidden;border-radius:8px;background:#394350;margin:13px 0 10px}.bar i{height:100%}
+.breakdown{margin:0;font-size:.84rem}.breakdown div{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;padding:4px 0}.breakdown dd{margin:0;text-align:right;overflow-wrap:anywhere;max-width:15ch;font-variant-numeric:tabular-nums}.dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:7px}
+.note,#comparison{padding:11px 0;color:var(--muted);font-size:.86rem}#comparison{color:var(--accent)}
+#cases{margin:24px 0 32px}#cases h2{margin-bottom:12px}.example h3{font-size:1rem;margin-bottom:8px}.example p{font-size:.9rem}.example strong{color:var(--accent)}
+footer{border-top:1px solid var(--line);padding:14px 0 23px;color:var(--muted);font-size:.82rem}
+[hidden]{display:none!important}
+@media(max-width:700px){.grid,.cases{grid-template-columns:minmax(0,1fr)}.hero{padding-top:30px}}
+@media(max-width:350px){.fields{grid-template-columns:minmax(0,1fr)}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/jvm-container-memory-budget/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="Java 容器内存预算与 OOM 自检计算器">
+<meta property="og:description" content="离线计算 Java 容器的堆、元空间、直接内存和线程栈预算，对比两套 JVM 配置，查看剩余余量，并区分 Java 堆溢出与容器触及内存上限。">
+<meta property="og:url" content="https://yyh12366.github.io/tools/jvm-container-memory-budget/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="Java 容器内存预算与 OOM 自检计算器">
+<meta name="twitter:description" content="离线计算 Java 容器的堆、元空间、直接内存和线程栈预算，对比两套 JVM 配置，查看剩余余量，并区分 Java 堆溢出与容器触及内存上限。">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<header><div class="brand"><span class="mark" aria-hidden="true">J</span>JVM 内存工具</div><a href="#cases">OOM 判读案例</a></header>
+<main>
+<section class="hero" aria-labelledby="title">
+<div class="eyebrow">JAVA / 容器运维</div>
+<h1 id="title">Java 容器内存预算<br>与 OOM 自检</h1>
+<p>给堆、元空间、直接内存和线程栈分配预算，查看容器还能留出多少余量。</p>
+</section>
+<section aria-labelledby="calculator">
+<div class="controls"><h2 id="calculator">配置与预算</h2><button id="toggle" type="button" aria-expanded="true" aria-controls="config-b">收起配置 B</button></div>
+<noscript><p>启用浏览器 JavaScript 后即可在本地计算。</p></noscript>
+<div class="grid" id="configs"></div>
+<p id="comparison" role="status"></p>
+<p class="note">线程栈为预算估算（线程数 × 单线程栈预算）。剩余空间还需覆盖 GC、JIT、JNI、其他原生分配及容器内其他进程。预算合计与运行时内存用量可能不同。</p>
+</section>
+<section id="cases" aria-labelledby="case-title">
+<h2 id="case-title">两种 OOM，两个虚构案例</h2>
+<div class="cases">
+<article class="example"><h3>Java 堆溢出</h3><p>容器上限 1,024 MiB，最大堆 384 MiB。容器内存用量约 700 MiB 时，JVM 无法在堆内为新对象分配空间，抛出 <strong>OutOfMemoryError: Java heap space</strong>。容器还有余量，排查可从 GC 和堆对象入手。</p></article>
+<article class="example"><h3>容器触及内存上限</h3><p>容器上限 1,024 MiB，堆实际用量约 520 MiB。直接内存、线程栈和其他用量推高容器内存，触及上限后进程被杀。Kubernetes 可能报告 <strong>OOMKilled</strong>，应结合容器内存指标和终止原因确认。</p></article>
+</div>
+</section>
+</main>
+<footer>计算在当前页面内完成。无网络请求、日志采集或本地留存。</footer>
+<script>
+'use strict';
+const fields = [
+  ['容器内存上限', 'MiB'],
+  ['最大堆', 'MiB'],
+  ['元空间预算', 'MiB'],
+  ['直接内存预算', 'MiB'],
+  ['线程数', '个'],
+  ['单线程栈预算', 'KiB']
+];
+const parts = [
+  ['最大堆', '#ffbd82'],
+  ['元空间预算', '#b9a8fa'],
+  ['直接内存预算', '#81c8fd'],
+  ['线程栈估算', '#82dbb5']
+];
+const format = new Intl.NumberFormat('zh-CN', { maximumFractionDigits: 3 });
+const mib = value => {
+  if (value > 0 && value < 0.001) return '<0.001 MiB';
+  if (value < 0 && value > -0.001) return '>−0.001 MiB';
+  return format.format(value) + ' MiB';
+};
+const configs = document.querySelector('#configs');
+const comparison = document.querySelector('#comparison');
+const toggle = document.querySelector('#toggle');
+let comparing = true;
+
+function createCard(name, defaults) {
+  const card = document.createElement('article');
+  card.id = 'config-' + name.toLowerCase();
+  card.className = 'card';
+  card.innerHTML = `
+    <div class="card-head"><span aria-hidden="true">${name}</span><h3>配置 ${name}</h3></div>
+    <div class="fields">${fields.map(([label, unit], index) => `
+      <label>${label}<span class="field">
+        <input type="number" aria-label="${label}（${unit}），配置 ${name}" min="0"
+          step="${index === 4 ? '1' : 'any'}" inputmode="${index === 4 ? 'numeric' : 'decimal'}"
+          autocomplete="off" required value="${defaults[index]}"><span aria-hidden="true">${unit}</span>
+      </span></label>`).join('')}</div>
+    <div class="results">
+      <div class="metrics"><div><span>已分配预算</span><strong data-total></strong></div>
+      <div><span>剩余余量</span><strong data-left></strong></div></div>
+      <p class="status" role="status"></p>
+      <div class="bar" aria-hidden="true"></div>
+      <dl class="breakdown">${parts.map(([label, color]) => `
+        <div><dt><span class="dot" style="background:${color}"></span>${label}</dt><dd></dd></div>`).join('')}</dl>
+    </div>`;
+  configs.append(card);
+  return card;
+}
+
+function calculate([limit, heap, meta, direct, threads, stack]) {
+  const budgets = [heap, meta, direct, threads * (stack / 1024)];
+  const total = budgets.reduce((sum, amount) => sum + amount, 0);
+  const difference = limit - total;
+  const remaining = Math.abs(difference) <= Number.EPSILON * Math.max(limit, total) * 4 ? 0 : difference;
+  return { limit, budgets, total, remaining };
+}
+
+function updateCard(card) {
+  const inputs = [...card.querySelectorAll('input')];
+  const values = inputs.map(input => input.valueAsNumber);
+  const valid = inputs.map((input, index) => input.validity.valid &&
+    Number.isFinite(values[index]) && (index !== 0 || values[index] > 0) &&
+    (index !== 4 || Number.isSafeInteger(values[index])));
+  inputs.forEach((input, index) => input.setAttribute('aria-invalid', String(!valid[index])));
+  const result = valid.every(Boolean) ? calculate(values) : null;
+  const usable = result && Number.isFinite(result.total);
+  const status = card.querySelector('.status');
+  card.querySelector('[data-total]').textContent = usable ? mib(result.total) : '—';
+  card.querySelector('[data-left]').textContent = usable ? mib(result.remaining) : '—';
+  const bar = card.querySelector('.bar');
+  bar.replaceChildren();
+  const amounts = card.querySelectorAll('dd');
+  amounts.forEach((amount, index) => {
+    amount.textContent = usable ? mib(result.budgets[index]) : '—';
+  });
+  status.className = 'status';
+  if (!usable) {
+    status.classList.add('alert');
+    status.textContent = result ? '合计超出可计算范围，请减小输入值。' :
+      '请填写有效数值。容器上限须大于零，线程数须为非负整数。';
+    return null;
+  }
+  const { limit, budgets, total, remaining } = result;
+  const above = parts.filter((_, index) => budgets[index] > limit).map(([label]) => label);
+  if (remaining < 0) {
+    status.classList.add('alert');
+    status.textContent = '合计超预算 ' + mib(-remaining) +
+      (above.length ? ' · 单项超过容器上限：' + above.join('、') : ' · 各单项均未超过容器上限');
+  } else if (remaining === 0) {
+    status.classList.add('edge');
+    status.textContent = '预算已用满，剩余余量为零';
+  } else {
+    status.textContent = '预算合计低于容器上限';
+  }
+  const scale = Math.max(limit, total);
+  budgets.forEach((amount, index) => {
+    const segment = document.createElement('i');
+    segment.style.width = (amount / scale * 100) + '%';
+    segment.style.backgroundColor = parts[index][1];
+    bar.append(segment);
+  });
+  return result;
+}
+
+const cardA = createCard('A', [1024, 512, 128, 96, 120, 512]);
+const cardB = createCard('B', [1024, 700, 128, 128, 160, 512]);
+
+function refresh() {
+  const a = updateCard(cardA);
+  const b = comparing ? updateCard(cardB) : null;
+  comparison.hidden = !comparing;
+  if (!comparing) return;
+  if (!a || !b) {
+    comparison.textContent = '两套配置均有效时显示余量差。';
+    return;
+  }
+  const diff = b.remaining - a.remaining;
+  comparison.textContent = !Number.isFinite(diff) ? '两套配置的余量差超出可显示范围。' :
+    diff === 0 ? '两套配置的剩余余量相同。' :
+    '配置 B 的剩余余量比 A ' + (diff > 0 ? '多 ' : '少 ') + mib(Math.abs(diff)) + '。';
+}
+
+configs.addEventListener('input', refresh);
+toggle.addEventListener('click', () => {
+  comparing = !comparing;
+  cardB.hidden = !comparing;
+  configs.classList.toggle('single', !comparing);
+  toggle.setAttribute('aria-expanded', String(comparing));
+  toggle.textContent = comparing ? '收起配置 B' : '对比配置 B';
+  refresh();
+});
+refresh();
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/docker-run-compose/"><span class="ghub-tag">Tools</span><span>Docker Run 转 Compose 配置工具</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/kubernetes-hpa-calculator/"><span class="ghub-tag">Tools</span><span>Kubernetes HPA 副本数计算器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/api-concurrency-calculator/"><span class="ghub-tag">Tools</span><span>API 并发计算器：QPS、响应时间与在途请求</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>
