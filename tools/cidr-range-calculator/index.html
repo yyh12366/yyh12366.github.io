@@ -1,0 +1,250 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Calculate an IPv4 subnet from an IP address and a CIDR prefix (/0 to /32). Get the subnet mask, network address, IP range, total addresses, and usable host rules for /31 and /32. Works offline.">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>IPv4 Subnet Calculator — CIDR Range, Network Address &amp; Subnet Mask</title>
+<style>
+:root{color-scheme:light;--paper:#f4f6f0;--ink:#132920;--muted:#4c6157;--line:#d6e0d5;--accent:#d5f47f;--green:#153d2e;--mono:ui-monospace,SFMono-Regular,Consolas,monospace}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.55 system-ui,sans-serif}
+.wrap{width:min(1100px,calc(100% - 48px));margin-inline:auto}
+header{background:#102f24;color:#fff;border-bottom:1px solid #355346}
+.brand{display:flex;align-items:center;gap:12px;min-height:65px;font-size:15px;font-weight:700;letter-spacing:-.01em}
+.mark{display:grid;grid-template-columns:repeat(2,5px);gap:3px;padding:8px;border-radius:8px;color:var(--accent);border:1px solid #698575}
+.mark i{width:5px;height:5px;background:currentColor;border-radius:1px}
+.mark i:last-child{opacity:.4}
+.hero{background-color:#102f24;background-image:radial-gradient(circle,#79978355 1px,transparent 1px);background-size:21px 21px;color:white;padding:45px 0 85px}
+.hero .wrap{position:relative}
+.eyebrow{font:700 12px/1.4 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:#466750;margin:0 0 13px}
+.hero .eyebrow{color:var(--accent)}
+h1{font-size:clamp(2.25rem,6vw,4.15rem);line-height:1.05;letter-spacing:-.064em;margin:0 0 17px}
+.hero p:last-child{color:#d6e5db;margin:0;max-width:550px}
+main{position:relative;margin-top:-45px !important;padding-bottom:34px}
+.workspace{display:grid;grid-template-columns:1fr 1.12fr;gap:16px;align-items:start}
+.panel{background:white;border:1px solid var(--line);border-radius:18px;padding:clamp(19px,3vw,30px);box-shadow:0 8px 22px #162e1e0a;min-width:0}
+h2{font-size:1.42rem;line-height:1.2;letter-spacing:-.035em;margin:0 0 9px}
+.help{color:var(--muted);font-size:.88rem;margin:0 0 23px}
+.inputs{display:grid;grid-template-columns:minmax(0,1fr) 90px;gap:12px}
+label{display:block;font-weight:700;font-size:.82rem;margin-bottom:6px}
+input{width:100%;min-height:47px;border:1px solid #aabcae;border-radius:8px;background:#f8faf7;color:var(--ink);padding:9px 11px;font:inherit;font-family:var(--mono)}
+input[aria-invalid=true]{border-color:#ad3926}
+.prefix{position:relative}
+.prefix span{position:absolute;left:11px;top:11px;color:var(--muted);font-family:var(--mono)}
+.prefix input{padding-left:25px}
+button{font:inherit;cursor:pointer}
+:focus-visible{outline:3px solid #397746;outline-offset:3px}
+.primary{width:100%;border:1px solid var(--green);border-radius:8px;padding:11px;background:var(--green);color:white;font-weight:700;margin-top:15px}
+.primary:hover{background:#245740}
+.error{font-size:.85rem;color:#982f20;margin:10px 0 0}
+.examples{border-top:1px solid var(--line);margin-top:24px;padding-top:17px}
+.examples h3{font-size:.82rem;margin:0 0 9px}
+.chips{display:flex;flex-wrap:wrap;gap:7px}
+.chips button{border:1px solid #c5d5c8;border-radius:7px;padding:6px 9px;background:#f3f7f1;color:#254a35;font:600 .78rem/1.4 var(--mono)}
+.chips button:hover{background:#e3efd9}
+.results{background:#fcfdfb}
+.result-head{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+.badge{padding:4px 8px;border-radius:6px;background:#e9f4d4;color:#29472d;font:700 .72rem/1.5 var(--mono);overflow-wrap:anywhere}
+dl{margin:12px 0 0}
+dl div{display:grid;grid-template-columns:1fr 1.4fr;gap:8px;padding:9px 0;border-bottom:1px solid var(--line);align-items:baseline}
+dt{color:var(--muted);font-size:.84rem}
+dd{margin:0;font:700 .87rem/1.5 var(--mono);text-align:right;overflow-wrap:anywhere}
+.usable{margin:15px 0 0;background:#eaf2e8;border-radius:9px;padding:12px 13px;font-size:.81rem;color:#294739}
+.guide{margin-top:24px;padding:6px 0 0}
+.guide-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:13px}
+.guide article{border-top:2px solid #a9c1a9;padding:11px 0 0}
+.guide h3{font-size:.91rem;margin:0 0 4px}
+.guide p{font-size:.84rem;color:var(--muted);margin:0}
+footer{border-top:1px solid var(--line);padding:15px 0;color:var(--muted);font-size:.8rem}
+@media(max-width:740px){.workspace{grid-template-columns:1fr}.hero{padding-top:35px}.guide-grid{grid-template-columns:1fr}}
+@media(max-width:370px){.wrap{width:calc(100% - 28px)}dl div{grid-template-columns:1fr}dd{text-align:left}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/cidr-range-calculator/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="IPv4 Subnet Calculator — CIDR Range, Network Address &amp; Subnet Mask">
+<meta property="og:description" content="Calculate an IPv4 subnet from an IP address and a CIDR prefix (/0 to /32). Get the subnet mask, network address, IP range, total addresses, and usable host r…">
+<meta property="og:url" content="https://yyh12366.github.io/tools/cidr-range-calculator/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="IPv4 Subnet Calculator — CIDR Range, Network Address &amp; Subnet Mask">
+<meta name="twitter:description" content="Calculate an IPv4 subnet from an IP address and a CIDR prefix (/0 to /32). Get the subnet mask, network address, IP range, total addresses, and usable host r…">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<header><div class="wrap brand"><span class="mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>Subnet Calculator</div></header>
+<section class="hero">
+  <div class="wrap">
+    <p class="eyebrow">IPv4 addressing</p>
+    <h1>IPv4 Subnet Calculator</h1>
+    <p>Enter an IPv4 address and CIDR prefix to find its subnet mask, network address, and full address range.</p>
+  </div>
+</section>
+<main class="wrap">
+  <div class="workspace">
+    <section class="panel" aria-labelledby="input-heading">
+      <h2 id="input-heading">Subnet input</h2>
+      <p class="help">Use dotted decimal and a prefix from /0 to /32.</p>
+      <form id="calculator" autocomplete="off">
+        <div class="inputs">
+          <div>
+            <label for="address">IPv4 address</label>
+            <input id="address" value="192.0.2.130" maxlength="32" spellcheck="false" aria-describedby="error">
+          </div>
+          <div>
+            <label for="prefix">CIDR prefix</label>
+            <div class="prefix"><span aria-hidden="true">/</span><input id="prefix" value="24" inputmode="numeric" maxlength="4" aria-describedby="error"></div>
+          </div>
+        </div>
+        <button class="primary" type="submit">Calculate subnet</button>
+        <p class="error" id="error" role="alert" hidden></p>
+      </form>
+      <div class="examples">
+        <h3>Try an example</h3>
+        <div class="chips">
+          <button type="button" data-ip="192.0.2.130" data-prefix="0">/0</button>
+          <button type="button" data-ip="192.0.2.130" data-prefix="24">/24</button>
+          <button type="button" data-ip="198.51.100.11" data-prefix="31">/31</button>
+          <button type="button" data-ip="203.0.113.42" data-prefix="32">/32</button>
+          <button type="button" data-ip="192.0.2.256" data-prefix="24">Invalid octet</button>
+        </div>
+      </div>
+      <noscript><p class="error">Enable JavaScript to calculate subnets in this browser.</p></noscript>
+    </section>
+    <section class="panel results" aria-labelledby="results-heading">
+      <div class="result-head">
+        <h2 id="results-heading">Subnet results</h2>
+        <span class="badge" id="cidr" hidden></span>
+      </div>
+      <div aria-live="polite" aria-atomic="true">
+        <p class="help" id="empty">Enter a valid address and prefix to see the results.</p>
+        <div id="result-data" hidden>
+          <dl>
+            <div><dt>Subnet mask</dt><dd id="mask"></dd></div>
+            <div><dt>Network address</dt><dd id="network"></dd></div>
+            <div><dt>Address range start</dt><dd id="first"></dd></div>
+            <div><dt>Address range end</dt><dd id="last"></dd></div>
+            <div><dt>Total addresses</dt><dd id="total"></dd></div>
+          </dl>
+          <p class="usable" id="usable"></p>
+        </div>
+      </div>
+    </section>
+  </div>
+  <section class="guide" aria-labelledby="guide-heading">
+    <h2 id="guide-heading">Usable address rules</h2>
+    <div class="guide-grid">
+      <article><h3>/0–/30 · Conventional subnet</h3><p>The first address is the network address and the last is the broadcast address. The conventional host count excludes both. Special-use ranges can impose further limits.</p></article>
+      <article><h3>/31 · Point-to-point link</h3><p>Both addresses can serve as endpoints on a point-to-point link under RFC 3021. There is no directed broadcast address on that link.</p></article>
+      <article><h3>/32 · Single host</h3><p>The sole address identifies one host. The range starts and ends at that address, with no separate broadcast address.</p></article>
+    </div>
+  </section>
+</main>
+<footer><div class="wrap">Runs locally in your browser.</div></footer>
+<script>
+'use strict';
+
+const byId = id => document.getElementById(id);
+const address = byId('address');
+const prefix = byId('prefix');
+const count = new Intl.NumberFormat('en-US');
+
+function toAddress(number) {
+  return [24, 16, 8, 0].map(shift => (number >>> shift) & 255).join('.');
+}
+
+function calculate() {
+  const octets = address.value.trim().split('.');
+  const prefixText = prefix.value.trim().replace(/^\//, '');
+  const validAddress = octets.length === 4 &&
+    octets.every(octet => /^(0|[1-9][0-9]{0,2})$/.test(octet) && Number(octet) <= 255);
+  const bits = Number(prefixText);
+  const validPrefix = /^[0-9]{1,2}$/.test(prefixText) && bits <= 32;
+  const valid = validAddress && validPrefix;
+  const error = byId('error');
+  address.setAttribute('aria-invalid', String(!validAddress));
+  prefix.setAttribute('aria-invalid', String(!validPrefix));
+  error.textContent = [
+    validAddress ? '' : 'Enter four octets from 0 to 255 without leading zeros.',
+    validPrefix ? '' : 'Enter a whole-number CIDR prefix from 0 to 32.'
+  ].filter(Boolean).join(' ');
+  error.hidden = valid;
+  byId('result-data').hidden = !valid;
+  byId('cidr').hidden = !valid;
+  byId('empty').hidden = valid;
+  if (!valid) return;
+
+  const numericAddress = octets.reduce((number, octet) => number * 256 + Number(octet), 0);
+  const total = 2 ** (32 - bits);
+  const first = Math.floor(numericAddress / total) * total;
+  const last = first + total - 1;
+  byId('mask').textContent = toAddress(2 ** 32 - total);
+  byId('network').textContent = toAddress(first);
+  byId('first').textContent = toAddress(first);
+  byId('last').textContent = toAddress(last);
+  byId('total').textContent = count.format(total);
+  byId('cidr').textContent = toAddress(first) + '/' + bits;
+
+  let usable = 'Conventional host range: ' + toAddress(first + 1) + ' – ' +
+    toAddress(last - 1) + ' (' + count.format(total - 2) + ' addresses before special-use restrictions).';
+  if (bits === 31) usable = 'Point-to-point endpoints: ' + toAddress(first) +
+    ' and ' + toAddress(last) + ' (2 usable addresses under RFC 3021).';
+  if (bits === 32) usable = 'Single host: ' + toAddress(first) + ' (1 address).';
+  byId('usable').textContent = usable;
+}
+
+byId('calculator').addEventListener('submit', event => {
+  event.preventDefault();
+  calculate();
+  document.querySelector('[aria-invalid="true"]')?.focus();
+});
+document.querySelectorAll('[data-ip]').forEach(button => {
+  button.addEventListener('click', () => {
+    address.value = button.dataset.ip;
+    prefix.value = button.dataset.prefix;
+    calculate();
+  });
+});
+calculate();
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/cors-header-checker/"><span class="ghub-tag">Tools</span><span>CORS 响应头与预检检查器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/css-flexbox-playground/"><span class="ghub-tag">Tools</span><span>CSS Flexbox 布局实时生成器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/bandwidth-transfer-calculator/"><span class="ghub-tag">Tools</span><span>下载与上传传输时间计算器</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>
