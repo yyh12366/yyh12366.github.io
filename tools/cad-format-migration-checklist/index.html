@@ -1,0 +1,415 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="换 CAD 软件前，用 DWG、DXF、STEP 或 IGES 生成二维图纸与三维模型迁移验收清单，逐项记录通过或待复核，并离线下载 Markdown。">
+<title>CAD换软件前的DWG与STEP兼容自检 | CAD 迁移工作台</title>
+<style>
+:root{color-scheme:light;--navy:#101e2c;--ink:#182a39;--muted:#526371;--line:#d9e1e4;--paper:#f2f5f5;--amber:#ffd579;--teal:#176251;--mono:ui-monospace,Consolas,monospace}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:system-ui,"PingFang SC","Microsoft YaHei",sans-serif;line-height:1.6}
+button,select{font:inherit}
+button,select,input{accent-color:var(--teal)}
+button,select{cursor:pointer}
+:focus-visible{outline:3px solid #298e92;outline-offset:3px}
+.wrap{width:min(1180px,calc(100% - 64px));margin-inline:auto}
+header,.hero{background:var(--navy);color:white}
+header{border-bottom:1px solid #334654}
+.top{min-height:66px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.brand,.offline{display:flex;align-items:center;gap:10px}
+.brand{font-weight:750;letter-spacing:.04em}
+.mark{display:grid;place-items:center;width:32px;height:32px;border-radius:8px;background:var(--amber);color:var(--navy);font-size:23px;line-height:1}
+.offline{color:#c5d4dd;font-size:13px;white-space:nowrap}
+.offline::before{content:"";width:7px;height:7px;border-radius:50%;background:#81d9bb}
+.hero{overflow:hidden}
+.hero-inner{display:grid;grid-template-columns:1.12fr 1fr;align-items:center;gap:28px;padding-block:37px 42px}
+.eyebrow{color:var(--amber);font:700 12px var(--mono);letter-spacing:.2em}
+h1,h2,h3,p{margin:0}
+h1{font-size:clamp(30px,4.1vw,54px);line-height:1.2;letter-spacing:-.055em;margin:13px 0 16px;font-weight:800}
+.hero p{color:#c5d4dd;font-size:14px;max-width:43ch}
+.figure{margin:0;position:relative;overflow:hidden;border:1px solid #3b5360;border-radius:10px;background-color:#142635;background-image:linear-gradient(#5ca2a51e 1px,transparent 1px),linear-gradient(90deg,#5ca2a51e 1px,transparent 1px);background-size:20px 20px}
+canvas{width:100%;height:auto;display:block}
+.figure figcaption{position:absolute;right:12px;bottom:8px;color:#bad2d8;font:11px var(--mono);letter-spacing:.1em}
+.workspace{display:grid;grid-template-columns:330px minmax(0,1fr);align-items:start;gap:22px;padding-block:26px 32px}
+.panel{background:white;border:1px solid var(--line);border-radius:12px;box-shadow:0 3px 10px #16273508;min-width:0}
+.config{padding:23px}
+h2{font-size:22px;letter-spacing:-.04em;line-height:1.3}
+.sub{font-size:13px;color:var(--muted);margin-top:6px}
+fieldset{margin:20px 0 0;padding:0;border:0;min-width:0}
+legend,.label{font-size:13px;font-weight:750;margin-bottom:8px;padding:0;display:block}
+.segment,.formats{display:grid;gap:6px}
+.segment{grid-template-columns:1fr 1fr;padding:4px;background:var(--paper);border-radius:8px}
+.formats{grid-template-columns:repeat(4,1fr)}
+.choice{position:relative;min-width:0}
+.choice input{position:absolute;opacity:0;width:1px;height:1px}
+.choice span{display:block;text-align:center;padding:8px 3px;font-size:13px;border-radius:6px;border:1px solid transparent;cursor:pointer}
+.segment .choice input:checked+span{background:white;border-color:var(--line);font-weight:750;box-shadow:0 1px 3px #0001}
+.formats .choice span{border-color:var(--line);font-family:var(--mono)}
+.formats .choice input:checked+span{background:#e8f5ef;border-color:var(--teal);color:var(--teal);font-weight:750}
+.choice input:focus-visible+span{outline:3px solid #298e92;outline-offset:2px}
+.hint{color:var(--muted);font-size:12px;margin-top:8px;min-height:38px}
+.options{display:grid;grid-template-columns:1fr 1fr;gap:6px 8px}
+.option{display:flex;align-items:center;gap:7px;min-height:36px;font-size:13px;cursor:pointer}
+.option input{width:17px;height:17px;margin:0;flex:none}
+.config-foot{margin-top:19px;padding-top:15px;border-top:1px solid var(--line);font-size:12px;color:var(--muted)}
+.results-head{padding:21px 23px 16px;border-bottom:1px solid var(--line)}
+.heading-row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.download{background:var(--amber);color:#242517;border:1px solid #ecc263;border-radius:7px;padding:9px 12px;font-size:13px;font-weight:750}
+.download:hover{background:#ffcb59}
+.progress-line{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:5px 12px;margin-top:17px;font-size:12px;color:var(--muted)}
+#progress-text{font-weight:750;color:var(--teal)}
+progress{display:block;width:100%;height:6px;margin-top:7px;border:0;border-radius:99px;overflow:hidden;background:#e7edef;color:var(--teal);appearance:none}
+progress::-webkit-progress-bar{background:#e7edef}
+progress::-webkit-progress-value{background:var(--teal)}
+progress::-moz-progress-bar{background:var(--teal)}
+.stages{padding:0 23px}
+.stage{padding-top:16px}
+.stage+.stage{border-top:1px solid var(--line)}
+.stage-head{display:flex;align-items:center;gap:9px;margin-bottom:6px}
+.stage-head span{color:var(--teal);background:#e9f4ef;border-radius:5px;padding:4px 6px;font:700 12px var(--mono)}
+h3{font-size:15px}
+ol{margin:0;padding:0;list-style:none}
+.item{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:14px;align-items:center;padding:10px 0}
+.item+.item{border-top:1px solid #edf1f2}
+.item strong{display:block;font-size:14px}
+.item p{font-size:12px;color:var(--muted);margin-top:2px}
+.item select{border:1px solid var(--line);background:var(--paper);color:var(--ink);border-radius:6px;padding:7px 6px;font-size:12px;min-height:35px}
+.item select[data-status="pass"]{color:var(--teal);background:#e8f5ef;border-color:#98c7b9}
+.item select[data-status="review"]{color:#714600;background:#fff4d9;border-color:#e0c180}
+.stage ol{padding-bottom:9px}
+.example{margin:4px 23px 21px;padding:10px 12px;background:var(--paper);border-radius:6px;font-size:12px;color:var(--muted)}
+footer{border-top:1px solid var(--line);padding:16px 0 22px;color:var(--muted);font-size:12px}
+noscript p{padding-block:12px}
+@media(max-width:840px){.wrap{width:calc(100% - 36px)}.workspace{grid-template-columns:265px minmax(0,1fr);gap:14px}.config,.results-head{padding-inline:16px}.stages{padding-inline:16px}.example{margin-inline:16px}}
+@media(max-width:670px){.workspace,.hero-inner{grid-template-columns:1fr}.hero-inner{gap:19px;padding-block:25px}.figure{max-width:520px}.workspace{padding-block:16px 22px}.config{padding:17px}.top{min-height:55px}.config-foot{margin-top:12px}.options{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:360px){.wrap{width:calc(100% - 24px)}.item{gap:7px}.download{padding-inline:8px}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/cad-format-migration-checklist/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="CAD换软件前的DWG与STEP兼容自检 | CAD 迁移工作台">
+<meta property="og:description" content="换 CAD 软件前，用 DWG、DXF、STEP 或 IGES 生成二维图纸与三维模型迁移验收清单，逐项记录通过或待复核，并离线下载 Markdown。">
+<meta property="og:url" content="https://yyh12366.github.io/tools/cad-format-migration-checklist/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="CAD换软件前的DWG与STEP兼容自检 | CAD 迁移工作台">
+<meta name="twitter:description" content="换 CAD 软件前，用 DWG、DXF、STEP 或 IGES 生成二维图纸与三维模型迁移验收清单，逐项记录通过或待复核，并离线下载 Markdown。">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<header><div class="wrap top"><div class="brand"><span class="mark" aria-hidden="true">⌖</span> CAD 迁移工作台</div><div class="offline">离线可用</div></div></header>
+<section class="hero" aria-labelledby="page-title">
+  <div class="wrap hero-inner">
+    <div>
+      <div class="eyebrow">DWG / DXF / STEP / IGES</div>
+      <h1 id="page-title">CAD 换软件前的<br>文件兼容自检</h1>
+      <p>选定交换格式和必保内容，生成从源软件导出到目标软件验收的清单。</p>
+    </div>
+    <figure class="figure" aria-hidden="true"><canvas id="drawing" width="880" height="364"></canvas><figcaption id="drawing-caption"></figcaption></figure>
+  </div>
+</section>
+<main class="wrap workspace">
+  <section class="panel config" aria-labelledby="config-title">
+    <h2 id="config-title">迁移配置</h2>
+    <p class="sub">按目标软件支持的格式配置。</p>
+    <fieldset>
+      <legend>文件类型</legend>
+      <div class="segment">
+        <label class="choice"><input type="radio" name="kind" value="2d" checked><span>二维图纸</span></label>
+        <label class="choice"><input type="radio" name="kind" value="3d"><span>三维模型</span></label>
+      </div>
+    </fieldset>
+    <fieldset><legend>交换格式</legend><div class="formats" id="formats"></div><p class="hint" id="hint"></p></fieldset>
+    <fieldset><legend>需要保留的内容</legend><div class="options" id="options"></div></fieldset>
+    <p class="config-foot">切换配置会即时更新清单。标记在当前页面内有效，刷新后重置。</p>
+  </section>
+  <section class="panel" aria-labelledby="checklist-title">
+    <div class="results-head">
+      <div class="heading-row"><div><h2 id="checklist-title">迁移验收清单</h2><p class="sub" id="selection"></p></div><button class="download" id="download" type="button">↓ 下载 Markdown</button></div>
+      <div class="progress-line"><span id="progress-text" role="status"></span><span id="status-counts"></span></div>
+      <progress id="progress" aria-label="通过进度" max="1" value="0"></progress>
+    </div>
+    <div class="stages" id="stages"></div>
+    <p class="example" id="example"></p>
+  </section>
+  <noscript><p>请启用 JavaScript 以生成清单和下载 Markdown。</p></noscript>
+</main>
+<footer><div class="wrap">清单由浏览器在本地生成。页面无文件上传、数据采集或持久化存储。</div></footer>
+<script>
+"use strict";
+const formats = {
+  DWG: ["确认 DWG 版本与对象支持", "根据目标软件支持的 DWG 版本导出。对专用对象，用通用实体副本测试代理对象能否显示与编辑。"],
+  DXF: ["确认 DXF 版本与编码", "确认目标软件支持的 DXF 版本和 ASCII／二进制类型，抽查中文、样条及填充。"],
+  STEP: ["确认 STEP 应用协议", "按双方支持选择 AP203、AP214 或 AP242，核对导出单位和实体／曲面选项。"],
+  IGES: ["确认 IGES 实体与曲面选项", "核对目标对修剪曲面、曲线和实体的支持，记下缝合公差，重开后检查开边。"]
+};
+const checks = {
+  "图层": ["记录图层名称、开关、冻结状态及颜色和线型。", "查看图层映射及是否发生合并或改名。", "对照关键层的可见性、线宽和实体数量。"],
+  "字体": ["记录 SHX／TrueType 字体及允许分发的替代方案。", "检查缺失字体提示、中文和特殊符号。", "对照字宽、换行、对齐与尺寸文字的位置。"],
+  "外部参照": ["整理参照及嵌套依赖，确认相对路径；按约定打包或绑定。", "在独立目录打开，检查参照是否解析、定位与比例是否正确。", "对照装载状态、裁剪边界和可见内容；绑定方案则检查合并后的对象。"],
+  "块与属性": ["记录常用块、插入点、比例及属性值。", "检查块是否保留定义，动态块是否被转成静态表示。", "抽查属性值、可见性及实例的定位。"],
+  "标注与布局": ["记录标注样式、布局、视口比例和出图设置。", "重开后查看标注关联性和图纸空间视口。", "对照关键尺寸、打印比例与页面边界。"],
+  "颜色与线型": ["记录对象颜色、线型和打印样式。", "检查对象属性继承、线型定义和打印预览。", "对照关键线段和出图时的颜色、线宽与虚实。"],
+  "装配结构": ["记录零件层级、实例数量及位置，检查导出是否保留结构。", "检查组件树和重复实例，确认有无被扁平化。", "对照层级、件数、位置与方向；约束如需使用，再单独验证。"],
+  "实体与曲面": ["记录实体和曲面数量及几何公差。", "运行目标软件的几何检查，查看缝隙、坏面和开放边。", "对照实体数量、关键尺寸；封闭实体再核对体积。"],
+  "颜色与名称": ["记录零件名称及关键面的颜色。", "检查零件名、实例名和颜色映射。", "抽查关键零件及面级颜色是否一致。"],
+  "坐标与基准": ["记录原点、轴向及必要基准，并确认格式支持的导出项。", "检查坐标轴方向、模型原点及保留的基准。", "对照关键定位点、轴向和参考平面的位置。"],
+  "PMI 与注释": ["记录必须交付的尺寸、公差和注释，确认双方支持的交换方式。", "检查注释是否导入及尺寸能否查询。", "对照注释内容、可见性及其关联几何；缺失项标为待复核。"]
+};
+const kinds = {
+  "2d": {name:"二维图纸", format:"DWG", options:["图层","字体","外部参照","块与属性","标注与布局","颜色与线型"], example:"虚构示例：支架布置图的基准长度为 100 mm。重开后可先量取基准长度，再检查图层和文字。"},
+  "3d": {name:"三维模型", format:"STEP", options:["装配结构","实体与曲面","颜色与名称","坐标与基准","PMI 与注释"], example:"虚构示例：定位组件含底座和盖板共 2 个零件。重开后可先核对零件数量、位置和定位孔直径。"}
+};
+const stageNames = ["从源软件导出","在目标软件重开","对照验收"];
+const states = {pending:"未检查",pass:"通过",review:"待复核"};
+const selections = Object.fromEntries(Object.entries(kinds).map(([key, value]) => [key, {format:value.format, options:new Set(value.options.slice(0, 3))}]));
+const grades = new Map();
+const byId = id => document.getElementById(id);
+let kind = "2d";
+let sections = [];
+
+function element(tag, content, className) {
+  const node = document.createElement(tag);
+  if (content) node.textContent = content;
+  if (className) node.className = className;
+  return node;
+}
+
+function renderConfig() {
+  const config = selections[kind];
+  byId("formats").replaceChildren(...Object.keys(formats).map(format => {
+    const label = element("label", "", "choice");
+    const input = element("input");
+    Object.assign(input, {type:"radio", name:"format", value:format, checked:format === config.format});
+    input.addEventListener("change", () => {
+      config.format = format;
+      renderChecklist();
+    });
+    label.append(input, element("span", format));
+    return label;
+  }));
+  byId("options").replaceChildren(...kinds[kind].options.map(option => {
+    const label = element("label", "", "option");
+    const input = element("input");
+    Object.assign(input, {type:"checkbox", checked:config.options.has(option)});
+    input.addEventListener("change", () => {
+      if (input.checked) config.options.add(option);
+      else config.options.delete(option);
+      renderChecklist();
+    });
+    label.append(input, element("span", option));
+    return label;
+  }));
+}
+
+function renderChecklist() {
+  const config = selections[kind];
+  const format = config.format;
+  const formatNote = {
+    DWG:kind === "3d" ? "先确认目标软件可导入 DWG 三维实体，专用对象可能需要转换。" : "先确认目标软件支持的 DWG 版本。",
+    DXF:kind === "3d" ? "先确认目标软件支持所用 DXF 三维实体类型。" : "检查目标软件支持的 DXF 版本和编码。",
+    STEP:kind === "2d" ? "先确认双方支持 STEP 曲线交换，图层、标注和布局可能丢失。" : "先确认双方支持的 STEP 应用协议。",
+    IGES:kind === "2d" ? "先确认目标软件可读取 IGES 曲线，版式和标注可能丢失。" : "IGES 常用于曲面和曲线，装配层级可能无法保留。"
+  };
+  byId("hint").textContent = formatNote[format];
+  byId("selection").textContent = kinds[kind].name + " · " + format + " · " + config.options.size + " 项必保内容";
+  byId("example").textContent = kinds[kind].example;
+
+  const baseline = [
+    [["记录源文件基准", "保留源文件副本，记下单位和至少一个可量测的关键尺寸。"], formats[format]],
+    [["用目标软件打开导出件", "在独立目录打开，核对单位与缩放比例，查看导入日志中的警告及跳过对象。"]],
+    [["核对尺寸与方向", "量测同一基准尺寸，对照坐标方向、范围及项目允许偏差；有缺失或超差时保留待复核状态。"]]
+  ];
+  sections = baseline.map((rows, index) => {
+    const items = rows.map(([title, detail]) => ({title, detail, id:"base:" + title}));
+    kinds[kind].options.filter(option => config.options.has(option)).forEach(option => {
+      const actions = ["记录", "检查", "核对"];
+      items.push({title:actions[index] + option, detail:checks[option][index], id:"option:" + option});
+    });
+    return items.map(item => ({...item, id:[kind, format, index, item.id].join("/")}));
+  });
+
+  byId("stages").replaceChildren(...sections.map((items, index) => {
+    const section = element("section", "", "stage");
+    const heading = element("div", "", "stage-head");
+    heading.append(element("span", String(index + 1).padStart(2,"0")), element("h3", stageNames[index]));
+    const list = element("ol");
+    list.append(...items.map(item => {
+      const row = element("li", "", "item");
+      const copy = element("div");
+      copy.append(element("strong", item.title), element("p", item.detail));
+      const select = element("select");
+      select.setAttribute("aria-label", stageNames[index] + " · " + item.title + "的状态");
+      Object.entries(states).forEach(([value, label]) => {
+        const option = element("option", label);
+        option.value = value;
+        select.append(option);
+      });
+      select.value = grades.get(item.id) || "pending";
+      select.dataset.status = select.value;
+      select.addEventListener("change", () => {
+        grades.set(item.id, select.value);
+        select.dataset.status = select.value;
+        updateProgress();
+      });
+      row.append(copy, select);
+      return row;
+    }));
+    section.append(heading, list);
+    return section;
+  }));
+  updateProgress();
+  draw(format);
+}
+
+function updateProgress() {
+  const items = sections.flat();
+  const passed = items.filter(item => grades.get(item.id) === "pass").length;
+  const review = items.filter(item => grades.get(item.id) === "review").length;
+  byId("progress-text").textContent = "已通过 " + passed + " / " + items.length;
+  byId("status-counts").textContent = "待复核 " + review + " · 未检查 " + (items.length - passed - review);
+  byId("progress").max = items.length;
+  byId("progress").value = passed;
+}
+
+function draw(format) {
+  const canvas = byId("drawing");
+  const ctx = canvas.getContext("2d");
+  byId("drawing-caption").textContent = kinds[kind].name + " / " + format;
+  if (!ctx) return;
+  ctx.setTransform(2,0,0,2,0,0);
+  ctx.clearRect(0,0,440,182);
+  function line(points, color = "#a1dad9", fill) {
+    ctx.beginPath();
+    points.forEach(([x,y], i) => i ? ctx.lineTo(x,y) : ctx.moveTo(x,y));
+    if (fill) {
+      ctx.closePath();
+      ctx.fillStyle = fill;
+      ctx.fill();
+    }
+    ctx.strokeStyle = color;
+    ctx.stroke();
+  }
+  function circle(x,y,r) {
+    ctx.beginPath();
+    ctx.arc(x,y,r,0,Math.PI * 2);
+    ctx.strokeStyle = "#a1dad9";
+    ctx.stroke();
+  }
+  ctx.font = "10px monospace";
+  ctx.fillStyle = "#ffd579";
+  line([[48,147],[24,147],[24,122]],"#ffd579");
+  ctx.fillText("X",50,151);
+  ctx.fillText("Y",21,118);
+  if (kind === "2d") {
+    line([[91,60],[106,46],[332,46],[348,61],[348,117],[332,132],[106,132],[91,117],[91,60]], "#a1dad9", "#193944");
+    line([[106,65],[333,65],[333,114],[106,114],[106,65]]);
+    [130,309].forEach(x => {circle(x,89,12);circle(x,89,6);});
+    circle(220,89,28);
+    circle(220,89,21);
+    ctx.setLineDash([6,4]);
+    line([[82,89],[356,89]],"#74a1a8");
+    line([[220,37],[220,138]],"#74a1a8");
+    ctx.setLineDash([]);
+    line([[91,53],[91,24],[348,24],[348,53]],"#ffd579");
+    line([[97,21],[91,24],[97,27]],"#ffd579");
+    line([[342,21],[348,24],[342,27]],"#ffd579");
+    ctx.fillText("100 mm",200,19);
+    line([[313,97],[365,121],[405,121]],"#ffd579");
+    ctx.fillText("⌀ 8",377,115);
+  } else {
+    line([[89,104],[226,50],[354,91],[217,148]],"#a1dad9","#234b55");
+    line([[89,104],[217,148],[217,161],[89,117]],"#a1dad9","#19313d");
+    line([[217,148],[354,91],[354,104],[217,161]],"#a1dad9","#1a3c48");
+    line([[155,76],[222,102],[222,126],[155,101]],"#a1dad9","#19313d");
+    line([[222,102],[287,74],[287,98],[222,126]],"#a1dad9","#1a3c48");
+    line([[155,76],[220,49],[287,74],[222,102]],"#a1dad9","#2a5864");
+    ctx.beginPath();
+    ctx.ellipse(221,75,19,8,0,0,Math.PI*2);
+    ctx.stroke();
+    line([[247,67],[289,38],[370,38]],"#ffd579");
+    ctx.fillText("⌀ 8",340,32);
+    line([[112,105],[71,89],[48,89]],"#ffd579");
+    ctx.fillText("2 PCS",43,82);
+  }
+}
+
+document.querySelectorAll('input[name="kind"]').forEach(input => {
+  input.addEventListener("change", () => {
+    kind = input.value;
+    renderConfig();
+    renderChecklist();
+  });
+});
+byId("download").addEventListener("click", () => {
+  const config = selections[kind];
+  const items = sections.flat();
+  const passed = items.filter(item => grades.get(item.id) === "pass").length;
+  const review = items.filter(item => grades.get(item.id) === "review").length;
+  const markdown = [
+    "# CAD 迁移验收清单", "",
+    "- 文件类型：" + kinds[kind].name,
+    "- 交换格式：" + config.format,
+    "- 需要保留：" + ([...config.options].join("、") || "未选附加项"),
+    "- 状态：通过 " + passed + " 项，待复核 " + review + " 项，未检查 " + (items.length - passed - review) + " 项",
+    "", byId("hint").textContent, "",
+    ...sections.flatMap((items, index) => [
+      "## " + stageNames[index], "",
+      ...items.map(item => {
+        const status = grades.get(item.id) || "pending";
+        return "- [" + (status === "pass" ? "x" : " ") + "] **" + states[status] + "** · " + item.title + "。 " + item.detail;
+      }), ""
+    ])
+  ].join("\n");
+  const url = URL.createObjectURL(new Blob([markdown], {type:"text/markdown;charset=utf-8"}));
+  const link = element("a");
+  link.href = url;
+  link.download = "cad-migration-" + config.format.toLowerCase() + "-" + kind + ".md";
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+});
+renderConfig();
+renderChecklist();
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/mysql-explain-visualizer/"><span class="ghub-tag">Tools</span><span>MySQL EXPLAIN 执行计划可视化工具</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/llm-weight-vram-calculator/"><span class="ghub-tag">Tools</span><span>本地大模型权重显存计算器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/annual-leave-bridge-planner/"><span class="ghub-tag">Tools</span><span>年假怎么拼周末？连休排期计算器</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>

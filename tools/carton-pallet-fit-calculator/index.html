@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="输入纸箱外尺寸、单箱重量、托盘尺寸及堆码和载重限制，比较两种平面朝向的每层箱数、可堆层数、总箱数和余量，查看等比例俯视图并打印方案。">
+<title>纸箱托盘码放与载重计算器｜托盘规划工具</title>
+<style>
+:root{color-scheme:light;--ink:#192928;--muted:#526661;--line:#dce5df;--accent:#0f654d;--paper:#f4f7f3;--unit:#c0e5cd}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.55 system-ui,"PingFang SC",sans-serif}button,input{font:inherit}button{cursor:pointer}h1,h2,h3,p{margin:0}.wrap{width:min(1180px,calc(100% - 48px));margin:auto}
+header{background:#132b28;color:#f4fff8;border-bottom:4px solid #9ed8b1;padding:19px 0 27px}.brand{display:flex;align-items:center;gap:10px;color:#abddbd;font-weight:700;font-size:13px;letter-spacing:.12em}.brand i{width:23px;height:19px;display:inline-block;border:2px solid;border-radius:3px;background:repeating-linear-gradient(90deg,transparent 0 4px,currentColor 4px 6px)}h1{font-size:clamp(25px,4vw,41px);letter-spacing:-.045em;line-height:1.2;margin:15px 0 8px}header p{color:#c1d5cd}
+.layout{display:grid;grid-template-columns:315px minmax(0,1fr);gap:22px;padding-block:24px;align-items:start}.card{background:white;border:1px solid var(--line);border-radius:16px;box-shadow:0 4px 12px #19292808}.inputs{padding:19px}.bar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}h2{font-size:19px;line-height:1.3}h3,legend{font-size:14px;font-weight:750}.action{border:1px solid var(--line);background:white;color:var(--accent);padding:7px 11px;border-radius:8px;font-weight:700}.action:hover{background:#e9f5ed}.primary{background:var(--accent);color:white;border-color:var(--accent)}.primary:hover{background:#104f3e}.primary:disabled{opacity:.47;cursor:default}
+fieldset{border:0;border-top:1px solid var(--line);padding:9px 0 0;margin:15px 0 0;min-width:0}legend{padding:0 7px 0 0}.fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.field{font-size:12px;font-weight:650;display:block}.control{position:relative;display:block;margin-top:4px}.control input{width:100%;border:1px solid #cbd9d1;border-radius:8px;padding:8px 34px 8px 9px;background:#fbfdfb;color:var(--ink);font-size:14px;font-variant-numeric:tabular-nums}.control span{position:absolute;right:9px;top:50%;transform:translateY(-50%);color:var(--muted);pointer-events:none}input[type=number]{appearance:textfield}input::-webkit-inner-spin-button{appearance:none}input:focus-visible,button:focus-visible,.scroll:focus-visible{outline:2px solid #17885f;outline-offset:2px}input[aria-invalid=true]{border-color:#ad402c}.check{display:flex;gap:8px;align-items:center;min-height:33px;font-size:13px}.check input{accent-color:var(--accent);width:17px;height:17px;margin:0}
+.results{display:grid;gap:15px}.error{color:#922f21;font-size:13px}.error:empty{display:none}.summary{background:#e4f2e7;border:1px solid #cedfd1;border-radius:14px;padding:11px 14px;font-size:14px}.summary strong{color:#15583f}.summary[hidden]{display:none}.plans{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.plan{padding:13px;min-width:0}.plan.best{border-color:#75a88a}.tag{font-size:11px;font-weight:700;color:#115640;background:#e3f3e8;padding:3px 7px;border-radius:5px}.orientation{font-size:12px;color:var(--muted);margin:4px 0 9px}.metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin:0 0 9px}.metrics div{border-top:1px solid var(--line);padding-top:5px}.metrics dt{font-size:11px;color:var(--muted)}.metrics dd{margin:0;font-size:clamp(16px,2.1vw,24px);line-height:1.3;font-weight:750;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}.metrics div:last-child dd{color:var(--accent)}figure{margin:0}.diagram{display:block;width:100%;height:178px;padding:9px;background:#f0f5ef;border-radius:8px}.diagram text{fill:var(--muted);font-family:system-ui,sans-serif}.caption{font-size:11px;color:var(--muted);margin-top:6px}.detail{padding:13px 14px}.scroll{overflow:auto;margin-top:7px}table{width:100%;border-collapse:collapse;text-align:left;white-space:nowrap;font-size:12px}th,td{padding:6px 8px;border-bottom:1px solid var(--line)}thead th{color:var(--muted);font-weight:650}tbody tr:last-child>*{border-bottom:0}.note{font-size:12px;color:var(--muted)}.print-only{display:none}[hidden]{display:none!important}
+@media(max-width:860px){.layout{grid-template-columns:255px minmax(0,1fr);gap:13px}.wrap{width:calc(100% - 30px)}}
+@media(max-width:680px){.layout{grid-template-columns:1fr;padding-block:15px}}
+@media(max-width:420px){.plans{grid-template-columns:1fr}}
+@media print{@page{margin:12mm}*{box-shadow:none!important;print-color-adjust:exact;-webkit-print-color-adjust:exact}body,header{background:white;color:#142723}header{border-bottom:1px solid #aaa;padding:0 0 8px}header p,.brand{color:#36554d}.wrap{width:100%}.layout{display:block;padding-block:10px}.inputs,.action{display:none}.print-only{display:block}.plans{grid-template-columns:repeat(2,minmax(0,1fr))}.diagram{height:130px}.card,figure{break-inside:avoid}.scroll{overflow:visible}.results{gap:9px}th,td{white-space:normal;padding:4px}.note{font-size:11px}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/carton-pallet-fit-calculator/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="纸箱托盘码放与载重计算器｜托盘规划工具">
+<meta property="og:description" content="输入纸箱外尺寸、单箱重量、托盘尺寸及堆码和载重限制，比较两种平面朝向的每层箱数、可堆层数、总箱数和余量，查看等比例俯视图并打印方案。">
+<meta property="og:url" content="https://yyh12366.github.io/tools/carton-pallet-fit-calculator/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="纸箱托盘码放与载重计算器｜托盘规划工具">
+<meta name="twitter:description" content="输入纸箱外尺寸、单箱重量、托盘尺寸及堆码和载重限制，比较两种平面朝向的每层箱数、可堆层数、总箱数和余量，查看等比例俯视图并打印方案。">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<header><div class="wrap">
+<div class="brand"><i aria-hidden="true"></i> 托盘规划工具</div>
+<h1>纸箱托盘码放与载重计算器</h1>
+<p>比较两种平面朝向，查看堆码容量和托盘空余位置。</p>
+</div></header>
+<main class="wrap layout">
+<section class="card inputs" aria-labelledby="input-title">
+<div class="bar"><h2 id="input-title">输入参数</h2><button class="action" id="reset" type="button">恢复示例</button></div>
+<form autocomplete="off">
+<fieldset><legend>纸箱外尺寸与重量</legend><div class="fields">
+<label class="field">纸箱长<span class="control"><input id="length" type="number" required min="1" max="100000" step="1" value="400"><span>mm</span></span></label>
+<label class="field">纸箱宽<span class="control"><input id="width" type="number" required min="1" max="100000" step="1" value="270"><span>mm</span></span></label>
+<label class="field">纸箱高<span class="control"><input id="height" type="number" required min="1" max="100000" step="1" value="220"><span>mm</span></span></label>
+<label class="field">单箱重量<span class="control"><input id="mass" type="number" required min="0.001" max="100000" step="0.001" value="8.5"><span>kg</span></span></label>
+</div></fieldset>
+<fieldset><legend>托盘与堆码限制</legend><div class="fields">
+<label class="field">托盘长<span class="control"><input id="palletLength" type="number" required min="1" max="100000" step="1" value="1200"><span>mm</span></span></label>
+<label class="field">托盘宽<span class="control"><input id="palletWidth" type="number" required min="1" max="100000" step="1" value="1000"><span>mm</span></span></label>
+<label class="field">可用堆码高度<span class="control"><input id="stack" type="number" required min="0" max="100000" step="1" value="1200"><span>mm</span></span></label>
+<label class="field">货物载重上限<span class="control"><input id="limit" type="number" required min="0" max="100000" step="0.001" value="360"><span>kg</span></span></label>
+</div><p class="caption">高度从托盘面起算，载重仅计纸箱。</p></fieldset>
+<fieldset><legend>允许朝向</legend>
+<label class="check"><input id="normal" type="checkbox" checked> 原始朝向 · 箱长沿托盘长</label>
+<label class="check"><input id="rotated" type="checkbox" checked> 平转 90° · 箱宽沿托盘长</label>
+</fieldset>
+</form></section>
+<section class="results" aria-labelledby="result-title">
+<div class="bar"><h2 id="result-title">码放方案</h2><button class="action primary" type="button" id="print">打印方案</button></div>
+<p class="print-only note" id="print-inputs"></p>
+<p class="error" id="error" role="status"></p>
+<p class="summary" id="summary" aria-live="polite" aria-atomic="true" hidden></p>
+<div class="plans" id="plans"></div>
+<section class="card detail" id="detail" hidden><h3>堆码与余量明细</h3>
+<div class="scroll" tabindex="0" role="region" aria-label="堆码与余量对比表"><table>
+<thead><tr><th scope="col">朝向</th><th scope="col">整层 + 顶层散箱</th><th scope="col">已用高度</th><th scope="col">剩余高度</th><th scope="col">货物重量</th><th scope="col">剩余载重</th></tr></thead><tbody id="rows"></tbody>
+</table></div></section>
+<p class="note">按整齐网格、单一朝向估算。同一托盘上的纸箱保持直立，允许顶层少装，俯视图从托盘一角开始排布。实际运输前应另行核实堆码稳定性和纸箱抗压能力。</p>
+</section>
+</main>
+<script>
+'use strict';
+const byId = id => document.getElementById(id);
+const form = document.querySelector('form');
+const inputs = [...form.querySelectorAll('input[type=number]')];
+const number = new Intl.NumberFormat('zh-CN', {maximumFractionDigits: 3});
+const fmt = value => number.format(value);
+const kg = grams => fmt(grams / 1000) + ' kg';
+const mm = value => fmt(value) + ' mm';
+
+function calculate(data, turn) {
+  const x = turn ? data.width : data.length;
+  const y = turn ? data.length : data.width;
+  const cols = Math.floor(data.palletLength / x);
+  const rows = Math.floor(data.palletWidth / y);
+  const perLayer = cols * rows;
+  const heightLayers = Math.floor(data.stack / data.height);
+  const weightBoxes = Math.floor(data.limit / data.mass);
+  const heightBoxes = heightLayers * perLayer;
+  const total = Math.min(heightBoxes, weightBoxes);
+  const full = perLayer ? Math.floor(total / perLayer) : 0;
+  const partial = perLayer ? total % perLayer : 0;
+  const layers = full + Number(partial > 0);
+  const bottleneck = !perLayer ? '底面放不下纸箱' :
+    heightBoxes === weightBoxes ? '高度与载重共同限制' :
+    heightBoxes < weightBoxes ? '高度限制' : '载重限制';
+  return {name: turn ? '平转 90°' : '原始朝向', x, y, cols, rows, perLayer, total, full, partial, layers, bottleneck};
+}
+
+function diagram(data, plan, index) {
+  const {palletLength: length, palletWidth: width} = data;
+  const {x, y, cols, rows, total, perLayer, full, partial} = plan;
+  const shown = full ? perLayer : partial;
+  const completeRows = cols ? Math.floor(shown / cols) : 0;
+  const tail = cols ? shown % cols : 0;
+  const scale = 1000 / Math.max(length, width);
+  const gutter = Math.min(x, y, 1000 / scale) * 0.045;
+  const pad = 2 / scale;
+  const edge = 1 / scale;
+  const pattern = 'boxes-' + index;
+  const occupied = shown ? `
+    <rect width="${cols * x}" height="${completeRows * y}" fill="url(#${pattern})"/>
+    <rect y="${completeRows * y}" width="${tail * x}" height="${tail ? y : 0}" fill="url(#${pattern})"/>` : '';
+  const caption = !total ? '空托盘 · 当前条件下无法装载' :
+    (full ? '满层' : '仅有散箱层') + ' · 图示 ' + fmt(shown) + ' 箱';
+  return `<figure>
+  <svg class="diagram" role="img" aria-label="${plan.name}等比例俯视图，${caption}" xmlns="http://www.w3.org/2000/svg"
+       viewBox="${-pad} ${-pad} ${length + 2 * pad} ${width + 2 * pad}">
+    <defs><pattern id="${pattern}" width="${x}" height="${y}" patternUnits="userSpaceOnUse">
+      <rect x="${gutter / 2}" y="${gutter / 2}" width="${x - gutter}" height="${y - gutter}" fill="#add7ba"/>
+      <path d="M ${x * .15} ${y * .5} H ${x * .85}" stroke="#56866c" stroke-width="${gutter * .46}"/>
+    </pattern></defs>
+    <rect width="${length}" height="${width}" fill="#fffdf5" stroke="#536c61" stroke-width="${edge}"/>
+    ${occupied}
+  </svg>
+  <figcaption class="caption">${caption} · 托盘长 × 宽 ${fmt(length)} × ${fmt(width)} mm</figcaption>
+  </figure>`;
+}
+
+function update() {
+  const data = {};
+  let invalid = false;
+  inputs.forEach(input => {
+    const valid = input.validity.valid;
+    input.setAttribute('aria-invalid', String(!valid));
+    invalid ||= !valid;
+    const value = input.valueAsNumber;
+    data[input.id] = input.step === '0.001' ? Math.round(value * 1000) : value;
+  });
+  const turns = [];
+  if (byId('normal').checked) turns.push(false);
+  if (byId('rotated').checked) turns.push(true);
+  const message = invalid ? '请修正标红的数值。尺寸和高度用整数毫米，重量最多三位小数，各项上限为 100,000。' :
+    !turns.length ? '请至少勾选一种允许朝向。' : '';
+  byId('error').textContent = message;
+  byId('print').disabled = Boolean(message);
+  byId('summary').hidden = Boolean(message);
+  byId('detail').hidden = Boolean(message);
+  if (message) {
+    byId('plans').replaceChildren();
+    byId('rows').replaceChildren();
+    byId('print-inputs').textContent = '';
+    return;
+  }
+  const plans = turns.map(turn => calculate(data, turn));
+  const maximum = Math.max(...plans.map(plan => plan.total));
+  const best = plans.filter(plan => plan.total === maximum);
+  byId('summary').innerHTML = maximum
+    ? `<strong>最多 ${fmt(maximum)} 箱</strong> · ${best.map(plan => plan.name + '（' + plan.bottleneck + '）').join(' / ')}`
+    : '<strong>当前条件下无法装载</strong> · ' + plans.map(plan => plan.name + '（' + plan.bottleneck + '）').join(' / ');
+  byId('plans').innerHTML = plans.map((plan, index) => {
+    const leading = maximum > 0 && plan.total === maximum && plans.length > 1;
+    return `<article class="card plan${leading ? ' best' : ''}">
+    <div class="bar"><h3>${plan.name}</h3>${leading ? '<span class="tag">' + (best.length > 1 ? '并列最多' : '装箱最多') + '</span>' : ''}</div>
+    <p class="orientation">${fmt(plan.cols)} 列 × ${fmt(plan.rows)} 行 · ${plan.bottleneck}</p>
+    <dl class="metrics"><div><dt>每层箱数</dt><dd>${fmt(plan.perLayer)}</dd></div>
+    <div><dt>可堆层数</dt><dd>${fmt(plan.layers)}</dd></div><div><dt>总箱数</dt><dd>${fmt(plan.total)}</dd></div></dl>
+    ${diagram(data, plan, index)}</article>`;
+  }).join('');
+  byId('rows').innerHTML = plans.map(plan => {
+    const usedHeight = plan.layers * data.height;
+    const usedWeight = plan.total * data.mass;
+    return `<tr><th scope="row">${plan.name}</th><td>${fmt(plan.full)} 层 + ${fmt(plan.partial)} 箱</td>
+    <td>${mm(usedHeight)}</td><td>${mm(data.stack - usedHeight)}</td>
+    <td>${kg(usedWeight)}</td><td>${kg(data.limit - usedWeight)}</td></tr>`;
+  }).join('');
+  byId('print-inputs').textContent = `纸箱 ${[data.length, data.width, data.height].map(fmt).join(' × ')} mm · 单箱 ${kg(data.mass)} · 托盘 ${fmt(data.palletLength)} × ${fmt(data.palletWidth)} mm · 可用高度 ${mm(data.stack)} · 载重上限 ${kg(data.limit)}`;
+}
+
+form.addEventListener('input', update);
+form.addEventListener('submit', event => event.preventDefault());
+byId('reset').addEventListener('click', () => { form.reset(); update(); });
+byId('print').addEventListener('click', () => window.print());
+update();
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/semver-range-checker/"><span class="ghub-tag">Tools</span><span>npm SemVer 版本范围检查器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/http-cache-timeline/"><span class="ghub-tag">Tools</span><span>HTTP 缓存新鲜度时间轴</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/hdr-playback-checker/"><span class="ghub-tag">Tools</span><span>4K HDR 播放兼容性自检：黑屏、偏灰与无声</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>
