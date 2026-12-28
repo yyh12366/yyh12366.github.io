@@ -1,0 +1,350 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="输入同一天的匿名会议编号与起止时间，设置换场缓冲，即时查看时间轴、重叠时段、峰值并发、最少会议室数和房间分配。纯离线运行，无上传与留存。">
+<title>会议室预约冲突与最少房间计算器</title>
+<style>
+:root{color-scheme:light;--ink:#142f2a;--muted:#506761;--line:#dbe6e0;--paper:#f3f7f4;--accent:#12644b;--mint:#dff5e8;--orange:#a74728}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.55 system-ui,sans-serif}
+button,input{font:inherit}
+button{cursor:pointer}
+button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid #348a71;outline-offset:3px}
+.wrap{width:min(1120px,calc(100% - 40px));margin:auto}
+.hero{background:#103c32;color:#f5fffa;padding:22px 0 74px;background-image:linear-gradient(110deg,#103c32 45%,#1c5949)}
+.brand{display:flex;align-items:center;gap:10px;font-size:.88rem;font-weight:700;color:#d3ecdf}
+.mark{display:grid;place-items:center;width:29px;height:29px;border-radius:8px;background:#bdf3d5;color:#164c3d}
+.hero h1{font-size:clamp(1.85rem,5vw,3.4rem);line-height:1.14;letter-spacing:-.045em;margin:30px 0 12px}
+.hero p{color:#d3ecdf;margin:0;max-width:580px}
+main{position:relative;margin-top:-42px!important}
+.metrics,.layout{display:grid;gap:16px}
+.metrics{grid-template-columns:repeat(3,minmax(0,1fr));margin-bottom:16px}
+.layout{grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);align-items:start}
+.stack{display:grid;gap:16px;min-width:0}
+.card,.metric{background:white;border:1px solid var(--line);border-radius:17px;box-shadow:0 6px 18px #17403309}
+.card{padding:20px;min-width:0}
+.metric{padding:14px 19px}
+.metric:first-child{background:#e1f6ea;border-color:#c1e5d1}
+.metric span{display:block;color:var(--muted);font-size:.88rem}
+.metric strong{font-size:2rem;line-height:1.2;font-variant-numeric:tabular-nums}
+.metric small{margin-left:6px;color:var(--muted)}
+h2{font-size:1.15rem;margin:0}
+p{margin:0}
+.hint,.empty,.legend{color:var(--muted);font-size:.88rem}
+.card>.hint{margin-top:6px}
+.head,.controls,.legend{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.controls{justify-content:flex-start;margin-top:12px}
+button{border:1px solid var(--line);border-radius:8px;color:var(--accent);background:#fff;padding:6px 10px;font-weight:650}
+button:hover{background:var(--mint)}
+.primary{background:var(--accent);color:white;border-color:var(--accent)}
+.primary:hover{background:#094c37}
+input{width:100%;min-width:0;border:1px solid #c7d8cf;border-radius:8px;padding:7px 5px;color:var(--ink);background:white;font-variant-numeric:tabular-nums}
+input[aria-invalid=true]{border-color:var(--orange)}
+.buffer{background:#f0f7f3;border-radius:11px;padding:12px;margin-top:15px}
+.buffer input{width:76px;margin:0 5px}
+.buffer .hint{margin-top:6px}
+.rows{margin:15px 0}
+.meeting{display:grid;grid-template-columns:36px minmax(0,1fr) minmax(0,1fr) auto;gap:7px;align-items:end;padding:8px 0;border-bottom:1px solid var(--line)}
+.meeting label{font-size:.8rem;color:var(--muted)}
+.meeting input{display:block;margin-top:3px}
+.id{font-weight:750;align-self:center;font-variant-numeric:tabular-nums}
+.remove{color:#86452f;padding:7px 6px;font-size:.8rem}
+.error{grid-column:1/-1;color:#983818;font-size:.85rem}
+.error:empty{display:none}
+.legend{justify-content:flex-start;margin:10px 0}
+.key{display:inline-block;width:12px;height:9px;border-radius:2px;margin-right:4px;background:#52a986}
+.key.buffer-key,.extension{background:repeating-linear-gradient(135deg,#c0e9d8 0 3px,#ecfaf3 3px 6px)}
+.chart{display:grid;grid-template-columns:44px minmax(0,1fr);gap:5px 8px;align-items:center;margin-top:12px}
+.axis{display:flex;justify-content:space-between;color:var(--muted);font:clamp(.66rem,2vw,.8rem)/1.2 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+.track{height:24px;position:relative;border-radius:5px;background:repeating-linear-gradient(90deg,#e2ece6 0 1px,transparent 1px 25%),#f4f8f5;overflow:hidden}
+.bar,.extension{position:absolute;top:4px;height:16px}
+.bar{background:#52a986;border-radius:4px 0 0 4px}
+.extension{border-radius:0 4px 4px 0}
+.result-list{list-style:none;margin:10px 0 0;padding:0}
+.result-list li{padding:8px 0;border-top:1px solid var(--line);overflow-wrap:anywhere}
+.result-list small{color:var(--muted);margin-left:8px}
+.conflicts strong{color:var(--orange)}
+footer{padding:18px 0 26px;color:var(--muted);font-size:.85rem}
+@media(max-width:790px){.layout{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:420px){.wrap{width:calc(100% - 24px)}.metric{padding:10px 8px}.metric span{font-size:.75rem}.metric strong{font-size:1.7rem}.metric small{margin-left:3px}.metrics,.layout,.stack{gap:8px}.metrics{margin-bottom:8px}.card{padding:13px}.hero{padding-bottom:66px}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/meeting-room-capacity-calculator/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="会议室预约冲突与最少房间计算器">
+<meta property="og:description" content="输入同一天的匿名会议编号与起止时间，设置换场缓冲，即时查看时间轴、重叠时段、峰值并发、最少会议室数和房间分配。纯离线运行，无上传与留存。">
+<meta property="og:url" content="https://yyh12366.github.io/tools/meeting-room-capacity-calculator/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="会议室预约冲突与最少房间计算器">
+<meta name="twitter:description" content="输入同一天的匿名会议编号与起止时间，设置换场缓冲，即时查看时间轴、重叠时段、峰值并发、最少会议室数和房间分配。纯离线运行，无上传与留存。">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<header class="hero">
+  <div class="wrap">
+    <div class="brand"><span class="mark" aria-hidden="true">▥</span> 会议室规划工具</div>
+    <h1>会议室预约冲突与最少房间计算器</h1>
+    <p>添加同一天的会议，查看占用时间、冲突和可直接使用的房间分配。</p>
+  </div>
+</header>
+<main class="wrap">
+  <section class="metrics" aria-label="计算概况" aria-live="polite">
+    <div class="metric"><span>最少会议室</span><strong id="rooms">0</strong><small>间</small></div>
+    <div class="metric"><span>峰值并发</span><strong id="peak">0</strong><small>场</small></div>
+    <div class="metric"><span>重叠时段</span><strong id="overlaps">0</strong><small>段</small></div>
+  </section>
+  <div class="layout">
+    <section class="card" aria-labelledby="schedule-heading">
+      <div class="head"><h2 id="schedule-heading">会议安排</h2><button id="sample" type="button">载入背靠背样例</button></div>
+      <div class="buffer">
+        <label for="buffer"><strong>换场缓冲</strong></label><input id="buffer" type="number" min="0" max="1440" step="1" value="0" inputmode="numeric" aria-describedby="buffer-hint buffer-error">分钟
+        <p class="hint" id="buffer-hint">每场结束后继续占用房间，释放时刻可以接下一场。</p>
+        <p class="error" id="buffer-error" aria-live="polite"></p>
+        <div class="controls"><button type="button" data-buffer="0">设为 0 分钟</button><button type="button" data-buffer="10">设为 10 分钟</button></div>
+      </div>
+      <div class="rows" id="meetings"></div>
+      <div class="controls"><button type="button" class="primary" id="add">＋ 添加会议</button><button type="button" id="clear">清空会议</button></div>
+    </section>
+    <div class="stack">
+      <section class="card" aria-labelledby="timeline-heading">
+        <h2 id="timeline-heading">占用时间轴</h2>
+        <div class="legend"><span><i class="key"></i>会议</span><span><i class="key buffer-key"></i>换场缓冲</span></div>
+        <div id="timeline"></div>
+      </section>
+      <section class="card" aria-labelledby="overlap-heading">
+        <h2 id="overlap-heading">重叠时段</h2>
+        <p class="hint">含换场缓冲，占用会议编号变化时分段。</p>
+        <div id="conflicts"></div>
+      </section>
+      <section class="card" aria-labelledby="assign-heading">
+        <h2 id="assign-heading">房间分配</h2>
+        <p class="hint">按开始时间依次安排，优先使用编号最小的空闲房间。</p>
+        <div id="assignments"></div>
+      </section>
+    </div>
+  </div>
+  <footer>只处理自动编号和时段。数据仅在当前页面内计算，无上传、无留存。</footer>
+</main>
+<template id="meeting-template">
+  <div class="meeting">
+    <span class="id"></span>
+    <label>开始<input type="time" step="60" autocomplete="off" aria-label="开始时间" data-time></label>
+    <label>结束<input type="time" step="60" autocomplete="off" aria-label="结束时间" data-time></label>
+    <button type="button" class="remove">删除</button>
+    <p class="error" aria-live="polite"></p>
+  </div>
+</template>
+<script>
+'use strict';
+const byId = id => document.getElementById(id);
+const meetings = byId('meetings');
+const bufferInput = byId('buffer');
+let nextMeeting = 1;
+
+function minutes(value) {
+  if (!value) return NaN;
+  const [hours, mins] = value.split(':').map(Number);
+  return hours * 60 + mins;
+}
+
+function clock(value) {
+  const pad = number => String(number).padStart(2, '0');
+  const day = Math.floor(value / 1440);
+  return (day === 2 ? '第三天 ' : day ? '次日 ' : '') + pad(Math.floor(value / 60) % 24) + ':' + pad(value % 60);
+}
+
+function addMeeting(start = '', end = '') {
+  const row = byId('meeting-template').content.firstElementChild.cloneNode(true);
+  const number = nextMeeting++;
+  const name = 'M' + String(number).padStart(2, '0');
+  row.dataset.number = number;
+  row.querySelector('.id').textContent = name;
+  const [startInput, endInput] = row.querySelectorAll('input');
+  startInput.value = start;
+  endInput.value = end;
+  const error = row.querySelector('.error');
+  error.id = 'error-' + number;
+  for (const [input, label] of [[startInput, '开始时间'], [endInput, '结束时间']]) {
+    input.setAttribute('aria-label', name + ' ' + label);
+    input.setAttribute('aria-describedby', error.id);
+  }
+  const remove = row.querySelector('button');
+  remove.setAttribute('aria-label', '删除 ' + name);
+  remove.addEventListener('click', () => {
+    const focusRow = row.nextElementSibling || row.previousElementSibling;
+    row.remove();
+    (focusRow?.querySelector('button') || byId('add')).focus();
+    render();
+  });
+  meetings.append(row);
+  return startInput;
+}
+
+function readMeetings(buffer) {
+  const entries = [];
+  for (const row of meetings.children) {
+    const [startInput, endInput] = row.querySelectorAll('input');
+    const start = minutes(startInput.value);
+    const end = minutes(endInput.value);
+    const missingStart = !Number.isFinite(start);
+    const missingEnd = !Number.isFinite(end);
+    const reversed = end <= start;
+    startInput.setAttribute('aria-invalid', missingStart);
+    endInput.setAttribute('aria-invalid', missingEnd || reversed);
+    row.querySelector('.error').textContent = missingStart || missingEnd
+      ? '请填写完整的开始和结束时间。'
+      : reversed ? '结束时间必须晚于开始时间，会议仅限同一天。' : '';
+    if (!missingStart && !missingEnd && !reversed) {
+      entries.push({name: row.querySelector('.id').textContent, number: Number(row.dataset.number), start, end, release: end + buffer});
+    }
+  }
+  return entries.sort((a, b) => a.start - b.start || a.number - b.number);
+}
+
+function analyze(entries) {
+  const rooms = [];
+  const events = new Map();
+  function eventAt(time) {
+    if (!events.has(time)) events.set(time, {starts: [], releases: []});
+    return events.get(time);
+  }
+  for (const entry of entries) {
+    let roomIndex = rooms.findIndex(room => room.release <= entry.start);
+    if (roomIndex < 0) {
+      roomIndex = rooms.length;
+      rooms.push({meetings: []});
+    }
+    rooms[roomIndex].release = entry.release;
+    rooms[roomIndex].meetings.push(entry);
+    eventAt(entry.start).starts.push(entry);
+    eventAt(entry.release).releases.push(entry);
+  }
+
+  const times = [...events.keys()].sort((a, b) => a - b);
+  const active = new Set();
+  const conflicts = [];
+  let peak = 0;
+  for (let i = 0; i < times.length - 1; i++) {
+    const time = times[i];
+    const event = events.get(time);
+    for (const entry of event.releases) active.delete(entry);
+    for (const entry of event.starts) active.add(entry);
+    peak = Math.max(peak, active.size);
+    if (active.size > 1) {
+      conflicts.push({start: time, end: times[i + 1], names: [...active].map(entry => entry.name)});
+    }
+  }
+  return {rooms, conflicts, peak};
+}
+
+function timeline(entries, fallback) {
+  if (!entries.length) return fallback;
+  const min = Math.floor(entries[0].start / 30) * 30;
+  const max = Math.ceil(entries.reduce((latest, entry) => Math.max(latest, entry.release), min) / 30) * 30;
+  const percent = value => (value / (max - min) * 100).toFixed(5) + '%';
+  const ticks = [min, Math.round((min + max) / 2), max];
+  return '<div class="chart"><span></span><div class="axis" aria-hidden="true">' +
+    ticks.map(tick => '<span>' + clock(tick) + '</span>').join('') + '</div>' +
+    entries.map(({name, start, end, release}) => {
+      const label = name + '，会议 ' + clock(start) + ' 至 ' + clock(end) + '，释放 ' + clock(release);
+      return '<span class="id">' + name + '</span><div class="track" role="img" aria-label="' + label + '" title="' + label + '">' +
+        '<span class="bar" style="left:' + percent(start - min) + ';width:' + percent(end - start) + '"></span>' +
+        '<span class="extension" style="left:' + percent(end - min) + ';width:' + percent(release - end) + '"></span></div>';
+    }).join('') + '</div>';
+}
+
+function render() {
+  const buffer = bufferInput.valueAsNumber;
+  const invalid = !Number.isInteger(buffer) || buffer < 0 || buffer > 1440;
+  bufferInput.setAttribute('aria-invalid', invalid);
+  byId('buffer-error').textContent = invalid ? '请输入 0 到 1440 之间的整数。' : '';
+  const valid = readMeetings(buffer);
+  const entries = invalid ? [] : valid;
+  const {rooms, conflicts, peak} = analyze(entries);
+  byId('rooms').textContent = invalid ? '—' : rooms.length;
+  byId('peak').textContent = invalid ? '—' : peak;
+  byId('overlaps').textContent = invalid ? '—' : conflicts.length;
+  const fallback = '<p class="empty">' + (invalid ? '请先修正换场缓冲。' : '添加有效会议后显示。') + '</p>';
+  byId('timeline').innerHTML = timeline(entries, fallback);
+  byId('conflicts').innerHTML = conflicts.length
+    ? '<ul class="result-list conflicts">' + conflicts.map(({start, end, names}) => '<li><strong>' + clock(start) + '–' + clock(end) + '</strong><small>' + names.join('、') + '</small></li>').join('') + '</ul>'
+    : entries.length ? '<p class="empty">当前安排没有重叠。</p>' : fallback;
+  byId('assignments').innerHTML = rooms.length
+    ? '<ul class="result-list">' + rooms.map((room, i) => '<li><strong>房间 ' + (i + 1) + '</strong><ul>' +
+      room.meetings.map(({name, start, end, release}) => '<li>' + name + '<small>' + clock(start) + '–' + clock(end) +
+        (release > end ? ' · ' + clock(release) + ' 释放' : '') + '</small></li>').join('') + '</ul></li>').join('') + '</ul>'
+    : fallback;
+}
+
+function loadSample() {
+  meetings.replaceChildren();
+  nextMeeting = 1;
+  bufferInput.value = 0;
+  addMeeting('09:00', '09:30');
+  addMeeting('09:30', '10:00');
+  addMeeting('10:00', '10:30');
+  render();
+}
+
+meetings.addEventListener('input', render);
+bufferInput.addEventListener('input', render);
+byId('add').addEventListener('click', () => {
+  addMeeting().focus();
+  render();
+});
+byId('clear').addEventListener('click', () => {
+  meetings.replaceChildren();
+  nextMeeting = 1;
+  render();
+});
+byId('sample').addEventListener('click', loadSample);
+for (const button of document.querySelectorAll('[data-buffer]')) {
+  button.addEventListener('click', () => {
+    bufferInput.value = button.dataset.buffer;
+    render();
+  });
+}
+loadSample();
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/ai-dev-specs-b8f4c5/"><span class="ghub-tag">Tools</span><span>实用工具：围绕「AI Dev: Specs Don&#x27;t Work」的交互工作台</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/robots-rule-simulator/"><span class="ghub-tag">Tools</span><span>robots.txt 抓取规则模拟器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/redirect-method-selector/"><span class="ghub-tag">Tools</span><span>HTTP 重定向状态码选型器</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>
