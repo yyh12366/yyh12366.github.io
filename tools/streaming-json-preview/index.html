@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="离线回放虚构 JSON 流，调整分片长度，观察字符串内括号、跨片转义与末尾截断何时影响对象解析。">
+<title>流式 JSON 分片调试器｜离线逐片回放</title>
+<style>
+:root{color-scheme:dark;--bg:#101513;--panel:#181f1c;--line:#34403a;--text:#f0f4e9;--muted:#a6b4aa;--mint:#cbf790;--amber:#ffd18a;font:16px/1.5 system-ui,sans-serif}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top right,#23342a 0,transparent 55%),var(--bg);color:var(--text)}main{max-width:1120px;margin:auto;padding:32px 26px 56px}header{border-top:1px solid var(--line);padding:24px 0 30px}.brand{font:700 .75rem ui-monospace,monospace;letter-spacing:.18em;color:var(--mint)}h1{font-size:clamp(2rem,6vw,4.1rem);letter-spacing:-.06em;line-height:1.12;margin:21px 0 14px}p{margin:0;color:var(--muted)}.samples{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:16px}button{font:inherit;cursor:pointer;color:inherit;background:var(--panel);border:1px solid var(--line);border-radius:9px;padding:10px 16px;min-height:44px}button:hover:not(:disabled){border-color:var(--mint)}button:disabled{opacity:.42;cursor:default}button:focus-visible,input:focus-visible{outline:2px solid var(--mint);outline-offset:3px}.samples button{text-align:left;padding:13px 16px}.samples small{display:block;color:var(--muted);margin-top:3px}.samples [aria-pressed=true]{border-color:var(--mint);background:#273624;color:var(--mint)}.console{border:1px solid var(--line);background:var(--panel);border-radius:15px;overflow:hidden}.controls{padding:16px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px}.actions,.slider{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.slider output{min-width:2ch;color:var(--mint);font-family:monospace}.slider input{width:112px;accent-color:var(--mint)}.primary{background:var(--mint);color:#152112;border-color:transparent;font-weight:700}.progress{height:3px;background:#303a33}.progress span{display:block;height:100%;width:0;background:var(--mint)}.status{padding:14px 16px;display:flex;gap:10px 16px;align-items:center;flex-wrap:wrap;border-bottom:1px solid var(--line)}.badge{color:var(--amber);background:#392e21;padding:3px 9px;border-radius:5px;font-size:.85rem;font-weight:700}.badge[data-kind=success]{color:var(--mint);background:#283824}.badge[data-kind=error]{color:#ffc0b3;background:#432c27}.status p{font-size:.9rem}.panes{display:grid;grid-template-columns:1fr 1fr}.pane{min-width:0;padding:16px}.pane+.pane{border-left:1px solid var(--line)}h2{font-size:.9rem;margin:0 0 10px;display:flex;justify-content:space-between;gap:8px}h2 span{font: .78rem ui-monospace,monospace;color:var(--muted)}pre{margin:0;min-height:148px;padding:13px;border-radius:8px;background:#101613;color:#dce9df;white-space:pre-wrap;overflow-wrap:anywhere;font: .87rem/1.65 ui-monospace,monospace}mark{background:var(--mint);color:#14200f;border-radius:2px}.pending{color:#9aaca1}.note{font-size:.82rem;margin-top:13px}
+@media(max-width:620px){main{padding:19px 14px 34px}.samples{grid-template-columns:1fr;gap:6px}.samples small{display:inline;margin-left:8px}.panes{grid-template-columns:1fr}.pane+.pane{border-left:0;border-top:1px solid var(--line)}pre{min-height:90px}.controls{align-items:flex-start;flex-direction:column}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/streaming-json-preview/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="流式 JSON 分片调试器｜离线逐片回放">
+<meta property="og:description" content="离线回放虚构 JSON 流，调整分片长度，观察字符串内括号、跨片转义与末尾截断何时影响对象解析。">
+<meta property="og:url" content="https://yyh12366.github.io/tools/streaming-json-preview/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="流式 JSON 分片调试器｜离线逐片回放">
+<meta name="twitter:description" content="离线回放虚构 JSON 流，调整分片长度，观察字符串内括号、跨片转义与末尾截断何时影响对象解析。">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<main>
+<header>
+<div class="brand">JSON / STREAM</div>
+<h1>流式 JSON 分片调试器</h1>
+<p>逐片观察数据怎样抵达，以及对象在哪一片首次可以完整解析。</p>
+</header>
+<div class="samples" role="group" aria-label="内置虚构样例">
+<button type="button" data-sample="0" aria-pressed="true">字符串内括号<small>识别引号内的内容</small></button>
+<button type="button" data-sample="1" aria-pressed="false">转义字符跨片<small>观察反斜杠边界</small></button>
+<button type="button" data-sample="2" aria-pressed="false">末尾截断<small>观察流结束状态</small></button>
+</div>
+<section class="console" aria-label="分片回放">
+<div class="controls">
+<div class="slider"><label for="size">分片长度</label><input id="size" type="range" min="1" max="32" value="8" aria-describedby="unit"><output id="length" for="size">8</output><span id="unit">字符</span></div>
+<div class="actions"><button type="button" class="primary" id="play">播放</button><button type="button" id="step">下一片</button><button type="button" id="reset">重置</button></div>
+</div>
+<div class="progress" aria-hidden="true"><span id="bar"></span></div>
+<div class="status" role="status" aria-atomic="true"><strong class="badge" id="status"></strong><p id="detail"></p></div>
+<div class="panes">
+<section class="pane"><h2>原始流 <span id="count"></span></h2><pre id="source"></pre></section>
+<section class="pane"><h2>解析结果 <span id="boundary"></span></h2><pre id="result"></pre></section>
+</div>
+</section>
+<p class="note">绿色标出当前分片，灰色表示尚未接收。样例均为虚构，页面离线运行，不上传、不留存。</p>
+</main>
+<script>
+const samples = [
+  '{"id":"demo-01","message":"Inside text: } ] { [","items":[{"ok":true}]}',
+  String.raw`{"x":"a\"b","path":"A\\B","line":"one\ntwo"}`,
+  '{"id":"demo-03","items":[{"label":"paper","count":2}'
+];
+const byId = id => document.getElementById(id);
+const size = byId('size');
+const play = byId('play');
+const step = byId('step');
+const sampleButtons = [...document.querySelectorAll('[data-sample]')];
+let selected = 0;
+let received = 0;
+let parsedAt = 0;
+let parsed;
+let timer = null;
+
+function inspect(input) {
+  const stack = [];
+  let inString = false;
+  let escaped = false;
+  for (const char of input) {
+    if (inString) {
+      if (escaped) escaped = false;
+      else if (char === '\\') escaped = true;
+      else if (char === '"') inString = false;
+    } else if (char === '"') {
+      inString = true;
+    } else if (char === '{' || char === '[') {
+      stack.push(char === '{' ? '}' : ']');
+    } else if (char === '}' || char === ']') {
+      if (stack.pop() !== char) return { error: true };
+    }
+  }
+  return { complete: input.length > 0 && !inString && stack.length === 0, escaped, inString };
+}
+
+function stop() {
+  clearInterval(timer);
+  timer = null;
+}
+
+function render() {
+  const raw = samples[selected];
+  const width = Number(size.value);
+  const ended = received === raw.length;
+  const current = Math.ceil(received / width);
+  const start = current ? (current - 1) * width : 0;
+  const input = raw.slice(0, received);
+  const state = inspect(input);
+  let label = '等待后续分片';
+  let kind = 'waiting';
+  let detail = '播放或点击「下一片」开始接收。';
+  if (parsedAt) {
+    label = '解析成功';
+    kind = 'success';
+    detail = '第 ' + parsedAt + ' 片到达时，完整对象通过 JSON.parse。';
+  } else if (state.error || state.complete) {
+    label = '解析失败';
+    kind = 'error';
+    detail = '已接收内容的 JSON 结构或语法无效。';
+  } else if (ended) {
+    label = '流结束仍不完整';
+    kind = 'error';
+    detail = '所有分片均已到达，顶层对象仍未闭合。';
+  } else if (received) {
+    detail = state.escaped ? '反斜杠位于片尾，等待下一字符完成转义。'
+      : state.inString ? '字符串尚未闭合，继续等待。'
+      : '顶层对象尚未闭合，继续等待。';
+  }
+  const active = document.createElement('mark');
+  active.textContent = raw.slice(start, received);
+  const pending = document.createElement('span');
+  pending.className = 'pending';
+  pending.textContent = raw.slice(received);
+  byId('source').replaceChildren(raw.slice(0, start), active, pending);
+  byId('length').value = width;
+  byId('count').textContent = current + ' / ' + Math.ceil(raw.length / width) + ' 片';
+  byId('boundary').textContent = parsedAt ? '第 ' + parsedAt + ' 片' : '';
+  byId('result').textContent = parsedAt ? JSON.stringify(parsed, null, 2) : '暂无完整对象';
+  byId('status').textContent = label;
+  byId('status').dataset.kind = kind;
+  byId('detail').textContent = detail;
+  byId('bar').style.width = received / raw.length * 100 + '%';
+  play.textContent = timer === null ? '播放' : '暂停';
+  play.disabled = ended;
+  step.disabled = ended || timer !== null;
+}
+
+function advance() {
+  const raw = samples[selected];
+  const width = Number(size.value);
+  received = Math.min(received + width, raw.length);
+  const input = raw.slice(0, received);
+  if (!parsedAt && inspect(input).complete) {
+    try {
+      parsed = JSON.parse(input);
+      parsedAt = Math.ceil(received / width);
+    } catch (error) {
+      // render reports invalid syntax for a closed candidate.
+    }
+  }
+  if (received === raw.length) stop();
+  render();
+}
+
+function reset() {
+  stop();
+  received = 0;
+  parsedAt = 0;
+  parsed = undefined;
+  render();
+}
+
+play.addEventListener('click', () => {
+  if (timer !== null) {
+    stop();
+    render();
+  } else {
+    timer = setInterval(advance, 520);
+    advance();
+  }
+});
+step.addEventListener('click', advance);
+byId('reset').addEventListener('click', reset);
+size.addEventListener('input', reset);
+sampleButtons.forEach(button => button.addEventListener('click', () => {
+  selected = Number(button.dataset.sample);
+  sampleButtons.forEach(item => item.setAttribute('aria-pressed', String(item === button)));
+  reset();
+}));
+reset();
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/stm32-timer-calculator/"><span class="ghub-tag">Tools</span><span>STM32 定时器计算器：PSC、ARR 与 PWM 频率</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/json-lines-validator/"><span class="ghub-tag">Tools</span><span>JSONL 校验与 JSON 数组转换器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/k8s-resource-calculator/"><span class="ghub-tag">Tools</span><span>Kubernetes CPU 与内存配额计算器</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>
