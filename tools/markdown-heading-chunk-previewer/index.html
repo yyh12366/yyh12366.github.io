@@ -1,0 +1,319 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="在浏览器内按标题拆分 Markdown，实时预览标题路径、分块长度和重叠内容，完整保留代码围栏与表格。离线可用，文本仅在页面内存处理。">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Markdown 按标题分块与长度预览器</title>
+<style>
+:root{color-scheme:light;--ink:#14233a;--muted:#52627b;--line:#dce4ef;--blue:#2449c7;--surface:#fff;--mono:ui-monospace,SFMono-Regular,Consolas,monospace}
+*{box-sizing:border-box}body{margin:0;background:#f3f6fb;color:var(--ink);font:15px/1.6 system-ui,"PingFang SC","Microsoft YaHei",sans-serif}button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer}button:disabled{cursor:default;opacity:.45}button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.wrap{width:min(1280px,calc(100% - 64px));margin:auto}.mast{background:#fff;border-bottom:1px solid var(--line)}.mast .wrap{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:65px}.brand{display:flex;align-items:center;gap:10px;font-weight:750}.logo{display:grid;place-items:center;width:34px;height:34px;border-radius:10px;background:var(--blue);color:#fff;font:700 23px var(--mono)}.privacy{font-size:13px;color:var(--muted);white-space:nowrap}.privacy::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:#218469;margin-right:7px}
+.hero{padding:42px 0 29px}.hero h1{font-size:clamp(28px,4.4vw,50px);line-height:1.16;letter-spacing:-.045em;margin:0 0 11px}.hero p{margin:0;color:var(--muted)}
+.workspace{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;align-items:start}.panel{background:var(--surface);border:1px solid var(--line);border-radius:17px;overflow:hidden;box-shadow:0 10px 30px #223b6410}.panel-head{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;padding:17px 20px;border-bottom:1px solid var(--line)}h2{margin:0;font-size:18px}.actions{display:flex;gap:8px;flex-wrap:wrap}.btn{background:#fff;border:1px solid var(--line);border-radius:8px;padding:6px 11px;font-size:13px;font-weight:650}.btn:hover:not(:disabled){background:#edf2ff}.primary{background:var(--blue);border-color:var(--blue);color:#fff}.primary:hover:not(:disabled){background:#1938a3}.editor{padding:17px 20px 20px}.settings{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:10px}label{display:block;font-size:13px;font-weight:650}select,input{display:block;width:100%;margin-top:4px;padding:7px;border-radius:8px;border:1px solid var(--line);background:#f7f9fd}.help{color:var(--muted);font-size:12px;margin:0 0 12px}textarea{display:block;width:100%;min-height:438px;resize:vertical;border:1px solid var(--line);border-radius:10px;padding:13px;background:#f7f9fd;font:13px/1.65 var(--mono);tab-size:4}.editor>label{margin-bottom:5px}
+.summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding:14px 16px;background:#f7f9fd;border-bottom:1px solid var(--line)}.metric{min-width:0;padding:7px 9px;border-left:2px solid #c7d5fa}.metric strong{display:block;font:700 21px var(--mono);overflow-wrap:anywhere}.metric span{font-size:12px;color:var(--muted)}.results{padding:14px 16px;max-height:595px;overflow:auto}.card{border:1px solid var(--line);border-radius:10px;margin-bottom:10px;overflow:hidden}.card:last-child{margin-bottom:0}.card summary{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:9px;cursor:pointer;background:#f7f9fd;padding:10px 12px;list-style:none}.card summary::-webkit-details-marker{display:none}.card summary::before{content:"▸";color:var(--blue)}.card[open] summary::before{content:"▾"}.path{font-size:13px;font-weight:700;overflow-wrap:anywhere}.length{font:12px var(--mono);color:var(--blue);overflow-wrap:anywhere}.warn{color:#8c390c;background:#fff1de;padding:7px 10px;border-radius:7px;font-size:12px;margin:0 0 9px}.card-body{padding:11px 12px}.card pre{white-space:pre-wrap;overflow-wrap:anywhere;margin:0 0 10px;font:12px/1.65 var(--mono)}.card .help{margin-bottom:6px}.status{min-height:33px;margin:0;padding:5px 16px 9px;color:var(--muted);font-size:12px;overflow-wrap:anywhere}.empty{color:var(--muted);margin:12px 0 24px}footer{padding:18px 0 28px;color:var(--muted);font-size:12px}.manual{width:min(580px,90vw);border:1px solid var(--line);border-radius:14px}.manual textarea{min-height:180px;margin:10px 0}.manual::backdrop{background:#14233a77}
+@media(max-width:800px){.wrap{width:calc(100% - 32px)}.workspace{grid-template-columns:minmax(0,1fr)}.hero{padding-top:30px}textarea{min-height:300px}.results{max-height:480px}}
+@media(max-width:390px){.panel-head,.editor{padding-left:12px;padding-right:12px}.settings{gap:5px}.privacy{font-size:11px}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/markdown-heading-chunk-previewer/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="Markdown 按标题分块与长度预览器">
+<meta property="og:description" content="在浏览器内按标题拆分 Markdown，实时预览标题路径、分块长度和重叠内容，完整保留代码围栏与表格。离线可用，文本仅在页面内存处理。">
+<meta property="og:url" content="https://yyh12366.github.io/tools/markdown-heading-chunk-previewer/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="Markdown 按标题分块与长度预览器">
+<meta name="twitter:description" content="在浏览器内按标题拆分 Markdown，实时预览标题路径、分块长度和重叠内容，完整保留代码围栏与表格。离线可用，文本仅在页面内存处理。">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<header class="mast"><div class="wrap"><div class="brand"><span class="logo" aria-hidden="true">#</span>文档工具</div><span class="privacy">离线 · 本地内存处理</span></div></header>
+<main class="wrap">
+<section class="hero"><h1>Markdown 分块预览器</h1><p>按标题拆分文档，检查每块长度，再复制需要的内容。</p></section>
+<div class="workspace">
+<section class="panel" aria-labelledby="source-title">
+<div class="panel-head"><h2 id="source-title">输入与分块设置</h2><div class="actions"><button class="btn" id="sample" type="button">载入样例</button><button class="btn" id="clear" type="button">清空</button></div></div>
+<div class="editor">
+<div class="settings">
+<label>标题层级<select id="depth"><option value="1">H1</option><option value="2">H1–H2</option><option value="3" selected>H1–H3</option><option value="4">H1–H4</option><option value="5">H1–H5</option><option value="6">H1–H6</option></select></label>
+<label>每块字符上限<input id="limit" type="number" min="1" max="1000000" step="1" value="180" aria-describedby="settings-help"></label>
+<label>重叠字符上限<input id="overlap" type="number" min="0" max="179" step="1" value="30" aria-describedby="settings-help"></label>
+</div>
+<p class="help" id="settings-help">重叠限于同一标题段内，按完整内容单元回填。</p>
+<label for="source">Markdown 原文</label>
+<textarea id="source" placeholder="粘贴脱敏后的 Markdown…" autocomplete="off" spellcheck="false" autocapitalize="off" translate="no"></textarea>
+</div></section>
+<section class="panel" aria-labelledby="result-title">
+<div class="panel-head"><h2 id="result-title">分块预览</h2><button id="copy-all" class="btn primary" type="button" disabled>复制全部</button></div>
+<div class="summary">
+<div class="metric"><strong id="count">0</strong><span>总块数</span></div>
+<div class="metric"><strong id="longest">0</strong><span>最长块 / 字符</span></div>
+<div class="metric"><strong id="oversized">0</strong><span>超限块</span></div>
+</div>
+<div class="results" id="results"></div><p class="status" id="status" role="status"></p>
+</section>
+</div>
+</main>
+<footer class="wrap">文本仅在当前页面内存处理，不采集、不上传、不持久化。</footer>
+<dialog class="manual" id="manual" aria-labelledby="manual-title"><strong id="manual-title">手动复制</strong><label for="manual-text">选中文字后使用设备的复制命令。</label><textarea id="manual-text" readonly spellcheck="false" autocomplete="off"></textarea><button id="close-manual" class="btn" type="button">关闭</button></dialog>
+<script>
+'use strict';
+const byId = id => document.getElementById(id);
+const source = byId('source');
+const depthInput = byId('depth');
+const limitInput = byId('limit');
+const overlapInput = byId('overlap');
+const results = byId('results');
+const status = byId('status');
+const copyAll = byId('copy-all');
+
+const sample = [
+  '# 微光展馆维护手册',
+  '',
+  '> 虚构样例 · 由模拟 PDF 转成 Markdown',
+  '',
+  '本手册用于演练展项巡检与记录流程。',
+  '',
+  '## 开馆巡检',
+  '',
+  '先检查展柜指示灯与展签。',
+  '',
+  '依次记录展柜状态与维护任务。巡检只涉及虚构展项。',
+  '',
+  '### 记录格式',
+  '',
+  '| 展项 | 状态 | 操作 |',
+  '| --- | --- | --- |',
+  '| 星图投影 | 待复核 | 检查校准 |',
+  '| 风纹模型 | 正常 | 记录状态 |',
+  '',
+  '~~~text',
+  '# 状态记录示例',
+  '展项：星图投影',
+  '状态：待复核',
+  '~~~',
+  '',
+  '## 闭馆归档',
+  '',
+  '将巡检记录按展项归档，保留原始观察和后续复核结果。展柜如果进行了位置调整，需要将旧位置与新位置写在同一条记录中，并说明调整原因。工作人员应在交班前复查展签、灯光与展示说明，确认各环节的状态已经记录清楚。次日开馆时，可根据前一班次的记录重新核对重点展项。所有登记用于虚构展馆的培训演练，记录应使用展项名称及通用岗位名称，避免填写任何可能识别个人的内容。演练结束后，再把需要复查的展项集中列在交班清单上。',
+].join('\n');
+
+const size = value => [...value].length;
+const fenceStart = /^ {0,3}(`{3,}(?!`)[^`]*|~{3,}.*)$/;
+function headingAt(lines, index) {
+  const atx = /^ {0,3}(#{1,6})(?:[ \t]+(.*)|$)/.exec(lines[index]);
+  if (atx) return { level: atx[1].length, title: (atx[2] || '').replace(/(?:^|[ \t]+)#+[ \t]*$/, '').trim(), lines: 1 };
+  if (!lines[index + 1] || !/^ {0,3}\S/.test(lines[index]) || /^ {0,3}(?:>|[-+*][ \t]|\d+[.)][ \t]|#{1,6}(?:[ \t]|$))/.test(lines[index])) return null;
+  const underline = /^ {0,3}(=+|-+)[ \t]*$/.exec(lines[index + 1]);
+  return underline ? { level: underline[1][0] === '=' ? 1 : 2, title: lines[index].trim(), lines: 2 } : null;
+}
+
+function tableCells(line) {
+  const cleaned = line.trim().replace(/^\|/, '').replace(/(?<!\\)\|$/, '');
+  return cleaned.split(/(?<!\\)\|/).map(cell => cell.trim());
+}
+
+function isTable(lines, index) {
+  const next = lines[index + 1];
+  if (!next || !lines[index].includes('|')) return false;
+  const columns = tableCells(next);
+  return columns.length === tableCells(lines[index]).length && columns.every(cell => /^:?-+:?$/.test(cell));
+}
+
+function tokenize(markdown) {
+  const lines = markdown.replace(/\r\n?/g, '\n').split('\n');
+  const units = [];
+  let index = 0;
+  let gap = '';
+  while (index < lines.length) {
+    const start = index;
+    const line = lines[index];
+    if (!line.trim()) {
+      gap += line + '\n';
+      index++;
+      continue;
+    }
+    const fence = fenceStart.exec(line);
+    const heading = fence ? null : headingAt(lines, index);
+    let kind = '段落';
+    index++;
+    if (fence) {
+      kind = '代码围栏';
+      const marker = /^([`~])\1*/.exec(fence[1])[0];
+      const close = new RegExp('^ {0,3}' + marker[0] + '{' + marker.length + ',}[ \\t]*$');
+      while (index < lines.length && !close.test(lines[index++])) {}
+    } else if (heading) {
+      kind = '标题';
+      index = start + heading.lines;
+    } else if (isTable(lines, start)) {
+      kind = '表格';
+      index = start + 2;
+      while (index < lines.length && lines[index].includes('|') && !headingAt(lines, index) && !fenceStart.test(lines[index])) index++;
+    } else {
+      while (index < lines.length && lines[index].trim() && !headingAt(lines, index) && !fenceStart.test(lines[index]) && !isTable(lines, index)) index++;
+    }
+    const content = lines.slice(start, index).join('\n');
+    const separator = units.length ? '\n' + gap : '';
+    units.push({ content, separator, length: size(content), spacing: size(separator), heading, kind });
+    gap = '';
+  }
+  return units;
+}
+
+function chunkMarkdown(markdown, depth, limit, overlap) {
+  const chunks = [];
+  let path = [];
+  let active = [];
+  let length = 0;
+  let carried = 0;
+  const append = unit => {
+    length += unit.length + (active.length ? unit.spacing : 0);
+    active.push(unit);
+  };
+  const flush = () => {
+    if (!active.length) return;
+    chunks.push({
+      path: path.map(item => item.title || '未命名标题').join(' › ') || '无标题',
+      content: active.map((unit, index) => (index ? unit.separator : '') + unit.content).join(''),
+      length,
+      carried,
+      warning: length > limit ? active[0].kind + '超出字符上限，已完整保留。' : ''
+    });
+    active = [];
+    length = 0;
+    carried = 0;
+  };
+  for (const unit of tokenize(markdown)) {
+    if (unit.heading && unit.heading.level <= depth) {
+      flush();
+      path = path.filter(item => item.level < unit.heading.level);
+      path.push(unit.heading);
+    }
+    if (active.length && length + unit.spacing + unit.length > limit) {
+      const previous = active;
+      flush();
+      const budget = Math.min(overlap, limit - unit.length - unit.spacing);
+      let first = previous.length;
+      let retained = 0;
+      while (first > 0) {
+        const added = previous[first - 1].length + (first < previous.length ? previous[first].spacing : 0);
+        if (retained + added > budget) break;
+        retained += added;
+        first--;
+      }
+      for (let index = first; index < previous.length; index++) append(previous[index]);
+      carried = retained;
+    }
+    append(unit);
+    if (unit.length > limit) flush();
+  }
+  flush();
+  return chunks;
+}
+
+function create(tag, className, content) {
+  const element = document.createElement(tag);
+  if (className) element.className = className;
+  if (content !== undefined) element.textContent = content;
+  return element;
+}
+
+let chunks = [];
+function render() {
+  status.textContent = '';
+  const limit = limitInput.valueAsNumber;
+  const overlap = overlapInput.valueAsNumber;
+  overlapInput.max = String(Number.isInteger(limit) && limit > 0 ? limit - 1 : 0);
+  const valid = Number.isInteger(limit) && limitInput.validity.valid && Number.isInteger(overlap) && overlapInput.validity.valid;
+  chunks = valid ? chunkMarkdown(source.value, Number(depthInput.value), limit, overlap) : [];
+  byId('count').textContent = chunks.length;
+  byId('longest').textContent = chunks.reduce((max, chunk) => Math.max(max, chunk.length), 0);
+  byId('oversized').textContent = chunks.filter(chunk => chunk.warning).length;
+  copyAll.disabled = chunks.length === 0;
+  const list = document.createDocumentFragment();
+  if (!chunks.length) {
+    list.append(create('p', 'empty', valid ? '粘贴 Markdown 或加载样例以生成预览。' : '请输入有效的整数。字符上限为 1–1,000,000，重叠量须小于字符上限。'));
+  }
+  for (const [index, chunk] of chunks.entries()) {
+    const card = create('details', 'card');
+    card.open = index === 0 || Boolean(chunk.warning);
+    const summary = create('summary');
+    summary.append(create('span', 'path', (index + 1) + ' · ' + chunk.path), create('span', 'length', chunk.length + ' 字符' + (chunk.warning ? ' · 超限' : '')));
+    const body = create('div', 'card-body');
+    if (chunk.warning) body.append(create('p', 'warn', chunk.warning));
+    if (chunk.carried) body.append(create('p', 'help', '含 ' + chunk.carried + ' 个重叠字符'));
+    const copy = create('button', 'btn', '复制此块');
+    copy.type = 'button';
+    copy.addEventListener('click', () => copyText(chunk.content, '已复制第 ' + (index + 1) + ' 块。'));
+    body.append(create('pre', '', chunk.content), copy);
+    card.append(summary, body);
+    list.append(card);
+  }
+  results.replaceChildren(list);
+}
+
+const manual = byId('manual');
+const manualText = byId('manual-text');
+async function copyText(content, message) {
+  try {
+    await navigator.clipboard.writeText(content);
+    status.textContent = message;
+  } catch {
+    manualText.value = content;
+    manual.showModal();
+    manualText.select();
+  }
+}
+byId('close-manual').addEventListener('click', () => manual.close());
+manual.addEventListener('close', () => { manualText.value = ''; });
+copyAll.addEventListener('click', () => {
+  const output = chunks.map((chunk, index) => '[' + (index + 1) + '] ' + chunk.path + '（' + chunk.length + ' 字符）\n' + chunk.content).join('\n\n');
+  copyText(output, '已复制全部 ' + chunks.length + ' 块。');
+});
+for (const control of [source, depthInput, limitInput, overlapInput]) control.addEventListener('input', render);
+byId('sample').addEventListener('click', () => { source.value = sample; render(); });
+byId('clear').addEventListener('click', () => { source.value = ''; render(); source.focus(); });
+source.value = sample;
+render();
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/container-probe-timeline/"><span class="ghub-tag">Tools</span><span>Kubernetes 探针时序模拟器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/annual-review-impact-calculator/"><span class="ghub-tag">Tools</span><span>年终总结成果量化计算器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/ev-charging-cost-calculator/"><span class="ghub-tag">Tools</span><span>新能源车充电费用与每公里成本计算器</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>

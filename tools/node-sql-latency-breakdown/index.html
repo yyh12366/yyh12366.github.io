@@ -1,0 +1,221 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Node.js 数据库慢请求耗时拆解计算器</title>
+<meta name="description" content="拆解 Node.js 数据库慢请求耗时，统一毫秒与秒，查看连接池等待、数据库执行、结果传输、应用解析及未归因时间。纯静态，支持离线使用。">
+<style>
+:root{color-scheme:light;--ink:#172b29;--muted:#526662;--line:#d5ddd6;--paper:#f3f5ef;--pool:#90bde0;--sql:#a9d872;--transfer:#dfb96d;--parse:#bfaee8;--gap:#dee6de}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.55 system-ui,sans-serif}
+main,footer,.masthead{width:min(1120px,calc(100% - 40px));margin-inline:auto}
+header{background:#142c29;color:#f7faf2;padding:54px 0 62px;border-bottom:4px solid var(--sql)}
+.kicker{font:700 .8rem/1.4 ui-monospace,monospace;letter-spacing:.14em;color:var(--sql);margin:0 0 14px}
+h1{font-size:clamp(2rem,5vw,3.65rem);line-height:1.15;letter-spacing:-.045em;margin:0;max-width:19em}
+.intro{color:#d4e1d7;margin:18px 0 0;max-width:45em}
+.workspace{display:grid;grid-template-columns:minmax(0, .93fr) minmax(0, 1.07fr);gap:20px;margin-top:24px;align-items:start}
+.card{background:#fff;border:1px solid var(--line);border-radius:18px;padding:clamp(17px,3vw,28px);box-shadow:0 5px 16px #172b2909;min-width:0}
+h2{margin:0;font-size:1.25rem}
+.hint{margin:6px 0 18px;color:var(--muted);font-size:.875rem}
+.field{display:grid;grid-template-columns:minmax(0,1fr) minmax(70px,100px) 65px;gap:8px;align-items:center;margin:10px 0}
+.field label{font-size:.9rem;font-weight:650}
+.field small{display:block;color:var(--muted);font-weight:400}
+input,select,button{font:inherit;color:inherit;border:1px solid #acbcb2;border-radius:8px;background:#fff;min-height:44px}
+input,select{padding:6px 8px;width:100%;font-variant-numeric:tabular-nums}
+:focus-visible{outline:3px solid #247b63;outline-offset:2px}
+[aria-invalid=true]{border-color:#a13a24}
+.total-field{padding:12px 0 17px;border-bottom:1px solid var(--line)}
+.actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:20px}
+button{cursor:pointer;padding:8px 14px;font-size:.875rem;font-weight:700}
+button.primary{background:#21453b;color:#fff;border-color:#21453b}
+button:hover{box-shadow:0 0 0 2px #b4cebb}
+.results{background:#19332f;color:#f5f8f0;border-color:#19332f}
+.results .hint{color:#c5d5cb}
+.number{font-size:clamp(1.65rem,4.5vw,3.25rem);font-weight:750;line-height:1.16;overflow-wrap:anywhere;letter-spacing:-.04em;font-variant-numeric:tabular-nums;margin:0}
+.number small{font-size:.42em;letter-spacing:0;color:#c5d5cb}
+.bar{height:22px;display:flex;overflow:hidden;border-radius:6px;background:#39514a;margin:20px 0 12px}
+.bar span{min-width:0}
+.pool{background:var(--pool)}.sql{background:var(--sql)}.transfer{background:var(--transfer)}.parse{background:var(--parse)}.gap{background:var(--gap)}
+.overlap{background:repeating-linear-gradient(135deg,#39514a 0 7px,#526b62 7px 14px)}
+table{border-collapse:collapse;width:100%;font-size:.86rem;font-variant-numeric:tabular-nums;table-layout:fixed}
+th,td{padding:9px 0;border-bottom:1px solid #456057;text-align:right;overflow-wrap:anywhere}
+th:first-child,td:first-child{text-align:left;width:43%}
+thead th{color:#c5d5cb;font-weight:500}
+.dot{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:7px}
+.status{font-size:.85rem;margin:14px 0 0;color:#d1e1d6}
+.warning{color:#ffda93}
+footer{padding:20px 0 28px;color:var(--muted);font-size:.83rem}
+@media(max-width:750px){.workspace{grid-template-columns:1fr}header{padding:38px 0 42px}}
+@media(max-width:360px){main,footer,.masthead{width:calc(100% - 24px)}.field{grid-template-columns:minmax(0,1fr) 72px 58px;gap:5px}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/node-sql-latency-breakdown/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="Node.js 数据库慢请求耗时拆解计算器">
+<meta property="og:description" content="拆解 Node.js 数据库慢请求耗时，统一毫秒与秒，查看连接池等待、数据库执行、结果传输、应用解析及未归因时间。纯静态，支持离线使用。">
+<meta property="og:url" content="https://yyh12366.github.io/tools/node-sql-latency-breakdown/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="Node.js 数据库慢请求耗时拆解计算器">
+<meta name="twitter:description" content="拆解 Node.js 数据库慢请求耗时，统一毫秒与秒，查看连接池等待、数据库执行、结果传输、应用解析及未归因时间。纯静态，支持离线使用。">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<header>
+<div class="masthead">
+<p class="kicker">NODE.JS / SQL</p>
+<h1>数据库慢请求耗时拆解计算器</h1>
+<p class="intro">把请求总耗时拆成各个阶段，看看 SQL 执行占了多少，以及还有多少时间需要定位。</p>
+</div>
+</header>
+<main class="workspace">
+<section class="card" aria-labelledby="inputs-title">
+<h2 id="inputs-title">输入耗时</h2>
+<p class="hint" id="input-hint">各阶段可留空。每一项可独立选择毫秒或秒。</p>
+<form id="timings" autocomplete="off" aria-describedby="input-hint" novalidate>
+<div class="field total-field"><label for="total">请求总耗时 <small>应用侧端到端耗时</small></label><input id="total" type="number" inputmode="decimal" min="0" step="any" value="1465" required><select id="total-unit" aria-label="请求总耗时单位"><option value="1">ms</option><option value="1000">s</option></select></div>
+<div class="field"><label for="pool">连接池等待</label><input id="pool" type="number" inputmode="decimal" min="0" step="any" placeholder="—"><select id="pool-unit" aria-label="连接池等待单位"><option value="1">ms</option><option value="1000">s</option></select></div>
+<div class="field"><label for="sql">数据库执行</label><input id="sql" type="number" inputmode="decimal" min="0" step="any" value="121"><select id="sql-unit" aria-label="数据库执行单位"><option value="1">ms</option><option value="1000">s</option></select></div>
+<div class="field"><label for="transfer">结果传输</label><input id="transfer" type="number" inputmode="decimal" min="0" step="any" placeholder="—"><select id="transfer-unit" aria-label="结果传输单位"><option value="1">ms</option><option value="1000">s</option></select></div>
+<div class="field"><label for="parse">应用解析</label><input id="parse" type="number" inputmode="decimal" min="0" step="any" placeholder="—"><select id="parse-unit" aria-label="应用解析单位"><option value="1">ms</option><option value="1000">s</option></select></div>
+<div class="actions"><button type="button" class="primary" id="example">载入示例</button><button type="button" id="clear">清空输入</button></div>
+</form>
+</section>
+<section class="card results" aria-labelledby="results-title">
+<h2 id="results-title">耗时占比</h2>
+<p class="hint">已归因时间 / 请求总耗时</p>
+<p class="number" id="summary">—</p>
+<div class="bar" id="bar" aria-hidden="true"></div>
+<table aria-label="耗时占比分项">
+<thead><tr><th scope="col">阶段</th><th scope="col">耗时</th><th scope="col">占总耗时</th></tr></thead>
+<tbody>
+<tr><td><i class="dot pool"></i>连接池等待</td><td id="pool-ms">—</td><td id="pool-share">—</td></tr>
+<tr><td><i class="dot sql"></i>数据库执行</td><td id="sql-ms">—</td><td id="sql-share">—</td></tr>
+<tr><td><i class="dot transfer"></i>结果传输</td><td id="transfer-ms">—</td><td id="transfer-share">—</td></tr>
+<tr><td><i class="dot parse"></i>应用解析</td><td id="parse-ms">—</td><td id="parse-share">—</td></tr>
+<tr><td><i class="dot gap"></i>未归因时间</td><td id="gap-ms">—</td><td id="gap-share">—</td></tr>
+</tbody>
+</table>
+<p class="status" id="status" aria-live="polite"></p>
+</section>
+</main>
+<footer>输入仅在当前页面内计算，不采集、不上传、不持久化。</footer>
+<script>
+'use strict';
+const ids = ['total', 'pool', 'sql', 'transfer', 'parse'];
+const stages = ids.slice(1);
+const byId = id => document.getElementById(id);
+const format = new Intl.NumberFormat('zh-CN', {maximumFractionDigits: 3});
+function display(value) {
+  return value !== 0 && (Math.abs(value) < 0.001 || Math.abs(value) >= 1e12)
+    ? value.toExponential(2)
+    : format.format(value);
+}
+function read(id) {
+  const input = byId(id);
+  const empty = input.value === '' && !input.validity.badInput;
+  const value = input.valueAsNumber * Number(byId(id + '-unit').value);
+  const invalid = !empty && (!Number.isFinite(value) || value < 0);
+  input.setAttribute('aria-invalid', String(invalid));
+  return {value: empty ? null : value, invalid};
+}
+function render() {
+  const [total, ...parts] = ids.map(read);
+  const sum = parts.reduce((acc, part) => acc + (part.value ?? 0), 0);
+  const valid = total.value !== null && !total.invalid &&
+    parts.every(part => !part.invalid) && Number.isFinite(sum);
+  const difference = valid ? total.value - sum : 0;
+  const rounding = Number.EPSILON * Math.max(total.value ?? 0, sum) * 4;
+  const overlap = valid && difference < -rounding;
+  const gap = valid && !overlap ? Math.max(0, difference) : null;
+  const bar = byId('bar');
+  bar.replaceChildren();
+  bar.classList.toggle('overlap', overlap);
+  const summary = byId('summary');
+  summary.textContent = valid ? display(sum) + ' / ' + display(total.value) + ' ' : '—';
+  if (valid) {
+    const unit = document.createElement('small');
+    unit.textContent = 'ms';
+    summary.append(unit);
+  }
+  for (const [index, id] of [...stages, 'gap'].entries()) {
+    const value = id === 'gap' ? gap : parts[index].value;
+    const share = valid && total.value > 0 && value !== null
+      ? (value / total.value) * 100 : null;
+    byId(id + '-ms').textContent = valid && value !== null ? display(value) + ' ms' : '—';
+    byId(id + '-share').textContent = share === null ? '—' :
+      Number.isFinite(share) ? display(share) + '%' : '超出显示范围';
+    if (!overlap && share > 0) {
+      const segment = document.createElement('span');
+      segment.className = id;
+      segment.style.width = share + '%';
+      bar.append(segment);
+    }
+  }
+  const status = byId('status');
+  status.classList.toggle('warning', overlap || !valid && total.value !== null);
+  if (total.invalid || parts.some(part => part.invalid) || !Number.isFinite(sum)) {
+    status.textContent = '请输入有效的非负数，并检查换算后的耗时是否过大。';
+  } else if (total.value === null) {
+    status.textContent = '输入请求总耗时后即可计算占比。';
+  } else if (overlap) {
+    status.textContent = '分项合计超过总耗时 ' + display(-difference) + ' ms，请核对是否存在重叠计时。此时暂停绘制占比条。';
+  } else if (total.value === 0) {
+    status.textContent = '总耗时为 0 ms，无法计算占比。';
+  } else {
+    status.textContent = '未归因时间为总耗时减去已填写的分项，可能包含尚未测量的阶段。';
+  }
+}
+function loadExample(useExample) {
+  for (const id of ids) {
+    byId(id).value = useExample && id === 'total' ? '1465' : useExample && id === 'sql' ? '121' : '';
+    byId(id + '-unit').value = '1';
+  }
+  render();
+}
+byId('timings').addEventListener('submit', event => event.preventDefault());
+byId('timings').addEventListener('input', render);
+byId('example').addEventListener('click', () => loadExample(true));
+byId('clear').addEventListener('click', () => loadExample(false));
+render();
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/utc-timezone-converter/"><span class="ghub-tag">Tools</span><span>UTC 与时区会议时间转换器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/docker-run-compose/"><span class="ghub-tag">Tools</span><span>Docker Run 转 Compose 配置工具</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/kubernetes-hpa-calculator/"><span class="ghub-tag">Tools</span><span>Kubernetes HPA 副本数计算器</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>
