@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Convert Docker memory units and compare MB vs MiB and GB vs GiB. Get exact byte counts and a copyable Docker --memory argument with this offline calculator.">
+<title>Docker Memory Units Converter | MB vs MiB, GB vs GiB &amp; Exact Bytes</title>
+<style>
+:root{color-scheme:dark;--bg:#0c1220;--panel:#131e30;--line:#2a3a51;--ink:#f2f6ff;--muted:#aebed2;--mint:#8ff2d1;--code:ui-monospace,Consolas,monospace}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(ellipse at 75% 0%,#19334a 0,transparent 43rem),var(--bg);color:var(--ink);font:16px/1.55 system-ui,sans-serif}
+main{width:min(1080px,calc(100% - 40px));margin:auto;padding:52px 0 48px}
+.brand{display:flex;align-items:center;gap:10px;color:var(--mint);font:700 .76rem var(--code);letter-spacing:.13em;text-transform:uppercase}
+.mark{width:24px;height:24px;border:1px solid currentColor;border-radius:6px;display:grid;place-items:center;letter-spacing:0}
+h1{font-size:clamp(2.3rem,6vw,4.25rem);line-height:1.02;letter-spacing:-.065em;margin:24px 0 16px}
+header p{color:var(--muted);max-width:57ch;margin:0 0 30px}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.12fr);gap:16px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:24px;min-width:0}
+h2{font-size:1.1rem;margin:0 0 16px}
+fieldset{border:0;padding:0;margin:0 0 18px;min-width:0}
+legend,.label{display:block;font-size:.82rem;font-weight:650;margin:0 0 7px;color:var(--muted)}
+.switch{display:flex;flex-wrap:wrap;gap:6px;padding:4px;border-radius:10px;background:var(--bg)}
+.switch label{flex:1;position:relative;cursor:pointer}
+.switch input{position:absolute;opacity:0}
+.switch span{display:block;text-align:center;padding:8px;border-radius:7px;white-space:nowrap;font-size:.85rem}
+.switch input:checked+span{background:#24374d;color:var(--mint)}
+:focus-visible,.switch input:focus-visible+span{outline:2px solid var(--mint);outline-offset:2px}
+.fields{display:flex;flex-wrap:wrap;gap:8px}
+input[type=text],select,button{font:inherit;border:1px solid var(--line);border-radius:8px;padding:9px 11px;background:var(--bg);color:var(--ink)}
+input[type=text]{width:100%;min-width:0;font-family:var(--code)}
+.fields input{flex:3 1 130px}.fields select{flex:1 1 75px}
+.hint,.status{font-size:.84rem;color:var(--muted);margin:9px 0 0}
+.examples{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:21px}
+.examples button{font: .78rem var(--code);padding:6px 9px}
+button{cursor:pointer}button:hover:not(:disabled){border-color:var(--mint)}button:disabled{opacity:.5;cursor:default}
+.bytes{font:700 clamp(1.7rem,4.2vw,2.7rem)/1.15 var(--code);color:var(--mint);overflow-wrap:anywhere;margin-bottom:16px}
+dl{margin:0}dl div{display:grid;grid-template-columns:1fr 1fr;gap:10px;border-top:1px solid var(--line);padding:8px 0}
+dt{color:var(--muted);font-size:.82rem}dt strong{color:var(--ink);margin-right:6px}dd{margin:0;text-align:right;font: .9rem/1.5 var(--code);overflow-wrap:anywhere}
+.preview{margin-top:16px}.copyrow{display:flex;gap:8px;flex-wrap:wrap}.copyrow input{flex:1 1 220px}.copyrow button{background:var(--mint);color:#10251f;font-weight:750}
+footer{color:var(--muted);font-size:.84rem;margin:19px 2px 0}code{font-family:var(--code);color:var(--mint)}
+[hidden]{display:none!important}
+@media(max-width:680px){main{padding:32px 0;width:calc(100% - 28px)}.grid{grid-template-columns:1fr}.panel{padding:18px}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/docker-size-converter/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="Docker Memory Units Converter | MB vs MiB, GB vs GiB &amp; Exact Bytes">
+<meta property="og:description" content="Convert Docker memory units and compare MB vs MiB and GB vs GiB. Get exact byte counts and a copyable Docker --memory argument with this offline calculator.">
+<meta property="og:url" content="https://yyh12366.github.io/tools/docker-size-converter/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="Docker Memory Units Converter | MB vs MiB, GB vs GiB &amp; Exact Bytes">
+<meta name="twitter:description" content="Convert Docker memory units and compare MB vs MiB and GB vs GiB. Get exact byte counts and a copyable Docker --memory argument with this offline calculator.">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<main>
+<header>
+<div class="brand"><span class="mark" aria-hidden="true">$_</span> Container tools</div>
+<h1>Docker memory<br>units converter</h1>
+<p>Compare MB vs MiB, see the exact byte count, and copy a Docker-ready memory limit.</p>
+</header>
+<div class="grid">
+<section class="panel" aria-labelledby="input-title">
+<h2 id="input-title">Capacity input</h2>
+<fieldset>
+<legend>Input format</legend>
+<div class="switch">
+<label><input type="radio" name="mode" value="capacity" checked><span>Capacity units</span></label>
+<label><input type="radio" name="mode" value="docker"><span>Docker syntax</span></label>
+</div>
+</fieldset>
+<div id="capacity-fields">
+<label class="label" for="amount">Amount and unit</label>
+<div class="fields">
+<input id="amount" type="text" inputmode="decimal" value="1" maxlength="120" autocomplete="off" spellcheck="false" aria-describedby="capacity-hint">
+<select id="unit" aria-label="Capacity unit"><option>B</option><option>KB</option><option>KiB</option><option selected>MB</option><option>MiB</option><option>GB</option><option>GiB</option></select>
+</div>
+<p id="capacity-hint" class="hint">Use a decimal point for fractional values, such as 0.5.</p>
+</div>
+<div id="docker-fields" hidden>
+<label class="label" for="docker">Docker memory value</label>
+<input id="docker" type="text" value="512m" maxlength="120" autocomplete="off" spellcheck="false" aria-describedby="docker-hint">
+<p id="docker-hint" class="hint">Enter an integer with an optional b, k, m, or g suffix.</p>
+</div>
+<div class="examples"><span class="label" style="margin:0">Try</span><button type="button" data-unit="MB">1 MB</button><button type="button" data-unit="MiB">1 MiB</button><button type="button" data-unit="docker">512m</button></div>
+</section>
+<section class="panel" aria-labelledby="results-title">
+<h2 id="results-title">Exact byte count</h2>
+<div class="bytes" id="bytes" role="status"></div>
+<dl>
+<div><dt><strong>MB</strong> Decimal</dt><dd id="MB"></dd></div>
+<div><dt><strong>MiB</strong> Binary</dt><dd id="MiB"></dd></div>
+<div><dt><strong>GB</strong> Decimal</dt><dd id="GB"></dd></div>
+<div><dt><strong>GiB</strong> Binary</dt><dd id="GiB"></dd></div>
+</dl>
+</section>
+</div>
+<section class="panel preview" aria-labelledby="preview-title">
+<h2 id="preview-title">Docker <code>--memory</code> preview</h2>
+<div class="copyrow"><input id="argument" type="text" readonly aria-label="Docker memory argument"><button id="copy" type="button" disabled>Copy argument</button></div>
+<p class="status" id="status" role="status"></p>
+</section>
+<footer>Docker uses binary multipliers for <code>k</code>, <code>m</code>, and <code>g</code>. For example, <code>1m</code> equals 1 MiB (1,048,576 bytes). The preview uses an integer with the explicit <code>b</code> suffix.</footer>
+</main>
+<script>
+'use strict';
+
+const capacityUnits = { B: 1n, KB: 1000n, KiB: 1024n, MB: 1000000n, MiB: 1048576n, GB: 1000000000n, GiB: 1073741824n };
+const dockerUnits = { '': 1n, b: 1n, k: 1024n, m: 1048576n, g: 1073741824n };
+const comparisons = ['MB', 'MiB', 'GB', 'GiB'];
+const byId = id => document.getElementById(id);
+const modes = document.querySelectorAll('[name=mode]');
+const amount = byId('amount');
+const unit = byId('unit');
+const docker = byId('docker');
+const argument = byId('argument');
+const copy = byId('copy');
+const status = byId('status');
+
+function readBytes(dockerMode) {
+  if (dockerMode) {
+    const match = /^(\d+)([bkmg]?)$/i.exec(docker.value.trim());
+    if (!match) return { error: 'Enter an integer followed by b, k, m, or g, or use an unsuffixed byte count.' };
+    return { numerator: BigInt(match[1]) * dockerUnits[match[2].toLowerCase()], denominator: 1n };
+  }
+
+  const value = amount.value.trim();
+  if (!/^(?:\d+(?:\.\d*)?|\.\d+)$/.test(value)) {
+    return { error: 'Enter a non-negative number using digits and an optional decimal point.' };
+  }
+  const [whole, fraction = ''] = value.split('.');
+  return { numerator: BigInt(whole + fraction) * capacityUnits[unit.value], denominator: 10n ** BigInt(fraction.length) };
+}
+
+function decimal(numerator, denominator) {
+  const whole = (numerator / denominator).toLocaleString('en-US');
+  let remainder = numerator % denominator;
+  if (!remainder) return whole;
+  let fraction = '';
+  while (remainder) {
+    remainder *= 10n;
+    fraction += remainder / denominator;
+    remainder %= denominator;
+  }
+  return whole + '.' + fraction;
+}
+
+function update() {
+  const dockerMode = modes[1].checked;
+  byId('capacity-fields').hidden = dockerMode;
+  byId('docker-fields').hidden = !dockerMode;
+  const { numerator, denominator, error } = readBytes(dockerMode);
+  byId('bytes').textContent = error ? '—' : decimal(numerator, denominator) + ' B';
+  for (const name of comparisons) {
+    byId(name).textContent = error ? '—' : decimal(numerator, denominator * capacityUnits[name]);
+  }
+  argument.value = '';
+  copy.disabled = true;
+  if (error) {
+    status.textContent = error;
+  } else if (numerator % denominator) {
+    status.textContent = 'This capacity includes a fractional byte. Adjust the input to get a whole number of bytes.';
+  } else {
+    argument.value = '--memory=' + (numerator / denominator) + 'b';
+    copy.disabled = false;
+    status.textContent = 'Docker syntax · integer bytes with the b suffix. Docker applies its own limits when you run the command.';
+  }
+}
+
+for (const control of [...modes, amount, unit, docker]) control.addEventListener('input', update);
+for (const button of document.querySelectorAll('[data-unit]')) {
+  button.addEventListener('click', () => {
+    const example = button.dataset.unit;
+    modes[example === 'docker' ? 1 : 0].checked = true;
+    if (example === 'docker') {
+      docker.value = '512m';
+    } else {
+      amount.value = '1';
+      unit.value = example;
+    }
+    update();
+  });
+}
+
+copy.addEventListener('click', async () => {
+  const value = argument.value;
+  try {
+    await navigator.clipboard.writeText(value);
+    if (argument.value === value) status.textContent = 'Argument copied.';
+  } catch {
+    if (argument.value !== value) return;
+    argument.focus();
+    argument.select();
+    status.textContent = document.execCommand('copy') ? 'Argument copied.' : 'Argument selected. Use your device’s copy command.';
+  }
+});
+
+update();
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/wer-cer-calculator/"><span class="ghub-tag">Tools</span><span>语音转写准确率计算器：WER与CER</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/json-to-typescript-generator/"><span class="ghub-tag">Tools</span><span>JSON转TypeScript类型生成器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/linear-cut-list-calculator/"><span class="ghub-tag">Tools</span><span>板材与型材下料排版计算器</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>

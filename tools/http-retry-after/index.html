@@ -1,0 +1,277 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>HTTP Retry-After Calculator — Wait Time, UTC &amp; Local Retry Time</title>
+<meta name="description" content="Calculate an HTTP Retry-After header from integer seconds or an IMF-fixdate. Set a reference time, check the remaining wait in UTC and local time, and copy the header for a 429 or 503 response.">
+<style>
+:root{color-scheme:dark;--bg:#0e141a;--panel:#151e26;--line:#2a3944;--ink:#edf5f7;--muted:#aabdc7;--mint:#80ebc9;--mono:ui-monospace,SFMono-Regular,Consolas,monospace}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(ellipse at 75% 0%,#192c32,transparent 55%),var(--bg);color:var(--ink);font:16px/1.55 system-ui,sans-serif}
+main{width:min(1060px,calc(100% - 40px));margin:auto;padding:44px 0 56px}
+.brand{display:flex;align-items:center;gap:10px;color:var(--mint);font:600 .78rem var(--mono);letter-spacing:.13em;text-transform:uppercase}
+.mark{width:32px;height:32px;display:grid;place-items:center;border:1px solid #416559;border-radius:9px;background:#1c3531;font-size:19px}
+.hero{padding:38px 0 30px}
+h1,h2,p{margin:0}
+h1{font-size:clamp(2.35rem,6vw,4.2rem);letter-spacing:-.065em;line-height:1.02}
+h1 span{color:var(--mint)}
+.hero p{margin-top:16px;color:var(--muted);max-width:56ch}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:25px;min-width:0}
+h2{font-size:1.13rem;letter-spacing:-.02em}
+label,.caption,dt{display:block;font-weight:650;font-size:.82rem}
+label{margin:20px 0 6px}
+input,button{font:inherit;border-radius:8px}
+input{width:100%;min-width:0;background:#0d151c;border:1px solid #3a4e5a;padding:10px;color:var(--ink);font-family:var(--mono);font-size:.89rem}
+button{background:#22313b;color:var(--ink);border:1px solid #3a4e5a;padding:8px 11px;cursor:pointer;font-size:.81rem;font-weight:650;white-space:nowrap}
+button:hover:not(:disabled){border-color:var(--mint)}
+button:disabled{opacity:.48;cursor:default}
+:focus-visible{outline:2px solid var(--mint);outline-offset:3px}
+small,.hint,.status{color:var(--muted);font-size:.81rem}
+.hint{margin-top:7px}
+.row{display:flex;gap:8px;align-items:center}
+.samples{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.samples button{padding:4px 8px}
+.results{border-top:2px solid var(--mint)}
+.wait{margin:11px 0 0;color:var(--mint);font:650 clamp(1.55rem,4vw,2.65rem)/1.18 var(--mono);overflow-wrap:anywhere;letter-spacing:-.06em}
+.status{margin-top:5px;min-height:1.55em}
+.error{color:#ffb5a8}
+dl{margin:13px 0 15px;display:grid;gap:8px}
+dl div{border-top:1px solid var(--line);padding-top:7px}
+dt,.caption{color:var(--muted)}
+dd{margin:2px 0 0;font: .83rem/1.5 var(--mono);overflow-wrap:anywhere}
+.copy{background:var(--mint);border-color:var(--mint);color:#102720}
+.header-output{margin:0;overflow-wrap:anywhere;font:.8rem/1.45 var(--mono);flex:1;user-select:all}
+.output-row{margin-top:5px;background:#0d151c;border:1px solid var(--line);border-radius:8px;padding:6px 7px 6px 9px}
+.copy-status{margin-top:4px;min-height:1.55em}
+.guide{margin-top:16px;display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.guide p{margin-top:7px;color:var(--muted);font-size:.89rem}
+code{font-family:var(--mono);color:var(--mint);overflow-wrap:anywhere}
+@media(max-width:740px){main{padding-top:24px}.hero{padding:28px 0 22px}.grid{grid-template-columns:1fr}.card{padding:19px}}
+@media(max-width:470px){main{width:calc(100% - 24px)}.guide{grid-template-columns:1fr}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/http-retry-after/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="HTTP Retry-After Calculator — Wait Time, UTC &amp; Local Retry Time">
+<meta property="og:description" content="Calculate an HTTP Retry-After header from integer seconds or an IMF-fixdate. Set a reference time, check the remaining wait in UTC and local time, and copy t…">
+<meta property="og:url" content="https://yyh12366.github.io/tools/http-retry-after/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="HTTP Retry-After Calculator — Wait Time, UTC &amp; Local Retry Time">
+<meta name="twitter:description" content="Calculate an HTTP Retry-After header from integer seconds or an IMF-fixdate. Set a reference time, check the remaining wait in UTC and local time, and copy t…">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<main>
+  <div class="brand"><span class="mark" aria-hidden="true">↻</span> HTTP tools</div>
+  <header class="hero">
+    <h1>HTTP <span>Retry-After</span> Calculator</h1>
+    <p>Turn a Retry-After value into a wait duration and a retry time in UTC and your local time zone.</p>
+  </header>
+  <div class="grid">
+    <section class="card" aria-labelledby="inputs-heading">
+      <h2 id="inputs-heading">Header input</h2>
+      <label for="retry">Retry-After value</label>
+      <input id="retry" type="text" value="120" autocomplete="off" spellcheck="false" aria-describedby="format-hint">
+      <p id="format-hint" class="hint">Enter whole seconds or an IMF-fixdate ending in GMT.</p>
+      <div class="samples" aria-label="Example values">
+        <button type="button" data-value="0">0 seconds</button>
+        <button type="button" data-value="120">120 seconds</button>
+        <button type="button" id="date-example">HTTP date +5 min</button>
+      </div>
+      <label for="reference">Reference time (local)</label>
+      <div class="row">
+        <input id="reference" type="datetime-local" step="1" aria-describedby="zone">
+        <button type="button" id="now">Use now</button>
+      </div>
+      <p class="hint" id="zone"></p>
+    </section>
+    <section class="card results" aria-labelledby="results-heading">
+      <h2 id="results-heading">Remaining wait</h2>
+      <p class="wait" id="wait">—</p>
+      <p class="status" id="status" role="status"></p>
+      <dl>
+        <div><dt>Retry time in UTC</dt><dd id="utc">—</dd></div>
+        <div><dt>Retry time locally</dt><dd id="local">—</dd></div>
+      </dl>
+      <div class="caption">Response header</div>
+      <div class="row output-row">
+        <code class="header-output" id="header">—</code>
+        <button class="copy" id="copy" type="button" disabled>Copy header</button>
+      </div>
+      <p class="status copy-status" id="copy-status" role="status"></p>
+    </section>
+  </div>
+  <section class="card guide" aria-label="Retry-After reference">
+    <div>
+      <h2>When to use Retry-After</h2>
+      <p><strong>429 Too Many Requests</strong> can tell rate-limited clients when to try again. <strong>503 Service Unavailable</strong> can signal how long to wait during temporary overload or maintenance.</p>
+    </div>
+    <div>
+      <h2>Supported formats</h2>
+      <p><code>120</code> means 120 seconds from the reference time. <code>Sun, 06 Nov 1994 08:49:37 GMT</code> is an absolute HTTP date in IMF-fixdate format.</p>
+    </div>
+  </section>
+</main>
+<script>
+"use strict";
+
+const byId = (id) => document.getElementById(id);
+const retry = byId("retry");
+const reference = byId("reference");
+const copy = byId("copy");
+const header = byId("header");
+const copyStatus = byId("copy-status");
+const httpDatePattern = /^(Mon|Tue|Wed|Thu|Fri|Sat|Sun), ([0-9]{2}) (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) ([0-9]{4}) ([0-9]{2}:[0-9]{2}:[0-9]{2}) GMT$/;
+const months = "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split(" ");
+const localFormat = new Intl.DateTimeFormat("en", {
+  year: "numeric", month: "short", day: "2-digit",
+  hour: "2-digit", minute: "2-digit", second: "2-digit",
+  hourCycle: "h23", timeZoneName: "shortOffset"
+});
+
+function calculate(raw, base) {
+  if (!Number.isFinite(base)) throw new Error("Enter a valid local reference time.");
+  const value = raw.trim();
+  let target;
+  if (/^[0-9]+$/.test(value)) {
+    const seconds = Number(value);
+    const delay = seconds * 1000;
+    target = base + delay;
+    if (!Number.isSafeInteger(delay) || !Number.isFinite(new Date(target).getTime())) {
+      throw new Error("This delay is too large to display as a date.");
+    }
+  } else if (/^-[0-9]+$/.test(value)) {
+    throw new Error("Delay seconds must be zero or greater.");
+  } else {
+    if (!value) throw new Error("Enter a Retry-After value.");
+    const match = httpDatePattern.exec(value);
+    let date = new Date(NaN);
+    if (match) {
+      const [, , day, month, year, time] = match;
+      const monthNumber = String(months.indexOf(month) + 1).padStart(2, "0");
+      date = new Date(year + "-" + monthNumber + "-" + day + "T" + time + "Z");
+    }
+    if (date.toUTCString() !== value) {
+      throw new Error("Use whole seconds or a valid IMF-fixdate with the matching weekday.");
+    }
+    target = date.getTime();
+  }
+  return {
+    seconds: Math.max(0, target - base) / 1000,
+    date: new Date(Math.max(target, base)),
+    expired: target < base,
+    header: "Retry-After: " + value
+  };
+}
+
+function render() {
+  copyStatus.textContent = "";
+  const status = byId("status");
+  status.classList.remove("error");
+  try {
+    const result = calculate(retry.value, new Date(reference.value).getTime());
+    byId("wait").textContent = result.seconds.toLocaleString("en-US") + " s";
+    byId("utc").textContent = result.date.toUTCString();
+    byId("local").textContent = localFormat.format(result.date);
+    status.textContent = result.expired ? "Date has passed. You can retry at the reference time." :
+      result.seconds === 0 ? "You can retry at the reference time." : "After the reference time";
+    header.textContent = result.header;
+    copy.disabled = false;
+  } catch (error) {
+    for (const id of ["wait", "utc", "local", "header"]) byId(id).textContent = "—";
+    status.textContent = error.message;
+    status.classList.add("error");
+    copy.disabled = true;
+  }
+}
+
+function useNow() {
+  const now = new Date();
+  const wallTime = new Date(now.getTime() - now.getTimezoneOffset() * 60000);
+  reference.value = wallTime.toISOString().slice(0, 19);
+  render();
+}
+
+byId("zone").textContent = "Time zone: " + localFormat.resolvedOptions().timeZone;
+reference.addEventListener("input", render);
+retry.addEventListener("input", render);
+byId("now").addEventListener("click", useNow);
+for (const button of document.querySelectorAll("[data-value]")) {
+  button.addEventListener("click", () => {
+    retry.value = button.dataset.value;
+    render();
+  });
+}
+byId("date-example").addEventListener("click", () => {
+  const base = new Date(reference.value).getTime();
+  const example = new Date(base + 300000).toUTCString();
+  retry.value = httpDatePattern.test(example) ? example : "Sun, 06 Nov 1994 08:49:37 GMT";
+  render();
+});
+copy.addEventListener("click", async () => {
+  const value = header.textContent;
+  try {
+    await navigator.clipboard.writeText(value);
+    if (header.textContent === value) copyStatus.textContent = "Header copied.";
+  } catch {
+    if (header.textContent !== value) return;
+    const selection = window.getSelection();
+    const range = document.createRange();
+    range.selectNodeContents(header);
+    selection.removeAllRanges();
+    selection.addRange(range);
+    let copied = false;
+    try {
+      copied = document.execCommand("copy");
+    } catch {
+      // Keep the header selected for manual copying.
+    }
+    copyStatus.textContent = copied ? "Header copied." : "Header selected. Use your device’s copy command.";
+  }
+});
+
+useNow();
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/video-aspect-crop-preview/"><span class="ghub-tag">Tools</span><span>短视频比例裁切预览：横屏转竖屏与字幕安全区</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/github-pages-base-path-check/"><span class="ghub-tag">Tools</span><span>GitHub Pages 子路径检查器：静态资源发布前自检</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/unix-timestamp-converter/"><span class="ghub-tag">Tools</span><span>Unix 时间戳双向转换器</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>
