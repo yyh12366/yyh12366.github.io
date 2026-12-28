@@ -1,0 +1,242 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SQL Isolation Levels Explained — Interactive Transaction Simulator</title>
+<meta name="description" content="Learn SQL isolation levels with an interactive two-transaction timeline. Step through dirty reads, non-repeatable reads, and phantom reads, then compare the results with Serializable.">
+<style>
+:root{color-scheme:light;--bg:#f4f6fb;--paper:#fff;--ink:#172039;--muted:#53617b;--line:#dce3ef;--blue:#264dc7;--wash:#edf2ff;--purple:#6740aa;--mono:ui-monospace,SFMono-Regular,Consolas,monospace}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 system-ui,sans-serif}button,select{font:inherit}button,select{cursor:pointer}button:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid #8360d2;outline-offset:3px}button:disabled{cursor:default;opacity:.52}header{background:#141f3c;color:white;border-bottom:4px solid #7496ff}.wrap{width:min(1140px,calc(100% - 48px));margin:auto}.brand{display:flex;align-items:center;gap:10px;padding:20px 0;border-bottom:1px solid #ffffff26;font:bold 12px var(--mono);letter-spacing:.13em}.brand span{background:#adc0ff;color:#141f3c;border-radius:6px;padding:5px 7px;letter-spacing:0}.hero{padding:32px 0 39px;position:relative}.hero h1{font-size:clamp(34px,6vw,62px);letter-spacing:-.065em;line-height:1.05;margin:0 0 14px}.hero p{margin:0;color:#d5dff8;max-width:590px;font-size:16px}main{padding:26px 0 34px}.setup,.panel{background:var(--paper);border:1px solid var(--line);border-radius:16px;box-shadow:0 4px 12px #17203906}.setup{padding:18px;display:grid;grid-template-columns:1fr minmax(205px,245px);gap:20px;align-items:end;margin-bottom:18px}fieldset{border:0;padding:0;margin:0;min-width:0}legend,label,.eyebrow{font:bold 11px/1.4 var(--mono);letter-spacing:.09em;text-transform:uppercase;color:var(--muted)}legend{padding:0;margin:0 0 8px}label{display:block;margin-bottom:8px}.presets{display:flex;gap:7px;flex-wrap:wrap}.presets button,select,.secondary{border:1px solid var(--line);color:var(--ink);background:#fff;border-radius:8px;padding:8px 12px;min-height:42px}.presets [aria-pressed=true]{background:var(--wash);border-color:#8ca4f2;color:#1d3ca4;font-weight:700}select{width:100%}.grid{display:grid;grid-template-columns:minmax(0,1.68fr) minmax(0,1fr);gap:18px;align-items:start}.side{display:grid;gap:18px}.panel{overflow:hidden}.heading{padding:17px 19px;border-bottom:1px solid var(--line)}h2,h3,p{margin-top:0}h2{font-size:20px;letter-spacing:-.035em;margin-bottom:2px}.heading p,.note{font-size:13px;color:var(--muted);margin:0}.meter{height:4px;background:#e9edf7}.meter div{height:100%;background:var(--blue);transition:width .2s}.timeline{padding:12px 15px}.row{display:grid;grid-template-columns:26px minmax(0,1fr) minmax(0,1fr);gap:7px;align-items:stretch;margin-bottom:5px}.lane{font:700 12px/1.4 var(--mono);padding:8px;color:var(--blue);background:var(--wash);border-radius:6px}.writer{color:var(--purple);background:#f3edff}.number{align-self:center;text-align:center;font:11px var(--mono);color:var(--muted)}.event{min-height:36px;border:1px solid #e4e9f2;background:#f8faff;border-radius:6px;padding:7px 8px;overflow-wrap:anywhere}.event code{font:12px/1.5 var(--mono);display:block}.event small{display:block;font-size:12px;color:var(--muted);margin-top:3px}.future{background:#fafbfe;border-style:dashed;color:#546078}.placeholder{color:#99a5bb;text-align:center;background:#fafbfe;border-color:#eff2f7}.active .event:not(.placeholder){border-color:#7895ed;background:#eaf0ff}.active .number{color:var(--blue);font-weight:bold}.controls{padding:13px 17px;display:flex;justify-content:space-between;gap:8px;align-items:center;border-top:1px solid var(--line);flex-wrap:wrap}.actions{display:flex;gap:8px}.primary{background:var(--blue);color:white;border:1px solid var(--blue);border-radius:8px;min-height:42px;padding:8px 14px;font-weight:700}.primary:not(:disabled):hover{background:#1b3ca8}.counter{color:var(--muted);font:12px var(--mono)}.body{padding:15px 18px}.badge{display:inline-block;background:var(--wash);color:#25449f;border-radius:5px;padding:4px 7px;font:bold 11px var(--mono);margin-bottom:9px}.body h3{margin:0 0 4px;font-size:16px}.body p{margin-bottom:0;font-size:13px;color:var(--muted)}.state{margin-top:12px;padding-top:10px;border-top:1px solid var(--line);display:grid;gap:4px;font:12px/1.5 var(--mono);overflow-wrap:anywhere}.state strong{color:var(--muted);font-weight:normal}.matrix{width:100%;border-collapse:collapse;table-layout:fixed;font-size:11px;text-align:center}.matrix th,.matrix td{border-bottom:1px solid var(--line);padding:7px 2px;overflow-wrap:anywhere}.matrix th:first-child{width:36%;text-align:left;padding-left:7px}.matrix thead th{color:var(--muted);vertical-align:bottom}.matrix .selected{background:var(--wash)}.yes{color:#804408}.no{color:#24624b}.matrix+.note{margin-top:10px}.footer{padding-top:17px;color:var(--muted);font-size:12px}
+@media(max-width:800px){.grid{grid-template-columns:1fr}.side{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:620px){.wrap{width:calc(100% - 24px)}.hero{padding:25px 0 28px}.setup,.side{grid-template-columns:1fr}.setup{gap:12px;padding:13px}.timeline{padding:10px 8px}.row{grid-template-columns:22px minmax(0,1fr) minmax(0,1fr);gap:4px}.event{padding:6px 5px}.event code{font-size:11px}.presets button{font-size:13px;padding:6px 8px}.heading{padding:14px}.body{padding:13px}}
+@media(prefers-reduced-motion:reduce){.meter div{transition:none}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/sql-transaction-isolation/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="SQL Isolation Levels Explained — Interactive Transaction Simulator">
+<meta property="og:description" content="Learn SQL isolation levels with an interactive two-transaction timeline. Step through dirty reads, non-repeatable reads, and phantom reads, then compare the…">
+<meta property="og:url" content="https://yyh12366.github.io/tools/sql-transaction-isolation/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="SQL Isolation Levels Explained — Interactive Transaction Simulator">
+<meta name="twitter:description" content="Learn SQL isolation levels with an interactive two-transaction timeline. Step through dirty reads, non-repeatable reads, and phantom reads, then compare the…">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<header><div class="wrap"><div class="brand"><span aria-hidden="true">SQL</span> TRANSACTION LAB</div><div class="hero"><h1>SQL Isolation Levels Explained</h1><p>Step through two concurrent transactions and see which changes a reader can observe at each SQL standard isolation level.</p></div></div></header>
+<main class="wrap">
+<section class="setup" aria-label="Simulation controls">
+<fieldset><legend>Choose a phenomenon</legend><div class="presets">
+<button type="button" data-preset="dirty" aria-pressed="true">Dirty read</button>
+<button type="button" data-preset="repeat" aria-pressed="false">Non-repeatable read</button>
+<button type="button" data-preset="phantom" aria-pressed="false">Phantom read</button>
+</div></fieldset>
+<div><label for="isolation">T1 isolation level</label><select id="isolation">
+<option value="0">Read Uncommitted</option><option value="1">Read Committed</option><option value="2">Repeatable Read</option><option value="3">Serializable</option>
+</select></div>
+</section>
+<div class="grid">
+<section class="panel" aria-labelledby="timeline-title"><div class="heading"><h2 id="timeline-title">Transaction timeline</h2><p id="scenario"></p></div>
+<div class="meter" aria-hidden="true"><div id="progress"></div></div>
+<div class="timeline" id="timeline"></div>
+<div class="controls"><span class="counter" id="counter"></span><div class="actions"><button type="button" class="secondary" id="reset">Reset</button><button type="button" class="primary" id="next">Next step <span aria-hidden="true">→</span></button></div></div>
+</section>
+<aside class="side">
+<section class="panel" aria-labelledby="result-title"><div class="heading"><h2 id="result-title">Observation</h2><p>What T1 can see at this point</p></div>
+<div class="body"><div id="observation" aria-live="polite" aria-atomic="true"><span class="badge" id="badge"></span><h3 id="result"></h3><p id="detail"></p></div><div class="state"><div><strong>T1 reads</strong> <span id="reads"></span></div><div><strong>Committed data</strong> <span id="committed"></span></div></div></div></section>
+<section class="panel" aria-labelledby="matrix-title"><div class="heading"><h2 id="matrix-title">SQL standard matrix</h2><p>Phenomena each level may allow</p></div><div class="body">
+<table class="matrix"><thead><tr><th scope="col">Isolation level</th><th scope="col">Dirty read</th><th scope="col">Non-repeatable</th><th scope="col">Phantom</th></tr></thead><tbody id="matrix"></tbody></table>
+<p class="note">Engines can be stricter. For example, PostgreSQL treats Read Uncommitted as Read Committed, and its Repeatable Read prevents phantoms.</p>
+</div></section>
+</aside>
+</div>
+<footer class="footer">The timeline shows one illustrative schedule per selection. Engines may use snapshots, locking, or retries to enforce isolation.</footer>
+<noscript><p>Enable JavaScript to step through the offline simulations.</p></noscript>
+</main>
+<script>
+"use strict";
+const byId = id => document.getElementById(id);
+const levels = ["Read Uncommitted", "Read Committed", "Repeatable Read", "Serializable"];
+const cases = {
+  dirty: {
+    limit: 0, name: "Dirty read", initial: "balance = 100", changed: "balance = 150",
+    query: "SELECT balance FROM accounts WHERE id = 1",
+    write: "UPDATE accounts SET balance = 150 WHERE id = 1",
+    intro: "T2 changes a balance and rolls back. T1 reads before that rollback.",
+    allowed: "T1 read 150 from T2’s uncommitted update. T2 rolled back, so 150 never became committed data.",
+    prevented: "T1 read the committed balance of 100. T2’s temporary update to 150 was never visible to T1."
+  },
+  repeat: {
+    limit: 1, name: "Non-repeatable read", initial: "balance = 100", changed: "balance = 150",
+    query: "SELECT balance FROM accounts WHERE id = 1",
+    write: "UPDATE accounts SET balance = 150 WHERE id = 1",
+    intro: "T1 reads the same row twice around T2’s attempt to update it.",
+    allowed: "T1 read 100 and then 150 from the same row after T2 committed its update.",
+    prevented: "Both reads returned 100. In this schedule T2 commits its change after T1 finishes."
+  },
+  phantom: {
+    limit: 2, name: "Phantom read", initial: "ids = [1]", changed: "ids = [1, 2]",
+    query: "SELECT id FROM orders WHERE total >= 100 ORDER BY id",
+    write: "INSERT INTO orders (id, total) VALUES (2, 120)",
+    intro: "T1 repeats a predicate query as T2 attempts to insert a matching row.",
+    allowed: "The first query returned order 1. The same predicate later returned orders 1 and 2 after T2 committed the insert.",
+    prevented: "Both queries returned only order 1. In this serial order T2 inserts the matching row after T1 finishes."
+  }
+};
+let preset = "dirty";
+let position = 0;
+let run;
+let observed = [];
+let committed;
+const event = (lane, sql, message, changes = {}) => ({lane, sql, message, ...changes});
+function scenario(key, level) {
+  const spec = cases[key];
+  const allowed = level <= spec.limit;
+  const begin = event(0, "BEGIN", "T1 starts at " + levels[level] + ".");
+  const end = event(0, "COMMIT", "T1 finishes.");
+  const writer = event(1, "BEGIN", "T2 starts.");
+  const write = event(1, spec.write, "T2 stages a change.");
+  const commit = event(1, "COMMIT", "T2’s change becomes committed data.", {commit: spec.changed});
+  const read = value => event(0, spec.query, "Returns " + value + ".", {read: value});
+  let steps;
+  if (key === "dirty" && level < 3) {
+    steps = [begin, writer, write, read(allowed ? spec.changed : spec.initial),
+      event(1, "ROLLBACK", "T2 discards its staged change."), end];
+  } else if (key === "dirty") {
+    steps = [begin, writer, write, event(0, "Read waits", "This schedule delays the read until T2 rolls back."),
+      event(1, "ROLLBACK", "T2 discards its staged change."), read(spec.initial), end];
+  } else if (allowed) {
+    steps = [begin, read(spec.initial), writer, write, commit, read(spec.changed), end];
+  } else {
+    steps = [begin, read(spec.initial), writer,
+      event(1, "Write waits", "This schedule delays T2’s write until T1 finishes."),
+      read(spec.initial), end, write, commit];
+  }
+  return {spec, allowed, steps};
+}
+function element(tag, className, content) {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (content !== undefined) node.textContent = content;
+  return node;
+}
+function render() {
+  const {spec, allowed, steps} = run;
+  const complete = position === steps.length;
+  const last = steps[position - 1];
+  byId("scenario").textContent = spec.intro;
+  byId("progress").style.width = (position / steps.length * 100) + "%";
+  byId("counter").textContent = "Step " + position + " of " + steps.length;
+  byId("next").disabled = complete;
+  byId("reads").textContent = observed.join(" → ") || "—";
+  byId("committed").textContent = committed;
+  byId("badge").textContent = complete ? (allowed ? "OBSERVED" : "PREVENTED") : (last ? "STEP " + position + " OF " + steps.length : "READY");
+  byId("result").textContent = complete ? spec.name + (allowed ? " observed" : " prevented") : (last ? "T" + (last.lane + 1) + " · " + last.sql : "Before either transaction begins");
+  byId("detail").textContent = complete ? (allowed ? spec.allowed : spec.prevented) : (last ? last.message : "Select Next step to start the timeline.");
+  const columns = element("div", "row");
+  columns.append(element("span"), element("span", "lane", "T1 · Reader"), element("span", "lane writer", "T2 · Writer"));
+  const rows = steps.map((step, index) => {
+    const row = element("div", "row" + (index === position - 1 ? " active" : ""));
+    if (index === position - 1) row.setAttribute("aria-current", "step");
+    row.append(element("span", "number", String(index + 1).padStart(2, "0")));
+    for (const lane of [0, 1]) {
+      const cell = element("div", "event");
+      if (step.lane !== lane) {
+        cell.classList.add("placeholder");
+        cell.textContent = "·";
+        cell.setAttribute("aria-hidden", "true");
+      } else {
+        if (index >= position) cell.classList.add("future");
+        cell.setAttribute("aria-label", "T" + (lane + 1) + (index >= position ? " upcoming" : ""));
+        cell.append(element("code", "", step.sql));
+        if (index < position) cell.append(element("small", "", step.message));
+      }
+      row.append(cell);
+    }
+    return row;
+  });
+  byId("timeline").replaceChildren(columns, ...rows);
+}
+function reset() {
+  position = 0;
+  observed = [];
+  const level = Number(byId("isolation").value);
+  run = scenario(preset, level);
+  committed = run.spec.initial;
+  const matrix = levels.map((name, index) => {
+    const row = element("tr", index === level ? "selected" : "");
+    const label = element("th", "", name);
+    label.scope = "row";
+    if (index === level) label.setAttribute("aria-current", "true");
+    row.append(label);
+    for (const spec of Object.values(cases)) {
+      const possible = index <= spec.limit;
+      row.append(element("td", possible ? "yes" : "no", possible ? "Possible" : "Prevented"));
+    }
+    return row;
+  });
+  byId("matrix").replaceChildren(...matrix);
+  render();
+}
+function advance() {
+  if (position === run.steps.length) return;
+  const step = run.steps[position++];
+  if (step.read) observed.push(step.read);
+  if (step.commit) committed = step.commit;
+  render();
+  if (byId("next").disabled && document.activeElement === byId("next")) byId("reset").focus();
+}
+for (const button of document.querySelectorAll("[data-preset]")) {
+  button.addEventListener("click", () => {
+    preset = button.dataset.preset;
+    for (const item of document.querySelectorAll("[data-preset]")) {
+      item.setAttribute("aria-pressed", String(item === button));
+    }
+    reset();
+  });
+}
+byId("isolation").addEventListener("change", reset);
+byId("reset").addEventListener("click", reset);
+byId("next").addEventListener("click", advance);
+reset();
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/how-many-times-afc175/"><span class="ghub-tag">Tools</span><span>实用工具：围绕「How Many Times Should an」的交互工作台</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/thysrael-horizon-0c9630/"><span class="ghub-tag">Tools</span><span>实用工具：围绕「Thysrael/Horizon」的交互工作台</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/json-pointer-playground/"><span class="ghub-tag">Tools</span><span>JSON Pointer 路径试验台</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>

@@ -1,0 +1,238 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Confusion Matrix Calculator | Accuracy, Precision, Recall, Specificity &amp; F1</title>
+<meta name="description" content="Calculate accuracy, precision, recall, specificity, and F1 from TP, FP, TN, and FN. View a labeled binary confusion matrix and see each formula with your values.">
+<link rel="icon" href="data:,">
+<style>
+:root{color-scheme:light;--ink:#172c26;--muted:#4f645c;--line:#dce5df;--green:#21634c;--paper:#f6f8f4}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:1rem/1.5 system-ui,sans-serif}
+.wrap{width:min(1120px,calc(100% - 40px));margin:auto}
+header{background:#132f26;color:#fff;padding:43px 0 48px;border-bottom:4px solid #94cfad}
+.kicker{color:#b0dbc0;font-size:.8rem;font-weight:750;letter-spacing:.13em;text-transform:uppercase;margin:0 0 10px}
+h1{font-size:clamp(2rem,5vw,3.6rem);letter-spacing:-.055em;line-height:1.08;margin:0 0 13px}
+header p:last-child{color:#d1e4da;max-width:55ch;margin:0}
+main{padding:28px 0 40px}
+.dashboard{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.16fr);gap:18px}
+.card{background:#fff;border:1px solid var(--line);border-radius:18px;padding:24px;box-shadow:0 3px 12px #14302208;min-width:0}
+h2{margin:0;font-size:1.28rem;letter-spacing:-.025em}
+.note{color:var(--muted);font-size:.91rem;margin:5px 0 18px}
+.fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}
+label{display:block;font-size:.85rem;font-weight:700}
+label span{color:var(--muted);font-weight:500}
+input{display:block;width:100%;margin-top:5px;padding:9px 11px;border:1px solid #aabeb2;border-radius:8px;font:inherit;font-size:1rem;background:#fbfcfa;color:var(--ink)}
+input[aria-invalid=true]{border-color:#a93424}
+:focus-visible{outline:3px solid #347b62;outline-offset:2px}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:17px}
+button{cursor:pointer;border:1px solid #bfd2c7;border-radius:8px;padding:8px 11px;background:#fff;color:#245740;font:inherit;font-size:.85rem;font-weight:700}
+button:first-child{background:var(--green);border-color:var(--green);color:#fff}
+button:hover{box-shadow:inset 0 0 0 20px #123d2412}
+.error{margin:10px 0 0;color:#a93424;font-size:.86rem}
+.error:empty{display:none}
+table{width:100%;table-layout:fixed;border-spacing:5px;text-align:center;font-size:.85rem}
+thead th,tbody th{color:var(--muted)}
+.axis{color:var(--ink);font-weight:750}
+tbody td{border-radius:8px;padding:10px 4px;background:#edf1ef;overflow-wrap:anywhere}
+tbody td.match{background:#def1e5;color:#194a36}
+tbody td span{display:block;font-size:.75rem;font-weight:750}
+tbody td strong{display:block;font-size:1.21rem;font-variant-numeric:tabular-nums}
+.matrix-note{margin:11px 0 0}
+.results{margin-top:18px}
+.result-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
+.metric{padding:13px 12px;background:#f6f8f5;border:1px solid var(--line);border-radius:11px;min-width:0}
+h3{margin:0;font-size:.91rem}
+.result{display:block;margin:4px 0 8px;color:var(--green);font-size:clamp(1rem,2.1vw,1.55rem);font-weight:800;letter-spacing:-.035em;font-variant-numeric:tabular-nums}
+.formula,.sub{display:block;overflow-wrap:anywhere;font-size:.79rem;color:var(--muted)}
+.sub{margin-top:4px;color:var(--ink);font-variant-numeric:tabular-nums}
+@media(max-width:820px){.result-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:650px){.dashboard{grid-template-columns:1fr}.wrap{width:calc(100% - 24px)}header{padding:30px 0 34px}.card{padding:16px}main{padding-top:15px}.result-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:345px){.result-grid{grid-template-columns:1fr}.fields{gap:8px}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/confusion-matrix-calculator/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="Confusion Matrix Calculator | Accuracy, Precision, Recall, Specificity &amp; F1">
+<meta property="og:description" content="Calculate accuracy, precision, recall, specificity, and F1 from TP, FP, TN, and FN. View a labeled binary confusion matrix and see each formula with your val…">
+<meta property="og:url" content="https://yyh12366.github.io/tools/confusion-matrix-calculator/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="Confusion Matrix Calculator | Accuracy, Precision, Recall, Specificity &amp; F1">
+<meta name="twitter:description" content="Calculate accuracy, precision, recall, specificity, and F1 from TP, FP, TN, and FN. View a labeled binary confusion matrix and see each formula with your val…">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<header><div class="wrap">
+<p class="kicker">Binary classification</p>
+<h1>Confusion Matrix Calculator</h1>
+<p>Enter your classification counts to build a confusion matrix and see how five common metrics are calculated.</p>
+</div></header>
+<main class="wrap">
+<div class="dashboard">
+<section class="card" aria-labelledby="counts-heading">
+<h2 id="counts-heading">Classification counts</h2>
+<p class="note" id="counts-help">Enter non-negative whole numbers. Results update as you type.</p>
+<div class="fields">
+<label>TP <span>True positives</span><input id="tp" type="text" inputmode="numeric" autocomplete="off" value="42" aria-describedby="counts-help"></label>
+<label>FP <span>False positives</span><input id="fp" type="text" inputmode="numeric" autocomplete="off" value="8" aria-describedby="counts-help"></label>
+<label>TN <span>True negatives</span><input id="tn" type="text" inputmode="numeric" autocomplete="off" value="38" aria-describedby="counts-help"></label>
+<label>FN <span>False negatives</span><input id="fn" type="text" inputmode="numeric" autocomplete="off" value="12" aria-describedby="counts-help"></label>
+</div>
+<div class="actions">
+<button type="button" id="imbalance">Class imbalance example</button>
+<button type="button" id="zeros">All-zero example</button>
+</div>
+<p class="error" id="error" role="status"></p>
+</section>
+<section class="card" aria-labelledby="matrix-heading">
+<h2 id="matrix-heading">Confusion matrix</h2>
+<p class="note" id="matrix-help">Rows are actual classes. Columns are predicted classes.</p>
+<table aria-labelledby="matrix-heading" aria-describedby="matrix-help">
+<thead>
+<tr><td></td><th class="axis" colspan="2">Predicted class</th></tr>
+<tr><th class="axis">Actual class</th><th scope="col">Positive</th><th scope="col">Negative</th></tr>
+</thead>
+<tbody>
+<tr><th scope="row">Positive</th><td class="match"><span>TP</span><strong id="cell-tp">—</strong></td><td><span>FN</span><strong id="cell-fn">—</strong></td></tr>
+<tr><th scope="row">Negative</th><td><span>FP</span><strong id="cell-fp">—</strong></td><td class="match"><span>TN</span><strong id="cell-tn">—</strong></td></tr>
+</tbody>
+</table>
+<p class="note matrix-note">Total observations <strong id="total">—</strong></p>
+</section>
+</div>
+<section class="card results" aria-labelledby="results-heading">
+<h2 id="results-heading">Performance metrics</h2>
+<p class="note">Percentages use two decimal places. A zero denominator makes a metric undefined.</p>
+<div class="result-grid" id="metrics"></div>
+</section>
+<noscript><p>Enable JavaScript to calculate results locally.</p></noscript>
+</main>
+<script>
+'use strict';
+
+const ids = ['tp', 'fp', 'tn', 'fn'];
+const inputs = ids.map(id => document.getElementById(id));
+const cells = ids.map(id => document.getElementById('cell-' + id));
+const total = document.getElementById('total');
+const error = document.getElementById('error');
+const metrics = document.getElementById('metrics');
+
+const definitions = [
+  ['Accuracy', '(TP + TN) / (TP + FP + TN + FN)'],
+  ['Precision', 'TP / (TP + FP)'],
+  ['Recall', 'TP / (TP + FN)'],
+  ['Specificity', 'TN / (TN + FP)'],
+  ['F1 score', '(2 × TP) / (2 × TP + FP + FN)']
+];
+
+const displays = definitions.map(([name, formula]) => {
+  const card = document.createElement('article');
+  card.className = 'metric';
+  const heading = document.createElement('h3');
+  heading.textContent = name;
+  const value = document.createElement('strong');
+  value.className = 'result';
+  const expression = document.createElement('span');
+  expression.className = 'formula';
+  expression.textContent = formula;
+  const substitution = document.createElement('span');
+  substitution.className = 'sub';
+  card.append(heading, value, expression, substitution);
+  metrics.append(card);
+  return { value, substitution };
+});
+
+function percent(numerator, denominator) {
+  if (denominator === 0n) return 'Undefined';
+  const rounded = (10000n * numerator + denominator / 2n) / denominator;
+  return String(rounded / 100n) + '.' + String(rounded % 100n).padStart(2, '0') + '%';
+}
+
+function update() {
+  const values = inputs.map(input => {
+    const raw = input.value.trim();
+    const valid = /^[0-9]+$/.test(raw);
+    input.setAttribute('aria-invalid', String(!valid));
+    return valid ? BigInt(raw) : null;
+  });
+  const invalid = values.includes(null);
+  error.textContent = invalid ? 'Enter a non-negative whole number in each field.' : '';
+  cells.forEach((cell, index) => {
+    cell.textContent = values[index]?.toString() ?? '—';
+  });
+  if (invalid) {
+    total.textContent = '—';
+    displays.forEach(({ value, substitution }) => {
+      value.textContent = '—';
+      substitution.textContent = '';
+    });
+    return;
+  }
+
+  const [tp, fp, tn, fn] = values;
+  const count = tp + fp + tn + fn;
+  total.textContent = count.toString();
+  const calculations = [
+    [tp + tn, count, `(${tp} + ${tn}) / (${tp} + ${fp} + ${tn} + ${fn})`],
+    [tp, tp + fp, `${tp} / (${tp} + ${fp})`],
+    [tp, tp + fn, `${tp} / (${tp} + ${fn})`],
+    [tn, tn + fp, `${tn} / (${tn} + ${fp})`],
+    [2n * tp, 2n * tp + fp + fn, `(2 × ${tp}) / (2 × ${tp} + ${fp} + ${fn})`]
+  ];
+  calculations.forEach(([numerator, denominator, expression], index) => {
+    displays[index].value.textContent = percent(numerator, denominator);
+    displays[index].substitution.textContent = expression + ` = ${numerator}/${denominator}`;
+  });
+}
+
+function loadExample(values) {
+  inputs.forEach((input, index) => { input.value = values[index]; });
+  update();
+}
+
+inputs.forEach(input => input.addEventListener('input', update));
+document.getElementById('imbalance').addEventListener('click', () => loadExample([0, 0, 990, 10]));
+document.getElementById('zeros').addEventListener('click', () => loadExample([0, 0, 0, 0]));
+update();
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/markdown-table-builder/"><span class="ghub-tag">Tools</span><span>Markdown 表格编辑与对齐器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/css-box-model/"><span class="ghub-tag">Tools</span><span>CSS 盒模型尺寸计算器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/sql-transaction-isolation/"><span class="ghub-tag">Tools</span><span>SQL 事务隔离交互演练器</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>
