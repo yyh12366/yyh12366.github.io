@@ -1,0 +1,351 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AGENTS.md 规则删减复测工作台</title>
+<meta name="description" content="用匿名编号规划 AGENTS.md 规则删减，在离线工作台逐轮验证基线、单条移除和合并移除，并复制通过复测的删减清单及适用范围。">
+<style>
+:root{color-scheme:dark;--bg:#101416;--panel:#192022;--line:#354245;--muted:#adbdbc;--ink:#eff7f4;--mint:#aef3cc;--warn:#ffce91;--bad:#ffb3ad;font-family:system-ui,sans-serif}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);line-height:1.6}main,.bar>div{width:min(1120px,calc(100% - 32px));margin:auto}.bar{border-bottom:1px solid var(--line)}.bar>div,.actions,.summary{display:flex;gap:12px;align-items:center;flex-wrap:wrap}.bar>div{justify-content:space-between;padding:14px 0}.brand{font-weight:750;letter-spacing:.08em}.brand span{color:var(--mint);margin-right:8px}.muted,small{color:var(--muted)}header{padding:clamp(28px,6vw,68px) 0 26px}h1,h2,h3,p{margin:0}h1{font-size:clamp(2rem,5vw,3.5rem);line-height:1.15;letter-spacing:-.055em}h1 span{display:block;color:var(--mint)}header p{margin-top:16px}.layout{display:grid;grid-template-columns:minmax(0, 340px) minmax(0,1fr);gap:16px;align-items:start}.panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:clamp(14px,3vw,24px);min-width:0}.panel h2{font-size:1.3rem}.stack>*+*{margin-top:14px}.fields{display:grid;grid-template-columns:1fr 1fr;gap:8px}.fields label:last-child{grid-column:1/-1}label{display:block}input[type=number],textarea{width:100%;padding:9px;background:#121719;color:var(--ink);border:1px solid #58696a;border-radius:8px;font:inherit}input[type=checkbox]{accent-color:var(--mint);width:17px;height:17px;vertical-align:middle}button{cursor:pointer;padding:8px 13px;border:1px solid #607574;border-radius:8px;background:#222b2d;color:var(--ink);font:inherit;font-weight:650}button.primary,button[aria-pressed=true]{background:var(--mint);border-color:var(--mint);color:#12241a}button:disabled{opacity:.55;cursor:default}:focus-visible{outline:2px solid var(--mint);outline-offset:3px}.scroll{overflow:auto}.scroll:focus-visible{outline-offset:0}table{border-collapse:collapse;width:100%;font-size:.92rem}th,td{padding:7px 9px;text-align:left;border-bottom:1px solid var(--line)}thead th{white-space:nowrap;color:var(--muted)}td.center,th.center{text-align:center}select{font:inherit;color:var(--ink);background:#121719;border:1px solid #607574;border-radius:6px;padding:5px;min-width:66px}.summary{align-items:stretch}.metric{flex:1 1 130px;padding:10px;border:1px solid var(--line);border-radius:9px}.metric strong{display:block;color:var(--mint);font-size:1.2rem}.notice{padding:10px 12px;background:#121719;border-left:3px solid var(--mint);overflow-wrap:anywhere}.warn{color:var(--warn)}.bad{color:var(--bad)}.good{color:var(--mint)}details{border:1px solid var(--line);border-radius:9px;padding:8px 10px}details+details{margin-top:8px}summary{cursor:pointer;overflow-wrap:anywhere}details .scroll{margin-top:8px}textarea{min-height:110px;resize:vertical}footer{padding:24px 0 36px}[hidden]{display:none!important}@media(max-width:760px){.layout{grid-template-columns:1fr}}@media(max-width:420px){.bar small{display:none}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/agents-md-rule-pruning-planner/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="AGENTS.md 规则删减复测工作台">
+<meta property="og:description" content="用匿名编号规划 AGENTS.md 规则删减，在离线工作台逐轮验证基线、单条移除和合并移除，并复制通过复测的删减清单及适用范围。">
+<meta property="og:url" content="https://yyh12366.github.io/tools/agents-md-rule-pruning-planner/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="AGENTS.md 规则删减复测工作台">
+<meta name="twitter:description" content="用匿名编号规划 AGENTS.md 规则删减，在离线工作台逐轮验证基线、单条移除和合并移除，并复制通过复测的删减清单及适用范围。">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<div class="bar"><div><strong class="brand"><span aria-hidden="true">▦</span>规则删减工作台</strong><small>离线工具 · 仅在当前页面处理</small></div></div>
+<main>
+<header><h1>AGENTS.md<span>规则删减复测工作台</span></h1><p class="muted">从任务覆盖出发，逐轮验证移除规则后，验收和预期行为是否仍然通过。</p></header>
+<div class="layout">
+<section class="panel stack" aria-labelledby="plan-title">
+<h2 id="plan-title">配置复测</h2>
+<form id="config" class="stack" autocomplete="off">
+<div class="fields">
+<label>规则数 <input id="rule-count" type="number" min="1" max="12" required value="3"></label>
+<label>任务数 <input id="task-count" type="number" min="1" max="12" required value="3"></label>
+<label>每阶段复测轮数 <input id="round-count" type="number" min="1" max="8" required value="2"></label>
+</div>
+<p id="coverage-help" class="muted">勾选每条规则应覆盖的任务。请在实际测试前核对适用范围。</p>
+<div class="scroll" tabindex="0" role="region" aria-label="规则与任务覆盖表"><table id="coverage" aria-describedby="coverage-help"></table></div>
+<div class="actions"><button class="primary" type="submit">生成矩阵</button><button type="button" id="example">载入虚构示例</button></div>
+<p id="config-note" class="warn" role="status"></p>
+</form>
+</section>
+<section class="panel stack" aria-labelledby="work-title">
+<h2 id="work-title">执行与判定</h2>
+<div id="metrics" class="summary"></div>
+<p id="status" class="notice" role="status"></p>
+<div class="actions" id="phases" role="group" aria-label="复测阶段">
+<button type="button" data-phase="0" aria-pressed="true">基线</button>
+<button type="button" data-phase="1" aria-pressed="false">单条移除</button>
+<button type="button" data-phase="2" aria-pressed="false">合并移除</button>
+</div>
+<p id="phase-help" class="muted"></p>
+<div id="matrix"></div>
+<div id="export" class="stack" hidden>
+<label for="output">删减清单及适用范围</label>
+<textarea id="output" readonly></textarea>
+<button id="copy" type="button" class="primary">复制删减清单</button>
+<p id="copy-status" role="status"></p>
+</div>
+</section>
+</div>
+<footer class="muted"><small>只使用匿名编号。页面不收集规则原文、日志或个人信息，输入不上传、不持久化，刷新后恢复初始状态。</small></footer>
+</main>
+<script>
+'use strict';
+const byId = id => document.getElementById(id);
+const ruleId = index => 'R' + String(index + 1).padStart(2, '0');
+const taskId = index => 'T' + String(index + 1).padStart(2, '0');
+const indices = count => Array.from({length: count}, (_, index) => index);
+const taskLabel = tasks => tasks.map(taskId).join('、');
+const ruleLabel = rules => rules.map(ruleId).join('、');
+const config = byId('config');
+const coverage = byId('coverage');
+let selected = new Set();
+let plan;
+let phase = 0;
+let dirty = false;
+let mergeKey;
+let results = new Map();
+
+function draftSize(id) {
+  const field = byId(id);
+  return field.validity.valid ? field.valueAsNumber : 0;
+}
+
+function drawCoverage() {
+  const rules = indices(draftSize('rule-count'));
+  const tasks = indices(draftSize('task-count'));
+  coverage.innerHTML = '<thead><tr><th scope="col">规则</th>' +
+    tasks.map(task => '<th scope="col" class="center">' + taskId(task) + '</th>').join('') +
+    '</tr></thead><tbody>' + rules.map(rule =>
+      '<tr><th scope="row">' + ruleId(rule) + '</th>' + tasks.map(task => {
+        const key = rule + '/' + task;
+        return '<td class="center"><input type="checkbox" value="' + key +
+          '" aria-label="' + ruleId(rule) + ' 覆盖 ' + taskId(task) + '"' +
+          (selected.has(key) ? ' checked' : '') + '></td>';
+      }).join('') + '</tr>'
+    ).join('') + '</tbody>';
+}
+
+function generate() {
+  const tasks = indices(draftSize('task-count'));
+  const covered = indices(draftSize('rule-count')).map(rule =>
+    tasks.filter(task => selected.has(rule + '/' + task)));
+  plan = {tasks, covered, rounds: draftSize('round-count')};
+  results = new Map();
+  mergeKey = undefined;
+  dirty = false;
+  phase = 0;
+  byId('copy-status').textContent = '';
+  render();
+}
+
+function checks(tasks) {
+  return tasks.flatMap(task => [
+    {task, item: '验收'},
+    ...indices(plan.covered.length).filter(rule => plan.covered[rule].includes(task))
+      .map(rule => ({task, item: ruleId(rule) + ' 行为'}))
+  ]);
+}
+
+function resultKey(group, check, round) {
+  return [group, check.task, check.item, round].join('/');
+}
+
+function assess(group, tasks) {
+  let failed = 0;
+  let missing = 0;
+  for (const check of checks(tasks)) {
+    for (const round of indices(plan.rounds)) {
+      const value = results.get(resultKey(group, check, round));
+      if (value === 'fail') failed++;
+      if (!value) missing++;
+    }
+  }
+  return {failed, missing, passed: tasks.length > 0 && !failed && !missing};
+}
+
+function evaluate() {
+  const gaps = indices(plan.covered.length).filter(rule => !plan.covered[rule].length);
+  const uncovered = plan.tasks.filter(task => !plan.covered.some(tasks => tasks.includes(task)));
+  const baseline = assess('base', plan.tasks);
+  const members = indices(plan.covered.length).filter(rule =>
+    baseline.passed && !uncovered.length && assess(ruleId(rule), plan.tasks).passed &&
+    plan.covered[rule].length);
+  const key = members.join(',');
+  if (mergeKey !== key) {
+    for (const entry of results.keys()) {
+      if (entry.startsWith('merge/')) results.delete(entry);
+    }
+    mergeKey = key;
+    byId('copy-status').textContent = '';
+  }
+  const merged = members.length ? assess('merge', plan.tasks) : null;
+  return {gaps, uncovered, baseline, members, merged};
+}
+
+function badge(state, baseline) {
+  if (state.failed) return [baseline ? '基线不稳' : '退化', 'bad'];
+  if (state.missing) return ['待记录 ' + state.missing + ' 项', 'warn'];
+  return state.passed ? ['通过', 'good'] : ['覆盖缺口', 'warn'];
+}
+
+function groupHtml(title, group, tasks, open) {
+  const rows = checks(tasks);
+  const heads = indices(plan.rounds).map(round => '<th scope="col">第 ' + (round + 1) + ' 轮</th>');
+  return '<details data-group="' + group + '"' + (open ? ' open' : '') + '><summary>' +
+    title + ' · <strong data-grade></strong></summary><div class="scroll" tabindex="0" role="region" aria-label="' +
+    title + '结果"><table><thead><tr><th scope="col">任务</th><th scope="col">检查项</th>' +
+    heads.join('') + '</tr></thead><tbody>' + rows.map(check => '<tr><th scope="row">' +
+    taskId(check.task) + '</th><td>' + check.item + '</td>' + indices(plan.rounds).map(round => {
+      const key = resultKey(group, check, round);
+      const label = title + ' ' + taskId(check.task) + ' ' + check.item + ' 第 ' + (round + 1) + ' 轮';
+      return '<td><select data-result="' + key + '" aria-label="' + label + '">' +
+        [['', '待记录'], ['pass', '通过'], ['fail', '失败']].map(([value, name]) =>
+          '<option value="' + value + '"' + ((results.get(key) || '') === value ? ' selected' : '') +
+          '>' + name + '</option>').join('') + '</select></td>';
+    }).join('') + '</tr>').join('') + '</tbody></table></div></details>';
+}
+
+function update(state) {
+  const {gaps, uncovered, baseline, members, merged} = state;
+  const gapCount = gaps.length + uncovered.length;
+  byId('metrics').innerHTML = '<div class="metric"><small>覆盖缺口</small><strong>' + gapCount +
+    '</strong></div><div class="metric"><small>基线</small><strong>' + badge(baseline, true)[0] +
+    '</strong></div><div class="metric"><small>待合并验证</small><strong>' +
+    (members.length && !merged.passed ? ruleLabel(members) : '—') + '</strong></div>';
+  const notices = [];
+  if (gaps.length) notices.push('覆盖缺口：' + ruleLabel(gaps) + ' 未关联任务。');
+  if (uncovered.length) notices.push('覆盖缺口：' + taskLabel(uncovered) + ' 未关联规则。');
+  if (baseline.failed) notices.push('基线不稳：' + baseline.failed + ' 项失败。');
+  else if (baseline.missing) notices.push('基线待记录 ' + baseline.missing + ' 项。');
+  const regressions = baseline.passed ? indices(plan.covered.length)
+    .filter(rule => plan.covered[rule].length && assess(ruleId(rule), plan.tasks).failed) : [];
+  if (regressions.length) notices.push('单条移除退化：' + ruleLabel(regressions) + '。');
+  if (merged?.failed) notices.push('合并移除退化：' + merged.failed + ' 项失败。');
+  if (merged?.passed) notices.push('合并移除通过：' + ruleLabel(members) + '。');
+  byId('status').textContent = notices.join(' ') ||
+    (members.length ? '已满足单条复测条件，可以进入合并移除。' : '基线通过，请完成单条移除复测。');
+  for (const details of byId('matrix').querySelectorAll('[data-group]')) {
+    const group = details.dataset.group;
+    const baselineGroup = group === 'base';
+    const [message, tone] = !baselineGroup && !baseline.passed
+      ? ['等待基线通过', 'warn'] : badge(assess(group, plan.tasks), baselineGroup);
+    const grade = details.querySelector('[data-grade]');
+    grade.textContent = message;
+    grade.className = tone;
+  }
+  byId('export').hidden = dirty || !merged?.passed;
+  byId('output').value = byId('export').hidden ? '' : [
+    'AGENTS.md 规则删减清单',
+    ...members.map(rule => ruleId(rule) + ' · 覆盖任务 ' + taskLabel(plan.covered[rule])),
+    '合并复测适用范围：' + taskLabel(plan.tasks),
+    '基线、单条移除、合并移除各 ' + plan.rounds + ' 轮均通过。',
+    '适用范围以本次匿名任务及其勾选的规则行为为限。'
+  ].join('\n');
+}
+
+function render() {
+  const state = evaluate();
+  const {baseline, members} = state;
+  byId('config-note').textContent = dirty ? '配置已修改。生成矩阵后将重新记录三阶段结果。' : '';
+  for (const button of byId('phases').querySelectorAll('button')) {
+    button.disabled = dirty;
+    button.setAttribute('aria-pressed', Number(button.dataset.phase) === phase);
+  }
+  byId('phase-help').textContent = [
+    '保留所有规则，记录每个任务的验收及关联规则的预期行为。',
+    '每次只移除标题所示规则，其余规则保留，并检查全部任务及预期行为。',
+    '同时移除候选规则，并再次检查全部任务及预期行为。候选集合变化时，合并记录清空。'
+  ][phase];
+  let html;
+  if (dirty) html = '<p class="notice">请生成新矩阵后继续复测。</p>';
+  else if (phase === 0) html = groupHtml('保留全部规则', 'base', plan.tasks, true);
+  else if (!baseline.passed) html = '<p class="notice">请先完成基线，且所有检查项均通过。</p>';
+  else if (phase === 1) {
+    const rules = indices(plan.covered.length).filter(rule => plan.covered[rule].length);
+    html = rules.map((rule, index) => groupHtml('移除 ' + ruleId(rule),
+      ruleId(rule), plan.tasks, index === 0)).join('') ||
+      '<p class="notice">请先为规则勾选适用任务。</p>';
+  } else html = members.length ? groupHtml('同时移除 ' + ruleLabel(members), 'merge', plan.tasks, true) :
+    '<p class="notice">完成覆盖检查及单条移除复测后，通过的规则将在这里组成合并矩阵。</p>';
+  byId('matrix').innerHTML = html;
+  update(state);
+}
+
+config.addEventListener('input', event => {
+  const field = event.target;
+  if (field.type === 'checkbox') {
+    if (field.checked) selected.add(field.value);
+    else selected.delete(field.value);
+  }
+  if (field.id === 'rule-count' || field.id === 'task-count') drawCoverage();
+  dirty = true;
+  render();
+});
+config.addEventListener('submit', event => {
+  event.preventDefault();
+  generate();
+});
+byId('phases').addEventListener('click', event => {
+  const button = event.target.closest('[data-phase]');
+  if (!button) return;
+  phase = Number(button.dataset.phase);
+  render();
+});
+byId('matrix').addEventListener('change', event => {
+  const field = event.target;
+  if (!field.dataset.result) return;
+  if (field.value) results.set(field.dataset.result, field.value);
+  else results.delete(field.dataset.result);
+  byId('copy-status').textContent = '';
+  update(evaluate());
+});
+
+function example() {
+  byId('rule-count').value = 3;
+  byId('task-count').value = 3;
+  byId('round-count').value = 2;
+  selected = new Set(['0/0', '0/1', '1/1', '2/2']);
+  drawCoverage();
+  generate();
+  for (const group of ['base', 'R01', 'R02', 'R03']) {
+    for (const check of checks(plan.tasks)) {
+      for (const round of indices(plan.rounds)) {
+        const failed = group === 'R03' && check.task === 2 && check.item === 'R03 行为' && round === 1;
+        results.set(resultKey(group, check, round), failed ? 'fail' : 'pass');
+      }
+    }
+  }
+  render();
+}
+
+byId('example').addEventListener('click', example);
+byId('copy').addEventListener('click', async () => {
+  const output = byId('output');
+  let copied = false;
+  try {
+    await navigator.clipboard.writeText(output.value);
+    copied = true;
+  } catch {
+    output.focus();
+    output.select();
+    try { copied = document.execCommand('copy'); } catch {}
+  }
+  byId('copy-status').textContent = copied ? '已复制。' : '文本已选中，请使用设备的复制功能。';
+});
+
+selected = new Set(['0/0', '0/1', '1/1', '2/2']);
+drawCoverage();
+generate();
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/container-query-compare/"><span class="ghub-tag">Tools</span><span>容器查询与媒体查询对比页</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/csv-export-example/"><span class="ghub-tag">Tools</span><span>原生 JavaScript CSV 导出案例</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/local-llm-vram-calculator/"><span class="ghub-tag">Tools</span><span>本地大模型显存计算器：量化与上下文估算</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>
