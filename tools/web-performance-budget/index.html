@@ -1,0 +1,216 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Web Performance Budget Calculator | Page Weight &amp; Load Time</title>
+<meta name="description" content="Estimate your compressed page weight budget from effective throughput, target load time, and reserved overhead. Track scripts, styles, images, and fonts against the budget.">
+<style>
+:root{color-scheme:light;--ink:#17243a;--muted:#52627a;--blue:#214ed4;--line:#dbe3ee;--paper:#f1f5fa;font-family:system-ui,-apple-system,sans-serif}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);line-height:1.5}
+.wrap{max-width:1120px;margin:auto;padding:0 28px}header{border-bottom:1px solid var(--line);background:#fff}
+.brand{display:flex;align-items:center;gap:10px;padding-block:16px;font-weight:750;font-size:.88rem;letter-spacing:.02em}
+.mark{display:grid;place-items:center;background:#e6edff;color:var(--blue);border-radius:8px;width:33px;height:33px}
+main{padding-block:48px 36px}.intro{margin-bottom:28px}h1,h2,p{margin:0}
+h1{font-size:clamp(2rem,5vw,3.65rem);letter-spacing:-.055em;line-height:1.06;max-width:900px}
+.intro p{margin-top:14px;color:var(--muted);max-width:650px}
+.workspace{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:20px;align-items:start}
+.inputs{display:grid;gap:16px}.card{border:1px solid var(--line);border-radius:18px;padding:22px;background:white;box-shadow:0 3px 12px #10284908}
+h2{font-size:1.05rem;letter-spacing:-.015em}.hint{color:var(--muted);font-size:.82rem;margin:5px 0 15px}
+.fields{display:grid;gap:8px}.field{display:grid;grid-template-columns:minmax(0,1fr) minmax(95px,35%);align-items:center;gap:10px}
+label{font-size:.87rem;font-weight:650;display:flex;align-items:center;gap:8px}
+.entry{display:flex;align-items:center;background:#f6f8fc;border:1px solid var(--line);border-radius:8px;padding-right:8px;gap:4px}
+.entry:focus-within{outline:2px solid var(--blue);outline-offset:2px}.entry:has(input:invalid){border-color:#b72c46}
+input{font:inherit;color:var(--ink);font-size:.92rem;font-variant-numeric:tabular-nums;width:100%;min-width:0;padding:7px 3px 7px 9px;border:0;background:transparent;outline:none}
+.entry span{color:var(--muted);font-size:.74rem}.dot{display:inline-block;width:9px;height:9px;border-radius:3px;flex:none}
+.scripts{background:#4667e4}.styles{background:#8553c9}.images{background:#007f80}.fonts{background:#a95513}
+.results{overflow:hidden;border-radius:18px;background:#fff;border:1px solid var(--line);box-shadow:0 8px 24px #10284912;min-width:0}
+.summary{padding:24px;background:linear-gradient(120deg,#14284e,#1d3a74);color:white}
+.summary h2{color:#d6e4ff}.big{margin-top:6px;font-size:clamp(2rem,5vw,3.2rem);font-weight:750;letter-spacing:-.05em;line-height:1.15;overflow-wrap:anywhere}
+.summary p{font-size:.84rem;color:#d6e4ff;margin-top:7px;overflow-wrap:anywhere}
+.breakdown{padding:22px}.status{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px}
+.status strong{color:var(--blue);font-size:.9rem;text-align:right;overflow-wrap:anywhere}
+.results.over .status strong{color:#a6243f}.meter{height:12px;border-radius:20px;background:#e9eef6;display:flex;overflow:hidden}
+.meter span{width:0}.over .meter{outline:2px solid #a6243f;outline-offset:2px}
+table{width:100%;table-layout:fixed;border-collapse:collapse;margin-top:14px;font-size:.82rem;font-variant-numeric:tabular-nums}
+th,td{text-align:right;padding:6px 0;border-bottom:1px solid #e9eef6;overflow-wrap:anywhere}
+th:first-child,td:first-child{text-align:left;width:35%}th{color:var(--muted);font-weight:600}td .dot{margin-right:7px}
+.metrics{margin:14px 0 0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+.metrics div{background:#f1f5fc;border-radius:9px;padding:8px}.metrics dt{font-size:.72rem;color:var(--muted)}.metrics dd{margin:2px 0 0;font-size:.91rem;font-weight:750;overflow-wrap:anywhere}
+.error{padding:10px 12px;margin-bottom:14px;background:#fff0f1;color:#91263d;border-radius:8px;font-size:.88rem}
+.notes{margin-top:20px;padding:16px 0;border-top:1px solid var(--line);font-size:.83rem;color:var(--muted)}
+.notes strong{color:var(--ink)}
+@media(max-width:760px){.workspace{grid-template-columns:1fr}main{padding-top:32px}.wrap{padding-inline:16px}.card,.summary,.breakdown{padding:16px}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/web-performance-budget/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="Web Performance Budget Calculator | Page Weight &amp; Load Time">
+<meta property="og:description" content="Estimate your compressed page weight budget from effective throughput, target load time, and reserved overhead. Track scripts, styles, images, and fonts agai…">
+<meta property="og:url" content="https://yyh12366.github.io/tools/web-performance-budget/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="Web Performance Budget Calculator | Page Weight &amp; Load Time">
+<meta name="twitter:description" content="Estimate your compressed page weight budget from effective throughput, target load time, and reserved overhead. Track scripts, styles, images, and fonts agai…">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<header><div class="wrap brand"><span class="mark" aria-hidden="true">↯</span> Web Performance Tools</div></header>
+<main class="wrap">
+  <div class="intro">
+    <h1>Web Performance Budget Calculator</h1>
+    <p>Turn a load-time target into a compressed page weight budget, then see how much of it your assets use.</p>
+  </div>
+  <noscript><p class="error">Enable JavaScript to calculate your budget.</p></noscript>
+  <div class="workspace">
+    <div class="inputs">
+      <section class="card" aria-labelledby="connection">
+        <h2 id="connection">Connection and timing</h2>
+        <p class="hint">Use realistic throughput and reserve time for non-transfer work.</p>
+        <div class="fields">
+          <div class="field"><label for="rate">Effective throughput</label><div class="entry"><input id="rate" type="number" min="0" step="any" value="8" required aria-describedby="rate-unit"><span id="rate-unit">Mbps</span></div></div>
+          <div class="field"><label for="target">Target load time</label><div class="entry"><input id="target" type="number" min="0" step="any" value="2" required aria-describedby="target-unit"><span id="target-unit">s</span></div></div>
+          <div class="field"><label for="reserve">Reserved overhead</label><div class="entry"><input id="reserve" type="number" min="0" step="any" value="0.5" required aria-describedby="reserve-unit"><span id="reserve-unit">s</span></div></div>
+        </div>
+      </section>
+      <section class="card" aria-labelledby="assets">
+        <h2 id="assets">Asset sizes</h2>
+        <p class="hint" id="asset-hint">Enter compressed transfer sizes in decimal KB.</p>
+        <div class="fields" id="asset-fields"></div>
+      </section>
+    </div>
+    <section class="results" id="results" aria-labelledby="budget-heading">
+      <div class="summary">
+        <h2 id="budget-heading">Available transfer budget</h2>
+        <div class="big" id="budget">—</div>
+        <p id="window">—</p>
+      </div>
+      <div class="breakdown">
+        <p class="error" id="error" hidden></p>
+        <div class="status"><h2>Budget usage</h2><strong id="usage" role="status">—</strong></div>
+        <div class="meter" id="meter" aria-hidden="true"></div>
+        <table aria-label="Asset breakdown">
+          <thead><tr><th scope="col">Asset</th><th scope="col">Transferred</th><th scope="col">Of budget</th></tr></thead>
+          <tbody id="asset-rows"></tbody>
+        </table>
+        <dl class="metrics">
+          <div><dt>Allocated</dt><dd id="total">—</dd></div>
+          <div><dt>Remaining</dt><dd id="remaining">—</dd></div>
+          <div><dt>Overage</dt><dd id="overage">—</dd></div>
+        </dl>
+      </div>
+    </section>
+  </div>
+  <p class="notes"><strong>How it’s estimated.</strong> Throughput × transfer time ÷ 8 gives the budget in decimal MB. Transfer time is the target minus reserved overhead, with a minimum of zero. Real load time also depends on latency, caching, request scheduling, and browser processing.</p>
+</main>
+<script>
+'use strict';
+const byId = id => document.getElementById(id);
+const assets = [
+  { id: 'scripts', label: 'Scripts', initial: 320 },
+  { id: 'styles', label: 'Styles', initial: 80 },
+  { id: 'images', label: 'Images', initial: 640 },
+  { id: 'fonts', label: 'Fonts', initial: 100 }
+];
+
+for (const { id, label, initial } of assets) {
+  const dot = '<span class="dot ' + id + '" aria-hidden="true"></span>';
+  byId('asset-fields').insertAdjacentHTML('beforeend', `
+    <div class="field"><label for="${id}">${dot}${label}</label>
+    <div class="entry"><input id="${id}" type="number" min="0" step="any" value="${initial}" required aria-describedby="asset-hint"><span aria-hidden="true">KB</span></div></div>`);
+  byId('asset-rows').insertAdjacentHTML('beforeend', `
+    <tr><th scope="row">${dot}${label}</th><td id="${id}-size">—</td><td id="${id}-share">—</td></tr>`);
+  byId('meter').insertAdjacentHTML('beforeend', `<span id="${id}-bar" class="${id}"></span>`);
+}
+
+const numberFormat = new Intl.NumberFormat('en', { maximumFractionDigits: 2 });
+const scientific = new Intl.NumberFormat('en', { notation: 'scientific', maximumFractionDigits: 2 });
+function number(value) {
+  return value >= 1e9 || (value > 0 && value < 0.01)
+    ? scientific.format(value)
+    : numberFormat.format(value);
+}
+function size(kb) {
+  return kb >= 1000 ? number(kb / 1000) + ' MB' : number(kb) + ' KB';
+}
+function share(kb, budget) {
+  if (!budget) return '—';
+  const percentage = kb / budget * 100;
+  return Number.isFinite(percentage) ? number(percentage) + '%' : '>1E308%';
+}
+function set(id, value) {
+  byId(id).textContent = value;
+}
+function update() {
+  const [rate, target, reserve] = ['rate', 'target', 'reserve'].map(id => byId(id).valueAsNumber);
+  const amounts = assets.map(({ id }) => byId(id).valueAsNumber);
+  const seconds = Math.max(0, target - reserve);
+  const budget = rate / 8 * seconds * 1000;
+  const total = amounts.reduce((sum, value) => sum + value, 0);
+  const inputsValid = [rate, target, reserve, ...amounts].every(value => Number.isFinite(value) && value >= 0);
+  const valid = inputsValid && Number.isFinite(budget) && Number.isFinite(total);
+  const error = byId('error');
+  error.hidden = valid;
+  error.textContent = inputsValid ? 'The result is too large. Enter smaller values.' : 'Enter a non-negative number in every field.';
+  const difference = budget - total;
+  // Ignore rounding noise when decimal inputs add up to the budget.
+  const balance = Math.abs(difference) <= Number.EPSILON * Math.max(budget, total) * 4 ? 0 : difference;
+  byId('results').classList.toggle('over', valid && balance < 0);
+  set('budget', valid ? size(budget) : '—');
+  set('window', valid ? number(seconds) + ' s of transfer time' : '—');
+  set('usage', !valid ? '—' : budget ? share(total, budget) + ' used' : 'No transfer capacity');
+  set('total', valid ? size(total) : '—');
+  set('remaining', valid ? size(Math.max(0, balance)) : '—');
+  set('overage', valid ? size(Math.max(0, -balance)) : '—');
+
+  const scale = Math.max(budget, total);
+  assets.forEach(({ id }, index) => {
+    const amount = amounts[index];
+    set(id + '-size', valid ? size(amount) : '—');
+    set(id + '-share', valid ? share(amount, budget) : '—');
+    byId(id + '-bar').style.width = valid && scale > 0 ? amount / scale * 100 + '%' : '0%';
+  });
+}
+
+document.querySelectorAll('input').forEach(input => input.addEventListener('input', update));
+update();
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/json-to-typescript-generator/"><span class="ghub-tag">Tools</span><span>JSON转TypeScript类型生成器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/linear-cut-list-calculator/"><span class="ghub-tag">Tools</span><span>板材与型材下料排版计算器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/cors-header-checker/"><span class="ghub-tag">Tools</span><span>CORS 响应头与预检检查器</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>
