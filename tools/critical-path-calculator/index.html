@@ -1,0 +1,388 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>项目关键路径计算器 · CPM 工期与任务浮动</title>
+<meta name="description" content="免费离线计算项目关键路径、预计工期和任务总浮动时间。编辑前置依赖与工期，查看时间轴、对比基准并导出 CSV。">
+<style>
+:root{color-scheme:light;--ink:#172625;--muted:#526563;--line:#dce5df;--paper:#fff;--wash:#f0f4ef;--green:#12614e;--orange:#a53a24;--soft:#fce9df;--mono:ui-monospace,monospace}
+*{box-sizing:border-box}body{margin:0;background:var(--wash);color:var(--ink);font:15px/1.55 system-ui,sans-serif}button,input{font:inherit}button{cursor:pointer}button:disabled{cursor:default;opacity:.5}button:focus-visible,input:focus-visible,[tabindex]:focus-visible{outline:3px solid #368871;outline-offset:2px}
+.wrap{width:min(1152px,calc(100% - 40px));margin:auto}.hero{background:#102c29;color:#f6faf5;padding:28px 0 48px;border-bottom:4px solid #85ccaa}.brand{font:700 13px var(--mono);letter-spacing:.15em;color:#a5d7c0}.brand::before{content:"";display:inline-block;width:10px;height:10px;background:#a5d7c0;margin-right:10px;transform:rotate(45deg)}h1{font-size:clamp(32px,6vw,58px);letter-spacing:-.05em;line-height:1.12;margin:29px 0 12px}.hero p{color:#c7ded4;margin:0}.hero .wrap{position:relative}.hero-mark{position:absolute;right:6px;top:14px;width:170px;color:#83c6aa;opacity:.55}
+main{padding:24px 0 30px}.metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:18px}.metric,.panel{background:var(--paper);border:1px solid var(--line);border-radius:16px}.metric{padding:15px 20px}.metric span,.hint,footer{color:var(--muted)}.metric strong{display:block;font:700 clamp(22px,4vw,36px)/1.15 var(--mono);margin:7px 0;overflow-wrap:anywhere}.metric small{display:block;color:var(--green);min-height:1.5em}.panel{margin-bottom:16px;overflow:hidden}.head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:18px 20px}.head h2{margin:0;font-size:20px}.hint{margin:3px 0 0;font-size:13px}.actions{display:flex;gap:8px;flex-wrap:wrap}.btn,.remove{background:white;border:1px solid #becdc5;border-radius:8px;color:var(--ink);min-height:38px;padding:6px 12px;font-weight:650}.btn:hover,.remove:hover{background:#e9f3ed}.primary{background:var(--green);border-color:var(--green);color:white}.primary:hover{background:#0d4c3d}.scroll{overflow:auto}table{width:100%;border-collapse:collapse;text-align:left;font-variant-numeric:tabular-nums}th{background:#edf3ee;color:#38524b;font-size:13px;white-space:nowrap}td,th{padding:9px 14px;border-top:1px solid var(--line)}td:first-child,th:first-child{padding-left:20px}.editor{min-width:450px}.editor th:first-child{width:24%}.editor th:nth-child(2){width:19%}.editor th:last-child{width:65px}input{width:100%;min-width:0;border:1px solid #c9d7cf;border-radius:7px;padding:7px 9px;color:var(--ink);background:#fbfdfa}input[aria-invalid=true]{border:2px solid var(--orange);background:#fff5ef}.remove{font-size:18px;line-height:1}.errors{margin:0;padding:0 20px 14px 44px;color:#8b2818}.errors:empty{display:none}.results{min-width:700px}.results td{white-space:nowrap}.critical{background:#fff7f1}.pill{display:inline-block;background:var(--soft);color:#8b2818;border-radius:5px;padding:0 6px;font-size:12px;margin-left:6px}.delta{display:block;color:var(--green);font-size:12px}.chart{min-width:450px;padding:3px 20px 16px}.chart-row,.axis{display:grid;grid-template-columns:110px minmax(0,1fr);gap:12px;align-items:center}.chart-row{min-height:33px}.chart-label{overflow-wrap:anywhere;font-size:13px}.track{height:27px;position:relative;background:repeating-linear-gradient(to right,#dfe8e1 0 1px,transparent 1px 20%);border-right:1px solid #dfe8e1}.bar{position:absolute;top:6px;height:15px;background:#31826b;border-radius:4px;min-width:2px}.bar.hot{background:#c45033}.bar.zero{width:8px!important;height:8px;top:9px;transform:translateX(-50%) rotate(45deg);border-radius:1px}.ticks{display:flex;justify-content:space-between;color:var(--muted);font:12px var(--mono);margin-bottom:5px}.legend{display:flex;gap:13px;flex-wrap:wrap;font-size:13px;color:var(--muted)}.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;background:#31826b;margin-right:5px}.legend .hot{background:#c45033}.empty{padding:0 20px 15px;color:var(--muted)}footer{font-size:13px}
+@media(max-width:650px){.wrap{width:calc(100% - 24px)}.hero{padding:22px 0 30px}.hero-mark{display:none}.metric{padding:10px}.metric span,.metric small{font-size:12px}.head{padding:14px 12px}.chart{padding-inline:12px}.editor{min-width:0;table-layout:fixed}.editor td,.editor th{padding:6px 4px}.editor td:first-child,.editor th:first-child{padding-left:9px}.editor th:last-child{width:42px}.editor input{padding:6px 4px;font-size:16px}.remove{padding:5px 8px}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/critical-path-calculator/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="项目关键路径计算器 · CPM 工期与任务浮动">
+<meta property="og:description" content="免费离线计算项目关键路径、预计工期和任务总浮动时间。编辑前置依赖与工期，查看时间轴、对比基准并导出 CSV。">
+<meta property="og:url" content="https://yyh12366.github.io/tools/critical-path-calculator/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="项目关键路径计算器 · CPM 工期与任务浮动">
+<meta name="twitter:description" content="免费离线计算项目关键路径、预计工期和任务总浮动时间。编辑前置依赖与工期，查看时间轴、对比基准并导出 CSV。">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<header class="hero"><div class="wrap">
+<div class="brand">CPM / 项目计划工具</div>
+<h1>项目关键路径计算器</h1>
+<p>排出任务最早与最晚的执行时间，找出决定项目总工期的任务。</p>
+<svg class="hero-mark" viewBox="0 0 170 100" aria-hidden="true"><path d="M8 50H48L83 17H152M48 50L83 83H152M83 17V83" fill="none" stroke="currentColor" stroke-width="2"/><g fill="currentColor"><circle cx="8" cy="50" r="4"/><circle cx="48" cy="50" r="5"/><circle cx="83" cy="17" r="5"/><circle cx="83" cy="83" r="5"/><circle cx="152" cy="17" r="5"/><circle cx="152" cy="83" r="5"/></g></svg>
+</div></header>
+<main class="wrap">
+<section class="metrics" aria-label="项目概览" aria-live="polite">
+<div class="metric"><span>预计总工期（天）</span><strong id="total">—</strong><small id="totalDiff"></small></div>
+<div class="metric"><span>关键任务</span><strong id="criticalCount">—</strong><small>总浮动时间为 0</small></div>
+<div class="metric"><span>任务数</span><strong id="taskCount">—</strong><small id="baselineStatus">尚未保存基准</small></div>
+</section>
+<section class="panel">
+<div class="head"><div><h2>任务输入</h2><p class="hint">工期以天计，最多三位小数。用逗号或空格分隔前置编号。</p></div><div class="actions"><button class="btn" id="example">载入黑客松示例</button><button class="btn primary" id="add">＋ 添加任务</button></div></div>
+<ul class="errors" id="errors" aria-live="polite"></ul>
+<div class="scroll"><table class="editor" aria-label="编辑任务"><thead><tr><th scope="col">任务编号</th><th scope="col">工期</th><th scope="col">前置任务</th><th scope="col"><span aria-label="删除任务">操作</span></th></tr></thead><tbody id="editor"></tbody></table></div>
+</section>
+<section class="panel">
+<div class="head"><div><h2>项目时间轴</h2><p class="hint">按最早开始时间排布，从第 0 天起算。</p></div><div class="legend"><span><i class="hot"></i>关键任务</span><span><i></i>普通任务</span></div></div>
+<div class="scroll" tabindex="0" aria-label="项目时间轴，可横向滚动"><div class="chart" id="chart"></div></div>
+</section>
+<section class="panel">
+<div class="head"><div><h2>计算结果</h2><p class="hint">保存基准后修改工期。差值为当前值减去基准值，按任务编号匹配。</p></div><div class="actions"><button class="btn" id="save">保存当前为基准</button><button class="btn" id="clear" disabled>清除基准</button><button class="btn primary" id="export">导出 CSV</button></div></div>
+<div class="scroll" tabindex="0" aria-label="计算结果，可横向滚动"><table class="results"><thead><tr><th scope="col">任务编号</th><th scope="col">工期</th><th scope="col">最早开始</th><th scope="col">最早完成</th><th scope="col">最晚开始</th><th scope="col">最晚完成</th><th scope="col">总浮动</th></tr></thead><tbody id="results"></tbody></table></div>
+</section>
+<footer>采用完成后开始的依赖关系，以项目完工日统一倒推。输入和基准仅保存在当前页面内存中，刷新后重置。</footer>
+</main>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const sample = [
+  ["A-策划", "1", ""], ["B-招募", "3", "A-策划"],
+  ["C-场地", "2", "A-策划"], ["D-物料", "1", "C-场地"],
+  ["E-赛前准备", "1", "B-招募, D-物料"], ["F-现场活动", "2", "E-赛前准备"],
+  ["G-复盘", "1", "F-现场活动"], ["H-视觉设计", "2", "A-策划"]
+];
+const fields = ["duration", "earlyStart", "earlyFinish", "lateStart", "lateFinish", "slack"];
+const headers = ["任务编号", "工期", "最早开始", "最早完成", "最晚开始", "最晚完成", "总浮动"];
+const days = value => String(value / 1000);
+const signed = value => (value > 0 ? "+" : "") + days(value);
+const separators = /[,，、\s]+/u;
+let baseline = null;
+let current = null;
+
+function element(tag, content, className) {
+  const node = document.createElement(tag);
+  if (content !== undefined) node.textContent = content;
+  if (className) node.className = className;
+  return node;
+}
+
+function appendTask(values = ["", "", ""]) {
+  const row = element("tr");
+  ["任务编号", "工期（天）", "前置任务"].forEach((label, index) => {
+    const cell = row.insertCell();
+    const input = element("input");
+    input.setAttribute("aria-label", label);
+    input.autocomplete = "off";
+    input.spellcheck = false;
+    input.value = values[index];
+    input.placeholder = ["如 A", "如 2.5", "如 A, B"][index];
+    if (index === 1) input.inputMode = "decimal";
+    cell.append(input);
+  });
+  const remove = element("button", "×", "remove");
+  remove.type = "button";
+  remove.setAttribute("aria-label", "删除任务");
+  remove.addEventListener("click", () => {
+    const next = row.nextElementSibling || row.previousElementSibling;
+    row.remove();
+    (next?.querySelector("input") || $("add")).focus();
+    update();
+  });
+  row.insertCell().append(remove);
+  $("editor").append(row);
+  return row;
+}
+
+function calculate(tasks) {
+  const queue = tasks.filter(task => !task.predecessors.length);
+  const sorted = [];
+  let total = 0;
+  for (let i = 0; i < queue.length; i++) {
+    const task = queue[i];
+    task.earlyFinish = task.earlyStart + task.duration;
+    if (!Number.isSafeInteger(task.earlyFinish)) return { overflow: true };
+    total = Math.max(total, task.earlyFinish);
+    sorted.push(task);
+    for (const next of task.successors) {
+      next.earlyStart = Math.max(next.earlyStart, task.earlyFinish);
+      if (--next.pending === 0) queue.push(next);
+    }
+  }
+  if (sorted.length !== tasks.length) return { cycles: findCycles(tasks) };
+  for (let i = sorted.length - 1; i >= 0; i--) {
+    const task = sorted[i];
+    task.lateFinish = task.successors.reduce((finish, next) => Math.min(finish, next.lateStart), total);
+    task.lateStart = task.lateFinish - task.duration;
+    task.slack = task.lateStart - task.earlyStart;
+  }
+  return { tasks, total };
+}
+
+function findCycles(tasks) {
+  // Two passes group mutually reachable tasks without using the JS call stack.
+  const seen = new Set();
+  const finished = [];
+  for (const task of tasks) {
+    if (!task.pending || seen.has(task)) continue;
+    seen.add(task);
+    const stack = [{ task, index: 0 }];
+    while (stack.length) {
+      const frame = stack.at(-1);
+      if (frame.index === frame.task.successors.length) {
+        finished.push(stack.pop().task);
+        continue;
+      }
+      const next = frame.task.successors[frame.index++];
+      if (next.pending && !seen.has(next)) {
+        seen.add(next);
+        stack.push({ task: next, index: 0 });
+      }
+    }
+  }
+  seen.clear();
+  const cycles = [];
+  for (const task of finished.reverse()) {
+    if (seen.has(task)) continue;
+    const group = [];
+    const stack = [task];
+    seen.add(task);
+    while (stack.length) {
+      const member = stack.pop();
+      group.push(member);
+      for (const prior of member.predecessors) {
+        if (prior.pending && !seen.has(prior)) {
+          seen.add(prior);
+          stack.push(prior);
+        }
+      }
+    }
+    if (group.length > 1 || task.predecessors.includes(task)) {
+      cycles.push(group.sort((a, b) => a.row - b.row));
+    }
+  }
+  return cycles;
+}
+
+function read() {
+  const tasks = [];
+  const lookup = new Map();
+  const errors = $("errors");
+  errors.replaceChildren();
+  const report = (message, ...inputs) => {
+    errors.append(element("li", message));
+    for (const input of inputs) input.setAttribute("aria-invalid", "true");
+  };
+  Array.from($("editor").rows).forEach((row, index) => {
+    const inputs = Array.from(row.querySelectorAll("input"));
+    for (const input of inputs) input.removeAttribute("aria-invalid");
+    const [id, rawDuration, rawDependencies] = inputs.map(input => input.value.trim());
+    if (!id && !rawDuration && !rawDependencies) return;
+    const label = "第 " + (index + 1) + " 行";
+    if (!id || separators.test(id)) report(label + "：请输入不含空格或分隔符的任务编号。", inputs[0]);
+    const durationMatch = /^(\d+)(?:\.(\d{1,3}))?$/.exec(rawDuration);
+    const duration = durationMatch
+      ? Number(durationMatch[1]) * 1000 + Number((durationMatch[2] || "").padEnd(3, "0"))
+      : NaN;
+    if (!Number.isSafeInteger(duration)) report(label + "：请输入有效的非负工期，最多三位小数。", inputs[1]);
+    const dependencyIds = [...new Set(rawDependencies.split(separators).filter(Boolean))];
+    const task = { id, duration, dependencyIds, inputs, label, row: index, predecessors: [], successors: [], earlyStart: 0 };
+    if (id && lookup.has(id)) {
+      const original = lookup.get(id);
+      report(label + "与" + original.label + "重复使用编号「" + id + "」。", inputs[0], original.inputs[0]);
+    } else if (id) {
+      lookup.set(id, task);
+    }
+    tasks.push(task);
+  });
+  for (const task of tasks) {
+    const missing = task.dependencyIds.filter(id => !lookup.has(id));
+    if (missing.length) report(task.label + "「" + task.id + "」缺少前置编号：" + missing.join("、") + "。", task.inputs[2]);
+    task.predecessors = task.dependencyIds.map(id => lookup.get(id)).filter(Boolean);
+    task.pending = task.predecessors.length;
+    for (const prior of task.predecessors) prior.successors.push(task);
+  }
+  // Scan the known graph even when some input fields are invalid.
+  for (const group of findCycles(tasks)) {
+    report("检测到循环依赖：" + group.map(task => task.label + "「" + task.id + "」").join("、") + "。", ...group.map(task => task.inputs[2]));
+  }
+  if (errors.children.length || !tasks.length) return null;
+  const result = calculate(tasks);
+  if (result.overflow) {
+    report("累计工期超出可计算范围，请缩短任务工期。");
+    return null;
+  }
+  return result;
+}
+
+function drawChart(result) {
+  const chart = $("chart");
+  chart.replaceChildren();
+  if (!result) {
+    chart.append(element("div", "填写有效任务后显示时间轴。", "empty"));
+    return;
+  }
+  const axis = element("div", undefined, "axis");
+  const ticks = element("div", undefined, "ticks");
+  const scale = result.total || 1000;
+  for (let index = 0; index <= 5; index++) {
+    ticks.append(element("span", days(Math.round(scale * (index / 5)))));
+  }
+  axis.append(element("span", "天"), ticks);
+  chart.append(axis);
+  const ordered = [...result.tasks].sort((a, b) => a.earlyStart - b.earlyStart || a.row - b.row);
+  for (const task of ordered) {
+    const row = element("div", undefined, "chart-row");
+    const track = element("div", undefined, "track");
+    const bar = element("div", undefined, "bar");
+    if (task.slack === 0) bar.classList.add("hot");
+    if (task.duration === 0) bar.classList.add("zero");
+    bar.style.left = (task.earlyStart / scale * 100) + "%";
+    bar.style.width = (task.duration / scale * 100) + "%";
+    const label = task.id + "，第 " + days(task.earlyStart) + " 至 " + days(task.earlyFinish) + " 天" + (task.slack === 0 ? "，关键任务" : "");
+    bar.title = label;
+    bar.setAttribute("role", "img");
+    bar.setAttribute("aria-label", label);
+    track.append(bar);
+    row.append(element("span", task.id, "chart-label"), track);
+    chart.append(row);
+  }
+}
+
+function update() {
+  current = read();
+  $("save").disabled = $("export").disabled = !current;
+  $("clear").disabled = !baseline;
+  $("baselineStatus").textContent = baseline ? "已保存 " + baseline.tasks.size + " 项任务的基准" : "尚未保存基准";
+  $("total").textContent = current ? days(current.total) : "—";
+  $("taskCount").textContent = current ? current.tasks.length : "—";
+  $("criticalCount").textContent = current ? current.tasks.filter(task => task.slack === 0).length : "—";
+  $("totalDiff").textContent = current && baseline ? "较基准 " + signed(current.total - baseline.total) + " 天" : "";
+  drawChart(current);
+  const results = $("results");
+  results.replaceChildren();
+  if (!current) {
+    const cell = results.insertRow().insertCell();
+    cell.colSpan = headers.length;
+    cell.textContent = "填写有效任务后显示计算结果。";
+    return;
+  }
+  for (const task of current.tasks) {
+    const row = results.insertRow();
+    const label = row.insertCell();
+    label.textContent = task.id;
+    if (task.slack === 0) {
+      row.className = "critical";
+      label.append(element("span", "关键", "pill"));
+    }
+    const previous = baseline?.tasks.get(task.id);
+    if (baseline && !previous) label.append(element("small", "新增任务", "delta"));
+    fields.forEach((key, index) => {
+      const cell = row.insertCell();
+      cell.textContent = days(task[key]);
+      if (previous && task[key] !== previous[index]) {
+        const delta = element("small", signed(task[key] - previous[index]), "delta");
+        delta.setAttribute("aria-label", "较基准 " + delta.textContent + " 天");
+        cell.append(delta);
+      }
+    });
+  }
+}
+
+$("editor").addEventListener("input", update);
+$("add").addEventListener("click", () => {
+  appendTask().querySelector("input").focus();
+  update();
+});
+function loadExample() {
+  $("editor").replaceChildren();
+  sample.forEach(appendTask);
+  update();
+}
+$("example").addEventListener("click", loadExample);
+$("save").addEventListener("click", () => {
+  if (!current) return;
+  baseline = { total: current.total, tasks: new Map(current.tasks.map(task => [task.id, fields.map(key => task[key])])) };
+  update();
+});
+$("clear").addEventListener("click", () => {
+  baseline = null;
+  update();
+});
+$("export").addEventListener("click", () => {
+  if (!current) return;
+  const comparison = baseline ? ["总工期变化", ...headers.slice(1).map(header => header + "变化")] : [];
+  const rows = [[...headers, "前置任务", "关键任务", "项目总工期", ...comparison]];
+  for (const task of current.tasks) {
+    const previous = baseline?.tasks.get(task.id);
+    // Prefix identifiers that spreadsheet software could interpret as formulas.
+    const safeId = id => /^[=+\-@＝＋－＠]/u.test(id) ? "'" + id : id;
+    rows.push([
+      safeId(task.id), ...fields.map(key => days(task[key])),
+      task.dependencyIds.map(safeId).join(", "), task.slack === 0 ? "是" : "否", days(current.total),
+      ...(baseline ? [
+        days(current.total - baseline.total),
+        ...fields.map((key, index) => previous ? days(task[key] - previous[index]) : "")
+      ] : [])
+    ]);
+  }
+  const csv = "\uFEFF" + rows.map(row => row.map(value => '"' + value.replaceAll('"', '""') + '"').join(",")).join("\r\n") + "\r\n";
+  const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
+  const link = element("a");
+  link.href = url;
+  link.download = "cpm-results.csv";
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+});
+loadExample();
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/video-bitrate-file-size/"><span class="ghub-tag">Tools</span><span>视频码率与文件大小计算器：按上传上限反推</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/message-queue-backlog-calculator/"><span class="ghub-tag">Tools</span><span>消息队列积压计算器：多久清完，要几个消费者</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/llm-eval-regression-calculator/"><span class="ghub-tag">Tools</span><span>大模型评测对比计算器：通过率与回归项</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>
