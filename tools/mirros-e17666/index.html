@@ -1,0 +1,243 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>物理仿真预算台 | Physics Simulation Budget</title>
+<meta name="description" content="离线估算物理仿真的步数、采样频率与记录体积，实时调整参数并复制模板或导出 Markdown。Offline physics simulation step, sampling and data budget calculator.">
+<style>
+:root{color-scheme:dark;--bg:#101519;--panel:#171f23;--ink:#f1f6f5;--muted:#a8b9b9;--line:#344446;--mint:#a4f4d3;--warn:#ffda9a;font-family:system-ui,sans-serif}*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 82% 0%,#203b35 0%,transparent 50%),var(--bg);color:var(--ink)}main{width:min(1120px,calc(100% - 36px));margin:auto;padding:28px 0 42px}.bar,.actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.bar{justify-content:space-between;padding-bottom:20px;border-bottom:1px solid var(--line)}.brand,.tag,small,output{font-family:ui-monospace,monospace}.brand,.tag{color:var(--mint);letter-spacing:.09em}.hero{padding:34px 0 24px}h1{font-size:clamp(2.1rem,6vw,4.2rem);letter-spacing:-.045em;line-height:1.08;margin:12px 0}p{color:var(--muted);line-height:1.6;margin:8px 0}small{color:var(--muted)}.layout{display:grid;grid-template-columns:1fr 1.15fr;gap:16px}.panel{padding:clamp(15px,3vw,26px);border:1px solid var(--line);border-radius:18px;background:var(--panel);min-width:0}h2{margin:0 0 16px;font-size:1.15rem}.fields,.metrics{display:grid;grid-template-columns:1fr 1fr;gap:12px}.fields label,.metric{min-width:0}label span{display:block;font-size:.88rem;margin-bottom:5px}input,textarea,button{font:inherit;color:inherit;border:1px solid var(--line);border-radius:9px;background:#10181b}input,textarea{width:100%;padding:10px}input[aria-invalid=true]{border-color:var(--warn)}button{padding:9px 13px;cursor:pointer}button:disabled{opacity:.5;cursor:default}button:hover:not(:disabled){border-color:var(--mint)}button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid var(--mint);outline-offset:2px}.primary{background:var(--mint);color:#132720;font-weight:700}.metric{background:#111a1d;border:1px solid var(--line);border-radius:12px;padding:12px}.metric small{display:block}output{display:block;color:var(--mint);font-size:clamp(1.05rem,3vw,1.68rem);margin-top:5px;overflow-wrap:anywhere}.notice{border-left:3px solid var(--line);padding-left:11px;margin-top:14px}.notice[data-warn=true]{color:var(--warn);border-color:var(--warn)}.export{margin-top:16px}textarea{resize:vertical;min-height:100px;font-family:ui-monospace,monospace;font-size:.85rem;margin:8px 0}details{margin-top:16px;color:var(--muted)}summary{cursor:pointer}#feedback:empty{display:none}@media(max-width:720px){.layout{grid-template-columns:1fr}.hero{padding-top:24px}}@media(max-width:340px){.fields{grid-template-columns:1fr}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/mirros-e17666/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="物理仿真预算台 | Physics Simulation Budget">
+<meta property="og:description" content="离线估算物理仿真的步数、采样频率与记录体积，实时调整参数并复制模板或导出 Markdown。Offline physics simulation step, sampling and data budget calculator.">
+<meta property="og:url" content="https://yyh12366.github.io/tools/mirros-e17666/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="物理仿真预算台 | Physics Simulation Budget">
+<meta name="twitter:description" content="离线估算物理仿真的步数、采样频率与记录体积，实时调整参数并复制模板或导出 Markdown。Offline physics simulation step, sampling and data budget calculator.">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<main>
+<header class="bar"><span class="brand">∿ SIM / BUDGET</span><button id="lang" type="button" lang="en">English</button></header>
+<section class="hero"><small class="tag" data-text="eyebrow"></small><h1 data-text="title">物理仿真预算台</h1><p data-text="intro"></p></section>
+<div class="layout">
+<section class="panel" aria-labelledby="inputs-title">
+<h2 id="inputs-title" data-text="inputs"></h2>
+<div class="fields">
+<label><span data-text="duration"></span><input id="duration" type="number" min="0.001" max="86400" step="any" value="10"></label>
+<label><span data-text="step"></span><input id="step" type="number" min="0.001" max="60000" step="any" value="2"></label>
+<label><span data-text="stride"></span><input id="stride" type="number" min="1" max="1000000" step="1" value="5"></label>
+<label><span data-text="channels"></span><input id="channels" type="number" min="1" max="1000000" step="1" value="24"></label>
+<label><span data-text="bytes"></span><input id="bytes" type="number" min="1" max="1024" step="1" value="4"></label>
+<label><span data-text="signal"></span><input id="signal" type="number" min="0" max="1000000" step="any" value="20"></label>
+</div>
+<p class="notice" id="validation" role="status" hidden></p>
+</section>
+<section class="panel" aria-labelledby="results-title">
+<h2 id="results-title" data-text="results"></h2>
+<div class="metrics">
+<div class="metric"><small data-text="steps"></small><output id="steps">—</output></div>
+<div class="metric"><small data-text="samples"></small><output id="samples">—</output></div>
+<div class="metric"><small data-text="rate"></small><output id="rate">—</output></div>
+<div class="metric"><small data-text="size"></small><output id="size">—</output></div>
+</div>
+<p id="assessment" class="notice" role="status"></p>
+</section>
+</div>
+<section class="panel export" aria-labelledby="report-title">
+<h2 id="report-title" data-text="report"></h2>
+<label for="preview" data-text="preview"></label>
+<textarea id="preview" rows="5" readonly spellcheck="false"></textarea>
+<div class="actions"><button id="copy" class="primary" type="button" data-text="copy"></button><button id="download" type="button" data-text="download"></button></div>
+<p id="feedback" role="status"></p>
+<details><summary data-text="method"></summary><p data-text="formula"></p></details>
+</section>
+</main>
+<script>
+'use strict';
+const translations = {
+  zh: {
+    eyebrow:'固定步长 · 采样预算', title:'物理仿真预算台',
+    intro:'以「用代码重写物理世界」为灵感，在运行仿真前估算步数、记录频率和原始数据量。',
+    inputs:'仿真参数', results:'预算预览', duration:'仿真时长（s）', step:'积分步长（ms）',
+    stride:'记录间隔（步）', channels:'标量通道数', bytes:'每通道每帧字节数', signal:'最高关注频率（Hz）',
+    steps:'积分步数', samples:'记录帧数', rate:'记录频率', size:'原始数据量',
+    report:'运行计划', preview:'Markdown 模板预览', copy:'复制 Markdown 模板', download:'导出 .md',
+    method:'计算口径',
+    formula:'积分步数 = ⌈时长 × 1000 ÷ 步长⌉。记录包含第 0 步，此后每隔指定步数记录一次。记录频率 = 1000 ÷（步长 × 记录间隔）。原始字节数 = 帧数 × 通道数 × 每通道每帧字节数，未计入文件头、时间戳与压缩。采样阈值只用于频率自检，积分稳定性需结合求解器另行验证。',
+    invalid:'请修正以下参数：', integer:'整数', low:'记录频率未超过关注频率的两倍，存在混叠风险。',
+    ok:'记录频率超过关注频率的两倍。实际记录仍需考虑带外信号和抗混叠滤波。',
+    zero:'最高关注频率为 0，跳过采样阈值检查。',
+    copied:'已复制 Markdown 模板。', manual:'浏览器限制了剪贴板访问。已选中文本，可手动复制。',
+    exported:'已发起 Markdown 下载。', next:'确认求解器稳定性与记录格式开销'
+  },
+  en: {
+    eyebrow:'FIXED STEP · SAMPLING BUDGET', title:'Physics Simulation Budget',
+    intro:'Inspired by “rewriting the physical world with code.” Estimate integration steps, logging frequency and raw data volume before running a simulation.',
+    inputs:'Simulation parameters', results:'Budget preview', duration:'Simulation duration (s)', step:'Integration step (ms)',
+    stride:'Logging interval (steps)', channels:'Scalar channels', bytes:'Bytes per channel per frame', signal:'Highest frequency of interest (Hz)',
+    steps:'Integration steps', samples:'Logged frames', rate:'Logging frequency', size:'Raw data volume',
+    report:'Run plan', preview:'Markdown template preview', copy:'Copy Markdown template', download:'Export .md',
+    method:'Calculation assumptions',
+    formula:'Steps = ceil(duration × 1000 ÷ step size). Logging includes step 0 and every configured interval thereafter. Logging frequency = 1000 ÷ (step size × logging interval). Raw bytes = frames × channels × bytes per channel per frame, excluding headers, timestamps and compression. The sampling check covers frequency only. Verify integration stability for your solver separately.',
+    invalid:'Correct these parameters: ', integer:'integer', low:'Logging frequency is at or below twice the frequency of interest. Aliasing is possible.',
+    ok:'Logging frequency is above twice the frequency of interest. Account for out-of-band signals and anti-aliasing filters.',
+    zero:'The frequency of interest is 0, so the sampling check was skipped.',
+    copied:'Markdown template copied.', manual:'Clipboard access is restricted. The template is selected for manual copying.',
+    exported:'Markdown download started.', next:'Check solver stability and logging format overhead'
+  }
+};
+const get = id => document.getElementById(id);
+const fields = ['duration','step','stride','channels','bytes','signal'];
+const metrics = ['steps','samples','rate','size'];
+let language = 'zh';
+const number = (value, digits = 6) => new Intl.NumberFormat(
+  language === 'zh' ? 'zh-CN' : 'en',
+  { maximumFractionDigits: digits }
+).format(value);
+
+function formatBytes(bytes) {
+  const units = ['B','KiB','MiB','GiB','TiB','PiB'];
+  let value = Number(bytes);
+  let unit = 0;
+  while (value >= 1024 && unit < units.length - 1) {
+    value /= 1024;
+    unit += 1;
+  }
+  return number(value, 2) + ' ' + units[unit];
+}
+
+function update() {
+  const labels = translations[language];
+  const invalid = [];
+  const values = fields.map(key => {
+    const input = get(key);
+    const valid = input.value !== '' && input.validity.valid && Number.isFinite(input.valueAsNumber);
+    input.setAttribute('aria-invalid', String(!valid));
+    if (!valid) {
+      const kind = input.step === '1' ? ', ' + labels.integer : '';
+      invalid.push(labels[key] + ' [' + input.min + '–' + input.max + kind + ']');
+    }
+    return input.valueAsNumber;
+  });
+  get('feedback').textContent = '';
+  get('validation').hidden = invalid.length === 0;
+  get('validation').textContent = invalid.length ? labels.invalid + invalid.join(' / ') : '';
+  get('copy').disabled = get('download').disabled = invalid.length > 0;
+  if (invalid.length) {
+    metrics.forEach(key => { get(key).value = '—'; });
+    get('assessment').textContent = '—';
+    get('assessment').dataset.warn = 'false';
+    get('preview').value = '';
+    return;
+  }
+
+  const [duration, step, stride, channels, bytes, signal] = values;
+  const ratio = duration * 1000 / step;
+  const nearest = Math.round(ratio);
+  const steps = Math.abs(ratio - nearest) <= Number.EPSILON * ratio * 2 ? nearest : Math.ceil(ratio);
+  const samples = Math.floor(steps / stride) + 1;
+  const rate = 1000 / (step * stride);
+  const rawBytes = BigInt(samples) * BigInt(channels) * BigInt(bytes);
+  const low = signal > 0 && rate <= 2 * signal;
+  const assessment = labels[signal === 0 ? 'zero' : low ? 'low' : 'ok'];
+  const formattedRate = rate < 0.001 ? rate.toExponential(3) : number(rate);
+  const results = [number(steps), number(samples), formattedRate + ' Hz', formatBytes(rawBytes)];
+  metrics.forEach((key, index) => { get(key).value = results[index]; });
+  get('assessment').textContent = assessment;
+  get('assessment').dataset.warn = String(low);
+  get('preview').value = [
+    '# ' + labels.title, '', '## ' + labels.inputs,
+    ...fields.map((key, index) => '- ' + labels[key] + ' — ' + values[index]),
+    '', '## ' + labels.results,
+    ...metrics.map((key, index) => '- ' + labels[key] + ' — ' + results[index] +
+      (key === 'size' ? ' (' + rawBytes.toString() + ' B)' : '')),
+    '', assessment, '', '## ' + labels.method, labels.formula, '', '- [ ] ' + labels.next, ''
+  ].join('\n');
+}
+
+function renderLanguage() {
+  document.documentElement.lang = language === 'zh' ? 'zh-CN' : 'en';
+  document.querySelectorAll('[data-text]').forEach(element => {
+    element.textContent = translations[language][element.dataset.text];
+  });
+  get('lang').textContent = language === 'zh' ? 'English' : '中文';
+  get('lang').lang = language === 'zh' ? 'en' : 'zh-CN';
+  update();
+}
+
+fields.forEach(key => get(key).addEventListener('input', update));
+get('lang').addEventListener('click', () => {
+  language = language === 'zh' ? 'en' : 'zh';
+  renderLanguage();
+});
+get('copy').addEventListener('click', async () => {
+  const preview = get('preview');
+  const labels = translations[language];
+  try {
+    await navigator.clipboard.writeText(preview.value);
+    get('feedback').textContent = labels.copied;
+  } catch {
+    preview.focus();
+    preview.select();
+    let copied = false;
+    try { copied = document.execCommand('copy'); } catch {}
+    get('feedback').textContent = copied ? labels.copied : labels.manual;
+  }
+});
+get('download').addEventListener('click', () => {
+  const url = URL.createObjectURL(new Blob([get('preview').value], {type:'text/markdown;charset=utf-8'}));
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = 'simulation-budget.md';
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  get('feedback').textContent = translations[language].exported;
+});
+renderLanguage();
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/rust-proc-macro-crate-check/"><span class="ghub-tag">Tools</span><span>Rust 过程宏找不到 crate 排查器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/json-deep-diff/"><span class="ghub-tag">Tools</span><span>JSON 深度差异对比器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/sql-in-builder/"><span class="ghub-tag">Tools</span><span>SQL IN 参数列表生成器</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>
