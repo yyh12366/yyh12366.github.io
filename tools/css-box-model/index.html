@@ -1,0 +1,287 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CSS Box Model Calculator — Content Box &amp; Border Box Sizes</title>
+<meta name="description" content="Calculate CSS content-box and border-box dimensions from width, height, padding, borders, and margins. See each layer and copy the generated CSS.">
+<style>
+:root{color-scheme:light;--ink:#182c25;--muted:#52665e;--line:#d9e2d9;--paper:#f4f6ef;--green:#195843;--white:#fff;--margin:#efe2c6;--border:#efcbaa;--padding:#deebbe;--content:#bce2cf}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:1rem/1.5 system-ui,sans-serif}
+.shell{width:min(1152px,calc(100% - 32px));margin:auto}
+header{background:#17372c;color:#f8faf1;border-bottom:4px solid #abce9a}
+.hero{padding:clamp(34px,6vw,74px) 0 clamp(30px,5vw,56px)}
+h1{font-size:clamp(2.45rem,6vw,5rem);line-height:1.02;letter-spacing:-.065em;margin:0;max-width:9em}
+.hero p{margin:16px 0 0;color:#d1e5d7;max-width:39em}
+main{display:grid;grid-template-columns:minmax(0, .85fr) minmax(0, 1.15fr);align-items:start;gap:20px;padding:24px 0 40px}
+.panel{background:var(--white);border:1px solid var(--line);border-radius:20px;padding:clamp(16px,3vw,28px);min-width:0}
+h2{font-size:1.25rem;letter-spacing:-.025em;margin:0 0 14px}
+fieldset{margin:0 0 18px;padding:0;border:0;min-width:0}
+fieldset:last-child{margin-bottom:0}
+legend{padding:0;margin-bottom:7px;font-weight:700;font-size:.91rem}
+legend span{color:var(--muted);font-weight:400}
+.modes,.dimensions,.edges{display:grid;gap:8px}
+.modes,.dimensions{grid-template-columns:repeat(2,minmax(0,1fr))}
+.edges{grid-template-columns:repeat(4,minmax(0,1fr))}
+.modes label{display:flex;align-items:center;justify-content:center;gap:6px;min-height:44px;border:1px solid var(--line);border-radius:9px;font:700 .81rem ui-monospace,monospace;cursor:pointer}
+.modes label:has(:checked){background:#e5f1e8;border-color:#81ac95;color:#174e3b}
+input[type=radio]{accent-color:var(--green);margin:0}
+.fields label{font-size:.76rem;color:var(--muted)}
+input[type=number]{display:block;width:100%;min-width:0;min-height:42px;background:#f8faf6;border:1px solid var(--line);border-radius:8px;margin-top:4px;padding:5px 8px;color:var(--ink);font:inherit;font-size:1rem;font-variant-numeric:tabular-nums}
+:focus-visible{outline:2px solid #237c60;outline-offset:2px}
+input:invalid{border-color:#aa4332}
+.results{display:grid;gap:16px;min-width:0}
+figure{margin:0}
+.layer{border:1px solid #243d2e29;border-radius:13px;padding:7px clamp(6px,1.35vw,14px) 10px;text-align:center;color:#203228}
+.layer+.layer{margin-top:0}
+.layer strong{display:block;font-size:.75rem}
+.measure{display:block;font:600 .78rem/1.4 ui-monospace,monospace;overflow-wrap:anywhere;margin:1px 0 5px}
+.margin{background:var(--margin)}.border{background:var(--border)}.padding{background:var(--padding)}.content{background:var(--content);padding:10px 5px 7px}
+figcaption,.note,#status{font-size:.8rem;color:var(--muted);margin:9px 0 0}
+#notice{color:#80402a}
+.code-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px}
+.code-head h2{margin:0}
+button{background:var(--green);color:white;border:0;border-radius:8px;min-height:40px;padding:6px 13px;font:700 .82rem system-ui;cursor:pointer}
+button:hover{background:#123e30}
+button:disabled{opacity:.55;cursor:default}
+textarea{display:block;width:100%;min-height:12.6em;resize:vertical;padding:12px;border:0;border-radius:10px;background:#17372c;color:#e7f5e8;font:.84rem/1.45 ui-monospace,monospace;white-space:pre;overflow:auto}
+textarea[hidden]{display:none}
+#status:empty{margin:0}
+@media(max-width:760px){main{grid-template-columns:minmax(0,1fr);gap:14px;padding-top:16px}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/css-box-model/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="CSS Box Model Calculator — Content Box &amp; Border Box Sizes">
+<meta property="og:description" content="Calculate CSS content-box and border-box dimensions from width, height, padding, borders, and margins. See each layer and copy the generated CSS.">
+<meta property="og:url" content="https://yyh12366.github.io/tools/css-box-model/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="CSS Box Model Calculator — Content Box &amp; Border Box Sizes">
+<meta name="twitter:description" content="Calculate CSS content-box and border-box dimensions from width, height, padding, borders, and margins. See each layer and copy the generated CSS.">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<header>
+  <div class="shell hero">
+    <h1>CSS Box Model Calculator</h1>
+    <p>See how width, height, padding, borders, and margins change the space an element takes up.</p>
+  </div>
+</header>
+<main class="shell">
+  <section class="panel" aria-labelledby="settings">
+    <h2 id="settings">Box settings</h2>
+    <form id="settings-form">
+      <fieldset>
+        <legend>Box sizing</legend>
+        <div class="modes">
+          <label><input type="radio" name="sizing" value="content-box" checked> content-box</label>
+          <label><input type="radio" name="sizing" value="border-box"> border-box</label>
+        </div>
+      </fieldset>
+      <fieldset>
+        <legend>Declared size <span>(px)</span></legend>
+        <div class="fields dimensions">
+          <label>Width<input id="width" type="number" min="0" step="any" value="200" required></label>
+          <label>Height<input id="height" type="number" min="0" step="any" value="100" required></label>
+        </div>
+      </fieldset>
+      <fieldset>
+        <legend>Padding <span>(px)</span></legend>
+        <div class="fields edges">
+          <label>Top<input id="padding-top" type="number" min="0" step="any" value="12" required></label>
+          <label>Right<input id="padding-right" type="number" min="0" step="any" value="16" required></label>
+          <label>Bottom<input id="padding-bottom" type="number" min="0" step="any" value="12" required></label>
+          <label>Left<input id="padding-left" type="number" min="0" step="any" value="16" required></label>
+        </div>
+      </fieldset>
+      <fieldset>
+        <legend>Border width <span>(px)</span></legend>
+        <div class="fields edges">
+          <label>Top<input id="border-top" type="number" min="0" step="any" value="2" required></label>
+          <label>Right<input id="border-right" type="number" min="0" step="any" value="2" required></label>
+          <label>Bottom<input id="border-bottom" type="number" min="0" step="any" value="2" required></label>
+          <label>Left<input id="border-left" type="number" min="0" step="any" value="2" required></label>
+        </div>
+      </fieldset>
+      <fieldset>
+        <legend>Margin <span>(px)</span></legend>
+        <div class="fields edges">
+          <label>Top<input id="margin-top" type="number" step="any" value="20" required></label>
+          <label>Right<input id="margin-right" type="number" step="any" value="24" required></label>
+          <label>Bottom<input id="margin-bottom" type="number" step="any" value="20" required></label>
+          <label>Left<input id="margin-left" type="number" step="any" value="24" required></label>
+        </div>
+      </fieldset>
+      <p id="validation" class="note" role="status" hidden>Enter a finite number in every field. Only margins can be negative.</p>
+    </form>
+  </section>
+
+  <div class="results">
+    <section class="panel" aria-labelledby="preview-title">
+      <h2 id="preview-title">Box model preview</h2>
+      <figure id="preview">
+        <div class="layer margin">
+          <strong>With margins</strong><output class="measure" id="margin-size"></output>
+          <div class="layer border">
+            <strong>Border box</strong><output class="measure" id="border-size"></output>
+            <div class="layer padding">
+              <strong>Padding box</strong><output class="measure" id="padding-size"></output>
+              <div class="layer content">
+                <strong>Content box</strong><output class="measure" id="content-size"></output>
+              </div>
+            </div>
+          </div>
+        </div>
+        <figcaption>Width × height in pixels. Diagram is schematic.</figcaption>
+      </figure>
+      <p id="notice" class="note" role="status" hidden></p>
+    </section>
+    <section class="panel" aria-labelledby="css-title">
+      <div class="code-head">
+        <h2 id="css-title">Generated CSS</h2>
+        <button type="button" id="copy">Copy CSS</button>
+      </div>
+      <textarea id="css" aria-labelledby="css-title" readonly spellcheck="false"></textarea>
+      <p id="status" role="status"></p>
+    </section>
+  </div>
+</main>
+<script>
+"use strict";
+
+const byId = (id) => document.getElementById(id);
+const form = byId("settings-form");
+const fields = [...form.querySelectorAll('input[type="number"]')];
+const css = byId("css");
+const copy = byId("copy");
+const status = byId("status");
+const sides = ["top", "right", "bottom", "left"];
+
+function axis(declared, padding, border, margin, borderBox) {
+  const extras = padding + border;
+  const content = borderBox ? Math.max(0, declared - extras) : declared;
+  const borderSize = borderBox ? Math.max(declared, extras) : declared + extras;
+  return {
+    content,
+    padding: content + padding,
+    border: borderSize,
+    margin: borderSize + margin,
+    exceeded: borderBox && extras > declared
+  };
+}
+
+function format(value) {
+  return String(Number(value.toPrecision(12)));
+}
+
+function render() {
+  const invalid = fields.some((field) => !field.validity.valid || !Number.isFinite(field.valueAsNumber));
+  byId("validation").hidden = !invalid;
+  byId("preview").hidden = invalid;
+  css.hidden = invalid;
+  copy.disabled = invalid;
+  status.textContent = "";
+  const notice = byId("notice");
+  notice.hidden = true;
+  if (invalid) return;
+
+  const values = Object.fromEntries(fields.map((field) => [field.id, field.valueAsNumber]));
+  const sizing = form.elements.sizing.value;
+  const borderBox = sizing === "border-box";
+  const pair = (layer, first, second) => values[layer + "-" + first] + values[layer + "-" + second];
+  const measure = (dimension, first, second) => axis(
+    values[dimension], pair("padding", first, second), pair("border", first, second),
+    pair("margin", first, second), borderBox
+  );
+  const width = measure("width", "left", "right");
+  const height = measure("height", "top", "bottom");
+
+  for (const layer of ["margin", "border", "padding", "content"]) {
+    byId(layer + "-size").textContent = format(width[layer]) + " × " + format(height[layer]) + " px";
+  }
+  const exceeded = [width.exceeded && "width", height.exceeded && "height"].filter(Boolean);
+  if (exceeded.length) {
+    notice.hidden = false;
+    notice.textContent = "Padding and borders exceed the declared " + exceeded.join(" and ") +
+      ". Content reaches zero on the affected axis.";
+  }
+
+  const shorthand = (layer) => sides.map((side) => values[layer + "-" + side] + "px").join(" ");
+  css.value = [
+    ".box {",
+    "  box-sizing: " + sizing + ";",
+    "  width: " + values.width + "px;",
+    "  height: " + values.height + "px;",
+    "  padding: " + shorthand("padding") + ";",
+    "  border-style: solid;",
+    "  border-width: " + shorthand("border") + ";",
+    "  margin: " + shorthand("margin") + ";",
+    "}"
+  ].join("\n");
+}
+
+form.addEventListener("submit", (event) => event.preventDefault());
+form.addEventListener("input", render);
+copy.addEventListener("click", async () => {
+  const text = css.value;
+  try {
+    await navigator.clipboard.writeText(text);
+    status.textContent = "CSS copied.";
+  } catch {
+    css.focus();
+    css.select();
+    css.setSelectionRange(0, text.length);
+    try {
+      if (document.execCommand("copy")) {
+        status.textContent = "CSS copied.";
+        return;
+      }
+    } catch {
+      // Keep the selection available for manual copying.
+    }
+    status.textContent = "CSS selected. Use your device’s Copy command.";
+  }
+});
+render();
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/dockerignore-rule-tester/"><span class="ghub-tag">Tools</span><span>Dockerignore 构建上下文规则测试器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/sql-join-visualizer/"><span class="ghub-tag">Tools</span><span>SQL JOIN 可视化演练器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/video-bitrate-file-size-calculator/"><span class="ghub-tag">Tools</span><span>视频大小与码率计算器：按上传限额反推</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>

@@ -1,0 +1,384 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Markdown Table Generator &amp; Editor — Align and Copy GFM Tables</title>
+<meta name="description" content="Build or paste a Markdown table, edit cells in a grid, align columns, and preview the result. Copy GitHub Flavored Markdown with this free, offline table generator.">
+<style>
+:root{font-family:system-ui,-apple-system,sans-serif;color:#24243a;background:#f7f7fc;--muted:#53536e;--line:#dedfee;--violet:#5038ba;--soft:#efebff;--ink:#211c38}
+*{box-sizing:border-box}
+body{margin:0}
+button,input,select,textarea{font:inherit}
+button,select{cursor:pointer}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid #6449db;outline-offset:2px}
+button{border:1px solid var(--line);border-radius:9px;background:white;color:var(--ink);padding:.55rem .8rem;font-size:.83rem;font-weight:650;min-height:38px}
+button:hover{background:#f4f0ff;border-color:#bdb0ea}
+button:disabled{opacity:.48;cursor:default}
+.primary{color:white;background:var(--violet);border-color:var(--violet)}
+.primary:hover{background:#402a9e;color:white}
+.wrap{width:min(1192px,calc(100% - 64px));margin-inline:auto}
+.top{background:white;border-bottom:1px solid var(--line)}
+.top .wrap{min-height:65px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:750;letter-spacing:-.025em}
+.mark{display:grid;place-items:center;width:33px;height:33px;border-radius:9px;background:var(--violet);color:white;font:700 18px/1 monospace}
+.offline{color:#48405f;font:650 .74rem/1.2 system-ui;background:#f1eefb;border-radius:20px;padding:7px 11px;white-space:nowrap}
+.offline::before{content:"";display:inline-block;width:7px;height:7px;background:#23825f;border-radius:50%;margin-right:7px}
+.hero{position:relative;overflow:hidden;background:radial-gradient(ellipse at 81% 32%,#ece4ff 0,transparent 55%),linear-gradient(105deg,#f8f6ff,#f2efff);border-bottom:1px solid #e8e1f7}
+.hero .wrap{position:relative;padding-block:43px 47px}
+.hero h1{font-size:clamp(2.15rem,5vw,3.65rem);line-height:1.04;letter-spacing:-.065em;margin:0 0 13px;color:#211738;position:relative}
+.hero p{color:var(--muted);margin:0;line-height:1.55;position:relative;max-width:38rem}
+.motif{position:absolute;right:3%;top:24px;width:202px;height:127px;border:1px solid #cdbcf2;border-radius:17px;transform:rotate(-9deg);background:linear-gradient(90deg,transparent 32%,#d9caf5 32% 33%,transparent 33% 66%,#d9caf5 66% 67%,transparent 67%),repeating-linear-gradient(0deg,transparent 0 30px,#d9caf5 30px 31px),#f8f4ffc7;box-shadow:12px 13px 0 #e1d5fa80;pointer-events:none}
+.workspace{display:grid;grid-template-columns:minmax(0,1.34fr) minmax(0,1fr);gap:20px;align-items:start;margin-block:25px 36px}
+.stack{display:grid;gap:20px;min-width:0}
+.card{background:white;border:1px solid var(--line);border-radius:16px;box-shadow:0 3px 12px #35255d07;min-width:0}
+.head{display:flex;align-items:center;justify-content:space-between;gap:8px 12px;flex-wrap:wrap;padding:17px 19px;border-bottom:1px solid #ebebf4}
+.heading{display:flex;align-items:center;gap:9px}
+.icon{display:grid;place-items:center;width:30px;height:30px;border-radius:8px;background:var(--soft);color:#5038ba;font:700 .86rem monospace}
+h2{font-size:1rem;letter-spacing:-.015em;margin:0}
+.body{padding:16px 19px}
+.toolbar,.actions{display:flex;gap:7px;flex-wrap:wrap}
+.toolbar{margin-bottom:13px}
+.grid-scroll,.preview-scroll{overflow:auto}
+.grid-scroll:focus-visible,.preview-scroll:focus-visible{outline:2px solid #6449db;outline-offset:2px}
+.grid{border-collapse:separate;border-spacing:0;width:100%;table-layout:fixed;font-size:.86rem}
+.grid th,.grid td{border-right:1px solid #e6e4f0;border-bottom:1px solid #e6e4f0;padding:4px;text-align:left}
+.grid tr>*:first-child{border-left:1px solid #e6e4f0}
+.grid thead tr:first-child>*{border-top:1px solid #e6e4f0;background:#f2effa}
+.grid thead tr:first-child>*:first-child{border-top-left-radius:9px}
+.grid thead tr:first-child>*:last-child{border-top-right-radius:9px}
+.grid tr>*:first-child{width:64px;color:var(--muted);text-align:center;font-size:.75rem;font-weight:600;background:#faf9fe}
+.grid input,.grid select{width:100%;min-width:0;border:1px solid transparent;border-radius:5px;background:transparent;color:var(--ink);padding:7px;font-size:.82rem}
+.grid select{background:#fff;border-color:#ddd8ee;padding:6px 4px}
+.grid input:hover{border-color:#ddd8ee}
+.grid thead input{font-weight:700}
+.delete{display:block;margin:0 auto 3px;padding:0;width:25px;min-height:23px;font-size:.92rem;line-height:1;color:#64567d}
+.row-label{display:flex;align-items:center;justify-content:space-evenly;gap:2px}
+.row-label .delete{margin:0}
+.dimensions,.hint,.status{font-size:.78rem;color:var(--muted);line-height:1.5}
+.dimensions{margin:11px 0 0}
+.hint{margin:0 0 10px}
+.status{margin:8px 0 0}
+.status:empty{display:none}
+.status.error{color:#9a2044}
+textarea{display:block;width:100%;min-width:0;resize:vertical;border:1px solid #dedbed;border-radius:9px;background:#faf9fe;color:#29203e;padding:11px 12px;font: .82rem/1.55 ui-monospace,SFMono-Regular,Consolas,monospace}
+#source{margin-bottom:10px}
+#output{background:#252037;color:#f1ecff;border-color:#252037}
+#output::selection{background:#7657db;color:white}
+.preview{width:100%;border-collapse:collapse;font-size:.86rem}
+.preview th,.preview td{padding:9px 11px;border:1px solid #e5e0ef;min-width:70px;max-width:28rem;overflow-wrap:anywhere;white-space:pre-wrap}
+.preview th{background:#f2eefb;color:#342655}
+.preview tbody tr:nth-child(even){background:#faf9fd}
+.footer{border-top:1px solid var(--line);padding-block:16px 23px;font-size:.76rem;color:var(--muted)}
+@media(max-width:920px){.motif{opacity:.55;right:2%}}
+@media(max-width:760px){.wrap{width:calc(100% - 32px)}.workspace{grid-template-columns:minmax(0,1fr);gap:15px;margin-top:17px}.stack{gap:15px}.hero .wrap{padding-block:30px 33px}.motif{right:-55px;opacity:.26}.head,.body{padding:13px}.top .wrap{min-height:55px}}
+@media(max-width:390px){.wrap{width:calc(100% - 24px)}.brand{font-size:.86rem}.offline{font-size:.67rem}.grid input,.grid select{font-size:16px}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/markdown-table-builder/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="Markdown Table Generator &amp; Editor — Align and Copy GFM Tables">
+<meta property="og:description" content="Build or paste a Markdown table, edit cells in a grid, align columns, and preview the result. Copy GitHub Flavored Markdown with this free, offline table gen…">
+<meta property="og:url" content="https://yyh12366.github.io/tools/markdown-table-builder/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="Markdown Table Generator &amp; Editor — Align and Copy GFM Tables">
+<meta name="twitter:description" content="Build or paste a Markdown table, edit cells in a grid, align columns, and preview the result. Copy GitHub Flavored Markdown with this free, offline table gen…">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<header class="top"><div class="wrap"><span class="brand"><span class="mark" aria-hidden="true">▦</span> Markdown Tools</span><span class="offline">Works offline</span></div></header>
+<section class="hero">
+<div class="wrap">
+<div class="motif" aria-hidden="true"></div>
+<h1>Markdown Table Generator</h1>
+<p>Build a table in the grid or paste one you already have. Set column alignment, preview the result, and copy it for GitHub.</p>
+</div>
+</section>
+<main class="wrap workspace">
+<div class="stack">
+<section class="card" aria-labelledby="edit-title">
+<div class="head"><div class="heading"><span class="icon" aria-hidden="true">▦</span><h2 id="edit-title">Table editor</h2></div></div>
+<div class="body">
+<div class="toolbar"><button id="add-row" type="button">+ Add row</button><button id="add-column" type="button">+ Add column</button></div>
+<div class="grid-scroll" tabindex="0" role="region" aria-label="Editable table grid"><table class="grid" id="grid" aria-label="Table cells and column alignments"></table></div>
+<p class="dimensions" id="dimensions"></p>
+</div>
+</section>
+<section class="card" aria-labelledby="import-title">
+<div class="head"><div class="heading"><span class="icon" aria-hidden="true">↓</span><h2 id="import-title">Import Markdown</h2></div></div>
+<div class="body">
+<p class="hint" id="import-hint">Paste a GFM table with a header and separator row. Importing replaces the grid.</p>
+<textarea id="source" aria-labelledby="import-title" aria-describedby="import-hint" rows="4" spellcheck="false" placeholder="| Name | Notes |&#10;| --- | --- |"></textarea>
+<button id="import" type="button">Import table</button>
+<p class="status" id="import-status" role="status"></p>
+</div>
+</section>
+</div>
+<div class="stack">
+<section class="card" aria-labelledby="preview-title">
+<div class="head"><div class="heading"><span class="icon" aria-hidden="true">◉</span><h2 id="preview-title">Live preview</h2></div></div>
+<div class="body">
+<p class="hint">Cells are shown as plain text.</p>
+<div class="preview-scroll" tabindex="0" role="region" aria-label="Table preview"><table class="preview" id="preview" aria-label="Formatted table"></table></div>
+</div>
+</section>
+<section class="card" aria-labelledby="output-title">
+<div class="head"><div class="heading"><span class="icon" aria-hidden="true">&lt;/&gt;</span><h2 id="output-title">Markdown output</h2></div></div>
+<div class="body">
+<textarea id="output" rows="7" wrap="off" aria-labelledby="output-title" readonly spellcheck="false"></textarea>
+<div class="actions" style="margin-top:11px"><button class="primary" id="copy" type="button">Copy Markdown</button><button id="select" type="button">Select all</button></div>
+<p class="status" id="copy-status" role="status"></p>
+</div>
+</section>
+</div>
+</main>
+<footer class="wrap footer">Your table stays in this tab.</footer>
+<script>
+'use strict';
+
+const byId = id => document.getElementById(id);
+const grid = byId('grid');
+const preview = byId('preview');
+const output = byId('output');
+const copyStatus = byId('copy-status');
+const importStatus = byId('import-status');
+
+let cells = [
+  ['Feature', 'Status', 'Notes'],
+  ['Grid editing', 'Ready', 'Add rows and columns'],
+  ['Column alignment', 'Ready', 'Left, center, or right'],
+  ['Export', 'Ready', 'GitHub Flavored Markdown']
+];
+let alignments = ['default', 'center', 'left'];
+const markers = { default: '---', left: ':---', center: ':---:', right: '---:' };
+
+function element(tag, content, parent) {
+  const node = document.createElement(tag);
+  if (content !== undefined) node.textContent = content;
+  parent.append(node);
+  return node;
+}
+
+function removeButton(parent, label, disabled, onClick) {
+  const button = element('button', '×', parent);
+  button.type = 'button';
+  button.className = 'delete';
+  button.title = label;
+  button.setAttribute('aria-label', label);
+  button.disabled = disabled;
+  button.addEventListener('click', onClick);
+}
+
+function updateGrid(focusSelector) {
+  grid.replaceChildren();
+  const head = grid.createTHead();
+  const settings = head.insertRow();
+  element('th', 'Align', settings).scope = 'row';
+  alignments.forEach((alignment, column) => {
+    const cell = settings.insertCell();
+    removeButton(cell, 'Remove column ' + (column + 1), alignments.length === 1, () => {
+      alignments.splice(column, 1);
+      cells.forEach(row => row.splice(column, 1));
+      updateGrid('#column-' + Math.min(column, alignments.length - 1));
+    });
+    const select = element('select', undefined, cell);
+    select.id = 'column-' + column;
+    select.setAttribute('aria-label', 'Alignment for column ' + (column + 1));
+    for (const name of Object.keys(markers)) {
+      const option = element('option', name[0].toUpperCase() + name.slice(1), select);
+      option.value = name;
+    }
+    select.value = alignment;
+    select.addEventListener('change', () => {
+      alignments[column] = select.value;
+      updateOutput();
+    });
+  });
+
+  const body = grid.createTBody();
+  cells.forEach((row, rowIndex) => {
+    const tr = (rowIndex === 0 ? head : body).insertRow();
+    const label = element('th', undefined, tr);
+    label.scope = 'row';
+    if (rowIndex === 0) {
+      label.textContent = 'Header';
+    } else {
+      const controls = element('div', String(rowIndex), label);
+      controls.className = 'row-label';
+      removeButton(controls, 'Remove row ' + rowIndex, false, () => {
+        cells.splice(rowIndex, 1);
+        updateGrid('#cell-' + Math.min(rowIndex, cells.length - 1) + '-0');
+      });
+    }
+    row.forEach((value, column) => {
+      const input = element('input', undefined, tr.insertCell());
+      input.type = 'text';
+      input.id = 'cell-' + rowIndex + '-' + column;
+      input.value = value;
+      input.setAttribute('aria-label', (rowIndex === 0 ? 'Header' : 'Row ' + rowIndex) + ', column ' + (column + 1));
+      input.addEventListener('input', () => {
+        cells[rowIndex][column] = input.value;
+        updateOutput();
+      });
+    });
+  });
+  grid.style.minWidth = (64 + 118 * alignments.length) + 'px';
+  const rows = cells.length - 1;
+  const columns = alignments.length;
+  byId('dimensions').textContent = rows + (rows === 1 ? ' body row' : ' body rows') +
+    ' · ' + columns + (columns === 1 ? ' column' : ' columns');
+  updateOutput();
+  if (focusSelector) grid.querySelector(focusSelector)?.focus();
+}
+
+function escapeCell(value) {
+  return value.trim().replace(/(\\*)\|/g, (_, slashes) => slashes + slashes + '\\|');
+}
+
+function updateOutput() {
+  preview.replaceChildren();
+  const head = preview.createTHead();
+  const body = preview.createTBody();
+  cells.forEach((row, rowIndex) => {
+    const tr = (rowIndex === 0 ? head : body).insertRow();
+    row.forEach((value, column) => {
+      const cell = element(rowIndex === 0 ? 'th' : 'td', value.trim(), tr);
+      if (rowIndex === 0) cell.scope = 'col';
+      cell.style.textAlign = alignments[column] === 'default' ? 'left' : alignments[column];
+    });
+  });
+  const lines = cells.map(row => row.map(escapeCell));
+  lines.splice(1, 0, alignments.map(alignment => markers[alignment]));
+  output.value = lines.map(row => '| ' + row.join(' | ') + ' |').join('\n');
+  copyStatus.textContent = '';
+}
+
+function splitRow(line) {
+  const source = line.trim();
+  const parts = [];
+  let start = 0;
+  let slashes = 0;
+  let pipes = 0;
+  for (let i = 0; i < source.length; i++) {
+    const char = source[i];
+    if (char === '|' && slashes % 2 === 0) {
+      parts.push(source.slice(start, i));
+      start = i + 1;
+      pipes++;
+    }
+    slashes = char === '\\' ? slashes + 1 : 0;
+  }
+  parts.push(source.slice(start));
+  if (source.startsWith('|')) parts.shift();
+  if (start === source.length && pipes) parts.pop();
+  return {
+    pipes,
+    values: parts.map(part => part.trim().replace(/(\\+)\|/g, (_, run) => '\\'.repeat((run.length - 1) / 2) + '|'))
+  };
+}
+
+function parseTable(source) {
+  const lines = source.replace(/^\uFEFF/, '').trim().split(/\r\n|\n|\r/);
+  if (lines.length < 2 || lines.some(line => !line.trim())) {
+    throw new Error('Paste one table with a header and separator row, without blank lines between rows.');
+  }
+  const rows = lines.map(splitRow);
+  const [header, separator, ...body] = rows;
+  const width = header.values.length;
+  if (!width || !(header.pipes || separator.pipes) || separator.values.length !== width ||
+      !separator.values.every(marker => /^:?-+:?$/.test(marker))) {
+    throw new Error('The header and separator must have the same number of columns. Use dashes and optional alignment colons in the separator.');
+  }
+  if (body.some(row => !row.values.length || (width > 1 && !row.pipes))) {
+    throw new Error('Use pipe delimiters in body rows. For an empty row, include its outer pipes.');
+  }
+  return {
+    cells: [header.values, ...body.map(row => Array.from({length: width}, (_, i) => row.values[i] ?? ''))],
+    alignments: separator.values.map(marker => {
+      if (marker.endsWith(':')) return marker.startsWith(':') ? 'center' : 'right';
+      return marker.startsWith(':') ? 'left' : 'default';
+    })
+  };
+}
+
+byId('add-row').addEventListener('click', () => {
+  cells.push(Array(alignments.length).fill(''));
+  updateGrid('#cell-' + (cells.length - 1) + '-0');
+});
+byId('add-column').addEventListener('click', () => {
+  alignments.push('default');
+  cells.forEach(row => row.push(''));
+  updateGrid('#cell-0-' + (alignments.length - 1));
+});
+byId('import').addEventListener('click', () => {
+  try {
+    const table = parseTable(byId('source').value);
+    cells = table.cells;
+    alignments = table.alignments;
+    updateGrid();
+    importStatus.classList.remove('error');
+    importStatus.textContent = 'Table imported.';
+  } catch (error) {
+    importStatus.classList.add('error');
+    importStatus.textContent = error.message;
+  }
+});
+function selectOutput(message) {
+  output.focus();
+  output.select();
+  output.setSelectionRange(0, output.value.length);
+  copyStatus.textContent = message + ' Use Ctrl+C, Command+C, or your device’s Copy command.';
+}
+byId('select').addEventListener('click', () => selectOutput('Markdown selected.'));
+byId('copy').addEventListener('click', async () => {
+  try {
+    await navigator.clipboard.writeText(output.value);
+    copyStatus.textContent = 'Markdown copied.';
+  } catch {
+    selectOutput('Automatic copy is unavailable. Markdown selected.');
+  }
+});
+updateGrid();
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/sql-window-playground/"><span class="ghub-tag">Tools</span><span>SQL 窗口函数可视化练习台</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/wer-cer-calculator/"><span class="ghub-tag">Tools</span><span>语音转写准确率计算器：WER与CER</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/json-to-typescript-generator/"><span class="ghub-tag">Tools</span><span>JSON转TypeScript类型生成器</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>
