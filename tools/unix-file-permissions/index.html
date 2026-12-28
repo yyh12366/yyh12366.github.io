@@ -1,0 +1,278 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chmod Calculator — Linux File Permissions to Octal &amp; Symbolic</title>
+<meta name="description" content="Calculate Linux chmod permissions with an interactive owner, group, and others matrix. Convert octal and symbolic modes, set special bits, and learn what directory permissions do.">
+<style>
+:root{color-scheme:light;--ink:#18291f;--muted:#52645b;--line:#dce4dd;--paper:#fff;--green:#176044;--mint:#e3f4e9;--mono:ui-monospace,SFMono-Regular,Consolas,monospace}
+*{box-sizing:border-box}
+body{margin:0;background:#f3f6ef;color:var(--ink);font:16px/1.55 system-ui,sans-serif}
+button,input{font:inherit}
+.shell{width:min(1100px,calc(100% - 48px));margin:auto}
+header{border-bottom:1px solid var(--line);background:#f9fbf7}
+.top{min-height:69px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.brand{font-weight:750;display:flex;align-items:center;gap:10px}
+.brand span{display:grid;place-items:center;width:34px;height:34px;background:#1b563f;color:#dcffeb;border-radius:9px;font:700 14px var(--mono)}
+a{color:var(--green);text-underline-offset:4px}
+.hero{padding:61px 0 34px}
+.kicker{font:700 12px var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--green);margin:0 0 13px}
+h1,h2,p{margin-top:0}
+h1{font-size:clamp(42px,7.5vw,78px);letter-spacing:-.075em;line-height:1.02;margin-bottom:17px}
+.hero p:last-child{color:var(--muted);font-size:clamp(16px,2.2vw,19px);max-width:650px;margin-bottom:0}
+.workbench{display:grid;grid-template-columns:1.25fr 1fr;gap:16px;align-items:stretch}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:20px;padding:27px;min-width:0;box-shadow:0 8px 23px #243e2d08}
+h2{font-size:24px;letter-spacing:-.045em;margin-bottom:4px}
+.sub{color:var(--muted);font-size:14px;margin-bottom:17px}
+table{border-collapse:collapse;width:100%;table-layout:fixed}
+.matrix th,.matrix td{text-align:center;padding:8px 2px;border-bottom:1px solid var(--line)}
+.matrix th:first-child{text-align:left;width:31%}
+.matrix thead th{font-size:13px;color:var(--muted);font-weight:650}
+.matrix tbody th{font-size:14px}
+.matrix small{display:block;font:11px var(--mono);margin-top:4px}
+.tick{display:inline-grid;place-items:center;width:100%;min-height:39px;cursor:pointer}
+input[type=checkbox]{width:19px;height:19px;margin:0;accent-color:var(--green);cursor:pointer}
+fieldset{border:0;padding:0;margin:19px 0 0;min-width:0}
+legend{font-size:14px;font-weight:750;margin-bottom:8px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{display:inline-flex;align-items:center;gap:6px;background:#f0f5ef;border-radius:8px;padding:7px 9px;font:600 12px var(--mono);cursor:pointer;min-height:36px}
+.chip input{width:15px;height:15px}
+.result{background:#172e24;color:#f1fbf4;border-color:#172e24}
+.result .sub,.result .hint{color:#b8cec1}
+.fields{display:grid;grid-template-columns:1fr 1.5fr;gap:10px}
+.fields label{display:block;font-size:13px;font-weight:700;margin-bottom:5px}
+.fields input{width:100%;min-width:0;border:1px solid #5b7668;border-radius:9px;background:#233f32;color:#e0ffe9;padding:9px 10px;font:700 clamp(15px,2.2vw,23px) var(--mono)}
+.fields input[aria-invalid=true]{border-color:#ffaf9f}
+.hint{font-size:12px;margin:8px 0 12px;min-height:19px}
+.hint.error{color:#ffbdad}
+.command{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;background:#102219;border:1px solid #405f4f;padding:8px 8px 8px 12px;border-radius:10px}
+code{font-family:var(--mono)}
+.command code{color:#d0f4dc;font-size:13px;user-select:all}
+button{cursor:pointer;border:1px solid var(--line);border-radius:8px;background:#f4f8f3;color:var(--ink);padding:5px 10px;font-size:13px;font-weight:700;min-height:33px}
+button:hover{background:var(--mint)}
+:focus-visible{outline:3px solid #53b88b;outline-offset:3px}
+.presets{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin-top:13px;font:12px var(--mono);color:#c6dfd0}
+.presets button{background:#284638;border-color:#577367;color:#effaf3;font-family:var(--mono)}
+.presets button:hover{background:#37604b}
+.guide{margin-top:37px;scroll-margin-top:16px}
+.directory{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:14px}
+.directory article{padding:18px;border-radius:13px;background:#fff;border:1px solid var(--line)}
+.directory h3{margin:0 0 7px;font-size:15px}
+.directory h3 code{background:var(--mint);color:var(--green);padding:3px 6px;border-radius:4px;margin-right:5px}
+.directory p,.notes{color:var(--muted);font-size:14px;margin-bottom:0}
+.notes{margin:16px 0 38px}
+.notes p{margin-bottom:7px}
+@media(max-width:780px){.workbench{grid-template-columns:1fr}.hero{padding-top:42px}.fields input{font-size:22px}}
+@media(max-width:510px){.shell{width:calc(100% - 28px)}.card{padding:17px}.directory{grid-template-columns:1fr}.top{min-height:58px;font-size:13px}.hero{padding:34px 0 23px}.guide{margin-top:25px}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/unix-file-permissions/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="Chmod Calculator — Linux File Permissions to Octal &amp; Symbolic">
+<meta property="og:description" content="Calculate Linux chmod permissions with an interactive owner, group, and others matrix. Convert octal and symbolic modes, set special bits, and learn what dir…">
+<meta property="og:url" content="https://yyh12366.github.io/tools/unix-file-permissions/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="Chmod Calculator — Linux File Permissions to Octal &amp; Symbolic">
+<meta name="twitter:description" content="Calculate Linux chmod permissions with an interactive owner, group, and others matrix. Convert octal and symbolic modes, set special bits, and learn what dir…">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<header><div class="shell top"><div class="brand"><span aria-hidden="true">&gt;_</span> Unix Permissions</div><a href="#directory">Directory guide</a></div></header>
+<main class="shell">
+  <div class="hero">
+    <p class="kicker">Linux file permissions</p>
+    <h1>Chmod Calculator</h1>
+    <p>Set permissions for the owner, group, and others, or type a mode to convert between octal and symbolic notation.</p>
+  </div>
+  <div class="workbench">
+    <section class="card" aria-labelledby="matrix-title">
+      <h2 id="matrix-title">Permission matrix</h2>
+      <p class="sub">Select the permissions for each class.</p>
+      <table class="matrix">
+        <thead><tr><th scope="col">Class</th><th scope="col">Read<small>r · 4</small></th><th scope="col">Write<small>w · 2</small></th><th scope="col">Execute<small>x · 1</small></th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Owner</th><td><label class="tick"><input type="checkbox" aria-label="Owner read" data-bit="256" checked></label></td><td><label class="tick"><input type="checkbox" aria-label="Owner write" data-bit="128" checked></label></td><td><label class="tick"><input type="checkbox" aria-label="Owner execute" data-bit="64"></label></td></tr>
+          <tr><th scope="row">Group</th><td><label class="tick"><input type="checkbox" aria-label="Group read" data-bit="32" checked></label></td><td><label class="tick"><input type="checkbox" aria-label="Group write" data-bit="16"></label></td><td><label class="tick"><input type="checkbox" aria-label="Group execute" data-bit="8"></label></td></tr>
+          <tr><th scope="row">Others</th><td><label class="tick"><input type="checkbox" aria-label="Others read" data-bit="4" checked></label></td><td><label class="tick"><input type="checkbox" aria-label="Others write" data-bit="2"></label></td><td><label class="tick"><input type="checkbox" aria-label="Others execute" data-bit="1"></label></td></tr>
+        </tbody>
+      </table>
+      <fieldset>
+        <legend>Special bits</legend>
+        <div class="chips">
+          <label class="chip"><input type="checkbox" data-bit="2048">setuid · 4</label>
+          <label class="chip"><input type="checkbox" data-bit="1024">setgid · 2</label>
+          <label class="chip"><input type="checkbox" data-bit="512">sticky · 1</label>
+        </div>
+      </fieldset>
+    </section>
+    <section class="card result" aria-labelledby="mode-title">
+      <h2 id="mode-title">Permission mode</h2>
+      <p class="sub">Edit either field to update the matrix and command.</p>
+      <div class="fields">
+        <div><label for="octal">Octal</label><input id="octal" value="0644" inputmode="numeric" spellcheck="false" autocomplete="off" aria-describedby="mode-hint"></div>
+        <div><label for="symbolic">Symbolic</label><input id="symbolic" value="rw-r--r--" spellcheck="false" autocapitalize="off" autocomplete="off" aria-describedby="mode-hint"></div>
+      </div>
+      <p id="mode-hint" class="hint" aria-live="polite">Special · Owner · Group · Others</p>
+      <div class="command"><code id="command">chmod 0644 example</code><button id="copy" type="button">Copy command</button></div>
+      <div class="presets" aria-label="Example modes">Examples
+        <button type="button" data-mode="0644">0644</button>
+        <button type="button" data-mode="0755">0755</button>
+        <button type="button" data-mode="4755">4755</button>
+        <button type="button" data-mode="1700">1700</button>
+      </div>
+    </section>
+  </div>
+  <section id="directory" class="guide" aria-labelledby="guide-title">
+    <h2 id="guide-title">What permissions mean on a directory</h2>
+    <div class="directory">
+      <article><h3><code>r</code> Read</h3><p>List entry names. You usually also need execute permission to look up those entries or see their details.</p></article>
+      <article><h3><code>w</code> Write</h3><p>With execute permission, create, remove, or rename entries. Removing an entry generally depends on permissions on its parent directory.</p></article>
+      <article><h3><code>x</code> Execute</h3><p>Search or traverse the directory. With execute alone, you can look up an entry by a known name, subject to other path and entry permissions.</p></article>
+    </div>
+    <div class="notes">
+      <p><strong>Setuid and setgid</strong> can run an eligible executable with the file owner’s or group’s effective ID. On Linux, setgid on a directory makes new entries inherit its group. Setuid has no corresponding directory effect.</p>
+      <p><strong>Sticky bit</strong> restricts deletion and renaming in a writable directory to the entry owner, the directory owner, or a privileged process. In symbolic modes, lowercase <code>s</code> or <code>t</code> includes execute permission in that position. Uppercase <code>S</code> or <code>T</code> shows the special bit alone.</p>
+    </div>
+  </section>
+</main>
+<script>
+'use strict';
+const octal = document.querySelector('#octal');
+const symbolic = document.querySelector('#symbolic');
+const command = document.querySelector('#command');
+const hint = document.querySelector('#mode-hint');
+const copy = document.querySelector('#copy');
+const checks = [...document.querySelectorAll('[data-bit]')];
+const fields = [octal, symbolic];
+const defaultHint = 'Special · Owner · Group · Others';
+
+function toSymbolic(mode) {
+  return [6, 3, 0].map((shift, index) => {
+    const bits = (mode >> shift) & 7;
+    const execute = bits & 1;
+    const special = mode & (2048 >> index);
+    const specialLetter = index === 2 ? 't' : 's';
+    const last = special ? (execute ? specialLetter : specialLetter.toUpperCase()) : (execute ? 'x' : '-');
+    return (bits & 4 ? 'r' : '-') + (bits & 2 ? 'w' : '-') + last;
+  }).join('');
+}
+
+function fromSymbolic(value) {
+  if (!/^[r-][w-][xsS-][r-][w-][xsS-][r-][w-][xtT-]$/.test(value)) return null;
+  let mode = 0;
+  for (let index = 0; index < 3; index++) {
+    const [read, write, execute] = value.slice(index * 3, index * 3 + 3);
+    const bits = (read === 'r' ? 4 : 0) + (write === 'w' ? 2 : 0) + ('xst'.includes(execute) ? 1 : 0);
+    mode |= bits << (6 - index * 3);
+    if ('sStT'.includes(execute)) mode |= 2048 >> index;
+  }
+  return mode;
+}
+
+function showMode(mode, source) {
+  const digits = mode.toString(8).padStart(4, '0');
+  if (source !== octal) octal.value = digits;
+  if (source !== symbolic) symbolic.value = toSymbolic(mode);
+  for (const field of fields) field.removeAttribute('aria-invalid');
+  for (const check of checks) check.checked = Boolean(mode & Number(check.dataset.bit));
+  command.textContent = 'chmod ' + digits + ' example';
+  hint.textContent = defaultHint;
+  hint.classList.remove('error');
+  copy.textContent = 'Copy command';
+  copy.disabled = false;
+}
+
+function readMode(field) {
+  const value = field.value.trim();
+  if (field === symbolic) return fromSymbolic(value);
+  return /^[0-7]{3,4}$/.test(value) ? Number.parseInt(value, 8) : null;
+}
+
+for (const field of fields) {
+  field.addEventListener('input', () => {
+    const mode = readMode(field);
+    if (mode !== null) {
+      showMode(mode, field);
+      return;
+    }
+    field.setAttribute('aria-invalid', 'true');
+    hint.textContent = field === octal ? 'Enter 3 or 4 octal digits (0–7).' : 'Enter 9 permission characters, such as rw-r--r--.';
+    hint.classList.add('error');
+    command.textContent = 'Enter a valid mode';
+    copy.textContent = 'Copy command';
+    copy.disabled = true;
+  });
+  field.addEventListener('blur', () => {
+    const mode = readMode(field);
+    if (mode !== null && !field.hasAttribute('aria-invalid')) showMode(mode);
+  });
+}
+
+for (const check of checks) {
+  check.addEventListener('change', () => {
+    const mode = checks.reduce((sum, item) => sum + (item.checked ? Number(item.dataset.bit) : 0), 0);
+    showMode(mode);
+  });
+}
+
+for (const preset of document.querySelectorAll('[data-mode]')) {
+  preset.addEventListener('click', () => showMode(Number.parseInt(preset.dataset.mode, 8)));
+}
+
+copy.addEventListener('click', async () => {
+  const value = command.textContent;
+  try {
+    await navigator.clipboard.writeText(value);
+    if (command.textContent === value) copy.textContent = 'Copied';
+  } catch {
+    if (command.textContent !== value) return;
+    const range = document.createRange();
+    range.selectNodeContents(command);
+    const selection = window.getSelection();
+    selection.removeAllRanges();
+    selection.addRange(range);
+    copy.textContent = 'Selected — copy manually';
+  }
+});
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/css-grid-builder/"><span class="ghub-tag">Tools</span><span>CSS Grid 布局代码生成器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/web-vitals-checker/"><span class="ghub-tag">Tools</span><span>Core Web Vitals 阈值检查器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/workday-deadline-calculator/"><span class="ghub-tag">Tools</span><span>工作日计算器：相差几天与交付日期倒推</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>
