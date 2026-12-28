@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>FastAPI MCP 配置自检器｜离线检查挂载路径与传输类型</title>
+<meta name="description" content="在浏览器离线检查 FastAPI MCP 的 Streamable HTTP 或旧版 SSE 配置，定位重复挂载前缀、客户端路径差异和传输类型不匹配，并复制脱敏配置。">
+<style>
+:root{font-family:system-ui,sans-serif;color:#eef1ff;background:#101222;--panel:#191c30;--line:#363a55;--muted:#b8bed7;--accent:#c5baff;--ok:#83eccb;--warn:#ffbcaa;line-height:1.55}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 78% 0%,#302452 0%,transparent 42%),#101222}main{width:min(1100px,calc(100% - 40px));margin:auto;padding:44px 0 28px}header{padding:12px 0 29px}.brand{display:flex;align-items:center;gap:11px;color:var(--accent);font:600 .85rem ui-monospace,monospace;letter-spacing:.08em}.mark{display:grid;place-items:center;width:33px;height:33px;background:#35295b;border:1px solid #6d58a5;border-radius:10px}h1{font-size:clamp(2rem,5.6vw,4rem);letter-spacing:-.045em;line-height:1.12;margin:19px 0 12px}h2{font-size:1.12rem;margin:0}p{margin:0;color:var(--muted)}.examples{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:15px}.examples span{font-size:.86rem;color:var(--muted);margin-right:5px}button,input,select,textarea{font:inherit}button{cursor:pointer;border:1px solid var(--line);border-radius:9px;background:#20243c;color:#f0efff;padding:7px 12px;font-size:.85rem;min-height:40px}button:hover{border-color:var(--accent)}button[aria-pressed=true]{color:#f1ebff;border-color:#9c88ed;background:#382c60}button:disabled{opacity:.55;cursor:default}button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--accent);outline-offset:3px}.grid{display:grid;grid-template-columns:1fr 1.1fr;gap:15px;align-items:start}.panel{min-width:0;border:1px solid var(--line);border-radius:17px;background:var(--panel);box-shadow:0 12px 32px #08091940;padding:21px}.fields{display:grid;gap:14px;margin-top:15px}.pair{display:grid;grid-template-columns:1fr 1fr;gap:10px}label{display:block;font-size:.86rem;font-weight:650}input,select,textarea{width:100%;min-width:0;border:1px solid var(--line);background:#111426;color:#f2f1ff;border-radius:8px;padding:8px 10px;margin-top:5px;min-height:43px}input,textarea,.endpoint{font-family:ui-monospace,monospace}.hint,footer{font-size:.8rem;color:var(--muted)}.hint{display:block;margin-top:4px;font-weight:400}.endpoint{margin-top:12px;background:#111426;border:1px solid var(--line);border-radius:9px;padding:12px;color:var(--ok);overflow-wrap:anywhere}.diagnostics{list-style:none;padding:0;margin:12px 0;display:grid;gap:7px}.diagnostics li{border-radius:7px;background:#112925;color:var(--ok);padding:7px 10px;font-size:.84rem}.diagnostics .warn{background:#35252e;color:var(--warn)}.config{border-top:1px solid var(--line);padding-top:12px}.config-head{display:flex;gap:8px;justify-content:space-between;align-items:center}.copy{background:#c5baff;color:#1b1434;border-color:transparent;font-weight:750}.copy:hover{background:#dbd3ff}textarea{display:block;resize:vertical;min-height:141px;font-size:.82rem;line-height:1.45}.status{font-size:.8rem;color:var(--ok)}.status:not(:empty){margin-top:6px}footer{margin-top:16px}@media(max-width:740px){main{padding-top:22px}.grid{grid-template-columns:1fr}header{padding-bottom:20px}}@media(max-width:380px){main{width:calc(100% - 24px)}.panel{padding:15px}.pair{grid-template-columns:1fr}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/mcp-transport-config-checker/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="FastAPI MCP 配置自检器｜离线检查挂载路径与传输类型">
+<meta property="og:description" content="在浏览器离线检查 FastAPI MCP 的 Streamable HTTP 或旧版 SSE 配置，定位重复挂载前缀、客户端路径差异和传输类型不匹配，并复制脱敏配置。">
+<meta property="og:url" content="https://yyh12366.github.io/tools/mcp-transport-config-checker/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="FastAPI MCP 配置自检器｜离线检查挂载路径与传输类型">
+<meta name="twitter:description" content="在浏览器离线检查 FastAPI MCP 的 Streamable HTTP 或旧版 SSE 配置，定位重复挂载前缀、客户端路径差异和传输类型不匹配，并复制脱敏配置。">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<main>
+<header>
+<div class="brand"><span class="mark" aria-hidden="true">/</span> MCP TOOLKIT</div>
+<h1>FastAPI MCP 配置自检器</h1>
+<p>对照应用挂载、服务路由和客户端配置，检查 MCP 请求是否指向同一个端点。</p>
+</header>
+<nav class="examples" aria-label="载入示例">
+<span>载入示例</span>
+<button type="button" data-example="http" aria-pressed="true">HTTP 正确</button>
+<button type="button" data-example="sse" aria-pressed="false">SSE 正确</button>
+<button type="button" data-example="duplicate" aria-pressed="false">重复前缀</button>
+<button type="button" data-example="path" aria-pressed="false">路径不一致</button>
+<button type="button" data-example="transport" aria-pressed="false">传输不匹配</button>
+</nav>
+<div class="grid">
+<section class="panel" aria-labelledby="inputs-title">
+<h2 id="inputs-title">配置输入</h2>
+<div class="fields">
+<div class="pair">
+<label>服务端传输<select id="server"><option value="streamable-http">Streamable HTTP</option><option value="sse">旧版 SSE</option></select></label>
+<label>客户端传输<select id="client"><option value="streamable-http">Streamable HTTP</option><option value="sse">旧版 SSE</option></select></label>
+</div>
+<label>应用挂载前缀<input id="prefix" value="/api" autocomplete="off" spellcheck="false" maxlength="256"><span class="hint">未挂载时留空或填 /。</span></label>
+<label>MCP 服务路径<input id="route" value="/mcp" autocomplete="off" spellcheck="false" maxlength="256"><span class="hint">填写挂载内的路由。旧版 SSE 填事件流路径，如 /sse。</span></label>
+<label>客户端配置路径<input id="client-path" value="/api/mcp" autocomplete="off" spellcheck="false" maxlength="256"><span class="hint">填写从站点根开始的路径，如 /api/mcp。</span></label>
+</div>
+</section>
+<section class="panel" aria-labelledby="result-title">
+<h2 id="result-title">服务端示例端点</h2>
+<div id="endpoint" class="endpoint"></div>
+<ul id="diagnostics" class="diagnostics" aria-live="polite"></ul>
+<div class="config">
+<div class="config-head"><label for="config">修正后的脱敏配置</label><button id="copy" class="copy" type="button">复制配置</button></div>
+<textarea id="config" readonly spellcheck="false" aria-describedby="privacy"></textarea>
+<p id="status" class="status" role="status"></p>
+<p id="privacy" class="hint">以服务端传输为准。JSON 为通用示例，字段名请按客户端适配。自定义路径段显示为段位占位符。</p>
+</div>
+</section>
+</div>
+<footer>本页离线运行。输入仅用于当前页面的即时检查。</footer>
+<noscript><p>请启用 JavaScript 以运行离线检查。</p></noscript>
+</main>
+<script>
+'use strict';
+const byId = id => document.getElementById(id);
+const fields = ['server', 'client', 'prefix', 'route', 'client-path'].map(byId);
+const [server, client, prefix, route, clientPath] = fields;
+const endpoint = byId('endpoint');
+const diagnostics = byId('diagnostics');
+const config = byId('config');
+const copy = byId('copy');
+const status = byId('status');
+const examples = {
+  http: ['streamable-http', 'streamable-http', '/api', '/mcp', '/api/mcp'],
+  sse: ['sse', 'sse', '/gateway', '/sse', '/gateway/sse'],
+  duplicate: ['streamable-http', 'streamable-http', '/api', '/api/mcp', '/api/api/mcp'],
+  path: ['streamable-http', 'streamable-http', '/api', '/mcp', '/mcp'],
+  transport: ['sse', 'streamable-http', '/gateway', '/sse', '/gateway/sse']
+};
+const exampleButtons = document.querySelectorAll('[data-example]');
+const publicSegments = new Set(['api', 'mcp', 'sse', 'gateway', 'v1', 'v2', 'events']);
+const exampleOrigin = 'https://example.com';
+
+function isPath(value) {
+  return /^\/(?:[A-Za-z0-9._~-]+\/)*[A-Za-z0-9._~-]*$/.test(value)
+    && !value.split('/').some(segment => segment === '.' || segment === '..');
+}
+function hasPrefix(path, part) {
+  return Boolean(part) && (path === part || path.startsWith(part + '/'));
+}
+function anonymize(path) {
+  return path.split('/').map((segment, index) => (
+    !segment || publicSegments.has(segment) ? segment : 'segment-' + index
+  )).join('/');
+}
+function addResult(message, warning = false) {
+  const item = document.createElement('li');
+  item.textContent = message;
+  if (warning) item.className = 'warn';
+  diagnostics.append(item);
+}
+function render() {
+  diagnostics.replaceChildren();
+  status.textContent = '';
+  const rawMount = prefix.value.trim();
+  const service = route.value.trim();
+  const target = clientPath.value.trim();
+  const validServer = (!rawMount || isPath(rawMount)) && isPath(service);
+  const validClient = isPath(target);
+  const mount = rawMount.replace(/\/$/, '');
+  endpoint.textContent = '等待有效的服务端路径';
+  config.value = '';
+  copy.disabled = !validServer;
+  if (!validServer || !validClient) {
+    addResult('请输入以 / 开头的示例路径。挂载前缀可留空，路径仅支持普通 ASCII 段及末尾斜杠。', true);
+  }
+  if (validServer) {
+    const assembled = mount + service;
+    endpoint.textContent = exampleOrigin + anonymize(assembled);
+    let correctedRoute = service;
+    while (hasPrefix(correctedRoute, mount)) {
+      correctedRoute = correctedRoute.slice(mount.length) || '/';
+    }
+    const correctedPath = mount + correctedRoute;
+    const duplicateTarget = hasPrefix(target, mount + mount) && Boolean(mount);
+    if (correctedRoute !== service || (validClient && duplicateTarget && target !== correctedPath)) {
+      addResult('疑似重复前缀：检查服务路由是否已经包含挂载前缀，并核对客户端路径。', true);
+    }
+    if (validClient && target !== correctedPath) {
+      addResult('路径不一致：客户端路径应与修正后的服务端路径一致（含末尾斜杠）。', true);
+    }
+    config.value = JSON.stringify({
+      mcpServers: { example: { type: server.value === 'sse' ? 'sse' : 'http', url: exampleOrigin + anonymize(correctedPath) } }
+    }, null, 2);
+  }
+  if (server.value !== client.value) {
+    addResult('传输类型不匹配：客户端应选择与服务端相同的传输类型。', true);
+  }
+  if (!diagnostics.children.length) addResult('通过：客户端路径和传输类型与服务端配置一致。');
+}
+for (const field of fields) {
+  field.addEventListener('input', () => {
+    for (const button of exampleButtons) button.setAttribute('aria-pressed', 'false');
+    render();
+  });
+}
+for (const button of exampleButtons) {
+  button.addEventListener('click', () => {
+    for (const item of exampleButtons) item.setAttribute('aria-pressed', String(item === button));
+    examples[button.dataset.example].forEach((value, index) => { fields[index].value = value; });
+    render();
+  });
+}
+copy.addEventListener('click', async () => {
+  const value = config.value;
+  try {
+    await navigator.clipboard.writeText(value);
+    if (config.value === value) status.textContent = '已复制脱敏配置。';
+    return;
+  } catch {
+    if (config.value !== value) return;
+  }
+  config.focus();
+  config.select();
+  try {
+    if (document.execCommand('copy')) {
+      status.textContent = '已复制脱敏配置。';
+      return;
+    }
+  } catch {
+    // The selected text remains available for manual copy.
+  }
+  status.textContent = '已选中配置，请使用系统复制功能。';
+});
+render();
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/hdr-playback-checker/"><span class="ghub-tag">Tools</span><span>4K HDR 播放兼容性自检：黑屏、偏灰与无声</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/sse-stream-playground/"><span class="ghub-tag">Tools</span><span>SSE 流式响应调试器：分包、空行与结束标记</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/stm32-timer-calculator/"><span class="ghub-tag">Tools</span><span>STM32 定时器计算器：PSC、ARR 与 PWM 频率</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>

@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>云服务器扩容前自检清单 | VPS 扩容与恢复验收</title>
+<meta name="description" content="按 CPU 与内存、磁盘扩容、停机许可和备份状态生成 VPS 扩容检查项，核对遗漏并打印磁盘缩容、文件系统容量与业务恢复验收卡。">
+<style>
+:root{color-scheme:light;--ink:#172a26;--muted:#4d615a;--paper:#f5f4ed;--line:#d8dfd5;--green:#173d32;--lime:#d9f29c}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.65 system-ui,sans-serif}h1,h2,h3,p{margin:0}button,input{font:inherit}button,a,input,label{touch-action:manipulation}button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #3e785f;outline-offset:4px}a{color:inherit}.wrap{width:min(1120px,calc(100% - 40px));margin:auto}
+.hero{background:var(--green);color:#f8fbf3;padding:24px 0 48px}.nav{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;font-size:.9rem}.nav strong{color:var(--lime)}.intro{padding-top:34px}.intro h1{font-size:clamp(2rem,5vw,4rem);line-height:1.16;letter-spacing:-.045em;margin-bottom:14px}.intro p{color:#d5e5d9;max-width:36em}
+main{padding:28px 0 48px}.panel,.phase,.card{background:#fff;border:1px solid var(--line);border-radius:16px}.panel{padding:clamp(16px,3vw,28px)}h2{font-size:1.4rem;line-height:1.3}.choices{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:16px}fieldset{min-width:0;margin:0;padding:8px 12px 10px;border:1px solid var(--line);border-radius:10px}legend{font-weight:700;padding:0 5px}label{cursor:pointer}fieldset label{display:flex;align-items:center;gap:8px;min-height:40px}input{margin:0;accent-color:var(--green);width:18px;height:18px;flex:none}
+.layout{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:20px;margin-top:20px;align-items:start}.phases{display:grid;gap:14px}.phase{padding:18px}.phase h3{display:flex;gap:10px;align-items:center;margin-bottom:8px}.phase h3 span{color:var(--green);background:#e7efd9;border-radius:6px;padding:2px 8px;font-size:.8rem}.task{display:flex;align-items:flex-start;gap:10px;padding:11px 0;border-top:1px solid var(--line)}.task input{margin-top:4px}.task:has(:checked){color:var(--muted);background:#f5f8ef}
+.summary{background:#e6efdc}.summary p{margin-top:8px}.summary ul{padding-left:20px;margin:8px 0 0}.summary li{margin:5px 0}progress{width:100%;accent-color:var(--green);display:block;margin:12px 0}button{background:var(--green);color:#fff;border:0;border-radius:9px;padding:9px 15px;cursor:pointer}button:hover{background:#275943}.cards{margin-top:28px;scroll-margin-top:16px}.cards header{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px}.cardgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}.card{padding:16px}.card h3{font-size:1rem;margin-bottom:6px}.card p,footer{color:var(--muted)}footer{padding-bottom:22px;font-size:.875rem}code{overflow-wrap:anywhere}
+@media(max-width:740px){.layout,.cardgrid{grid-template-columns:1fr}.summary{grid-row:1}.choices{grid-template-columns:1fr}.wrap{width:calc(100% - 28px)}}
+@media print{body{background:white;color:black}.hero,.setup,.layout,footer,.cards button,noscript{display:none!important}main,.cards{margin:0;padding:0}.wrap{width:100%}.cardgrid{display:block}.card{margin-bottom:12px;break-inside:avoid;border:1px solid #555}.cards header{margin-bottom:12px}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/vps-resize-preflight/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="云服务器扩容前自检清单 | VPS 扩容与恢复验收">
+<meta property="og:description" content="按 CPU 与内存、磁盘扩容、停机许可和备份状态生成 VPS 扩容检查项，核对遗漏并打印磁盘缩容、文件系统容量与业务恢复验收卡。">
+<meta property="og:url" content="https://yyh12366.github.io/tools/vps-resize-preflight/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="云服务器扩容前自检清单 | VPS 扩容与恢复验收">
+<meta name="twitter:description" content="按 CPU 与内存、磁盘扩容、停机许可和备份状态生成 VPS 扩容检查项，核对遗漏并打印磁盘缩容、文件系统容量与业务恢复验收卡。">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<header class="hero">
+  <div class="wrap">
+    <nav class="nav" aria-label="页面导航"><strong>运维工具 / VPS 扩容</strong><a href="#cards">查看打印卡 ↓</a></nav>
+    <div class="intro"><h1>云服务器扩容前自检清单</h1><p>选定扩容范围、停机条件和备份状态，依次核对操作前、维护窗口与业务恢复后的检查项。</p></div>
+  </div>
+</header>
+<main class="wrap">
+  <noscript><p>交互清单需要启用 JavaScript。下方核验卡仍可使用浏览器菜单打印。</p></noscript>
+  <section class="panel setup" aria-labelledby="setup-title">
+    <h2 id="setup-title">本次扩容条件</h2>
+    <form class="choices" id="conditions" autocomplete="off">
+      <fieldset><legend>扩容范围</legend><label><input type="radio" name="scope" value="compute" checked>仅调整 CPU 与内存</label><label><input type="radio" name="scope" value="disk">同时扩大磁盘</label></fieldset>
+      <fieldset><legend>停机许可</legend><label><input type="radio" name="downtime" value="no" checked>不可停机</label><label><input type="radio" name="downtime" value="yes">允许停机</label></fieldset>
+      <fieldset><legend>可恢复备份</legend><label><input type="radio" name="backup" value="no" checked>没有或未验证</label><label><input type="radio" name="backup" value="yes">已有且验证可恢复</label></fieldset>
+    </form>
+  </section>
+  <div class="layout">
+    <section class="phases" id="phases" aria-label="分阶段检查项"></section>
+    <aside class="panel summary" aria-labelledby="summary-title">
+      <h2 id="summary-title">检查进度与遗漏</h2>
+      <p id="gate"></p>
+      <progress id="progress" value="0" max="1" aria-label="清单完成进度"></progress>
+      <p id="count" role="status"></p>
+      <details id="missing"><summary>查看未勾选项</summary><ul id="omissions"></ul></details>
+    </aside>
+  </div>
+  <section class="cards" id="cards" aria-labelledby="cards-title">
+    <header><h2 id="cards-title">扩容核验打印卡</h2><button type="button" id="print">打印核验卡</button></header>
+    <div class="cardgrid">
+      <article class="card"><h3>□ 磁盘缩容限制</h3><p>先查供应商对卷缩容、快照恢复目标大小及实例规格回退的限制。原卷无法缩小时，规划新卷或新实例迁移。保留旧卷或独立可恢复备份，演练恢复并验证切回路径。</p></article>
+      <article class="card"><h3>□ 文件系统容量</h3><p>依次核对云盘、系统块设备、分区或逻辑卷、文件系统及业务挂载点。Linux 可按实际布局用 <code>lsblk</code>、<code>findmnt</code> 和 <code>df -hT</code> 核对设备、挂载来源与可用空间。确认业务挂载点看到新增容量。</p></article>
+      <article class="card"><h3>□ 业务恢复验收</h3><p>核对服务与依赖健康状态，验证核心读写、后台任务和流量入口。对照扩容前基线检查错误率、延迟、资源与积压，在观察期内复核告警，达到预定阈值后关闭变更窗口。</p></article>
+    </div>
+  </section>
+</main>
+<footer class="wrap">全部操作在当前页面完成。勾选仅在本次页面打开期间保留。</footer>
+<script>
+"use strict";
+const byId = id => document.getElementById(id);
+const form = byId("conditions");
+const phases = [
+  ["操作前", [
+    ["baseline", "核对当前与目标规格、配额、可用区库存和费用，记录资源与业务基线。"],
+    ["fallback", "明确停止条件、恢复步骤、预计恢复时长及验收阈值。"],
+    ["plan-cpu", "核对目标规格对 CPU 架构、内存和实例兼容性的要求。", "compute"],
+    ["plan-disk", "确认目标卷、容量上限、分区和文件系统类型，核对缩容限制与迁移恢复路径。", "disk"],
+    ["plan-online", "确认所选操作各层均支持在线调整，或已验证可切流与故障接管。条件未满足时暂停。", "no-stop"],
+    ["plan-window", "确认维护窗口、预计中断时长和业务通知，安排停机及启动顺序。", "yes-stop"],
+    ["create-backup", "建立一致性备份并试恢复，验证核心数据可读写后再进行扩容。", "no-backup"],
+    ["verify-backup", "复核备份时间、覆盖范围和试恢复结果是否满足本次恢复目标。", "yes-backup"]
+  ]],
+  ["维护窗口", [
+    ["stop", "按计划摘流，暂停写入和任务，依序停止需要停机的服务或实例。", "yes-stop"],
+    ["online", "确认冗余与接管可用，持续观察请求与告警，达到停止条件时执行恢复方案。", "no-stop"],
+    ["resize", "按供应商流程调整实例规格，确认控制台状态和系统识别的 CPU、内存达到目标。"],
+    ["expand", "扩展目标卷，核对设备后按系统布局扩展所需分区、逻辑卷及文件系统。", "disk"],
+    ["startup", "依序启动实例和依赖服务，健康检查通过后恢复流量与任务。", "yes-stop"]
+  ]],
+  ["恢复服务后", [
+    ["capacity", "验证业务挂载点、文件系统总量及可用容量，确认挂载来源正确。", "disk"],
+    ["health", "验证核心读写、依赖连通性、后台任务和流量入口。"],
+    ["watch", "对比错误率、延迟、资源与积压，观察达到验收阈值后关闭窗口。"]
+  ]]
+];
+const checked = new Set();
+let active = [];
+function updateProgress() {
+  const pending = active.filter(item => !checked.has(item.id));
+  const progress = byId("progress");
+  progress.max = active.length;
+  progress.value = active.length - pending.length;
+  byId("count").textContent = pending.length
+    ? `已完成 ${progress.value} / ${progress.max} 项，尚有 ${pending.length} 项待核对。`
+    : `全部 ${progress.max} 项已勾选，请按实际验收结果确认变更。`;
+  byId("missing").hidden = pending.length === 0;
+  byId("omissions").replaceChildren(...pending.map(item => {
+    const li = document.createElement("li");
+    const link = document.createElement("a");
+    link.href = "#task-" + item.id;
+    link.textContent = item.phase + " · " + item.label;
+    li.append(link);
+    return li;
+  }));
+}
+function render() {
+  const options = new FormData(form);
+  const hasBackup = options.get("backup") === "yes";
+  const mayStop = options.get("downtime") === "yes";
+  const selected = [options.get("scope"), mayStop ? "yes-stop" : "no-stop", hasBackup ? "yes-backup" : "no-backup"];
+  active = [];
+  byId("gate").textContent = [
+    hasBackup ? "复核备份覆盖范围和恢复结果。" : "先完成备份和试恢复，再执行扩容。",
+    mayStop ? "在获批窗口内执行。" : "先确认支持在线调整，或验证切流与接管。"
+  ].join("");
+  byId("phases").replaceChildren(...phases.map(([phase, tasks], index) => {
+    const section = document.createElement("section");
+    section.className = "phase";
+    const heading = document.createElement("h3");
+    const number = document.createElement("span");
+    number.textContent = String(index + 1).padStart(2, "0");
+    number.setAttribute("aria-hidden", "true");
+    heading.append(number, phase);
+    section.append(heading);
+    for (const [id, label, condition] of tasks) {
+      if (condition && !selected.includes(condition)) continue;
+      active.push({id, label, phase});
+      const row = document.createElement("label");
+      row.className = "task";
+      const box = document.createElement("input");
+      box.type = "checkbox";
+      box.id = "task-" + id;
+      box.checked = checked.has(id);
+      box.addEventListener("change", () => {
+        if (box.checked) checked.add(id);
+        else checked.delete(id);
+        updateProgress();
+      });
+      row.append(box, label);
+      section.append(row);
+    }
+    return section;
+  }));
+  updateProgress();
+}
+form.addEventListener("change", render);
+byId("print").addEventListener("click", () => window.print());
+render();
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/css-specificity-calculator/"><span class="ghub-tag">Tools</span><span>CSS 选择器权重计算器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/semver-range-checker/"><span class="ghub-tag">Tools</span><span>npm SemVer 版本范围检查器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/http-cache-timeline/"><span class="ghub-tag">Tools</span><span>HTTP 缓存新鲜度时间轴</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>
