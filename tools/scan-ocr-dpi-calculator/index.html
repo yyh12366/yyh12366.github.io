@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>扫描件 OCR 分辨率计算器｜像素与 DPI 换算</title>
+<meta name="description" content="在线换算扫描件像素和 DPI，支持 A4、A5、自定义纸张、横竖切换和两组参数对比。反推 OCR 所需像素，检查裁切与拉伸风险，无需上传文件，可离线使用。">
+<style>
+:root{color-scheme:light;--ink:#192b28;--muted:#52635d;--line:#dce4dc;--paper:#f5f7f0;--green:#244b3b;--lime:#dff396;--white:#fff;--amber:#80521a}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.6 system-ui,-apple-system,sans-serif}button,input{font:inherit}a{color:inherit}button{cursor:pointer}button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid #56804a;outline-offset:3px}[hidden]{display:none!important}
+.wrap{width:min(1120px,calc(100% - 48px));margin:auto}.top{border-bottom:1px solid var(--line)}.top .wrap,footer .wrap{display:flex;align-items:center;justify-content:space-between;gap:14px;min-height:65px}.brand{display:flex;align-items:center;gap:10px;font-weight:750}.icon{display:grid;place-items:center;width:31px;height:31px;background:var(--green);color:var(--lime);border-radius:8px;padding:6px}.top a{font-size:13px;text-underline-offset:4px;text-decoration-color:#abc0af}.hero{display:grid;grid-template-columns:1.36fr 1fr;align-items:center;gap:32px;padding:36px 0}.eyebrow{display:flex;align-items:center;gap:9px;font-size:12px;font-weight:750;letter-spacing:.12em;color:var(--green)}.eyebrow:before{content:"";width:16px;height:2px;background:#688c53}h1{font-size:clamp(28px,4.55vw,57px);letter-spacing:-.055em;line-height:1.12;margin:12px 0 14px}h1 span{display:block;color:var(--green)}.hero p{margin:0;max-width:37em;color:var(--muted)}
+.art{height:210px;position:relative;overflow:hidden;border-radius:18px;background-color:#214239;background-image:linear-gradient(90deg,#ffffff10 1px,transparent 1px),linear-gradient(#ffffff10 1px,transparent 1px);background-size:19px 19px;color:#dff396}.art svg{display:block;width:100%;height:100%}.art .frame{fill:#315648;stroke:#b9d68c;stroke-width:1.5}.art .scan{stroke:#e3fa9e;stroke-width:2}.art text{font:12px ui-monospace,monospace;fill:#e3fa9e;text-anchor:middle}.art .dim{stroke:#a3bf8a;stroke-width:1;fill:none}.art .paperline{stroke:#97b4a2;stroke-width:2;stroke-linecap:round}
+.work{background:var(--white);border:1px solid var(--line);border-radius:19px;box-shadow:0 10px 35px #253e2909;overflow:hidden}.work-head{display:flex;justify-content:space-between;align-items:center;padding:17px 24px;gap:10px;border-bottom:1px solid var(--line)}h2,h3,p{margin-top:0}h2{font-size:22px;letter-spacing:-.035em;margin-bottom:0}h3{font-size:16px;margin-bottom:12px}.outline{background:#fff;border:1px solid #b9cabc;border-radius:8px;padding:7px 12px;color:var(--green);font-weight:700;white-space:nowrap}.outline:hover{background:var(--paper)}.panels.compare{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.panel{display:grid;grid-template-columns:1fr 1fr;min-width:0}.panel+.panel{border-left:1px solid var(--line)}.compare .panel{grid-template-columns:1fr}.inputs,.results{padding:20px 24px}.results{background:#f0f5ea;border-left:1px solid var(--line)}.compare .results{border-left:0;border-top:1px solid var(--line)}.kicker{display:inline-block;color:var(--green);background:#e7efe3;padding:1px 9px;border-radius:20px;font-size:12px;margin-right:6px}.control-row,.pair,.metrics{display:grid;grid-template-columns:1fr 1fr;gap:12px}.group{min-width:0;margin-bottom:13px}.group:last-child{margin-bottom:0}.caption,label{display:block;font-size:13px;font-weight:700;margin:0 0 5px}.seg{display:flex;border:1px solid var(--line);border-radius:8px;background:#f2f5ef;padding:3px;gap:2px}.seg button{flex:1;padding:4px 2px;min-height:30px;white-space:nowrap;border:0;border-radius:5px;color:var(--muted);background:none;font-size:13px}.seg button[aria-pressed=true]{background:var(--green);color:white;font-weight:700}.field{position:relative}.field span{position:absolute;right:10px;top:50%;transform:translateY(-50%);color:var(--muted);pointer-events:none;font:12px ui-monospace,monospace}input{width:100%;min-width:0;height:39px;padding:5px 40px 5px 10px;border:1px solid #cbd8ce;border-radius:8px;background:#fff;color:var(--ink);font-variant-numeric:tabular-nums;appearance:textfield}input::-webkit-inner-spin-button{appearance:none}input[aria-invalid=true]{border-color:#a34e3c}.small{font-size:12px;color:var(--muted);margin:5px 0 0}.metric{background:#fff;border:1px solid var(--line);border-radius:10px;padding:8px 12px;min-width:0}.metric span,.target-label{font-size:12px;color:var(--muted)}.metric strong{display:block;font-size:clamp(19px,3vw,31px);letter-spacing:-.05em;line-height:1.24;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}.target{margin-top:11px;padding:8px 12px;background:var(--lime);border-radius:10px}.target output{display:block;font-weight:800;font-size:clamp(17px,2.6vw,25px);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}.risk{margin:11px 0 0;padding:7px 10px;border-radius:8px;background:#e3ecdd;color:#295143;font-size:12px}.risk.warn{background:#fbefd8;color:var(--amber)}.comparison{padding:10px 24px;margin:0;background:#e6efdf;border-top:1px solid var(--line);font-size:13px;overflow-wrap:anywhere}.guide{padding:24px 0 30px}.guide h2{margin-bottom:12px}.guide-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}.guide article{padding:14px 16px;border:1px solid var(--line);border-radius:12px}.guide h3{margin-bottom:4px}.guide p{font-size:13px;color:var(--muted);margin:0}footer{border-top:1px solid var(--line);font-size:12px;color:var(--muted)}footer .wrap{min-height:46px}
+@media(max-width:760px){.wrap{width:calc(100% - 32px)}.hero{gap:18px;padding:24px 0}.art{height:165px}.inputs,.results{padding:16px}.work-head{padding:13px 16px}}
+@media(max-width:590px){.hero,.panel,.panels.compare{grid-template-columns:1fr}.art{height:150px}.panel+.panel{border-left:0;border-top:1px solid var(--line)}.results{border-left:0;border-top:1px solid var(--line)}.guide-grid{grid-template-columns:1fr}.top .wrap{min-height:52px}.work-head h2{font-size:18px}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/scan-ocr-dpi-calculator/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="扫描件 OCR 分辨率计算器｜像素与 DPI 换算">
+<meta property="og:description" content="在线换算扫描件像素和 DPI，支持 A4、A5、自定义纸张、横竖切换和两组参数对比。反推 OCR 所需像素，检查裁切与拉伸风险，无需上传文件，可离线使用。">
+<meta property="og:url" content="https://yyh12366.github.io/tools/scan-ocr-dpi-calculator/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="扫描件 OCR 分辨率计算器｜像素与 DPI 换算">
+<meta name="twitter:description" content="在线换算扫描件像素和 DPI，支持 A4、A5、自定义纸张、横竖切换和两组参数对比。反推 OCR 所需像素，检查裁切与拉伸风险，无需上传文件，可离线使用。">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<header class="top"><div class="wrap"><div class="brand"><span class="icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="19" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 9V4h5m8 0h5v5M3 15v5h5m8 0h5v-5M6 12h12"/></svg></span>扫描工具箱</div><a href="#guide">DPI 与 OCR 指南 ↓</a></div></header>
+<main class="wrap">
+<section class="hero" aria-labelledby="title">
+<div><div class="eyebrow">扫描件 · 分辨率换算</div><h1 id="title">扫描件 OCR<span>分辨率计算器</span></h1><p>用纸张尺寸和图像像素换算横纵 DPI，或从目标 DPI 反推所需像素。计算在本机完成，无需上传文件。</p></div>
+<div class="art" aria-hidden="true">
+<svg viewBox="0 0 420 220"><rect class="frame" x="158" y="49" width="104" height="132" rx="4"/><path class="paperline" d="M176 76h39m-39 13h66m-66 13h55m-55 26h66m-66 13h48m-48 13h57"/><path class="scan" d="M141 115h138"/><path class="dim" d="M158 37V26m104 11V26m-104 5h104M278 49h12m-12 132h12m-6-132v132M145 60V45h13m104 0h13v15m0 110v15h-13m-104 0h-13v-15"/><text id="art-width" x="210" y="22">2480 px</text><text id="art-height" x="303" y="115" transform="rotate(90 303 115)">3508 px</text></svg>
+</div>
+</section>
+<section class="work" aria-labelledby="calc-title">
+<div class="work-head"><h2 id="calc-title">像素与 DPI 换算</h2><button class="outline" id="compare" type="button" aria-pressed="false" aria-controls="panel-b">＋ 添加对比</button></div>
+<div class="panels" id="panels"></div>
+<p class="comparison" id="comparison" hidden aria-live="polite"></p>
+<noscript><p class="comparison">请启用浏览器的 JavaScript 以使用计算器。</p></noscript>
+</section>
+<section class="guide" id="guide" aria-labelledby="guide-title"><h2 id="guide-title">DPI 与 OCR 指南</h2><div class="guide-grid">
+<article><h3>同样的像素，纸张越大，DPI 越低</h3><p>DPI 表示每英寸的点数，这里用每英寸的图像像素估算扫描分辨率。横纵分别计算，DPI = 像素 × 25.4 ÷ 边长（毫米）。反推像素时逐边向上取整。</p></article>
+<article><h3>普通印刷文字可从 300 DPI 试起</h3><p>小字、淡字或细线可试 400–600 DPI。OCR 也受对比度、倾斜、模糊和压缩影响。给低清图像补像素无法恢复已经丢失的细节。</p></article>
+<article><h3>先确认图像是否对应整张纸</h3><p>如果扫描件已裁边、留有额外边框或方向不一致，整页估算会偏离实际采样密度。按比例铺满可能裁切，强行铺满可能拉伸。</p></article>
+</div></section>
+</main>
+<footer><div class="wrap"><span>扫描工具箱</span><span>离线可用 · 无文件上传</span></div></footer>
+<template id="panel-template">
+<div class="panel">
+<div class="inputs">
+<h3><span class="kicker" data-slot="badge"></span>扫描设置</h3>
+<div class="control-row group">
+<div><p class="caption">纸张</p><div class="seg" role="group" aria-label="纸张"><button type="button" data-paper="a4" aria-pressed="true">A4</button><button type="button" data-paper="a5" aria-pressed="false">A5</button><button type="button" data-paper="custom" aria-pressed="false">自定义</button></div></div>
+<div><p class="caption">纸张方向</p><div class="seg" role="group" aria-label="纸张方向"><button type="button" data-direction="portrait" aria-pressed="true">竖页</button><button type="button" data-direction="landscape" aria-pressed="false">横页</button></div></div>
+</div>
+<div class="group" data-slot="custom" hidden>
+<div class="pair">
+<div><label data-label="short">纸张短边</label><div class="field"><input data-input="short" type="number" min="0.1" max="100000" step="any" inputmode="decimal" value="210"><span>mm</span></div></div>
+<div><label data-label="long">纸张长边</label><div class="field"><input data-input="long" type="number" min="0.1" max="100000" step="any" inputmode="decimal" value="297"><span>mm</span></div></div>
+</div><p class="small" data-slot="custom-tip" hidden>请输入 0.1–100,000 mm 的边长，短边应小于或等于长边。</p>
+</div>
+<div class="pair group">
+<div><label data-label="width">图像宽度</label><div class="field"><input data-input="width" type="number" min="1" max="1000000000" step="1" inputmode="numeric"><span>px</span></div></div>
+<div><label data-label="height">图像高度</label><div class="field"><input data-input="height" type="number" min="1" max="1000000000" step="1" inputmode="numeric"><span>px</span></div></div>
+</div>
+<div class="group"><label data-label="dpi">目标 DPI</label><div class="field"><input data-input="dpi" type="number" min="1" max="100000" step="any" inputmode="decimal"><span>DPI</span></div></div>
+</div>
+<div class="results" aria-live="polite">
+<h3>换算结果 <span class="small" data-slot="size"></span></h3>
+<div class="metrics"><div class="metric"><span>横向 DPI</span><strong data-slot="x"></strong></div><div class="metric"><span>纵向 DPI</span><strong data-slot="y"></strong></div></div>
+<div class="target"><div class="target-label" data-slot="target-label">目标所需像素（宽 × 高）</div><output data-slot="target"></output></div>
+<p class="risk" data-slot="risk"></p>
+</div>
+</div>
+</template>
+<script>
+'use strict';
+const formatter = new Intl.NumberFormat('zh-CN', { maximumFractionDigits: 2 });
+const format = value => formatter.format(value);
+const presets = { a4: [210, 297], a5: [148, 210] };
+const panels = document.querySelector('#panels');
+const compare = document.querySelector('#compare');
+const comparison = document.querySelector('#comparison');
+
+function makePanel(id, values) {
+  const panel = document.querySelector('#panel-template').content.firstElementChild.cloneNode(true);
+  panel.id = 'panel-' + id.toLowerCase();
+  const slots = Object.fromEntries(Array.from(panel.querySelectorAll('[data-slot]'), element => [element.dataset.slot, element]));
+  const fields = Object.fromEntries(Array.from(panel.querySelectorAll('[data-input]'), input => {
+    const key = input.dataset.input;
+    input.id = id + '-' + key;
+    panel.querySelector('[data-label="' + key + '"]').htmlFor = input.id;
+    if (key in values) input.value = values[key];
+    return [key, input];
+  }));
+  const state = { panel, slots, fields, paper: 'a4', direction: 'portrait' };
+  slots.badge.textContent = id + ' 组';
+  for (const [property, attribute] of [['paper', 'paper'], ['direction', 'direction']]) {
+    const buttons = panel.querySelectorAll('[data-' + attribute + ']');
+    for (const button of buttons) {
+      button.addEventListener('click', () => {
+        state[property] = button.dataset[attribute];
+        for (const option of buttons) option.setAttribute('aria-pressed', String(option === button));
+        slots.custom.hidden = state.paper !== 'custom';
+        render();
+      });
+    }
+  }
+  panel.addEventListener('input', render);
+  panels.append(panel);
+  return state;
+}
+
+function read(input) {
+  const valid = input.validity.valid && Number.isFinite(input.valueAsNumber);
+  input.setAttribute('aria-invalid', String(!valid));
+  return valid ? input.valueAsNumber : null;
+}
+
+function update({ slots, fields, paper, direction }) {
+  const [short, long] = presets[paper] || [read(fields.short), read(fields.long)];
+  const paperValid = short !== null && long !== null && short <= long;
+  const [mmX, mmY] = direction === 'portrait' ? [short, long] : [long, short];
+  const width = read(fields.width);
+  const height = read(fields.height);
+  const dpi = read(fields.dpi);
+  if (paper === 'custom' && short > long && long !== null) {
+    fields.short.setAttribute('aria-invalid', 'true');
+    fields.long.setAttribute('aria-invalid', 'true');
+  }
+  slots['custom-tip'].hidden = paperValid;
+  slots.size.textContent = paperValid ? format(mmX) + ' × ' + format(mmY) + ' mm' : '';
+  const x = paperValid && width !== null ? width * 25.4 / mmX : null;
+  const y = paperValid && height !== null ? height * 25.4 / mmY : null;
+  slots.x.textContent = x === null ? '—' : format(x);
+  slots.y.textContent = y === null ? '—' : format(y);
+  slots['target-label'].textContent = dpi === null ? '目标 DPI 请输入 1–100,000' : '目标所需像素（宽 × 高）';
+  slots.target.textContent = paperValid && dpi !== null
+    ? format(Math.ceil(mmX * dpi / 25.4)) + ' × ' + format(Math.ceil(mmY * dpi / 25.4)) + ' px'
+    : '—';
+  const deviation = x !== null && y !== null ? (Math.max(x, y) / Math.min(x, y) - 1) * 100 : null;
+  slots.risk.classList.toggle('warn', deviation !== null && deviation >= 2);
+  if (!paperValid) {
+    slots.risk.textContent = '请核对自定义纸张尺寸。';
+  } else if (deviation === null) {
+    slots.risk.textContent = '图像宽高请输入 1–1,000,000,000 的整数像素。';
+  } else {
+    const percent = deviation > 0 && deviation < 0.01 ? '<0.01' : format(deviation);
+    const shape = x > y ? '图像相对更宽' : '图像相对更高';
+    const detail = deviation >= 2 ? shape + '，铺满纸张可能裁切或拉伸。' : '图像与纸张比例接近。';
+    slots.risk.textContent = '比例偏差 ' + percent + '% · ' + detail;
+  }
+  return { x, y, width, height };
+}
+
+const a = makePanel('A', { width: 2480, height: 3508, dpi: 300 });
+const b = makePanel('B', { width: 3307, height: 4677, dpi: 400 });
+b.panel.hidden = true;
+
+function render() {
+  const first = update(a);
+  document.querySelector('#art-width').textContent = first.width === null ? '— px' : format(first.width) + ' px';
+  document.querySelector('#art-height').textContent = first.height === null ? '— px' : format(first.height) + ' px';
+  if (b.panel.hidden) return;
+  const second = update(b);
+  const delta = (aValue, bValue) => {
+    if (aValue === null || bValue === null) return '—';
+    const rounded = Math.round(Math.abs(bValue - aValue) * 100) / 100;
+    return (rounded ? (bValue < aValue ? '−' : '+') : '') + format(rounded) + ' DPI';
+  };
+  comparison.textContent = 'B 组相对 A 组 · 横向 ' + delta(first.x, second.x) + ' · 纵向 ' + delta(first.y, second.y);
+}
+
+compare.addEventListener('click', () => {
+  const enabled = b.panel.hidden;
+  b.panel.hidden = !enabled;
+  comparison.hidden = !enabled;
+  panels.classList.toggle('compare', enabled);
+  compare.setAttribute('aria-pressed', String(enabled));
+  compare.textContent = enabled ? '收起对比' : '＋ 添加对比';
+  render();
+});
+render();
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/task-assignment-matrix/"><span class="ghub-tag">Tools</span><span>任务分配计算器：按工时求最优匹配</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/obsidian-properties-template/"><span class="ghub-tag">Tools</span><span>Obsidian 笔记属性模板生成器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/webhook-test-removal-check/"><span class="ghub-tag">Tools</span><span>Webhook 并发回归测试删前评估器</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>
