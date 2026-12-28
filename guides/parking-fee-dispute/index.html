@@ -1,0 +1,263 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>停车费多收怎么核对？超时计费、优惠未抵扣与重复扣费清单</title>
+<meta name="description" content="停车费被多收怎么办？按收费公示、进出场时间、优惠减免和支付记录逐项核对，选择超时计费、优惠未抵扣或重复扣费情形，勾选记录进度并一键复制给停车场客服的复核文案。">
+<style>
+:root{--ink:#182c26;--muted:#53635a;--paper:#f5f4ed;--white:#fffefa;--line:#dcded3;--green:#205740;--lime:#e5efb8;--yellow:#f4d987}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.6 system-ui,sans-serif}
+button,textarea,input{font:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid #ad5f1e;outline-offset:4px}
+.shell{width:min(1120px,calc(100% - 56px));margin:auto}
+.top{background:var(--ink);color:#fff}
+.top .shell{display:flex;align-items:center;gap:12px;min-height:65px;font-size:15px;font-weight:750;letter-spacing:.08em}
+.parking{display:grid;place-items:center;width:32px;height:32px;border:1px solid #bbd095;border-radius:8px;color:var(--lime);font-size:22px;line-height:1}
+.hero{display:grid;grid-template-columns:1.5fr 1fr;align-items:center;gap:24px;padding:42px 0 31px}
+h1,h2,h3,p{margin:0}
+h1{font-size:clamp(35px,5.1vw,64px);letter-spacing:-.065em;line-height:1.12;font-weight:850}
+.hero p{margin-top:15px;color:var(--muted);max-width:31em}
+.art{height:158px;position:relative;overflow:hidden;border-radius:17px;background:#dce8cb;background-image:repeating-linear-gradient(90deg,transparent 0 39px,#54744b25 40px,transparent 41px),repeating-linear-gradient(0deg,transparent 0 39px,#54744b25 40px,transparent 41px)}
+.art::before{content:"";position:absolute;inset:0 18%;border-inline:2px dashed #6c926d;transform:skewX(-26deg)}
+.sign,.receipt{position:absolute;display:grid;place-items:center;top:50%;left:50%;border:2px solid var(--ink);box-shadow:5px 6px 0 #182c2635}
+.sign{width:92px;height:92px;border-radius:18px;background:var(--green);color:#f5f9e9;font-weight:850;font-size:61px;transform:translate(-95%,-55%) rotate(-13deg)}
+.receipt{width:79px;height:102px;border-radius:7px;background:#fffcf1;transform:translate(10%,-47%) rotate(13deg);padding:9px;color:var(--green);font-size:26px;font-weight:850;line-height:1}
+.receipt i{width:100%;height:2px;background:#acb8a4}
+.route{border-block:1px solid var(--line);padding:19px 0 22px}
+.route h2{font-size:17px;margin-bottom:11px}
+.steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;padding:0;margin:0;list-style:none}
+.step{position:relative;background:var(--white);border:1px solid var(--line);border-radius:11px;padding:12px 13px}
+.step:not(:last-child)::after{content:"›";display:grid;place-items:center;position:absolute;right:-13px;top:calc(50% - 9px);width:15px;height:18px;background:var(--paper);color:var(--green);z-index:1;font-weight:800}
+.step strong{display:block;font-size:15px}
+.step b{display:inline-block;margin-right:7px;color:var(--green);font-size:13px;font-variant-numeric:tabular-nums}
+.step p{margin-top:4px;color:var(--muted);font-size:13px}
+.work{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:16px;margin-top:24px;align-items:start}
+.panel{border-radius:16px;padding:22px;background:var(--white);border:1px solid var(--line);min-width:0}
+.panel h2{font-size:23px;line-height:1.25;letter-spacing:-.04em}
+.choices{display:flex;flex-wrap:wrap;gap:7px;margin:15px 0}
+.choices label{position:relative;cursor:pointer}
+.choices input{position:absolute;width:1px;height:1px;opacity:0}
+.choices span{display:block;border:1px solid var(--line);padding:7px 12px;border-radius:8px;color:var(--green);font-size:14px;font-weight:750}
+.choices input:checked+span{background:var(--lime);border-color:#879b57;color:var(--ink);box-shadow:inset 0 -2px #879b57}
+.choices input:focus-visible+span{outline:3px solid #ad5f1e;outline-offset:3px}
+.progress-line{display:flex;justify-content:space-between;gap:8px;font-size:13px;color:var(--muted)}
+output{color:var(--green);font-weight:800;font-variant-numeric:tabular-nums}
+progress{display:block;width:100%;height:7px;margin:6px 0 10px;border:0;border-radius:99px;overflow:hidden;background:#e9eae0;appearance:none;accent-color:var(--green)}
+progress::-webkit-progress-bar{background:#e9eae0}
+progress::-webkit-progress-value{background:var(--green)}
+progress::-moz-progress-bar{background:var(--green)}
+.check{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--line);cursor:pointer}
+.check:last-child{border:0;padding-bottom:0}
+.check input{flex:none;width:17px;height:17px;margin:4px 0;accent-color:var(--green)}
+.check strong,.check small{display:block}
+.check strong{font-size:15px}
+.check small{font-size:13px;color:var(--muted);margin-top:2px}
+.message{background:var(--ink);color:#f5f8ee;border-color:var(--ink)}
+.message .hint{color:#cdd9cd;font-size:13px;margin:8px 0 13px}
+textarea{display:block;width:100%;min-height:175px;resize:vertical;background:#253d34;color:#fff;border:1px solid #6b8274;border-radius:9px;padding:12px;font-size:14px;line-height:1.7}
+.copy{display:block;width:100%;border:0;border-radius:8px;padding:10px 12px;margin-top:12px;background:var(--yellow);color:var(--ink);font-weight:800}
+.copy:hover{background:#ffe6a5}
+.status{font-size:13px;color:var(--lime);margin-top:7px}
+.status:empty{margin:0}
+footer{margin:21px 0 26px;color:var(--muted);font-size:13px}
+@media(max-width:760px){.shell{width:calc(100% - 32px)}.hero{grid-template-columns:1fr;gap:16px;padding:28px 0 22px}.art{height:116px}.sign,.receipt{scale:.8}.work{grid-template-columns:1fr}.steps{grid-template-columns:repeat(2,minmax(0,1fr))}.step:nth-child(2)::after{display:none}}
+@media(max-width:380px){.panel{padding:15px}.choices span{padding-inline:8px}.step{padding-inline:8px}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/guides/parking-fee-dispute/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="停车费多收怎么核对？超时计费、优惠未抵扣与重复扣费清单">
+<meta property="og:description" content="停车费被多收怎么办？按收费公示、进出场时间、优惠减免和支付记录逐项核对，选择超时计费、优惠未抵扣或重复扣费情形，勾选记录进度并一键复制给停车场客服的复核文案。">
+<meta property="og:url" content="https://yyh12366.github.io/guides/parking-fee-dispute/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="停车费多收怎么核对？超时计费、优惠未抵扣与重复扣费清单">
+<meta name="twitter:description" content="停车费被多收怎么办？按收费公示、进出场时间、优惠减免和支付记录逐项核对，选择超时计费、优惠未抵扣或重复扣费情形，勾选记录进度并一键复制给停车场客服的复核文案。">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<header class="top"><div class="shell"><span class="parking" aria-hidden="true">P</span>停车费用核对工具</div></header>
+<main class="shell">
+  <section class="hero" aria-labelledby="title">
+    <div><h1 id="title">停车费多收了？<br>四步核对账单</h1><p>从收费公示查到支付记录，找出费用差在哪，再把对应的复核文案发给停车场客服。</p></div>
+    <div class="art" aria-hidden="true"><span class="sign">P</span><span class="receipt">¥<i></i><i></i><i></i></span></div>
+  </section>
+  <section class="route" aria-labelledby="route-title">
+    <h2 id="route-title">核对顺序</h2>
+    <ol class="steps">
+      <li class="step"><strong><b>01</b>收费公示</strong><p>拍下单价、计费单位和封顶规则</p></li>
+      <li class="step"><strong><b>02</b>进出场时间</strong><p>对照道闸记录，核实停车时长</p></li>
+      <li class="step"><strong><b>03</b>优惠减免</strong><p>查优惠条件和实际抵扣金额</p></li>
+      <li class="step"><strong><b>04</b>支付记录</strong><p>对照应付与实付，留存账单</p></li>
+    </ol>
+  </section>
+  <div class="work">
+    <section class="panel" aria-labelledby="check-title">
+      <h2 id="check-title">按异常类型核对</h2>
+      <div class="choices" role="group" aria-label="异常类型">
+        <label><input type="radio" name="scenario" value="overtime" checked><span>超时计费</span></label>
+        <label><input type="radio" name="scenario" value="discount"><span>优惠未抵扣</span></label>
+        <label><input type="radio" name="scenario" value="duplicate"><span>重复扣费</span></label>
+      </div>
+      <div class="progress-line"><label for="progress">已完成进度</label><output id="count" aria-live="polite"></output></div>
+      <progress id="progress" max="4" value="0"></progress>
+      <div id="checks"></div>
+      <noscript>请开启浏览器的 JavaScript 以使用交互清单和复制功能。</noscript>
+    </section>
+    <section class="panel message" aria-labelledby="message-title">
+      <h2 id="message-title">发给停车场客服</h2>
+      <p class="hint" id="hint">复制后补充停车日期和账单信息，再发送给客服。</p>
+      <textarea id="draft" aria-label="客服复核文案" aria-describedby="hint" readonly></textarea>
+      <button class="copy" id="copy" type="button">一键复制复核文案</button>
+      <p class="status" id="status" role="status"></p>
+    </section>
+  </div>
+  <footer>收费口径以停车场现场公示及当地适用规则为准。保留公示照片、订单明细和付款凭证，发送前遮盖无关信息。</footer>
+</main>
+<script>
+const scenarios = {
+  overtime: {
+    items: [
+      ['核对计费单位与免费时段', '确认超时后如何计费，是否有取整、跨时段或封顶规则。'],
+      ['核对进场、缴费和出场时间', '对照道闸与订单记录，确认超时发生在哪个时段，并核对缴费后的离场宽限。'],
+      ['查看免费或优惠时长是否扣除', '确认已生效的减免时长，以及超出部分从何时计费。'],
+      ['对比计费明细和实付金额', '按公示规则复算，保存超时段、应付金额与付款凭证。']
+    ],
+    draft: '您好，我想复核一笔疑似超时计费的停车订单。停车日期［填写］，订单号［填写］，实付［填写］元。请核对进场、缴费和出场时间，并说明超时起算点、适用的计费单位及离场宽限规则，提供分段计费明细。如核实多收，请协助退回差额，谢谢。'
+  },
+  discount: {
+    items: [
+      ['确认公示或活动优惠条件', '核对适用停车场、有效期、领取方式和能否叠加。'],
+      ['确认停车时段与优惠适用时段', '对照进出场及付款时间，检查是否符合使用期限。'],
+      ['核实优惠领取、绑定和核销状态', '查看是否绑定到本次停车订单，并保留券面或核销记录。'],
+      ['查看账单抵扣金额', '比较优惠前应付、实际抵扣和实付金额，保留订单和付款凭证。']
+    ],
+    draft: '您好，我想复核一笔疑似优惠未抵扣的停车订单。停车日期［填写］，订单号［填写］，实付［填写］元，优惠名称及面额或时长［填写］。请核对优惠是否符合使用条件、是否已绑定或核销，以及账单的实际抵扣金额。如确认漏抵扣，请协助更正账单并退回差额，谢谢。'
+  },
+  duplicate: {
+    items: [
+      ['确认现场公示的计费和缴费方式', '先核实本次停车的计费规则及可用缴费渠道。'],
+      ['确认两笔付款是否对应同一次停车', '用进出场时间与停车订单对照，区分不同停车记录。'],
+      ['查看优惠后的单次应付金额', '以订单中的减免和应付明细为依据，对照各笔付款。'],
+      ['核对两笔款项是否都已扣款成功', '比较流水号、付款时间、金额和状态，查看是否已有退款或撤销。']
+    ],
+    draft: '您好，我想复核同一次停车疑似重复扣费的问题。停车日期［填写］，停车订单号［填写］。第一笔付款时间、金额和流水号［填写］，第二笔［填写］。请核对两笔款项是否关联同一停车记录、是否均扣款成功及是否已有退款。如确认重复扣款，请协助退回重复款项，谢谢。'
+  }
+};
+
+const checks = document.querySelector('#checks');
+const count = document.querySelector('#count');
+const progress = document.querySelector('#progress');
+const draft = document.querySelector('#draft');
+const status = document.querySelector('#status');
+const completed = Object.fromEntries(Object.keys(scenarios).map(key => [key, new Set()]));
+let current = document.querySelector('input[name="scenario"]:checked').value;
+
+function updateProgress() {
+  const total = scenarios[current].items.length;
+  const done = completed[current].size;
+  progress.max = total;
+  progress.value = done;
+  count.textContent = `${done} / ${total} 项`;
+}
+
+function render() {
+  const scenario = scenarios[current];
+  checks.replaceChildren();
+  scenario.items.forEach(([title, detail], index) => {
+    const label = document.createElement('label');
+    label.className = 'check';
+    const box = document.createElement('input');
+    box.type = 'checkbox';
+    box.checked = completed[current].has(index);
+    const words = document.createElement('span');
+    const name = document.createElement('strong');
+    name.textContent = title;
+    const hint = document.createElement('small');
+    hint.textContent = detail;
+    words.append(name, hint);
+    label.append(box, words);
+    checks.append(label);
+    box.addEventListener('change', () => {
+      const selection = completed[current];
+      if (box.checked) selection.add(index);
+      else selection.delete(index);
+      updateProgress();
+    });
+  });
+  draft.value = scenario.draft;
+  status.textContent = '';
+  updateProgress();
+}
+
+document.querySelector('.choices').addEventListener('change', event => {
+  current = event.target.value;
+  render();
+});
+
+const copy = document.querySelector('#copy');
+copy.addEventListener('click', async () => {
+  const key = current;
+  try {
+    await navigator.clipboard.writeText(draft.value);
+  } catch {
+    if (key !== current) return;
+    draft.focus();
+    draft.select();
+    try {
+      if (document.execCommand('copy')) {
+        copy.focus();
+        status.textContent = '复核文案已复制';
+        return;
+      }
+    } catch {}
+    status.textContent = '文案已选中，请使用浏览器或系统的复制功能。';
+    return;
+  }
+  if (key === current) status.textContent = '复核文案已复制';
+});
+render();
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/guides/used-car-deposit/"><span class="ghub-tag">Guides</span><span>二手车付定金前核对清单</span></a><a class="ghub-chip" href="https://yyh12366.github.io/guides/phone-repair-handover/"><span class="ghub-tag">Guides</span><span>手机送修交机与验收清单</span></a><a class="ghub-chip" href="https://yyh12366.github.io/guides/mac-mini-media-buying-checklist/"><span class="ghub-tag">Guides</span><span>Mac mini 看电影值不值？换机前核对清单</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>
