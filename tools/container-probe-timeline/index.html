@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Kubernetes Probe Timing Calculator | Startup, Readiness &amp; Liveness Simulator</title>
+<meta name="description" content="Calculate Kubernetes startup, readiness, and liveness probe timing offline. Simulate successes, failures, and timeouts to see when pods become ready, stop receiving traffic, or restart.">
+<style>
+:root{color-scheme:dark;--bg:#101319;--panel:#171c24;--edge:#2b3441;--text:#f1f4fa;--muted:#a9b5c7;--mint:#81ecc9;--red:#ff9d9d;--amber:#ffd38a;--blue:#9bbdff;font:15px/1.55 system-ui,sans-serif}*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 75% 0%,#1a2c32,transparent 42%),var(--bg);color:var(--text)}main,nav,footer{max-width:1320px;margin:auto;padding-inline:clamp(16px,4vw,60px)}nav{display:flex;justify-content:space-between;align-items:center;padding-block:22px;border-bottom:1px solid var(--edge);font-weight:700}.brand b{color:var(--mint);margin-right:8px}.offline{color:var(--mint);font:12px ui-monospace,monospace}.hero{padding:46px 0 32px}h1{font-size:clamp(32px,5.3vw,64px);line-height:1.02;letter-spacing:-.06em;margin:0 0 17px;max-width:780px}.hero p,p{color:var(--muted);margin:0}.layout{display:grid;grid-template-columns:minmax(285px,345px) minmax(0,1fr);gap:20px;align-items:start}.panel{background:var(--panel);border:1px solid var(--edge);border-radius:17px;min-width:0;overflow:hidden}.head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:16px 19px;border-bottom:1px solid var(--edge)}h2{font-size:17px;margin:0}button,input{font:inherit;color:inherit}button{cursor:pointer;border:1px solid var(--edge);border-radius:8px;background:#222b37;padding:6px 11px}button:hover{border-color:var(--mint)}:focus-visible{outline:2px solid var(--mint);outline-offset:2px}fieldset{border:0;border-bottom:1px solid var(--edge);padding:12px 18px;margin:0;min-width:0}.probehead{display:flex;align-items:center;gap:8px;font-weight:750;margin-bottom:8px}.probehead input{accent-color:var(--mint)}.startup{--probe:var(--blue)}.readiness{--probe:var(--mint)}.liveness{--probe:var(--red)}.probehead span,.lane-name{color:var(--probe)}.fields{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}label,.hint{font-size:12px;color:var(--muted)}input[type=number],input[type=text]{display:block;width:100%;min-width:0;background:#10151c;border:1px solid #394557;border-radius:7px;padding:5px 7px;margin-top:3px}.seq{display:block;margin-top:8px}input[type=text],.mono,time{font-family:ui-monospace,monospace}.run{padding:12px 18px;display:flex;align-items:end;gap:10px}.run label{min-width:0;flex:1}.primary{background:var(--mint);color:#10251e;font-weight:800;border:0;padding:8px 13px;white-space:nowrap}.help,#error{padding:0 18px 12px}#error{color:var(--red);margin:0}#error:empty{display:none}.summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding:14px}.stat{background:#11171e;border:1px solid var(--edge);border-radius:10px;padding:8px 10px}.stat strong{display:block;font-size:clamp(13px,2vw,23px);line-height:1.2;margin-top:4px}.stat span{font-size:11px;color:var(--muted)}.legend{display:flex;flex-wrap:wrap;gap:6px 14px;padding:0 15px 10px;font-size:12px;color:var(--muted)}.legend b{margin-right:3px}.ok{color:var(--mint)}.fail{color:var(--red)}.timeout{color:var(--amber)}.plot{padding:0 14px 14px;display:grid;grid-template-columns:clamp(63px,11vw,92px) minmax(0,1fr)}.lane-name{font-size:11px;display:flex;align-items:center;height:44px}.plotarea{position:relative}.track{height:44px;position:relative;border-bottom:1px solid var(--edge);background:repeating-linear-gradient(90deg,transparent 0 calc(25% - 1px),var(--edge) calc(25% - 1px) 25%)}.band{position:absolute;top:17px;height:10px;border-radius:3px;background:#35415b}.band.traffic{background:#26745d}.mark{position:absolute;top:12px;transform:translateX(-50%);display:grid;place-items:center;border-radius:50%;background:#121820;width:19px;height:19px;font:bold 12px ui-monospace,monospace;border:1px solid currentColor}.cut{position:absolute;top:0;bottom:23px;border-left:1px dashed var(--red);pointer-events:none}.axis{position:relative;height:23px;font:10px ui-monospace,monospace;color:var(--muted)}.axis span{position:absolute;top:7px;transform:translateX(-50%);white-space:nowrap}.axis span:first-child{transform:none}.axis span:last-child{transform:translateX(-100%)}.events{margin-top:16px}.scroll{max-height:360px;overflow:auto}table{border-collapse:collapse;width:100%;font-size:13px;text-align:left}th,td{padding:8px 12px;border-bottom:1px solid var(--edge)}th{position:sticky;top:0;background:#202834;font-size:11px;color:var(--muted)}td:first-child{white-space:nowrap}details{margin:20px 0 0;padding:12px 16px}summary{cursor:pointer;font-weight:700}details p{margin-top:8px}footer{padding-block:24px;color:var(--muted);font-size:12px}@media(max-width:820px){.layout{grid-template-columns:1fr}.hero{padding-top:32px}}@media(max-width:400px){th,td{padding-inline:6px}.head{padding-inline:12px}.summary{padding:9px;gap:5px}.stat{padding:6px}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/container-probe-timeline/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="Kubernetes Probe Timing Calculator | Startup, Readiness &amp; Liveness Simulator">
+<meta property="og:description" content="Calculate Kubernetes startup, readiness, and liveness probe timing offline. Simulate successes, failures, and timeouts to see when pods become ready, stop re…">
+<meta property="og:url" content="https://yyh12366.github.io/tools/container-probe-timeline/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="Kubernetes Probe Timing Calculator | Startup, Readiness &amp; Liveness Simulator">
+<meta name="twitter:description" content="Calculate Kubernetes startup, readiness, and liveness probe timing offline. Simulate successes, failures, and timeouts to see when pods become ready, stop re…">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<nav><span class="brand"><b aria-hidden="true">▦</b> Probe Timing</span><span class="offline">● Offline simulator</span></nav>
+<main>
+<header class="hero"><h1>Kubernetes Probe<br>Timing Calculator</h1><p>Simulate startup, readiness, and liveness probes on one container timeline.</p></header>
+<div class="layout">
+<form id="config" class="panel" aria-describedby="sequence-help">
+<div class="head"><h2>Probe configuration</h2><button type="reset">Reset example</button></div>
+<div id="probes"></div>
+<p class="hint help" id="sequence-help">S = success, F = failure, T = timeout. Separate with spaces or commas. The last outcome repeats.</p>
+<div class="run"><label>Simulation window (s)<input id="horizon" type="number" min="1" max="3600" value="60" required></label><button class="primary" type="submit">Run simulation</button></div>
+<p id="error" role="alert"></p>
+</form>
+<section aria-label="Simulation results">
+<div class="panel">
+<div class="head"><h2>Probe timeline</h2><span class="hint mono" id="window"></span></div>
+<div class="summary" id="summary" aria-live="polite"></div>
+<div class="legend"><span><b class="ok">●</b> Success</span><span><b class="fail">×</b> Failure</span><span><b class="timeout">◷</b> Timeout</span><span><b style="color:#9bbdff">▬</b> Startup gate</span><span><b class="ok">▬</b> Traffic ready</span></div>
+<div class="plot" id="plot" aria-hidden="true"></div>
+</div>
+<div class="panel events"><div class="head"><h2>Event log</h2><span class="hint" id="count"></span></div><div class="scroll" tabindex="0" role="region" aria-label="Scrollable probe event log"><table><thead><tr><th scope="col">Time</th><th scope="col">Probe</th><th scope="col">Result</th><th scope="col">Container state</th></tr></thead><tbody id="events"></tbody></table></div></div>
+</section>
+</div>
+<details class="panel"><summary>Scheduling assumptions</summary><p>Time starts when the container starts. While startup is pending, readiness and liveness are gated. Each initial delay is measured from container start. Successes and failures resolve immediately. Timeouts resolve after their configured duration. A restart ends this simulation.</p><p>This deterministic model omits kubelet scheduling variation, endpoint propagation, termination grace periods, and restart backoff. See the README for details.</p></details>
+</main>
+<footer>All calculations run locally in your browser.</footer>
+<script>
+'use strict';
+const kinds = ['startup', 'readiness', 'liveness'];
+const names = {startup:'Startup', readiness:'Readiness', liveness:'Liveness'};
+const defaults = [[0,5,2,5,'F F S'], [0,5,2,1,'S F T S'], [0,8,2,3,'S S F F F']];
+const fields = [['delay','Delay',0], ['period','Period',1], ['timeout','Timeout',1], ['threshold','Failures',1]];
+const outcomes = {S:['●','Success','ok'], F:['×','Failure','fail'], T:['◷','Timeout','timeout']};
+const get = id => document.getElementById(id);
+get('probes').innerHTML = kinds.map((kind,i) => `
+<fieldset class="${kind}" aria-label="${names[kind]} probe">
+<label class="probehead"><input id="${kind}-enabled" type="checkbox" checked><span>${names[kind]}</span></label>
+<div class="fields">${fields.map(([key,label,min],j) => `<label>${label}${key === 'threshold' ? '' : ' (s)'}<input id="${kind}-${key}" type="number" min="${min}" max="3600" value="${defaults[i][j]}" required></label>`).join('')}</div>
+<label class="seq">Outcomes<input id="${kind}-sequence" type="text" value="${defaults[i][4]}" maxlength="2000" spellcheck="false" autocomplete="off" required></label>
+</fieldset>`).join('');
+
+function simulate(config, horizon) {
+  const states = config.map(probe => ({...probe, cursor:0, streak:0, at:Infinity, pending:null}));
+  const [startup, readiness, liveness] = states;
+  let startupAt = null, firstWithdrawal = null, restart = null;
+  let trafficSince = null;
+  const traffic = [], events = [];
+  const priority = [startup, liveness, readiness];
+  function allowOtherProbes(time) {
+    for (const probe of [readiness, liveness]) {
+      if (probe.enabled) probe.at = Math.max(probe.delay, time);
+    }
+    if (!readiness.enabled) trafficSince = time;
+  }
+  function withdraw(time) {
+    if (trafficSince === null) return false;
+    traffic.push([trafficSince,time]);
+    trafficSince = null;
+    firstWithdrawal ??= time;
+    return true;
+  }
+  if (startup.enabled) startup.at = startup.delay;
+  else allowOtherProbes(0);
+  for (;;) {
+    const probe = priority.reduce((first,item) => item.at < first.at ? item : first);
+    const time = probe.at;
+    if (time > horizon) break;
+    if (!probe.pending) {
+      const outcome = probe.sequence[Math.min(probe.cursor++, probe.sequence.length - 1)];
+      probe.pending = {outcome,start:time};
+      if (outcome === 'T') {
+        probe.at = time + probe.timeout;
+        continue;
+      }
+    }
+    const {outcome,start} = probe.pending;
+    probe.pending = null;
+    probe.at = Math.max(start + probe.period, time);
+    probe.streak = outcome === 'S' ? 0 : probe.streak + 1;
+    let note = outcome === 'S' ? 'Failure streak cleared' : `${probe.streak} / ${probe.threshold} consecutive failures`;
+    if (probe === startup && outcome === 'S') {
+      startupAt = time;
+      probe.at = Infinity;
+      allowOtherProbes(time);
+      note = readiness.enabled ? 'Startup passed · gate opened' : 'Startup passed · traffic ready';
+    } else if (probe === readiness) {
+      if (outcome === 'S' && trafficSince === null) {
+        trafficSince = time;
+        note = 'Traffic ready';
+      } else if (probe.streak >= probe.threshold && withdraw(time)) {
+        note = 'Traffic withdrawn';
+      }
+    } else if (probe.streak >= probe.threshold) {
+      restart = time;
+      note = withdraw(time) ? 'Restart triggered · traffic withdrawn' : 'Restart triggered';
+    }
+    events.push({kind:probe.kind,time,start,outcome,note});
+    if (restart !== null) break;
+  }
+  if (trafficSince !== null) traffic.push([trafficSince,horizon]);
+  return {startupAt,firstWithdrawal,restart,traffic,events};
+}
+
+function render(config, horizon, result) {
+  const {startupAt,firstWithdrawal,restart,traffic,events} = result;
+  const format = time => time === null ? '—' : `${time} s`;
+  const stats = [
+    ['Startup passed', config[0].enabled ? format(startupAt) : 'Disabled', 'ok'],
+    ['First traffic withdrawal', format(firstWithdrawal), 'timeout'],
+    ['Restart triggered', format(restart), 'fail']
+  ];
+  get('summary').innerHTML = stats.map(([label,value,style]) => `<div class="stat"><span>${label}</span><strong class="${style}">${value}</strong></div>`).join('');
+  get('window').textContent = `0–${horizon} s`;
+  get('count').textContent = `${events.length} ${events.length === 1 ? 'result' : 'results'}`;
+  get('events').innerHTML = events.length ? events.map(({kind,time,start,outcome,note}) => {
+    const [,label,style] = outcomes[outcome];
+    return `<tr><td><time datetime="PT${time}S">${format(time)}</time></td><td>${names[kind]}</td><td class="${style}">${label}${outcome === 'T' ? ` (from ${format(start)})` : ''}</td><td>${note}</td></tr>`;
+  }).join('') : '<tr><td colspan="4">No probe results in this window.</td></tr>';
+  const position = time => 100 * time / horizon;
+  const band = (start,end,style='') => `<span class="band ${style}" style="left:${position(start)}%;width:${position(end-start)}%"></span>`;
+  const tracks = kinds.map(kind => {
+    const marks = events.filter(event => event.kind === kind).map(({time,outcome,note}) => {
+      const [symbol,label,style] = outcomes[outcome];
+      return `<span class="mark ${style}" style="left:clamp(9px,${position(time)}%,100% - 9px)" title="${format(time)} · ${label} · ${note}">${symbol}</span>`;
+    }).join('');
+    return `<div class="track">${kind === 'startup' && config[0].enabled ? band(0,startupAt ?? restart ?? horizon) : ''}${marks}</div>`;
+  }).join('');
+  const ticks = [0,.25,.5,.75,1].map(fraction => `<span style="left:${fraction*100}%">${fraction*horizon}s</span>`).join('');
+  get('plot').innerHTML = `<div>${kinds.map(kind => `<div class="lane-name ${kind}">${names[kind]}</div>`).join('')}<div class="lane-name readiness">Traffic</div></div><div class="plotarea">${tracks}<div class="track">${traffic.map(([start,end]) => band(start,end,'traffic')).join('')}</div>${restart === null ? '' : `<div class="cut" style="left:${position(restart)}%"></div>`}<div class="axis">${ticks}</div></div>`;
+}
+function readConfig() {
+  return kinds.map(kind => {
+    const enabled = get(kind+'-enabled').checked;
+    const sequence = get(kind+'-sequence').value.trim().toUpperCase().split(/[\s,]+/);
+    if (enabled && sequence.some(value => !Object.hasOwn(outcomes,value))) {
+      throw new Error(`${names[kind]} outcomes must use S, F, or T, separated by spaces or commas.`);
+    }
+    return {kind,enabled,sequence,...Object.fromEntries(fields.map(([key]) => [key,get(kind+'-'+key).valueAsNumber]))};
+  });
+}
+function run() {
+  try {
+    const config = readConfig();
+    const horizon = get('horizon').valueAsNumber;
+    render(config,horizon,simulate(config,horizon));
+    get('error').textContent = '';
+  } catch (error) {
+    get('error').textContent = error.message;
+  }
+}
+function updateEnabledFields() {
+  for (const kind of kinds) {
+    const checkbox = get(kind+'-enabled');
+    for (const input of checkbox.closest('fieldset').querySelectorAll('input:not([type=checkbox])')) {
+      input.disabled = !checkbox.checked;
+    }
+  }
+}
+get('config').addEventListener('change',event => {
+  if (event.target.type === 'checkbox') updateEnabledFields();
+});
+get('config').addEventListener('submit',event => {event.preventDefault(); run();});
+get('config').addEventListener('reset',() => queueMicrotask(() => {updateEnabledFields(); run();}));
+updateEnabledFields();
+run();
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/annual-bonus-tax-calculator/"><span class="ghub-tag">Tools</span><span>年终奖个税计算器：单独计税还是并入综合所得</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/design-token-reference-checker/"><span class="ghub-tag">Tools</span><span>设计变量引用检查器：缺失、循环与主题覆盖</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/nas-backup-retention-calculator/"><span class="ghub-tag">Tools</span><span>NAS 备份容量计算器：保留版本要预留多少空间</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>
