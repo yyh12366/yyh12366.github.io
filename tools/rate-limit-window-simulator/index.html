@@ -1,0 +1,240 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Redis 限流模拟器｜固定窗口与滑动窗口日志</title>
+<meta name="description" content="在同一条时间轴对比 Redis 固定窗口与滑动窗口日志限流。编辑窗口、请求上限和相对到达时间，查看逐条判定、计数变化和下次可放行时间。支持离线运行。">
+<style>
+:root{color-scheme:dark;--bg:#101418;--panel:#171d23;--line:#303a43;--ink:#eff4f6;--muted:#a5b3bf;--green:#9bf0ba;--blue:#aabfff;--red:#ffb1a3}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 system-ui,sans-serif}main,header>div{width:min(1160px,calc(100% - 40px));margin:auto}header{border-bottom:1px solid var(--line);background:#13191e}header>div{padding:17px 0;display:flex;justify-content:space-between;gap:12px}header strong{color:var(--green);letter-spacing:.05em}header span,.sub,.hint{color:var(--muted)}.hero{padding:41px 0 27px}h1,h2,p{margin:0}h1{font-size:clamp(28px,5vw,45px);line-height:1.2;letter-spacing:-.035em}.sub{margin-top:12px}.workspace{display:grid;grid-template-columns:290px minmax(0,1fr);gap:16px;align-items:start}.card{border:1px solid var(--line);border-radius:16px;background:var(--panel);padding:20px}.results{min-width:0}.rules{margin:16px 0 36px}h2{font-size:18px}.presets{display:flex;flex-wrap:wrap;gap:7px;margin:13px 0 16px}button,input,textarea{font:inherit}button{cursor:pointer;border-radius:8px;border:1px solid var(--line);padding:6px 9px;background:#222b33;color:var(--ink)}button[aria-pressed=true]{border-color:var(--green);color:var(--green)}.run{background:var(--green);color:#10251a;font-weight:750;width:100%;margin-top:14px;padding:8px}.fields{display:grid;grid-template-columns:1fr 1fr;gap:9px}label{display:block;font-size:13px;font-weight:650}input,textarea{display:block;width:100%;margin-top:5px;background:#10161b;border:1px solid var(--line);border-radius:8px;color:var(--ink);padding:8px;font-family:ui-monospace,monospace}textarea{min-height:85px;resize:vertical}.arrival{margin-top:13px}.hint{font-size:12px;margin-top:5px}#error{color:var(--red);margin-top:8px}#error:empty{display:none}:focus-visible{outline:2px solid var(--blue);outline-offset:3px}
+.summaries{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:13px 0}.summary{background:#11171c;border:1px solid var(--line);border-radius:10px;padding:9px 12px;font-size:13px}.summary strong{display:block;font-size:16px}.fixed{color:var(--green)}.sliding{color:var(--blue)}.timeline{padding:12px 10px;background:#11171c;border-radius:10px;margin-bottom:17px}.lane{display:grid;grid-template-columns:66px minmax(0,1fr);align-items:center;font-size:12px;gap:5px}.track{position:relative;height:32px;margin:0 12px;border-bottom:1px solid #465461;background-image:linear-gradient(90deg,#26313a 1px,transparent 1px);background-size:25% 100%}.point{position:absolute;bottom:3px;transform:translateX(-50%);min-width:10px;height:10px;border-radius:10px;background:#90e5af;color:#11171c;font-size:10px;text-align:center;line-height:14px}.point.rejected{background:var(--red)}.point.mixed{background:linear-gradient(90deg,#90e5af 50%,var(--red) 50%)}.point.multi{height:15px;min-width:15px;padding:0 3px}.scale{display:flex;justify-content:space-between;margin:3px 12px 0 83px;color:var(--muted);font-size:11px}.legend{font-size:12px;color:var(--muted);margin-top:7px}.allow{color:var(--green)}.deny{color:var(--red)}
+.scroll{overflow:auto;max-height:425px;border:1px solid var(--line);border-radius:9px}table{width:100%;border-collapse:collapse;white-space:nowrap;text-align:left;font-size:13px;font-variant-numeric:tabular-nums}caption{text-align:left;padding:8px;color:var(--muted)}th,td{padding:7px 10px;border-bottom:1px solid var(--line)}thead{position:sticky;top:0;background:#222b33}thead th{font-weight:600}tbody tr:last-child>*{border-bottom:0}.rules ul{margin:8px 0 0;padding-left:20px;color:var(--muted)}.rules li+li{margin-top:4px}@media(max-width:760px){main,header>div{width:calc(100% - 24px)}.workspace{grid-template-columns:minmax(0,1fr)}.hero{padding-top:27px}.card{padding:14px}.scroll{max-height:370px}}@media(max-width:370px){header>div{font-size:12px}.summary{padding:8px}.summary strong{font-size:14px}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/rate-limit-window-simulator/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="Redis 限流模拟器｜固定窗口与滑动窗口日志">
+<meta property="og:description" content="在同一条时间轴对比 Redis 固定窗口与滑动窗口日志限流。编辑窗口、请求上限和相对到达时间，查看逐条判定、计数变化和下次可放行时间。支持离线运行。">
+<meta property="og:url" content="https://yyh12366.github.io/tools/rate-limit-window-simulator/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="Redis 限流模拟器｜固定窗口与滑动窗口日志">
+<meta name="twitter:description" content="在同一条时间轴对比 Redis 固定窗口与滑动窗口日志限流。编辑窗口、请求上限和相对到达时间，查看逐条判定、计数变化和下次可放行时间。支持离线运行。">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<header><div><strong>Redis 限流实验室</strong><span>离线模拟 · 输入仅在当前页面使用</span></div></header>
+<main>
+<section class="hero"><h1>固定窗口与滑动窗口限流</h1><p class="sub">把同一批请求放到一条时间轴上，观察两种算法何时放行、何时拒绝。</p></section>
+<div class="workspace">
+<section class="card"><h2>模拟输入</h2>
+<div class="presets" aria-label="可编辑示例"><button type="button" data-example="boundary" aria-pressed="true">跨窗口突发</button><button type="button" data-example="same" aria-pressed="false">多请求同刻到达</button></div>
+<form id="settings" autocomplete="off" novalidate>
+<div class="fields">
+<label for="window">窗口时长（ms）<input id="window" type="text" inputmode="numeric" maxlength="10" value="1000"></label>
+<label for="limit">请求上限<input id="limit" type="text" inputmode="numeric" maxlength="7" value="3"></label>
+</div>
+<label class="arrival" for="arrivals">相对到达时间（ms）</label>
+<textarea id="arrivals" maxlength="15000" spellcheck="false" aria-describedby="arrival-help">997, 998, 999, 1000, 1001, 1002, 1997, 2000</textarea>
+<p class="hint" id="arrival-help">使用非负整数，支持逗号、空格和换行分隔，最多 1,000 条。</p>
+<button class="run" type="submit">运行模拟</button><p id="error" role="alert"></p>
+</form></section>
+<section class="card results" aria-labelledby="result-title">
+<h2 id="result-title">同一时间轴</h2><div class="summaries" id="summaries" aria-live="polite"></div>
+<div class="timeline" aria-hidden="true">
+<div class="lane"><span>固定窗口</span><div class="track" id="fixed-track"></div></div>
+<div class="lane"><span>滑动窗口</span><div class="track" id="sliding-track"></div></div>
+<div class="scale"><span>0 ms</span><span id="axis-end"></span></div>
+<p class="legend"><span class="allow">● 放行</span>　<span class="deny">● 拒绝</span>　双色表示同刻有放行和拒绝，数字为同刻请求总数。</p>
+</div>
+<div class="scroll" tabindex="0" role="region" aria-label="逐请求对照表">
+<table>
+<caption>计数为清理过期记录后、本条处理前 → 处理后。下次放行以本条处理后的状态计算。</caption>
+<thead><tr><th scope="col" rowspan="2">请求</th><th scope="col" rowspan="2">到达（ms）</th><th scope="colgroup" colspan="3" class="fixed">固定窗口</th><th scope="colgroup" colspan="3" class="sliding">滑动窗口日志</th></tr><tr><th scope="col">判定</th><th scope="col">计数</th><th scope="col">下次（ms）</th><th scope="col">判定</th><th scope="col">计数</th><th scope="col">下次（ms）</th></tr></thead>
+<tbody id="rows"></tbody></table>
+</div></section></div>
+<section class="card rules"><h2>窗口与判定规则</h2><ul>
+<li>固定窗口从 0 对齐，窗口为 [kW, (k+1)W)，W 为窗口时长。右端点的请求进入新窗口，计数从 0 开始。</li>
+<li>滑动窗口在时间 t 保留 (t−W, t] 内已放行的请求，恰好位于左端点的记录在判定前移除。</li>
+<li>按到达时间升序处理，同刻按输入顺序逐条判定，每条放行单独占用一个名额。两种算法均只计放行请求。</li>
+<li>下次可放行时间假设期间没有其他请求。有余量时为当前时间，满额时分别为固定窗口右端点和滑动窗口最早记录的到期时间。</li>
+</ul></section>
+</main>
+<script>
+"use strict";
+const byId = (id) => document.getElementById(id);
+const examples = {
+  boundary: "997, 998, 999, 1000, 1001, 1002, 1997, 2000",
+  same: "0, 0, 0, 0, 250, 1000, 1000, 1000, 1000"
+};
+const presetButtons = [...document.querySelectorAll("[data-example]")];
+
+function simulate(times, windowSize, limit) {
+  let fixedStart = -1;
+  let fixedCount = 0;
+  const log = [];
+  let firstActive = 0;
+  return times.map((entry) => {
+    const time = entry.time;
+    const start = Math.floor(time / windowSize) * windowSize;
+    if (start !== fixedStart) {
+      fixedStart = start;
+      fixedCount = 0;
+    }
+    const fixedBefore = fixedCount;
+    const fixedAllowed = fixedBefore < limit;
+    if (fixedAllowed) fixedCount++;
+    while (firstActive < log.length && log[firstActive] <= time - windowSize) {
+      firstActive++;
+    }
+    const slidingBefore = log.length - firstActive;
+    const slidingAllowed = slidingBefore < limit;
+    if (slidingAllowed) log.push(time);
+    const slidingCount = log.length - firstActive;
+    return {
+      ...entry,
+      fixed: { allowed: fixedAllowed, before: fixedBefore, count: fixedCount,
+        next: fixedCount < limit ? time : fixedStart + windowSize },
+      sliding: { allowed: slidingAllowed, before: slidingBefore, count: slidingCount,
+        next: slidingCount < limit ? time : log[firstActive] + windowSize }
+    };
+  });
+}
+
+function render(results, windowSize) {
+  const end = Math.max(windowSize, results.at(-1).time);
+  byId("axis-end").textContent = end + " ms";
+  const groups = new Map();
+  for (const result of results) {
+    if (!groups.has(result.time)) groups.set(result.time, []);
+    groups.get(result.time).push(result);
+  }
+  const summaries = document.createDocumentFragment();
+  for (const [key, name] of [["fixed", "固定窗口"], ["sliding", "滑动窗口日志"]]) {
+    const passed = results.filter((result) => result[key].allowed).length;
+    const summary = document.createElement("div");
+    summary.className = "summary";
+    const heading = document.createElement("strong");
+    heading.className = key;
+    heading.textContent = name;
+    summary.append(heading, `放行 ${passed} · 拒绝 ${results.length - passed}`);
+    summaries.append(summary);
+    const points = document.createDocumentFragment();
+    for (const [time, group] of groups) {
+      const allowed = group.filter((result) => result[key].allowed).length;
+      const point = document.createElement("span");
+      point.className = "point";
+      if (allowed === 0) point.classList.add("rejected");
+      else if (allowed < group.length) point.classList.add("mixed");
+      if (group.length > 1) {
+        point.classList.add("multi");
+        point.textContent = group.length;
+      }
+      point.style.left = `${time / end * 100}%`;
+      point.title = `${time} ms · 放行 ${allowed} · 拒绝 ${group.length - allowed}`;
+      points.append(point);
+    }
+    byId(key + "-track").replaceChildren(points);
+  }
+  byId("summaries").replaceChildren(summaries);
+  const rows = document.createDocumentFragment();
+  for (const { index, time, fixed, sliding } of results) {
+    const row = document.createElement("tr");
+    const heading = document.createElement("th");
+    heading.scope = "row";
+    heading.textContent = "#" + index;
+    row.append(heading);
+    row.insertCell().textContent = time;
+    for (const outcome of [fixed, sliding]) {
+      const verdict = row.insertCell();
+      verdict.className = outcome.allowed ? "allow" : "deny";
+      verdict.textContent = outcome.allowed ? "放行" : "拒绝";
+      row.insertCell().textContent = `${outcome.before} → ${outcome.count}`;
+      row.insertCell().textContent = outcome.next;
+    }
+    rows.append(row);
+  }
+  byId("rows").replaceChildren(rows);
+}
+
+function run() {
+  const windowText = byId("window").value.trim();
+  const limitText = byId("limit").value.trim();
+  const windowSize = Number(windowText);
+  const limit = Number(limitText);
+  const tokens = byId("arrivals").value.split(/[\s,，]+/u).filter(Boolean);
+  let error = "";
+  if (!/^\d+$/.test(windowText) || windowSize < 1 || windowSize > 1000000000) {
+    error = "窗口时长须为 1 至 1,000,000,000 ms 的整数。";
+  } else if (!/^\d+$/.test(limitText) || limit < 1 || limit > 1000000) {
+    error = "请求上限须为 1 至 1,000,000 的整数。";
+  } else if (tokens.length === 0 || tokens.length > 1000 ||
+      tokens.some((token) => !/^\d+$/.test(token) || Number(token) > 1000000000)) {
+    error = "请输入 1 至 1,000 条到达时间，每条须为 0 至 1,000,000,000 ms 的整数。";
+  }
+  byId("error").textContent = error;
+  document.querySelector(".results").hidden = Boolean(error);
+  if (error) return;
+  const times = tokens.map((token, index) => ({ time: Number(token), index: index + 1 }));
+  times.sort((a, b) => a.time - b.time || a.index - b.index);
+  render(simulate(times, windowSize, limit), windowSize);
+}
+
+byId("settings").addEventListener("submit", (event) => {
+  event.preventDefault();
+  run();
+});
+byId("settings").addEventListener("input", () => {
+  for (const button of presetButtons) button.setAttribute("aria-pressed", "false");
+});
+for (const button of presetButtons) {
+  button.addEventListener("click", () => {
+    byId("window").value = "1000";
+    byId("limit").value = "3";
+    byId("arrivals").value = examples[button.dataset.example];
+    for (const preset of presetButtons) preset.setAttribute("aria-pressed", String(preset === button));
+    run();
+  });
+}
+run();
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/tool-hot-40bee2/"><span class="ghub-tag">Tools</span><span>实用工具：围绕「用一台电脑打开人生支线，谁说生活只有一种剧本？｜」的交互工作台</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/my-ai-wrote-674e99/"><span class="ghub-tag">Tools</span><span>实用工具：围绕「My AI Wrote a Tutorial. 」的交互工作台</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/a-transit-router-10b6a1/"><span class="ghub-tag">Tools</span><span>实用工具：围绕「A transit router in plai」的交互工作台</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>

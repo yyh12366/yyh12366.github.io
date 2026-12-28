@@ -1,0 +1,345 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hono 路由匹配与注册顺序测试器 | 离线开发工具</title>
+<meta name="description" content="在线预览 Hono v4.10.0 的路由匹配、参数提取与处理器执行顺序，拖动调整注册顺序，支持离线使用，输入不上传、不保存。">
+<style>
+:root{color-scheme:light;--paper:#f8f7f3;--white:#fff;--ink:#242119;--muted:#656054;--line:#dfdbd0;--orange:#a33112;--warm:#fff0e6;--green:#256146;--mint:#e8f4eb;font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink)}button,input,select{font:inherit;color:inherit}button,select{cursor:pointer}button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:2px solid var(--orange);outline-offset:2px}code,.mono,input{font-family:ui-monospace,SFMono-Regular,Consolas,monospace}main,.nav,footer{width:min(1180px,calc(100% - 48px));margin:auto}header{border-bottom:1px solid var(--line);background:#fcfbf8}.nav{min-height:65px;display:flex;align-items:center;justify-content:space-between;gap:12px}.brand{display:flex;align-items:center;gap:10px;font-weight:750}.logo{width:32px;height:32px;border-radius:9px;background:#a33112;color:white;display:grid;place-items:center;font-size:20px}.badge{border:1px solid var(--line);border-radius:100px;padding:5px 10px;color:var(--muted);font-size:12px;white-space:nowrap}.intro{padding:43px 0 26px}.intro h1{font-size:clamp(28px,4.6vw,50px);margin:0;letter-spacing:-.045em;line-height:1.15}.intro p{color:var(--muted);margin:12px 0 0;line-height:1.65}.examples{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:19px}.small-label{font-size:12px;color:var(--muted);font-weight:700;margin-right:3px}button{background:var(--white);border:1px solid var(--line);border-radius:8px;min-height:36px;padding:6px 11px;font-size:13px;font-weight:650}button:hover:not(:disabled){border-color:var(--orange)}button:disabled{opacity:.38;cursor:default}.examples [aria-pressed=true]{color:var(--orange);border-color:#edc6b6;background:var(--warm)}.request{background:#29251f;color:#fff;border-radius:13px;padding:16px 19px;display:flex;align-items:center;gap:12px;margin-bottom:18px}.request label{font-weight:700;font-size:13px;white-space:nowrap}.request select,.request input{background:#3b362e;color:white;border-color:#625a50}.request input{flex:1;min-width:0}.request select{color:#ffd5bf;font-weight:750}.workspace{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:18px;align-items:start}.panel{background:var(--white);border:1px solid var(--line);border-radius:13px;overflow:hidden}.panel-head{padding:16px 17px;display:flex;justify-content:space-between;align-items:center;gap:8px;border-bottom:1px solid var(--line)}h2{margin:0;font-size:17px}.primary{background:#a33112;color:white;border-color:#a33112;white-space:nowrap}.primary:hover:not(:disabled){background:#84280f}.route-list{list-style:none;margin:0;padding:0}.route{padding:10px 12px;border-bottom:1px solid var(--line)}.route:last-child{border-bottom:0}.route.matched{background:#f3faf4;box-shadow:inset 3px 0 #488369}.route.invalid{background:#fff4ee}.route.drop{box-shadow:inset 0 3px var(--orange)}.route.dragging{opacity:.55}.route-fields{display:grid;grid-template-columns:26px 22px 68px minmax(0,1fr) 92px auto;gap:5px;align-items:center}.grip{border:0;background:transparent;color:var(--muted);cursor:grab;padding:0;min-height:35px;text-align:center;font-size:19px;touch-action:pan-y}.index{font-size:12px;color:var(--muted);text-align:center}.route-actions{display:flex;gap:3px}.route-actions button{padding:0;width:26px;min-height:34px;font-size:15px}input,select{width:100%;border:1px solid var(--line);border-radius:7px;background:#fff;padding:7px;min-height:36px;font-size:13px}.request select{width:98px}.route-note{margin:5px 0 0 53px;font-size:11px;color:var(--green);overflow-wrap:anywhere}.invalid .route-note{color:var(--orange)}.hint,.empty{color:var(--muted);font-size:12px;padding:11px 16px;margin:0;line-height:1.6}.hint{border-top:1px solid var(--line);background:#fcfbf8}.outcome{padding:13px 17px;background:#fcfbf8;border-bottom:1px solid var(--line);display:grid;gap:7px;font-size:13px}.outcome strong{color:var(--green)}.outcome strong.warn{color:var(--orange)}.trace{list-style:none;margin:0;padding:0 15px}.trace li{padding:11px 2px;border-bottom:1px solid var(--line);font-size:13px;overflow-wrap:anywhere}.trace li:last-child{border-bottom:0}.trace .skip{color:var(--muted)}.trace small{display:block;margin:5px 0 0;color:var(--muted)}.tag{display:inline-block;margin-right:7px;border-radius:5px;background:var(--mint);color:var(--green);padding:2px 5px;font-size:11px;font-weight:700}.skip .tag{background:#f0ede6;color:var(--muted)}details{margin:18px 0 24px;border:1px solid var(--line);border-radius:10px;background:#fcfbf8;font-size:13px;line-height:1.75}summary{cursor:pointer;font-weight:700;padding:11px 15px}details p{margin:0 15px 12px;color:var(--muted)}footer{color:var(--muted);font-size:12px;border-top:1px solid var(--line);padding:15px 0 22px}
+@media(max-width:960px){.workspace{grid-template-columns:1fr}}@media(max-width:540px){main,.nav,footer{width:calc(100% - 26px)}.intro{padding-top:28px}.request{padding:11px;gap:6px;flex-wrap:wrap}.request label:first-child{width:100%}.request select{width:77px}.route-fields{grid-template-columns:22px 16px 65px minmax(0,1fr);row-gap:5px}.route-fields .behavior{grid-column:3}.route-actions{grid-column:4;justify-content:end}.route-actions button{width:35px}.route-note{margin-left:46px}.panel-head{padding:12px}.badge{font-size:11px}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/hono-route-match-tester/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="Hono 路由匹配与注册顺序测试器 | 离线开发工具">
+<meta property="og:description" content="在线预览 Hono v4.10.0 的路由匹配、参数提取与处理器执行顺序，拖动调整注册顺序，支持离线使用，输入不上传、不保存。">
+<meta property="og:url" content="https://yyh12366.github.io/tools/hono-route-match-tester/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="Hono 路由匹配与注册顺序测试器 | 离线开发工具">
+<meta name="twitter:description" content="在线预览 Hono v4.10.0 的路由匹配、参数提取与处理器执行顺序，拖动调整注册顺序，支持离线使用，输入不上传、不保存。">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<header><div class="nav"><div class="brand"><span class="logo" aria-hidden="true">↳</span> 路由测试器</div><span class="badge mono">Hono v4.10.0</span></div></header>
+<main>
+<section class="intro" aria-labelledby="title">
+<h1 id="title">Hono 路由匹配与注册顺序</h1>
+<p>调整路由注册顺序，即时检查哪些规则匹配、提取了哪些参数，以及哪个处理器会响应。</p>
+<div class="examples"><span class="small-label">加载示例</span><button type="button" data-example="overlap" aria-pressed="true">固定路径与动态参数</button><button type="button" data-example="wildcard" aria-pressed="false">通配中间件注册顺序</button></div>
+</section>
+<form class="request" autocomplete="off">
+<label for="method">请求方法</label><select id="method"></select>
+<label for="path" class="small-label" style="color:#e7ded2;margin:0">路径</label><input id="path" type="text" value="/users/me" spellcheck="false" autocapitalize="off">
+</form>
+<div class="workspace">
+<section class="panel" aria-labelledby="routes-title">
+<div class="panel-head"><h2 id="routes-title">路由注册顺序</h2><button class="primary" id="add" type="button">＋ 添加路由</button></div>
+<ol class="route-list" id="routes"></ol><p class="empty" id="no-routes" hidden>添加一条路由即可开始测试。</p>
+<p class="hint">拖动 ⋮⋮ 或使用 ↑ ↓ 调整顺序。选择 <code>next()</code> 以继续，或选择「响应」以结束执行。</p>
+</section>
+<section class="panel" aria-labelledby="result-title">
+<div class="panel-head"><h2 id="result-title">匹配与执行</h2><span class="badge" id="count"></span></div>
+<div class="outcome" role="status"><strong id="outcome"></strong><span id="sequence"></span></div>
+<ol class="trace" id="trace"></ol><p class="empty" id="no-trace">当前没有匹配的路由。</p>
+</section>
+</div>
+<details><summary>支持语法与模拟范围</summary>
+<p>对照 Hono v4.10.0 默认严格路径模式。支持固定路径 <code>/users/me</code>、整段命名参数 <code>/users/:id</code>、末尾可选参数 <code>/users/:id?</code>、全局通配 <code>*</code> 与末尾通配 <code>/api/*</code>（也匹配 <code>/api</code>）。路由方法 <code>ALL</code> 匹配所有请求方法。<code>HEAD</code> 按 <code>GET</code> 匹配。</p>
+<p>路径区分大小写及尾斜杠，查询串和片段会忽略。仅模拟处理器进入顺序。自定义参数正则、中间通配、路由挂载及 <code>await next()</code> 后的回程逻辑超出范围。</p>
+</details>
+</main>
+<footer>离线运行 · 输入仅在当前页面内存中处理</footer>
+<script>
+'use strict';
+const methods = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS', 'HEAD'];
+const examples = {
+  overlap: { path: '/users/me', routes: [['GET', '/users/:id', 'respond'], ['GET', '/users/me', 'respond'], ['POST', '/users/me', 'respond']] },
+  wildcard: { path: '/api/items/42', routes: [['ALL', '*', 'next'], ['GET', '/api/items/:id', 'respond'], ['ALL', '/api/*', 'next']] }
+};
+const byId = id => document.getElementById(id);
+const requestMethod = byId('method');
+const requestPath = byId('path');
+const routeList = byId('routes');
+let routes = [];
+let selectedExample = 'overlap';
+let draggedRoute = null;
+
+function options(select, items) {
+  for (const item of items) {
+    const [value, label] = Array.isArray(item) ? item : [item, item];
+    select.add(new Option(label, value));
+  }
+}
+
+function compile(pattern) {
+  if (pattern === '*' || pattern === '/*') return { parts: [], wildcard: true };
+  if (!pattern.startsWith('/') || /[\s#{}\\]/u.test(pattern)) return null;
+  const segments = pattern.slice(1).split('/');
+  const parts = [];
+  const names = new Set();
+  for (const [index, segment] of segments.entries()) {
+    const last = index === segments.length - 1;
+    if (segment === '*' && last) return { parts, wildcard: true };
+    if (segment.startsWith(':')) {
+      const match = /^:([\w-]+)(\?)?$/.exec(segment);
+      if (!match || (match[2] && !last) || names.has(match[1])) return null;
+      names.add(match[1]);
+      parts.push({ name: match[1], optional: Boolean(match[2]) });
+    } else {
+      if (/[*?:]/.test(segment)) return null;
+      parts.push({ literal: segment });
+    }
+  }
+  return { parts, wildcard: false };
+}
+
+function decode(value) {
+  try { return decodeURIComponent(value); } catch { return value; }
+}
+
+function matchPath(rule, path) {
+  const segments = path === '/' ? [] : path.slice(1).split('/');
+  const params = [];
+  for (const [index, part] of rule.parts.entries()) {
+    const segment = segments[index];
+    if (part.name) {
+      if (segment) params.push([part.name, decode(segment)]);
+      else if (!(part.optional && segment === undefined)) return null;
+    } else if (!(part.literal === segment || (path === '/' && index === 0 && part.literal === '' && rule.parts.length === 1))) {
+      return null;
+    }
+  }
+  return rule.wildcard || segments.length <= rule.parts.length ? params : null;
+}
+
+function button(label, title, callback) {
+  const element = document.createElement('button');
+  element.type = 'button';
+  element.textContent = label;
+  element.title = title;
+  element.setAttribute('aria-label', title);
+  element.addEventListener('click', callback);
+  return element;
+}
+
+function updateExample(value) {
+  selectedExample = value;
+  for (const control of document.querySelectorAll('[data-example]')) {
+    control.setAttribute('aria-pressed', String(control.dataset.example === selectedExample));
+  }
+}
+
+function move(from, to, focus) {
+  if (from === to || to < 0 || to >= routes.length) return;
+  const [route] = routes.splice(from, 1);
+  routes.splice(to, 0, route);
+  updateExample('');
+  renderRoutes();
+  if (focus) routeList.children[to].querySelector('[data-move="' + focus + '"]:not(:disabled), [data-move]:not(:disabled)')?.focus();
+}
+
+function renderRoutes() {
+  routeList.replaceChildren();
+  byId('no-routes').hidden = routes.length > 0;
+  routes.forEach((route, index) => {
+    const row = document.createElement('li');
+    row.className = 'route';
+    const fields = document.createElement('div');
+    fields.className = 'route-fields';
+    const grip = document.createElement('span');
+    grip.className = 'grip';
+    grip.draggable = true;
+    grip.textContent = '⋮⋮';
+    grip.title = '拖动以调整注册顺序';
+    grip.setAttribute('aria-hidden', 'true');
+    grip.addEventListener('dragstart', event => {
+      draggedRoute = route;
+      event.dataTransfer.setData('text/plain', String(index + 1));
+      event.dataTransfer.effectAllowed = 'move';
+      row.classList.add('dragging');
+    });
+    grip.addEventListener('dragend', () => {
+      draggedRoute = null;
+      for (const item of routeList.children) item.classList.remove('dragging', 'drop');
+    });
+    row.addEventListener('dragover', event => {
+      if (!draggedRoute || draggedRoute === route) return;
+      event.preventDefault();
+      event.dataTransfer.dropEffect = 'move';
+      row.classList.add('drop');
+    });
+    row.addEventListener('dragleave', event => {
+      if (!row.contains(event.relatedTarget)) row.classList.remove('drop');
+    });
+    row.addEventListener('drop', event => {
+      event.preventDefault();
+      if (draggedRoute) move(routes.indexOf(draggedRoute), index);
+      draggedRoute = null;
+      row.classList.remove('drop', 'dragging');
+    });
+    const number = document.createElement('span');
+    number.className = 'index mono';
+    number.textContent = index + 1;
+    const method = document.createElement('select');
+    options(method, ['ALL', ...methods]);
+    method.value = route.method;
+    method.setAttribute('aria-label', `路由 ${index + 1} 方法`);
+    const pattern = document.createElement('input');
+    pattern.value = route.pattern;
+    pattern.autocomplete = 'off';
+    pattern.spellcheck = false;
+    pattern.setAttribute('autocapitalize', 'off');
+    pattern.setAttribute('aria-label', `路由 ${index + 1} 路径模式`);
+    const behavior = document.createElement('select');
+    behavior.className = 'behavior';
+    behavior.setAttribute('aria-label', `路由 ${index + 1} 处理器行为`);
+    options(behavior, [['next', 'next()'], ['respond', '响应']]);
+    behavior.value = route.behavior;
+    for (const [control, property] of [[method, 'method'], [pattern, 'pattern'], [behavior, 'behavior']]) {
+      control.addEventListener('input', () => {
+        route[property] = control.value;
+        updateExample('');
+        renderResult();
+      });
+    }
+    const actions = document.createElement('div');
+    actions.className = 'route-actions';
+    const up = button('↑', `上移路由 ${index + 1}`, () => move(index, index - 1, 'up'));
+    const down = button('↓', `下移路由 ${index + 1}`, () => move(index, index + 1, 'down'));
+    up.dataset.move = 'up';
+    down.dataset.move = 'down';
+    up.disabled = index === 0;
+    down.disabled = index === routes.length - 1;
+    const remove = button('×', `删除路由 ${index + 1}`, () => {
+      routes.splice(index, 1);
+      updateExample('');
+      renderRoutes();
+      (routeList.children[Math.min(index, routes.length - 1)]?.querySelector('input') || byId('add')).focus();
+    });
+    actions.append(up, down, remove);
+    const note = document.createElement('p');
+    note.className = 'route-note';
+    note.hidden = true;
+    fields.append(grip, number, method, pattern, behavior, actions);
+    row.append(fields, note);
+    routeList.append(row);
+  });
+  renderResult();
+}
+
+function renderResult() {
+  const method = requestMethod.value === 'HEAD' ? 'GET' : requestMethod.value;
+  const path = requestPath.value.split(/[?#]/, 1)[0];
+  const valid = path.startsWith('/') && !path.startsWith('//') && !/[\s\\]/u.test(path);
+  requestPath.setAttribute('aria-invalid', String(!valid));
+  const trace = byId('trace');
+  trace.replaceChildren();
+  const entered = [];
+  let responder = null;
+  let matched = 0;
+  let invalid = 0;
+  routes.forEach((route, index) => {
+    const row = routeList.children[index];
+    const rule = compile(route.pattern);
+    const params = valid && rule && (route.method === 'ALL' || route.method === method) ? matchPath(rule, path) : null;
+    row.classList.toggle('matched', params !== null);
+    row.classList.toggle('invalid', !rule);
+    row.querySelector('input').setAttribute('aria-invalid', String(!rule));
+    const note = row.querySelector('.route-note');
+    note.hidden = Boolean(rule && params === null);
+    note.textContent = !rule ? '不支持的路径模式，已跳过' : '匹配';
+    if (!rule) invalid++;
+    if (params === null) return;
+
+    matched++;
+    const item = document.createElement('li');
+    item.classList.toggle('skip', responder !== null);
+    const tag = document.createElement('span');
+    tag.className = 'tag';
+    tag.textContent = responder !== null ? '未执行' : route.behavior === 'next' ? '继续' : '响应';
+    const label = document.createElement('code');
+    label.textContent = `#${index + 1} ${route.method} ${route.pattern}`;
+    const values = document.createElement('small');
+    values.textContent = params.length ? params.map(([key, value]) => key + ' = ' + JSON.stringify(value)).join(' · ') : '无路径参数';
+    item.append(tag, label, values);
+    trace.append(item);
+    if (responder !== null) return;
+    entered.push('#' + (index + 1));
+    if (route.behavior === 'respond') responder = index + 1;
+  });
+  byId('count').textContent = `${matched} 项匹配`;
+  const outcome = byId('outcome');
+  outcome.classList.toggle('warn', responder === null || invalid > 0);
+  const result = !valid ? '请输入以 / 开头的示例路径' : responder === null ? '404 · 无处理器响应' : `由路由 #${responder} 响应`;
+  outcome.textContent = result + (invalid ? ` · 跳过 ${invalid} 条无效规则` : '');
+  byId('sequence').textContent = entered.length ? '执行顺序 ' + entered.join(' → ') : '没有处理器进入执行';
+  byId('no-trace').hidden = matched > 0 || !valid;
+}
+
+function loadExample(name) {
+  const example = examples[name];
+  requestMethod.value = 'GET';
+  requestPath.value = example.path;
+  routes = example.routes.map(([method, pattern, behavior]) => ({ method, pattern, behavior }));
+  updateExample(name);
+  renderRoutes();
+}
+options(requestMethod, methods);
+for (const control of document.querySelectorAll('[data-example]')) {
+  control.addEventListener('click', () => loadExample(control.dataset.example));
+}
+document.querySelector('.request').addEventListener('submit', event => event.preventDefault());
+requestMethod.addEventListener('input', renderResult);
+requestPath.addEventListener('input', renderResult);
+byId('add').addEventListener('click', () => {
+  routes.push({ method: 'GET', pattern: '/example', behavior: 'respond' });
+  updateExample('');
+  renderRoutes();
+  const input = routeList.lastElementChild.querySelector('input');
+  input.focus();
+  input.select();
+});
+loadExample('overlap');
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/csv-column-profiler/"><span class="ghub-tag">Tools</span><span>CSV 空值与重复行检查器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/llm-rate-limit-calculator/"><span class="ghub-tag">Tools</span><span>大模型 API 限流计算器：RPM 与 TPM</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/shift-coverage-checker/"><span class="ghub-tag">Tools</span><span>员工排班自检：缺岗、重班与休息间隔</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>
