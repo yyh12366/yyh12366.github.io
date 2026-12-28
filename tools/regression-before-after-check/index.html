@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>回归测试修复前后验证工作台｜双轮核对</title>
+<meta name="description" content="在相同条件下比较修复前后的回归测试结果，实时核对是否捕获目标缺陷。内置优惠券到期边界示例，支持离线使用与一键复制脱敏摘要。">
+<style>
+:root{color-scheme:light;--ink:#182824;--muted:#50635c;--line:#d4ded8;--paper:#fbfdfb;--green:#165b48;--soft:#e9f3ea;--dark:#153b32}*{box-sizing:border-box}body{margin:0;background:#eef2eb;color:var(--ink);font:16px/1.55 system-ui,-apple-system,sans-serif}header{background:var(--dark);color:#fff;border-bottom:4px solid #a9c99d} .wrap{width:min(1100px,calc(100% - 40px));margin:auto}.hero{padding:30px 0 34px}.hero button{align-self:center}.hero, .heading,.result-inner{display:flex;align-items:center;justify-content:space-between;gap:20px;flex-wrap:wrap}.kicker{color:#c9e0c3;font-size:.82rem;font-weight:750;letter-spacing:.12em;display:flex;align-items:center;gap:9px}.kicker:before{content:"";width:9px;height:9px;border:2px solid #b5d5a9;border-radius:50%}h1,h2,h3,p{margin:0}h1{font-size:clamp(1.65rem,4.5vw,2.65rem);line-height:1.2;margin:9px 0 12px}h2{font-size:1.17rem}h3{font-size:1.1rem}.hero p{color:#e0ece5;max-width:650px}main{padding:24px 0 16px;display:grid;gap:16px}.panel{background:var(--paper);border:1px solid var(--line);border-radius:15px;padding:19px 22px}.hint,.privacy{color:var(--muted);font-size:.88rem}.checks,.rounds,.values{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.checks{margin-top:12px}.check{display:flex;align-items:flex-start;gap:9px;border:1px solid var(--line);padding:9px 11px;border-radius:8px;font-size:.92rem}input[type=checkbox]{accent-color:var(--green);width:18px;height:18px;margin:3px 0 0;flex:none}.rounds{gap:16px}.round-title{display:flex;align-items:center;gap:10px;margin-bottom:12px}.round-title span{background:var(--soft);color:var(--green);font-size:.77rem;font-weight:800;border-radius:6px;padding:3px 8px}.field{display:block;font-size:.88rem;font-weight:650}select,input[type=text],textarea{display:block;width:100%;margin-top:4px;padding:8px 10px;border-radius:7px;border:1px solid #a8bdb2;background:#fff;color:var(--ink);font:inherit;font-weight:400}select{min-height:42px}.values{margin-top:10px}.target{margin-top:12px}.result{background:#e6efe6;border-color:#b8cbbd;border-left:5px solid #617c6d}.result[data-kind=hit]{border-left-color:#15815e}.result[data-kind=fail]{border-left-color:#a54d22;background:#f7ece2}.result h2{font-size:1.42rem;margin:3px 0}.overline{font-size:.8rem;font-weight:750;color:#36584a}.privacy{padding:0 2px 13px}button{border:1px solid transparent;border-radius:8px;padding:9px 14px;font:inherit;font-size:.9rem;font-weight:700;cursor:pointer;background:var(--green);color:white;min-height:42px}button:hover{filter:brightness(1.12)}.outline{border-color:#88aa9d;background:transparent;color:#fff}.quiet{background:transparent;color:var(--green);border-color:#a8bdb2}.actions{display:flex;gap:8px;flex-wrap:wrap} :focus-visible{outline:3px solid #ad6b2c;outline-offset:3px}#example{margin-top:12px;padding:9px 12px;border-radius:8px;background:var(--soft);font-size:.88rem}#copy-status{margin-top:6px}#copy-fallback textarea{min-height:140px}[hidden]{display:none!important}@media(max-width:660px){.wrap{width:calc(100% - 28px)}.hero{padding:22px 0}.panel{padding:15px}.checks,.rounds{grid-template-columns:1fr}.heading,.result-inner{gap:8px}.values{gap:8px}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/regression-before-after-check/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="回归测试修复前后验证工作台｜双轮核对">
+<meta property="og:description" content="在相同条件下比较修复前后的回归测试结果，实时核对是否捕获目标缺陷。内置优惠券到期边界示例，支持离线使用与一键复制脱敏摘要。">
+<meta property="og:url" content="https://yyh12366.github.io/tools/regression-before-after-check/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="回归测试修复前后验证工作台｜双轮核对">
+<meta name="twitter:description" content="在相同条件下比较修复前后的回归测试结果，实时核对是否捕获目标缺陷。内置优惠券到期边界示例，支持离线使用与一键复制脱敏摘要。">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<header><div class="wrap hero">
+<div><div class="kicker">回归验证</div><h1>修复前后验证工作台</h1><p>在临时副本中保留同一测试，用相同命令和环境分别运行修复前、修复后版本。</p></div>
+<button class="outline" type="button" id="load">载入优惠券示例</button>
+</div></header>
+<main class="wrap">
+<form id="workbench" autocomplete="off">
+<section class="panel" aria-labelledby="conditions">
+<div class="heading"><h2 id="conditions">运行条件</h2><p class="hint" id="count">已确认 0 / 4 项</p></div>
+<div class="checks">
+<label class="check"><input type="checkbox">在临时副本中分别运行了修复前后版本</label>
+<label class="check"><input type="checkbox">两轮保留了同一测试及断言</label>
+<label class="check"><input type="checkbox">两轮使用了相同命令和参数</label>
+<label class="check"><input type="checkbox">两轮的环境、依赖和测试数据一致</label>
+</div>
+<p id="example" hidden>示例使用虚构优惠券。规则规定优惠券在到期日当天仍可用，次日才失效。测试固定时钟为到期日当天，旧版判定不可用，修复后判定可用。</p>
+</section>
+<div class="rounds" style="margin-top:16px">
+<section class="panel" aria-labelledby="before-heading">
+<div class="round-title"><span>01</span><h3 id="before-heading">修复前</h3></div>
+<label class="field">运行结果<select id="before"><option value="">请选择</option><option value="pass">通过</option><option value="assert">断言失败</option><option value="env">环境报错</option></select></label>
+<div class="values">
+<label class="field">脱敏期望值（选填）<input type="text" id="before-expected" maxlength="120" placeholder="如：可用"></label>
+<label class="field">脱敏实际值（选填）<input type="text" id="before-actual" maxlength="120" placeholder="如：不可用"></label>
+</div>
+<label class="check target" id="target-row" hidden><input type="checkbox" id="target">已核对修复前断言失败与目标缺陷一致</label>
+</section>
+<section class="panel" aria-labelledby="after-heading">
+<div class="round-title"><span>02</span><h3 id="after-heading">修复后</h3></div>
+<label class="field">运行结果<select id="after"><option value="">请选择</option><option value="pass">通过</option><option value="assert">断言失败</option><option value="env">环境报错</option></select></label>
+<div class="values">
+<label class="field">脱敏期望值（选填）<input type="text" id="after-expected" maxlength="120" placeholder="如：可用"></label>
+<label class="field">脱敏实际值（选填）<input type="text" id="after-actual" maxlength="120" placeholder="如：可用"></label>
+</div>
+</section>
+</div>
+</form>
+<section class="panel result" id="result" aria-labelledby="verdict">
+<div class="result-inner"><div aria-live="polite"><p class="overline">实时判定</p><h2 id="verdict">证据不足</h2><p id="reason" class="hint">请确认全部运行条件，并记录两轮结果。</p></div>
+<div class="actions"><button type="button" id="copy">复制核对结果</button><button type="button" id="clear" class="quiet">清空</button></div></div>
+<p id="copy-status" class="hint" role="status"></p>
+<label id="copy-fallback" class="field" hidden>请手动复制已选中的摘要<textarea id="summary" readonly></textarea></label>
+</section>
+<p class="privacy">页面离线可用，记录仅留在当前页面内存。复制摘要仅包含固定选项与判定，选填值请使用虚构值或通用标签。</p>
+</main>
+<script>
+'use strict';
+const byId = id => document.getElementById(id);
+const form = byId('workbench');
+const checks = [...document.querySelectorAll('.checks input')];
+const before = byId('before');
+const after = byId('after');
+const target = byId('target');
+const copyStatus = byId('copy-status');
+const fallback = byId('copy-fallback');
+const summary = byId('summary');
+
+function verdict() {
+  if (checks.some(check => !check.checked) || !before.value || !after.value) {
+    return ['pending', '证据不足', '请确认全部运行条件，并记录两轮结果。'];
+  }
+  if ([before.value, after.value].includes('env')) {
+    return ['pending', '证据不足', '有一轮因环境报错而无法形成可比的断言结果。'];
+  }
+  if (after.value === 'assert') {
+    return ['fail', '修复后仍失败', '修复后出现断言失败，请核对失败的断言。'];
+  }
+  if (before.value === 'pass') {
+    return ['pass', '两轮均通过', '该测试在修复前已通过，未捕获目标缺陷。'];
+  }
+  if (!target.checked) {
+    return ['pending', '证据不足', '请核对修复前断言失败是否对应目标缺陷。'];
+  }
+  return ['hit', '已捕获目标缺陷', '修复前触发了目标断言失败，修复后测试通过。'];
+}
+
+function render() {
+  byId('target-row').hidden = before.value !== 'assert';
+  if (before.value !== 'assert') target.checked = false;
+  const [kind, label, explanation] = verdict();
+  byId('count').textContent = '已确认 ' + checks.filter(check => check.checked).length + ' / ' + checks.length + ' 项';
+  byId('result').dataset.kind = kind;
+  byId('verdict').textContent = label;
+  byId('reason').textContent = explanation;
+  copyStatus.textContent = '';
+  fallback.hidden = true;
+  summary.value = '';
+}
+
+form.addEventListener('submit', event => event.preventDefault());
+form.addEventListener('input', render);
+byId('clear').addEventListener('click', () => {
+  form.reset();
+  byId('example').hidden = true;
+  render();
+});
+byId('load').addEventListener('click', () => {
+  checks.forEach(check => { check.checked = true; });
+  before.value = 'assert';
+  after.value = 'pass';
+  target.checked = true;
+  byId('before-expected').value = '可用';
+  byId('before-actual').value = '不可用';
+  byId('after-expected').value = '可用';
+  byId('after-actual').value = '可用';
+  byId('example').hidden = false;
+  render();
+});
+
+byId('copy').addEventListener('click', async () => {
+  const [, label, explanation] = verdict();
+  const outcomes = { '': '未记录', pass: '通过', assert: '断言失败', env: '环境报错' };
+  const lines = [
+    '回归测试修复前后核对结果',
+    ...checks.map(check => (check.checked ? '[x] ' : '[ ] ') + check.parentElement.textContent.trim()),
+    '修复前：' + outcomes[before.value],
+    '修复后：' + outcomes[after.value],
+    ...(before.value === 'assert' ? ['修复前断言与目标缺陷一致：' + (target.checked ? '已确认' : '未确认')] : []),
+    '判定：' + label,
+    explanation
+  ];
+  summary.value = lines.join('\n');
+  fallback.hidden = true;
+  try {
+    await navigator.clipboard.writeText(summary.value);
+    copyStatus.textContent = '已复制核对结果。';
+  } catch {
+    fallback.hidden = false;
+    summary.select();
+    if (document.execCommand('copy')) {
+      fallback.hidden = true;
+      byId('copy').focus();
+      copyStatus.textContent = '已复制核对结果。';
+    } else {
+      copyStatus.textContent = '请手动复制摘要。';
+    }
+  }
+});
+window.addEventListener('pagehide', () => {
+  form.reset();
+  byId('example').hidden = true;
+  render();
+});
+render();
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/web-vitals-checker/"><span class="ghub-tag">Tools</span><span>Core Web Vitals 阈值检查器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/workday-deadline-calculator/"><span class="ghub-tag">Tools</span><span>工作日计算器：相差几天与交付日期倒推</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/video-aspect-crop-preview/"><span class="ghub-tag">Tools</span><span>短视频比例裁切预览：横屏转竖屏与字幕安全区</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>
