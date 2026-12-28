@@ -1,0 +1,228 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Download Time Calculator &amp; Upload Speed Calculator | Transfer Time</title>
+<meta name="description" content="Calculate download or upload time from file size, bandwidth, and efficiency, or find the upload speed you need to meet a deadline. Supports MB, GB, MiB, and GiB.">
+<style>
+:root{color-scheme:light;--paper:#f7f5ef;--ink:#222720;--muted:#575e54;--line:#d8d9cd;--orange:#af3d23;--dark:#202b24;--light:#e8eee0}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.5 system-ui,sans-serif}button,input,select{font:inherit}
+.wrap{width:min(1100px,calc(100% - 48px));margin-inline:auto}
+header{border-bottom:1px solid var(--line)}header .wrap{min-height:70px;display:flex;align-items:center;gap:11px;font-weight:750;letter-spacing:-.025em}
+.mark{display:grid;place-items:center;width:32px;height:32px;background:var(--orange);color:white;border-radius:8px;font-size:19px}
+main{padding:53px 0 40px}.hero{margin-bottom:32px}h1,h2,.primary-value{font-family:Georgia,serif;font-weight:400}h1{font-size:clamp(2.65rem,6.4vw,5.45rem);line-height:.99;letter-spacing:-.065em;margin:0 0 19px}h1 span{color:var(--orange)}.hero p{max-width:620px;margin:0;color:var(--muted)}
+.calculator{display:grid;grid-template-columns:1.12fr 1fr;overflow:hidden;border:1px solid var(--line);border-radius:20px;background:#fffdf8}
+.entry{padding:clamp(19px,3.4vw,38px)}.modes{display:flex;gap:4px;padding:4px;border:1px solid var(--line);border-radius:10px;background:var(--paper);margin-bottom:24px}
+.modes button{flex:1;border:0;border-radius:7px;background:transparent;color:var(--ink);cursor:pointer;font-size:.875rem;font-weight:700;padding:9px 4px}.modes button[aria-pressed=true]{background:var(--dark);color:white}
+.field{margin-bottom:15px}.field label{display:block;font-size:.88rem;font-weight:700;margin-bottom:5px}.control{display:flex;border:1px solid #c7cabc;border-radius:8px;background:white}
+input,select,.suffix{min-width:0;border:0;background:transparent;color:var(--ink);padding:9px 12px}input{width:100%;border-radius:8px 0 0 8px}select,.suffix{border-left:1px solid var(--line);width:112px;flex:none;border-radius:0 8px 8px 0}select{cursor:pointer}.suffix{width:auto;color:var(--muted)}
+:focus-visible{outline:2px solid #b74425;outline-offset:2px}.hint{margin:5px 0 0;color:var(--muted);font-size:.78rem}
+.submit{width:100%;margin-top:3px;padding:11px;border:0;border-radius:8px;background:var(--orange);color:white;font-weight:750;cursor:pointer}.submit:hover{background:#8f301c}.error{color:#a02e1d;font-size:.88rem;margin:10px 0 0}.error:empty{display:none}
+.result{display:flex;flex-direction:column;justify-content:center;padding:clamp(23px,4vw,46px);background:var(--dark);color:var(--light)}
+.result h2{font:700 .75rem/1.5 system-ui,sans-serif;text-transform:uppercase;letter-spacing:.13em;color:#c4cdbd;margin:0 0 6px}
+.primary-value{display:block;font-size:clamp(2.15rem,5vw,4.65rem);line-height:1.02;letter-spacing:-.055em;color:#f4c4a2;overflow-wrap:anywhere}
+.primary-detail{margin:9px 0 20px;font-size:.88rem;color:#c4cdbd;min-height:1.4em;overflow-wrap:anywhere}
+dl{margin:0}.stat{display:flex;justify-content:space-between;align-items:baseline;gap:8px 15px;flex-wrap:wrap;border-top:1px solid #4b594d;padding:12px 0;font-size:.9rem}.stat dd{margin:0;font-weight:750;overflow-wrap:anywhere;min-width:0}
+.guide{display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-top:26px;padding-top:18px;border-top:1px solid var(--line)}.guide h2{font-size:1.35rem;margin:0 0 4px}.guide p{font-size:.875rem;color:var(--muted);margin:0}
+[hidden]{display:none!important}
+@media(max-width:720px){.wrap{width:calc(100% - 32px)}main{padding-top:35px}.calculator,.guide{grid-template-columns:1fr}.guide{gap:15px}.hero{margin-bottom:24px}.result{min-height:255px}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/bandwidth-transfer-calculator/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="Download Time Calculator &amp; Upload Speed Calculator | Transfer Time">
+<meta property="og:description" content="Calculate download or upload time from file size, bandwidth, and efficiency, or find the upload speed you need to meet a deadline. Supports MB, GB, MiB, and…">
+<meta property="og:url" content="https://yyh12366.github.io/tools/bandwidth-transfer-calculator/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="Download Time Calculator &amp; Upload Speed Calculator | Transfer Time">
+<meta name="twitter:description" content="Calculate download or upload time from file size, bandwidth, and efficiency, or find the upload speed you need to meet a deadline. Supports MB, GB, MiB, and…">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<header><div class="wrap"><span class="mark" aria-hidden="true">⇅</span> Transfer Time</div></header>
+<main class="wrap">
+<section class="hero">
+<h1>Download time &amp;<br><span>upload speed calculator</span></h1>
+<p>Estimate how long a file will take to download or upload, or find the bandwidth needed to finish by a target time.</p>
+</section>
+<section class="calculator" aria-label="Transfer calculator">
+<div class="entry">
+<div class="modes" role="group" aria-label="Calculation mode">
+<button type="button" id="time-mode" aria-pressed="true">Transfer time</button>
+<button type="button" id="speed-mode" aria-pressed="false">Required bandwidth</button>
+</div>
+<form id="calculator-form" novalidate>
+<div class="field">
+<label for="size">Total file size</label>
+<div class="control"><input id="size" type="number" min="0" step="any" value="1" required><select id="size-unit" aria-label="File size unit"><option>MB</option><option selected>GB</option><option>MiB</option><option>GiB</option></select></div>
+</div>
+<div class="field" id="bandwidth-field">
+<label for="bandwidth">Available bandwidth</label>
+<div class="control"><input id="bandwidth" type="number" min="0" step="any" value="100" required><select id="bandwidth-unit" aria-label="Bandwidth unit"><option>Mbps</option><option>MB/s</option></select></div>
+</div>
+<div class="field" id="target-field" hidden>
+<label for="target">Target transfer time</label>
+<div class="control"><input id="target" type="number" min="0" step="any" value="80" required disabled><select id="target-unit" aria-label="Target time unit" disabled><option>seconds</option><option>minutes</option><option>hours</option></select></div>
+</div>
+<div class="field">
+<label for="efficiency">Bandwidth efficiency <span class="hint">(optional)</span></label>
+<div class="control"><input id="efficiency" type="number" min="0" max="100" step="any" placeholder="100" aria-describedby="efficiency-hint"><span class="suffix">%</span></div>
+<p class="hint" id="efficiency-hint">Share of bandwidth available for file data. Defaults to 100%.</p>
+</div>
+<button class="submit" id="submit" type="submit">Calculate transfer time</button>
+<p class="error" id="error" role="alert"></p>
+</form>
+</div>
+<section class="result" aria-live="polite" aria-atomic="true">
+<h2 id="result-title">Estimated transfer time</h2>
+<output class="primary-value" id="primary" for="size size-unit bandwidth bandwidth-unit target target-unit efficiency">1 min 20 sec</output>
+<p class="primary-detail" id="detail">80 seconds at 100% efficiency</p>
+<dl>
+<div class="stat"><dt id="secondary-label">Ideal transfer time</dt><dd id="secondary">80 seconds</dd></div>
+<div class="stat"><dt id="rate-label">Effective data rate</dt><dd id="rate">100 Mbps · 12.5 MB/s</dd></div>
+</dl>
+</section>
+</section>
+<section class="guide" aria-label="Units and estimates">
+<div><h2>Mbps and MB/s</h2><p>Mbps measures megabits per second. MB/s measures megabytes per second. 8 Mbps equals 1 MB/s.</p></div>
+<div><h2>Decimal and binary sizes</h2><p>1 GB is 1,000 MB and 1 GiB is 1,024 MiB. Choose the unit shown with your file size.</p></div>
+</section>
+</main>
+<script>
+'use strict';
+const byId = id => document.getElementById(id);
+const size = byId('size');
+const bandwidth = byId('bandwidth');
+const target = byId('target');
+const efficiency = byId('efficiency');
+const bandwidthUnit = byId('bandwidth-unit');
+const targetUnit = byId('target-unit');
+const error = byId('error');
+const fileUnits = { MB: 1e6, GB: 1e9, MiB: 2 ** 20, GiB: 2 ** 30 };
+const timeUnits = { seconds: 1, minutes: 60, hours: 3600 };
+const formatter = new Intl.NumberFormat('en-US', { maximumFractionDigits: 3 });
+const number = value => value >= 1e12 || (value > 0 && value < 0.001)
+  ? value.toExponential(3)
+  : formatter.format(value);
+const seconds = value => number(value) + (value === 1 ? ' second' : ' seconds');
+const dataRate = value => number(value) + ' Mbps · ' + number(value / 8) + ' MB/s';
+let reverse = false;
+
+function duration(value) {
+  const rounded = Math.round(value * 1000) / 1000;
+  if (rounded < 60 || rounded >= 86400) return seconds(value);
+  const minutes = Math.floor(rounded / 60);
+  const remainder = Math.round((rounded - minutes * 60) * 1000) / 1000;
+  return minutes + ' min' + (remainder ? ' ' + number(remainder) + ' sec' : '');
+}
+
+function calculate(focusError = false) {
+  error.textContent = '';
+  for (const input of [size, bandwidth, target, efficiency]) input.removeAttribute('aria-invalid');
+  const amount = size.valueAsNumber;
+  const transferInput = reverse ? target : bandwidth;
+  const transferValue = transferInput.valueAsNumber;
+  const percent = efficiency.value === '' && !efficiency.validity.badInput
+    ? 100 : efficiency.valueAsNumber;
+
+  function fail(message, input) {
+    error.textContent = message;
+    for (const id of ['primary', 'secondary', 'rate']) byId(id).textContent = '—';
+    byId('detail').textContent = '';
+    if (input) {
+      input.setAttribute('aria-invalid', 'true');
+      if (focusError) input.focus();
+    }
+  }
+
+  if (!(amount > 0)) return fail('Enter a file size greater than zero.', size);
+  if (!(transferValue > 0)) {
+    return fail(reverse ? 'Enter a target time greater than zero.' : 'Enter bandwidth greater than zero.', transferInput);
+  }
+  if (!(percent > 0 && percent <= 100)) {
+    return fail('Enter an efficiency greater than 0% and up to 100%.', efficiency);
+  }
+
+  const megabits = amount * (fileUnits[byId('size-unit').value] / 125000);
+  const fraction = percent / 100;
+  const inputInBaseUnit = reverse
+    ? transferValue * timeUnits[targetUnit.value]
+    : transferValue * (bandwidthUnit.value === 'MB/s' ? 8 : 1);
+  const effective = reverse ? megabits / inputInBaseUnit : inputInBaseUnit * fraction;
+  const ideal = reverse ? effective : megabits / inputInBaseUnit;
+  const estimate = reverse ? effective / fraction : megabits / effective;
+  if (![effective, ideal, estimate].every(value => Number.isFinite(value) && value > 0)) {
+    return fail('These inputs are outside the supported calculation range.');
+  }
+
+  byId('primary').textContent = reverse ? number(estimate) + ' Mbps' : duration(estimate);
+  byId('detail').textContent = (reverse ? number(estimate / 8) + ' MB/s' : seconds(estimate))
+    + ' at ' + number(percent) + '% efficiency';
+  byId('secondary').textContent = reverse ? dataRate(ideal) : seconds(ideal);
+  byId('rate').textContent = dataRate(effective);
+}
+
+function setMode(requiredBandwidth) {
+  reverse = requiredBandwidth;
+  byId('time-mode').setAttribute('aria-pressed', String(!reverse));
+  byId('speed-mode').setAttribute('aria-pressed', String(reverse));
+  byId('bandwidth-field').hidden = reverse;
+  bandwidth.disabled = bandwidthUnit.disabled = reverse;
+  byId('target-field').hidden = !reverse;
+  target.disabled = targetUnit.disabled = !reverse;
+  byId('submit').textContent = reverse ? 'Calculate required bandwidth' : 'Calculate transfer time';
+  byId('result-title').textContent = reverse ? 'Required bandwidth' : 'Estimated transfer time';
+  byId('secondary-label').textContent = reverse ? 'Bandwidth at 100% efficiency' : 'Ideal transfer time';
+  calculate();
+}
+
+byId('time-mode').addEventListener('click', () => setMode(false));
+byId('speed-mode').addEventListener('click', () => setMode(true));
+byId('calculator-form').addEventListener('submit', event => {
+  event.preventDefault();
+  calculate(true);
+});
+byId('calculator-form').addEventListener('input', () => calculate());
+calculate();
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/llm-eval-regression-calculator/"><span class="ghub-tag">Tools</span><span>大模型评测对比计算器：通过率与回归项</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/search-report-total-reconciliation/"><span class="ghub-tag">Tools</span><span>搜索报告总数与页面明细对账器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/obsidian-link-checker/"><span class="ghub-tag">Tools</span><span>Obsidian 双链检查器：断链、重名与孤立笔记</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>
