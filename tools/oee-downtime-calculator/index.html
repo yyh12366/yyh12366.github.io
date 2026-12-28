@@ -1,0 +1,269 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>设备综合效率 OEE 与停机损失计算器｜班次生产效率</title>
+<meta name="description" content="免费离线计算班次设备综合效率 OEE、可用率、性能率和良品率，用等效分钟拆解停机、速度与质量损失，内置小批量换型示例。">
+<style>
+:root{color-scheme:dark;--bg:#10151b;--panel:#181f27;--line:#303a45;--muted:#a6b2bf;--ink:#f0f4f7;--lime:#c7fa70;--stop:#f8aa77;--speed:#f4d079;--quality:#9fbaff}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 system-ui,sans-serif}
+header{border-bottom:1px solid var(--line)}
+.shell{width:min(1184px,calc(100% - 64px));margin:auto}
+.brand{height:65px;display:flex;align-items:center;gap:12px;font-weight:650}
+.brand-icon{color:#17220d;background:var(--lime);border-radius:8px;width:32px;height:32px;display:grid;place-items:center;font:800 20px/1 system-ui}
+.local{margin-left:auto;font-size:13px;color:var(--muted)}
+.local::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--lime);margin-right:8px;vertical-align:2px}
+.hero{padding:39px 0 29px}
+h1,h2,p{margin:0}
+h1{font-size:clamp(29px,4.3vw,52px);letter-spacing:-.045em;line-height:1.18;font-weight:780}
+.hero p{color:var(--muted);margin-top:12px}
+.workspace{display:grid;grid-template-columns:minmax(0, .86fr) minmax(0,1.14fr);gap:22px;align-items:start}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:24px;min-width:0}
+.card-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:18px}
+h2{font-size:19px;letter-spacing:.01em}
+button{font:inherit;cursor:pointer;border-radius:7px;padding:6px 10px;white-space:nowrap}
+.primary{background:#2b3822;border:1px solid #52653d;color:var(--lime)}
+.secondary{background:transparent;border:1px solid var(--line);color:var(--muted)}
+button:hover{filter:brightness(1.23)}
+:focus-visible{outline:2px solid var(--lime);outline-offset:3px}
+.actions{display:flex;gap:6px}
+fieldset{border:0;margin:0;padding:0;min-width:0}
+fieldset+fieldset{border-top:1px solid var(--line);margin-top:19px;padding-top:15px}
+.group{font-size:12px;color:var(--muted);font-weight:650;letter-spacing:.1em;margin-bottom:9px}
+.fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.full{grid-column:1/-1}
+label{display:block;font-size:13px}
+.input-wrap{position:relative;display:block;margin-top:5px}
+input{width:100%;border:1px solid var(--line);border-radius:8px;background:#111820;color:var(--ink);padding:10px 49px 10px 11px;font:600 16px/1.3 system-ui;font-variant-numeric:tabular-nums;appearance:textfield}
+input::-webkit-inner-spin-button,input::-webkit-outer-spin-button{appearance:none;margin:0}
+input[aria-invalid=true]{border-color:var(--stop)}
+.unit{position:absolute;right:11px;top:50%;transform:translateY(-50%);font-size:12px;color:var(--muted);pointer-events:none}
+.error{color:#ffc09f;font-size:13px;margin-top:13px}
+.note{color:var(--muted);font-size:12px;margin-top:13px}
+.result-state{color:var(--muted);font-size:13px;text-align:right}
+.oee{display:flex;align-items:center;justify-content:space-between;gap:12px;background:linear-gradient(115deg,#293621,#1c2823);border:1px solid #45573a;border-radius:12px;padding:16px 19px}
+.oee strong{display:block;color:var(--lime);font-size:clamp(38px,5vw,64px);letter-spacing:-.055em;line-height:1.05}
+.oee p{color:#c4d3bb;font-size:13px}
+.ring{width:73px;aspect-ratio:1;border-radius:50%;background:conic-gradient(var(--lime) var(--fill,0%),#44523c 0);position:relative;flex:none}
+.ring::after{content:"";position:absolute;inset:8px;border-radius:inherit;background:#233023}
+.metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin:12px 0 22px}
+.metric{padding:9px 11px;background:#121920;border:1px solid var(--line);border-radius:8px;color:var(--muted);font-size:12px}
+.metric strong{display:block;color:var(--ink);font-size:clamp(16px,2.25vw,24px);letter-spacing:-.035em}
+strong,.loss-value{font-variant-numeric:tabular-nums}
+.loss-head{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:9px}
+.loss-head span{font-size:12px;color:var(--muted)}
+.bar{display:flex;height:10px;overflow:hidden;background:#313b46;border-radius:10px;margin-bottom:5px}
+.bar span{width:0}
+.loss-row{display:grid;grid-template-columns:9px 1fr auto;align-items:center;gap:9px;padding:7px 0;border-bottom:1px solid var(--line);font-size:13px}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--color)}
+.loss-value{font-weight:650}
+details{margin:17px 0 28px;color:var(--muted);font-size:13px}
+summary{cursor:pointer;width:fit-content}
+details p{margin-top:7px}
+@media(max-width:800px){.shell{width:calc(100% - 36px)}.workspace{grid-template-columns:1fr;gap:14px}.hero{padding:27px 0 21px}}
+@media(max-width:380px){.shell{width:calc(100% - 24px)}.card{padding:15px}.actions button{padding:5px 7px}.metric{padding:7px 5px}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/oee-downtime-calculator/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="设备综合效率 OEE 与停机损失计算器｜班次生产效率">
+<meta property="og:description" content="免费离线计算班次设备综合效率 OEE、可用率、性能率和良品率，用等效分钟拆解停机、速度与质量损失，内置小批量换型示例。">
+<meta property="og:url" content="https://yyh12366.github.io/tools/oee-downtime-calculator/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="设备综合效率 OEE 与停机损失计算器｜班次生产效率">
+<meta name="twitter:description" content="免费离线计算班次设备综合效率 OEE、可用率、性能率和良品率，用等效分钟拆解停机、速度与质量损失，内置小批量换型示例。">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<header><div class="shell brand"><span class="brand-icon" aria-hidden="true">▥</span>生产效率工具<span class="local">本地计算</span></div></header>
+<main class="shell">
+  <div class="hero">
+    <h1>设备综合效率 OEE 计算器</h1>
+    <p>计算单班次 OEE，按分钟拆解停机、速度和质量造成的损失。</p>
+  </div>
+  <div class="workspace">
+    <section class="card" aria-labelledby="inputs-title">
+      <div class="card-head">
+        <h2 id="inputs-title">班次输入</h2>
+        <div class="actions"><button class="primary" id="example" type="button">载入示例</button><button class="secondary" id="clear" type="button">清空</button></div>
+      </div>
+      <form id="shift" autocomplete="off">
+        <fieldset aria-labelledby="time-label">
+          <p class="group" id="time-label">生产时长</p>
+          <div class="fields">
+            <label class="full">计划生产时长<span class="input-wrap"><input id="planned" type="number" min="0" step="any" inputmode="decimal" required><span class="unit">分钟</span></span></label>
+            <label>换型停机<span class="input-wrap"><input id="changeover" type="number" min="0" step="any" inputmode="decimal" required><span class="unit">分钟</span></span></label>
+            <label>故障停机<span class="input-wrap"><input id="failure" type="number" min="0" step="any" inputmode="decimal" required><span class="unit">分钟</span></span></label>
+          </div>
+        </fieldset>
+        <fieldset aria-labelledby="output-label">
+          <p class="group" id="output-label">节拍与产量</p>
+          <div class="fields">
+            <label class="full">理想单件节拍<span class="input-wrap"><input id="cycle" type="number" min="0" step="any" inputmode="decimal" required><span class="unit">秒/件</span></span></label>
+            <label>总产量<span class="input-wrap"><input id="total" type="number" min="0" step="1" inputmode="numeric" required><span class="unit">件</span></span></label>
+            <label>良品数<span class="input-wrap"><input id="good" type="number" min="0" step="1" inputmode="numeric" required><span class="unit">件</span></span></label>
+          </div>
+        </fieldset>
+        <p class="error" id="errors" role="status" hidden></p>
+        <p class="note">输入仅用于当前页面计算，无上传或保存。</p>
+      </form>
+    </section>
+    <section class="card" aria-labelledby="results-title">
+      <div class="card-head"><h2 id="results-title">班次结果</h2><span class="result-state" id="state" role="status"></span></div>
+      <div class="oee">
+        <div><p>设备综合效率 · OEE</p><strong id="oee">—</strong></div>
+        <div class="ring" id="ring" aria-hidden="true"></div>
+      </div>
+      <div class="metrics">
+        <div class="metric">可用率<strong id="availability">—</strong></div>
+        <div class="metric">性能率<strong id="performance">—</strong></div>
+        <div class="metric">良品率<strong id="quality">—</strong></div>
+      </div>
+      <div class="loss-head"><h2>时间损失拆解</h2><span>按计划生产时长分布</span></div>
+      <div class="bar" aria-hidden="true">
+        <span id="stop-bar" style="background:var(--stop)"></span><span id="speed-bar" style="background:var(--speed)"></span><span id="quality-bar" style="background:var(--quality)"></span><span id="productive-bar" style="background:var(--lime)"></span>
+      </div>
+      <div class="loss-row"><i class="dot" style="--color:var(--stop)"></i><span>停机损失</span><span class="loss-value" id="stop-loss">—</span></div>
+      <div class="loss-row"><i class="dot" style="--color:var(--speed)"></i><span>速度损失</span><span class="loss-value" id="speed-loss">—</span></div>
+      <div class="loss-row"><i class="dot" style="--color:var(--quality)"></i><span>质量损失</span><span class="loss-value" id="quality-loss">—</span></div>
+      <div class="loss-row"><i class="dot" style="--color:var(--lime)"></i><span>良品等效时间</span><span class="loss-value" id="productive-loss">—</span></div>
+    </section>
+  </div>
+  <details><summary>查看计算口径</summary>
+    <p>运行时长＝计划生产时长－换型停机－故障停机。可用率＝运行时长 ÷ 计划生产时长。性能率＝总产量 × 理想节拍 ÷ 运行时长。良品率＝良品数 ÷ 总产量。计算前统一时间单位。</p>
+    <p>OEE＝良品等效时间 ÷ 计划生产时长。停机损失为两项停机之和，速度损失为运行时长减去总产量等效时间，质量损失为不良品的等效时间。运行时长为零时性能率显示「—」，总产量为零时良品率显示「—」。</p>
+  </details>
+</main>
+<script>
+"use strict";
+const byId = id => document.getElementById(id);
+const inputs = ["planned", "changeover", "failure", "cycle", "total", "good"].map(byId);
+const sample = [480, 45, 25, 30, 720, 684];
+const percent = value => value === null ? "—" : (100 * value).toFixed(1) + "%";
+const number = new Intl.NumberFormat("zh-CN", {maximumFractionDigits: 2});
+let showingExample = true;
+
+function render(result, state, message = "", invalid = []) {
+  for (const input of inputs) {
+    const flagged = invalid.includes(input.id);
+    input.toggleAttribute("aria-describedby", flagged);
+    if (flagged) input.setAttribute("aria-describedby", "errors");
+    input.setAttribute("aria-invalid", String(flagged));
+  }
+  byId("state").textContent = state;
+  byId("errors").textContent = message;
+  byId("errors").hidden = !message;
+  for (const metric of ["oee", "availability", "performance", "quality"]) {
+    byId(metric).textContent = percent(result ? result[metric] : null);
+  }
+  byId("ring").style.setProperty("--fill", (result ? result.oee * 100 : 0) + "%");
+  for (const item of ["stop", "speed", "quality", "productive"]) {
+    const value = result?.minutes[item];
+    byId(item + "-loss").textContent = result ? number.format(value) + " 分钟" : "—";
+    byId(item + "-bar").style.width = (result ? value / result.planned * 100 : 0) + "%";
+  }
+}
+
+function calculate() {
+  const invalid = inputs.filter(input => input.validity.badInput ||
+    (input.value !== "" && (!input.validity.valid || !Number.isFinite(input.valueAsNumber) ||
+      (["total", "good"].includes(input.id) && !Number.isSafeInteger(input.valueAsNumber)) ||
+      (["planned", "cycle"].includes(input.id) && input.valueAsNumber <= 0))));
+  if (invalid.length) {
+    render(null, "请修正输入", "计划时长和节拍须大于零，停机须为非负数，产量须为有效的非负整数。", invalid.map(input => input.id));
+    return;
+  }
+  if (inputs.some(input => input.value === "")) {
+    render(null, "等待完整输入");
+    return;
+  }
+  const [planned, changeover, failure, cycle, total, good] = inputs.map(input => input.valueAsNumber);
+  const stop = changeover + failure;
+  const tolerance = 4 * Number.EPSILON;
+  if (stop - planned > tolerance * Math.max(stop, planned) || !Number.isFinite(stop)) {
+    render(null, "请修正输入", "换型停机和故障停机之和不能超过计划生产时长。", ["changeover", "failure"]);
+    return;
+  }
+  if (good > total) {
+    render(null, "请修正输入", "良品数不能超过总产量。", ["good"]);
+    return;
+  }
+  const running = Math.max(0, planned - stop);
+  const ideal = total * (cycle / 60);
+  if (!Number.isFinite(ideal) || (running === 0 && total > 0) || ideal - running > tolerance * Math.max(ideal, running)) {
+    render(null, "请修正输入", "性能率超过 100%，请核对停机时长、理想节拍与总产量。", ["cycle", "total"]);
+    return;
+  }
+  const net = Math.min(ideal, running);
+  const productive = Math.min(net, good * (cycle / 60));
+  render({
+    planned,
+    oee: productive / planned,
+    availability: running / planned,
+    performance: running ? net / running : null,
+    quality: total ? good / total : null,
+    minutes: {stop: Math.min(stop, planned), speed: running - net, quality: net - productive, productive}
+  }, showingExample ? "小批量换型示例" : "实时计算");
+}
+
+function loadExample() {
+  showingExample = true;
+  inputs.forEach((input, index) => { input.value = sample[index]; });
+  calculate();
+}
+byId("shift").addEventListener("submit", event => event.preventDefault());
+byId("shift").addEventListener("input", () => {
+  showingExample = false;
+  calculate();
+});
+byId("example").addEventListener("click", loadExample);
+byId("clear").addEventListener("click", () => {
+  showingExample = false;
+  inputs.forEach(input => { input.value = ""; });
+  calculate();
+  inputs[0].focus();
+});
+loadExample();
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/video-model-prompt-guide/"><span class="ghub-tag">Tools</span><span>AI 视频运镜词典（Seedance/Kling/Sora）</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/curl-to-fetch/"><span class="ghub-tag">Tools</span><span>cURL 转 Fetch 离线转换器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/container-query-compare/"><span class="ghub-tag">Tools</span><span>容器查询与媒体查询对比页</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>
