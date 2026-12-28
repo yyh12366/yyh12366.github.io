@@ -1,0 +1,304 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>任务分配最低成本计算器｜一对一最优分配</title>
+<meta name="description" content="填写人员与任务的工时或费用矩阵，即时计算一对一最低成本分配，定位无法同时覆盖的任务，并复制分配表。支持离线使用。">
+<style>
+:root{color-scheme:light;--ink:#142d26;--muted:#52685e;--green:#195d44;--line:#d9e2da;--paper:#f4f5ec;--white:#fff;--mint:#e6f1e5}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.55 system-ui,sans-serif}button,input{font:inherit}button{cursor:pointer}button:focus-visible,input:focus-visible{outline:3px solid #218361;outline-offset:2px}button:disabled{opacity:.5;cursor:default}
+.wrap{width:min(1180px,calc(100% - 48px));margin:auto}.bar{border-bottom:1px solid var(--line)}.bar .wrap{display:flex;align-items:center;gap:11px;padding:17px 0;font-weight:750}.mark{display:grid;grid-template-columns:repeat(2,5px);gap:3px;padding:8px;background:#17543d;border-radius:7px}.mark i{height:5px;background:#def0aa;border-radius:1px}.mark i:nth-child(2){opacity:.45}.privacy{margin-left:auto;color:var(--muted);font-size:12px;font-weight:500}
+.hero{padding:51px 0 40px;display:flex;align-items:end;justify-content:space-between;gap:24px}.hero h1{font-size:clamp(32px,5vw,59px);font-weight:850;letter-spacing:-.065em;line-height:1.07;margin:0 0 14px}.hero p,.sub{margin:0;color:var(--muted)}.switch{display:flex;gap:3px;padding:4px;border:1px solid var(--line);border-radius:11px;background:#ebeee3;white-space:nowrap}.switch button{border:0;background:transparent;padding:8px 13px;border-radius:7px;color:var(--muted);font-weight:650}.switch [aria-pressed=true]{background:white;color:var(--green);box-shadow:0 1px 4px #132c2220}
+.layout{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:22px;align-items:start}.card{background:white;border:1px solid var(--line);border-radius:19px;overflow:hidden;box-shadow:0 7px 26px #273c2810}.head{padding:24px}.head h2{font-size:23px;line-height:1.2;margin:0 0 7px;letter-spacing:-.045em}.headrow{display:flex;align-items:start;justify-content:space-between;gap:10px}.btn{background:white;border:1px solid var(--line);border-radius:8px;padding:7px 11px;color:var(--green);font-weight:700;white-space:nowrap}.btn:hover:not(:disabled){background:var(--mint)}.controls{display:flex;flex-wrap:wrap;gap:9px;margin-top:18px}.step{display:inline-flex;align-items:center;gap:9px;background:#f5f7f1;border:1px solid var(--line);border-radius:8px;padding:3px 5px 3px 9px;font-size:13px}.step button{border:1px solid var(--line);background:white;color:var(--green);width:27px;height:27px;border-radius:5px;line-height:1}.step output{font-variant-numeric:tabular-nums;min-width:1.6ch;text-align:center;font-weight:750}
+.scroll{overflow:auto;margin:0 24px;border:1px solid var(--line);border-radius:11px}.matrix{width:100%;border-collapse:separate;border-spacing:0;text-align:center;font-size:13px}.matrix th,.matrix td{padding:8px;border-bottom:1px solid var(--line)}.matrix tr:last-child td,.matrix tr:last-child th{border-bottom:0}.matrix thead th{border-bottom:1px solid var(--line)!important;background:#eef2e9;color:var(--muted)}.matrix th:first-child{position:sticky;left:0;background:#eef2e9;white-space:nowrap;z-index:1;border-right:1px solid var(--line)}.matrix tbody th{background:#f7f8f3}.cell{display:flex;align-items:center;gap:3px;border:1px solid var(--line);border-radius:7px;background:#fff;min-width:77px}.cell input{min-width:0;width:100%;padding:6px 2px 6px 7px;border:0;border-radius:6px;background:transparent;color:var(--ink);font-variant-numeric:tabular-nums}.cell button{border:0;background:transparent;color:var(--muted);padding:5px 5px;flex:0 0 24px}.cell.chosen{background:#e4f3e3;border-color:#74a786}.cell.chosen input{font-weight:800;color:#174f38}.cell.blocked{background:#eef0eb}.cell.blocked button{color:#8b4a35;font-weight:800}.cell.invalid{border-color:#aa4935}.legend{padding:13px 24px 20px;color:var(--muted);font-size:12px;display:flex;gap:15px;flex-wrap:wrap}.dot{display:inline-block;width:9px;height:9px;border-radius:3px;background:#b6d9b5;margin-right:5px}
+.result .head{padding-bottom:17px}.summary{margin:0 19px;padding:17px 20px;border-radius:12px;background:#164a36;color:#f4fbeb;overflow-wrap:anywhere}.summary .label{font-size:13px;color:#c5dfcb}.number{display:block;font-size:clamp(26px,4vw,48px);font-weight:800;line-height:1.12;letter-spacing:-.045em;margin:4px 0}.summary small{color:#c5dfcb}.summary.warn{background:#f7eddf;color:#653c26}.summary.warn .label,.summary.warn small{color:#704733}.summary.warn .number{font-size:25px}.resultbody{padding:14px 20px 20px}.assign{width:100%;border-collapse:collapse;font-size:13px}.assign th,.assign td{text-align:left;padding:9px 4px;border-bottom:1px solid var(--line);overflow-wrap:anywhere}.assign th{color:var(--muted);font-weight:600}.assign th:last-child,.assign td:last-child{text-align:right}.assign td:last-child{font-weight:750}.note{color:var(--muted);margin:0;overflow-wrap:anywhere}.copy-status{color:var(--green);font-size:12px;margin:8px 0 0}.copy-status:empty{display:none}footer{color:var(--muted);font-size:12px;padding:24px 0 32px}[hidden]{display:none!important}.manual{display:block;width:100%;min-height:100px;margin-top:10px}
+@media(max-width:850px){.layout{grid-template-columns:1fr}.hero{padding:36px 0 25px;align-items:start;flex-direction:column;gap:17px}}@media(max-width:480px){.wrap{width:calc(100% - 24px)}.head{padding:16px}.scroll{margin:0 12px}.legend{padding:12px}.summary{margin:0 12px}.resultbody{padding:12px}.matrix th,.matrix td{padding:5px}.privacy{font-size:11px}.hero h1{letter-spacing:-.055em}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/task-assignment-cost-calculator/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="任务分配最低成本计算器｜一对一最优分配">
+<meta property="og:description" content="填写人员与任务的工时或费用矩阵，即时计算一对一最低成本分配，定位无法同时覆盖的任务，并复制分配表。支持离线使用。">
+<meta property="og:url" content="https://yyh12366.github.io/tools/task-assignment-cost-calculator/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="任务分配最低成本计算器｜一对一最优分配">
+<meta name="twitter:description" content="填写人员与任务的工时或费用矩阵，即时计算一对一最低成本分配，定位无法同时覆盖的任务，并复制分配表。支持离线使用。">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<header class="bar"><div class="wrap"><span class="mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span>效率工具</span><span class="privacy">离线可用 · 输入仅在当前页面</span></div></header>
+<main class="wrap">
+<section class="hero"><div><h1>任务分配最低成本计算器</h1><p>为每项任务安排一名不同的人员，自动找出总工时或总费用最低的方案。</p></div><div class="switch" role="group" aria-label="示例类型"><button type="button" data-mode="time" aria-pressed="true">最少工时</button><button type="button" data-mode="price" aria-pressed="false">最低费用</button></div></section>
+<div class="layout">
+<section class="card" aria-labelledby="matrix-title"><div class="head"><div class="headrow"><div><h2 id="matrix-title">成本矩阵</h2><p id="matrix-help" class="sub"></p></div><button class="btn" id="sample" type="button">加载样例</button></div><div class="controls" id="dimensions"></div></div>
+<div class="scroll" tabindex="0" role="region" aria-label="成本矩阵，可横向滚动"><table class="matrix" id="matrix"></table></div><div class="legend"><span><i class="dot"></i>最优分配</span><span>点 × 切换不可承担</span><span>空白按不可承担计算</span></div></section>
+<section class="card result" aria-labelledby="result-title"><div class="head headrow"><div><h2 id="result-title">分配结果</h2><p class="sub">随矩阵实时更新</p></div><button class="btn" type="button" id="copy">复制分配表</button></div><div id="summary" class="summary" role="status" aria-atomic="true"></div><div class="resultbody"><div id="detail"></div><p id="copy-status" class="copy-status" role="status"></p><textarea class="manual" id="manual" aria-label="可手动复制的分配表" readonly hidden></textarea></div></section>
+</div><footer>仅使用人员编号、任务编号和模拟成本。输入不会上传或保存。</footer>
+</main>
+<script>
+'use strict';
+const samples = {
+  time: { unit: '小时', values: [[6,3,8,7],[5,7,4,6],[9,5,2,8],[4,6,7,3],[7,4,6,5]], blocked: [[0,2],[4,0]] },
+  price: { unit: '元', values: [[120,85,160,140],[90,135,105,115],[150,95,80,145],[110,125,130,75],[140,100,115,90]], blocked: [[1,3],[3,0]] }
+};
+const limit = 20;
+const byId = id => document.getElementById(id);
+const matrix = byId('matrix');
+const manual = byId('manual');
+const person = index => '人员 ' + String(index + 1).padStart(2, '0');
+const task = index => '任务 ' + String(index + 1).padStart(2, '0');
+let mode = 'time', rows = 0, columns = 0, cells = [], copyText = '', revision = 0;
+
+// Fixed-point arithmetic keeps decimal costs and equality comparisons exact.
+const decimal = /^\d{1,15}(?:\.\d{1,6})?$/;
+const scale = 1000000n;
+function parseCost(value) {
+  const [whole, fraction = ''] = value.split('.');
+  return BigInt(whole) * scale + BigInt(fraction.padEnd(6, '0'));
+}
+function formatCost(value) {
+  const fraction = String(value % scale).padStart(6, '0').replace(/0+$/, '');
+  return String(value / scale) + (fraction ? '.' + fraction : '');
+}
+
+function optimize(costs, peopleCount) {
+  const taskCount = costs[0].length;
+  const source = taskCount + peopleCount, sink = source + 1;
+  const graph = Array.from({length: sink + 1}, () => []);
+  function add(from, to, cost) {
+    const edge = {to, cost, capacity: 1, reverse: graph[to].length};
+    graph[to].push({to: from, cost: -cost, capacity: 0, reverse: graph[from].length});
+    graph[from].push(edge);
+    return edge;
+  }
+  const options = Array.from({length: taskCount}, () => []);
+  for (let t = 0; t < taskCount; t++) {
+    add(source, t, 0n);
+    costs.forEach((row, p) => {
+      if (row[t] !== null) options[t].push({p, edge: add(t, taskCount + p, row[t])});
+    });
+  }
+  for (let p = 0; p < peopleCount; p++) add(taskCount + p, sink, 0n);
+
+  // Shortest augmenting paths allow earlier assignments to be reassigned.
+  let covered = 0, total = 0n;
+  while (covered < taskCount) {
+    const distance = Array(graph.length).fill(null);
+    const previous = Array(graph.length);
+    distance[source] = 0n;
+    for (let pass = 1; pass < graph.length; pass++) {
+      let changed = false;
+      graph.forEach((edges, from) => {
+        if (distance[from] === null) return;
+        edges.forEach(edge => {
+          if (!edge.capacity) return;
+          const candidate = distance[from] + edge.cost;
+          if (distance[edge.to] === null || candidate < distance[edge.to]) {
+            distance[edge.to] = candidate;
+            previous[edge.to] = {from, edge};
+            changed = true;
+          }
+        });
+      });
+      if (!changed) break;
+    }
+    if (distance[sink] === null) {
+      // Reachable tasks share too few eligible people to cover the whole set.
+      const conflict = options.map((_, t) => t).filter(t => distance[t] !== null);
+      const eligible = new Set(conflict.flatMap(t => options[t].map(option => option.p)));
+      return {covered, conflict, eligible: eligible.size};
+    }
+    for (let node = sink; node !== source;) {
+      const {from, edge} = previous[node];
+      edge.capacity = 0;
+      graph[node][edge.reverse].capacity = 1;
+      node = from;
+    }
+    total += distance[sink];
+    covered++;
+  }
+  return {total, pairs: options.map(list => list.find(option => !option.edge.capacity).p)};
+}
+
+function draw() {
+  byId('matrix-help').textContent = '每格填写非负数字（' + samples[mode].unit + '），最多 6 位小数。';
+  byId('dimensions').innerHTML = [
+    ['人员', 'rows', rows], ['任务', 'columns', columns]
+  ].map(([label, dimension, count]) =>
+    '<div class="step"><span>' + label + '</span><button type="button" data-size="' + dimension +
+    '" data-delta="-1" aria-label="减少' + label + '"' + (count === 1 ? ' disabled' : '') +
+    '>−</button><output aria-label="' + label + '数">' + count + '</output><button type="button" data-size="' +
+    dimension + '" data-delta="1" aria-label="增加' + label + '"' + (count === limit ? ' disabled' : '') +
+    '>+</button></div>').join('');
+  const header = Array.from({length: columns}, (_, t) => '<th scope="col">' + task(t) + '</th>').join('');
+  const body = cells.map((row, p) => '<tr><th scope="row">' + person(p) + '</th>' +
+    row.map((_, t) => {
+      const name = person(p) + ' · ' + task(t);
+      return '<td><div class="cell"><input type="text" inputmode="decimal" autocomplete="off" spellcheck="false" aria-label="' +
+        name + '成本"><button type="button" aria-label="' + name + '不可承担" aria-pressed="false">×</button></div></td>';
+    }).join('') + '</tr>').join('');
+  matrix.innerHTML = '<thead><tr><th scope="col">人员 / 任务</th>' + header + '</tr></thead><tbody>' + body + '</tbody>';
+  matrix.querySelectorAll('.cell').forEach((element, index) => {
+    const entry = cells[Math.floor(index / columns)][index % columns];
+    const [input, toggle] = element.children;
+    entry.element = element;
+    input.value = entry.value;
+    function sync() {
+      element.classList.toggle('blocked', entry.blocked);
+      input.disabled = entry.blocked;
+      toggle.setAttribute('aria-pressed', entry.blocked);
+      input.placeholder = entry.blocked ? '—' : '';
+      input.value = entry.blocked ? '' : entry.value;
+    }
+    input.addEventListener('input', () => { entry.value = input.value; update(); });
+    toggle.addEventListener('click', () => { entry.blocked = !entry.blocked; sync(); update(); });
+    sync();
+  });
+  update();
+}
+
+function loadSample(nextMode) {
+  mode = nextMode;
+  const sample = samples[mode];
+  rows = sample.values.length;
+  columns = sample.values[0].length;
+  cells = sample.values.map((row, p) => row.map((value, t) => ({
+    value: String(value), blocked: sample.blocked.some(([r, c]) => r === p && c === t)
+  })));
+  document.querySelectorAll('[data-mode]').forEach(button =>
+    button.setAttribute('aria-pressed', button.dataset.mode === mode));
+  draw();
+}
+
+function update() {
+  revision++;
+  copyText = '';
+  manual.hidden = true;
+  manual.value = '';
+  byId('copy-status').textContent = '';
+  const summary = byId('summary'), detail = byId('detail'), copy = byId('copy');
+  copy.disabled = true;
+  summary.classList.add('warn');
+  detail.replaceChildren();
+  const invalid = [];
+  const costs = cells.map((row, p) => row.map((entry, t) => {
+    const value = entry.value.trim();
+    const bad = !entry.blocked && value !== '' && !decimal.test(value);
+    entry.element.classList.toggle('invalid', bad);
+    entry.element.classList.remove('chosen');
+    entry.element.firstElementChild.setAttribute('aria-invalid', bad);
+    if (bad) invalid.push(person(p) + ' · ' + task(t));
+    return bad || entry.blocked || value === '' ? null : parseCost(value);
+  }));
+  if (invalid.length) {
+    summary.innerHTML = '<span class="number">请修正成本</span><small>请输入非负数字，整数最多 15 位，小数最多 6 位。</small>';
+    detail.innerHTML = '<p class="note">' + invalid.join('、') + '</p>';
+    return;
+  }
+  const result = optimize(costs, rows);
+  if (!result.pairs) {
+    const reason = rows < columns ? '人数不足，每人最多承担一项任务。' : '当前限制导致任务无法全部覆盖。';
+    summary.innerHTML = '<span class="label">最多覆盖 ' + result.covered + ' / ' + columns +
+      ' 项任务</span><span class="number">无可行分配</span><small>' + reason + '</small>';
+    detail.innerHTML = '<p class="note"><strong>无法同时覆盖的任务</strong><br>' +
+      result.conflict.map(task).join('、') + '<br>这 ' + result.conflict.length + ' 项任务合计仅有 ' +
+      result.eligible + ' 名可承担人员。</p>';
+    return;
+  }
+  const unit = samples[mode].unit;
+  summary.classList.remove('warn');
+  summary.innerHTML = '<span class="label">' + (mode === 'time' ? '最低总工时' : '最低总费用') +
+    '</span><span class="number">' + formatCost(result.total) + '</span><small>' + unit +
+    ' · 已覆盖全部 ' + columns + ' 项任务</small>';
+  const headers = ['任务', '人员', '成本（' + unit + '）'];
+  const assignments = result.pairs.map((p, t) => {
+    cells[p][t].element.classList.add('chosen');
+    return [task(t), person(p), formatCost(costs[p][t])];
+  });
+  detail.innerHTML = '<table class="assign" aria-label="最优分配表"><thead><tr>' +
+    headers.map(label => '<th scope="col">' + label + '</th>').join('') + '</tr></thead><tbody>' +
+    assignments.map(row => '<tr>' + row.map(value => '<td>' + value + '</td>').join('') + '</tr>').join('') +
+    '</tbody></table>';
+  copyText = [headers, ...assignments, ['合计', '', formatCost(result.total)]]
+    .map(row => row.join('\t')).join('\n');
+  copy.disabled = false;
+}
+
+byId('dimensions').addEventListener('click', event => {
+  const button = event.target.closest('button[data-size]');
+  if (!button) return;
+  const {size, delta} = button.dataset;
+  if (size === 'rows') rows += Number(delta);
+  else columns += Number(delta);
+  cells = Array.from({length: rows}, (_, p) => Array.from({length: columns}, (_, t) =>
+    cells[p]?.[t] ?? {value: '', blocked: false}));
+  draw();
+  (byId('dimensions').querySelector('[data-size="' + size + '"][data-delta="' + delta + '"]:enabled') ??
+    byId('dimensions').querySelector('[data-size="' + size + '"]:enabled')).focus();
+});
+document.querySelectorAll('[data-mode]').forEach(button => button.addEventListener('click', () => {
+  if (button.dataset.mode !== mode) loadSample(button.dataset.mode);
+}));
+byId('sample').addEventListener('click', () => loadSample(mode));
+byId('copy').addEventListener('click', async () => {
+  const value = copyText, snapshot = revision;
+  let copied = false;
+  try {
+    await navigator.clipboard.writeText(value);
+    copied = true;
+  } catch {
+    if (snapshot !== revision) return;
+    manual.value = value;
+    manual.hidden = false;
+    manual.select();
+    try { copied = document.execCommand('copy'); } catch { copied = false; }
+  }
+  if (snapshot !== revision) return;
+  manual.hidden = copied;
+  if (!copied) { manual.focus(); manual.select(); }
+  else byId('copy').focus();
+  byId('copy-status').textContent = copied ? '分配表已复制。' : '请复制下方已选中的分配表。';
+});
+loadSample(mode);
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/annual-leave-bridge-planner/"><span class="ghub-tag">Tools</span><span>年假怎么拼周末？连休排期计算器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/text-byte-counter/"><span class="ghub-tag">Tools</span><span>UTF-8 字节与字符计数器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/subtitle-offset-drift-fixer/"><span class="ghub-tag">Tools</span><span>SRT与VTT字幕时间轴校正工具</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>

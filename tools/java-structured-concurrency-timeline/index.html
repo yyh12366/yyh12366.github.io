@@ -1,0 +1,328 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Java 结构化并发超时与取消模拟器</title>
+<meta name="description" content="交互演练 Java 结构化并发：配置子任务、成功策略和总超时，逐步观察结果、取消请求与子任务退出。纯静态，可离线使用。">
+<style>
+:root{color-scheme:light;--paper:#f4f3ed;--card:#fffefa;--ink:#172540;--muted:#526078;--line:#d9dce2;--blue:#234ace;--soft:#e8edff;--green:#18614e;--red:#a03332;--mono:ui-monospace,SFMono-Regular,Consolas,monospace}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.55 system-ui,sans-serif}button,input,select{font:inherit;color:inherit}button{cursor:pointer}button:disabled{cursor:default;opacity:.55}button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #5579f1;outline-offset:2px}
+.shell{max-width:1216px;margin:auto;padding-inline:32px}.mast{border-bottom:1px solid var(--line)}.mast .shell{height:60px;display:flex;align-items:center;justify-content:space-between;gap:12px}.brand{display:flex;align-items:center;gap:10px;font-weight:800}.mark{display:grid;place-items:center;width:32px;height:32px;background:var(--blue);color:white;border-radius:8px;font:700 16px var(--mono)}.local{color:var(--muted);font-size:13px}.local::before{content:'';display:inline-block;width:7px;height:7px;border-radius:50%;background:#298569;margin-right:8px}
+.hero{display:grid;grid-template-columns:1fr 220px;align-items:center;padding-block:40px 32px;gap:24px}h1,h2,p{margin:0}h1{font-size:clamp(30px,4.7vw,57px);line-height:1.1;letter-spacing:-.055em}h1 span{color:var(--blue)}.hero p{color:var(--muted);margin-top:15px}.diagram{display:grid;grid-template-columns:repeat(12,1fr);grid-template-rows:repeat(3,14px);gap:10px 0;background:radial-gradient(#a9b3cd 1px,transparent 1px) 0 0/12px 12px;padding:19px 12px;border:1px solid var(--line);border-radius:12px}.diagram i{border-radius:4px;background:var(--blue)}.diagram i:nth-child(1){grid-column:1/8}.diagram i:nth-child(2){grid-column:3/12;background:#9caef4}.diagram i:nth-child(3){grid-column:5/10;background:#c1ccff}
+.presets{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:16px}.presets strong{margin-right:5px;font-size:13px}.pill,button{border:1px solid var(--line);border-radius:8px;background:var(--card);padding:7px 12px;font-weight:650;font-size:13px}.pill[aria-pressed=true]{color:var(--blue);border-color:#9faff1;background:var(--soft)}button:hover:not(:disabled){border-color:var(--blue)}
+.workspace{display:grid;grid-template-columns:minmax(0, .94fr) minmax(0,1.06fr);gap:16px;align-items:start}.panel{background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden;box-shadow:0 5px 18px #17254008}.panel-head{padding:18px 20px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:8px}h2{font-size:19px}.inner{padding:18px 20px}.fields{display:grid;grid-template-columns:1fr 1fr;gap:12px}.field{display:grid;gap:5px;font-size:13px;font-weight:700}input[type=number],select{width:100%;min-width:0;background:#fff;border:1px solid #c9cfdb;border-radius:7px;padding:7px 8px;font-size:14px}table{width:100%;table-layout:fixed;border-collapse:collapse;margin-top:18px}th,td{text-align:left;padding:7px 3px}th{font-size:12px;color:var(--muted);font-weight:650}th:first-child{width:19%}td{border-top:1px solid #ecedf1}.task{display:flex;align-items:center;gap:4px;font:700 13px var(--mono)}.task input{accent-color:var(--blue);width:16px;height:16px;margin:2px}.hint{font-size:12px;color:var(--muted);margin-top:10px}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}.primary{background:var(--blue);border-color:var(--blue);color:#fff}.primary:hover:not(:disabled){background:#1939ab}
+.metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.metric{background:#f1f3fa;border-radius:9px;padding:9px 10px;min-width:0}.metric small{display:block;color:var(--muted);font-size:12px}.metric strong{display:block;margin-top:2px;font-size:15px;overflow-wrap:anywhere}.metric strong.time{font-family:var(--mono)}.rail{margin:13px 0 0;padding:0;list-style:none;max-height:380px;overflow:auto;scrollbar-gutter:stable}.rail li{display:grid;grid-template-columns:83px 1fr;gap:10px;align-items:start;padding:8px 7px;border-top:1px solid #ebedf3;font-size:13px;overflow-wrap:anywhere}.rail li.current{background:var(--soft);border-radius:6px}.rail time{font:12px/1.8 var(--mono);color:var(--muted)}.kind{font-weight:750;margin-right:6px}.kind-success{color:var(--green)}.kind-cancel,.kind-failure,.kind-timeout{color:var(--red)}.empty{margin:13px 0 0;border:1px dashed #c9cfdb;border-radius:8px;padding:18px 12px;color:var(--muted);font-size:13px}.notice{font-size:12px;color:var(--muted);min-height:1.55em;margin-top:7px;overflow-wrap:anywhere}textarea{width:100%;min-height:110px;margin-top:6px}.foot{padding-block:18px 28px;color:var(--muted);font-size:13px}
+@media(max-width:850px){.workspace{grid-template-columns:1fr}.hero{grid-template-columns:1fr 145px}}@media(max-width:540px){.shell{padding-inline:14px}.hero{grid-template-columns:1fr;padding-block:28px 20px}.diagram{display:none}.panel-head,.inner{padding:14px 10px}.metric{padding-inline:7px}.rail li{grid-template-columns:70px 1fr;gap:5px}.task{gap:2px}button{min-height:38px}.mast .shell{height:53px}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/java-structured-concurrency-timeline/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="Java 结构化并发超时与取消模拟器">
+<meta property="og:description" content="交互演练 Java 结构化并发：配置子任务、成功策略和总超时，逐步观察结果、取消请求与子任务退出。纯静态，可离线使用。">
+<meta property="og:url" content="https://yyh12366.github.io/tools/java-structured-concurrency-timeline/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="Java 结构化并发超时与取消模拟器">
+<meta name="twitter:description" content="交互演练 Java 结构化并发：配置子任务、成功策略和总超时，逐步观察结果、取消请求与子任务退出。纯静态，可离线使用。">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<header class="mast"><div class="shell"><div class="brand"><span class="mark" aria-hidden="true">J</span> Java 并发实验室</div><span class="local">离线模拟</span></div></header>
+<main class="shell">
+<section class="hero">
+<div><h1>Java 结构化并发<br><span>超时与取消模拟器</span></h1><p>调整子任务的耗时与结果，逐步观察作用域何时得出结论、何时等到所有子任务退出。</p></div>
+<div class="diagram" aria-hidden="true"><i></i><i></i><i></i></div>
+</section>
+<nav class="presets" aria-label="预置案例">
+<strong>预置案例</strong>
+<button class="pill" type="button" data-case="failure" aria-pressed="true">单任务失败</button>
+<button class="pill" type="button" data-case="timeout" aria-pressed="false">整体超时</button>
+<button class="pill" type="button" data-case="delayed" aria-pressed="false">延迟响应取消</button>
+</nav>
+<div class="workspace">
+<section class="panel" aria-labelledby="config-title">
+<div class="panel-head"><h2 id="config-title">模拟配置</h2></div>
+<form class="inner" id="config" autocomplete="off">
+<div class="fields">
+<label class="field">成功策略<select id="policy"><option value="all">全部成功</option><option value="first">首个成功</option></select></label>
+<label class="field">总超时（ms）<input id="deadline" type="number" min="1" max="999999" step="1" required></label>
+</div>
+<table aria-label="子任务配置">
+<thead><tr><th scope="col">启用</th><th scope="col">耗时 ms</th><th scope="col">结果</th><th scope="col">取消延迟 ms</th></tr></thead>
+<tbody id="tasks"></tbody>
+</table>
+<p class="hint">取消延迟从收到取消请求起算。计划返回与总超时同刻时，先处理返回，再判断是否超时。</p>
+<div class="actions"><button class="primary" type="submit">生成时间线</button><button type="button" id="reset">重置</button></div>
+<div class="notice" id="form-status" role="status"></div>
+</form>
+</section>
+<section class="panel" aria-labelledby="timeline-title">
+<div class="panel-head"><h2 id="timeline-title">事件时间线</h2><button type="button" id="copy" disabled>复制事件摘要</button></div>
+<div class="inner">
+<div class="metrics">
+<div class="metric"><small>模拟时刻</small><strong class="time" id="time">0 ms</strong></div>
+<div class="metric"><small>策略结论</small><strong id="outcome">待开始</strong></div>
+<div class="metric"><small>查看进度</small><strong class="time" id="progress">0 / 0</strong></div>
+</div>
+<div class="actions"><button type="button" id="previous" disabled>上一步</button><button type="button" class="primary" id="next" disabled>下一步</button><button type="button" id="all-events" disabled>查看全部</button></div>
+<p class="empty" id="empty">生成时间线后，用「下一步」逐条查看事件。</p>
+<ol class="rail" id="events" aria-label="按时间排序的事件"></ol>
+<div class="notice" id="step-status" role="status"></div>
+<div class="notice" id="copy-status" role="status" hidden></div>
+<textarea id="copy-fallback" aria-label="可手动复制的事件摘要" readonly hidden></textarea>
+</div>
+</section>
+</div>
+<p class="foot">这是 Java 结构化并发的教学模型。取消需要子任务配合，作用域必须等所有子任务退出后才能关闭。所有输入仅用于当前页面模拟。</p>
+</main>
+<script>
+'use strict';
+const byId = (id) => document.getElementById(id);
+const presets = {
+  failure: { policy: 'all', deadline: 900, tasks: [[200, 'success', 0], [380, 'failure', 0], [700, 'success', 80]] },
+  timeout: { policy: 'all', deadline: 460, tasks: [[240, 'success', 0], [620, 'success', 60], [920, 'success', 120]] },
+  delayed: { policy: 'first', deadline: 550, tasks: [[160, 'failure', 0], [320, 'success', 0], [790, 'success', 480]] }
+};
+const labels = {
+  start: '启动', success: '返回成功', failure: '返回失败', exit: '子任务退出',
+  decision: '策略结论', timeout: '总超时', cancel: '请求取消', close: '作用域关闭'
+};
+
+function simulate({ policy, deadline, tasks }) {
+  const ordered = tasks.map((task) => ({ ...task, done: false }))
+    .sort((a, b) => a.duration - b.duration || a.id - b.id);
+  const events = [];
+  const add = (at, kind, detail) => events.push({ at, kind, detail });
+  let conclusion;
+  let decisionTime;
+  let remaining = ordered.length;
+  const decide = (at, outcome, reason) => {
+    conclusion = outcome;
+    decisionTime = at;
+    events.push({ at, kind: outcome === '超时' ? 'timeout' : 'decision', detail: reason, outcome });
+  };
+  for (const task of tasks) add(0, 'start', task.name);
+  const batches = Map.groupBy ? Map.groupBy(ordered, (task) => task.duration) : new Map(
+    ordered.map(({ duration }) => [duration, ordered.filter((task) => task.duration === duration)])
+  );
+  for (const [at, batch] of batches) {
+    if (at > deadline) break;
+    for (const task of batch) {
+      task.done = true;
+      remaining--;
+      add(at, task.result, task.name);
+      add(at, 'exit', task.name);
+    }
+    const decisive = batch.find((task) => task.result === (policy === 'all' ? 'failure' : 'success'));
+    if (decisive) {
+      decide(at, policy === 'all' ? '失败' : '成功', policy === 'all'
+        ? decisive.name + ' 失败，全部成功已不可达'
+        : decisive.name + ' 成为首个成功的子任务');
+    } else if (!remaining) {
+      decide(at, policy === 'all' ? '成功' : '失败', policy === 'all'
+        ? '全部子任务成功'
+        : '所有子任务均失败');
+    }
+    if (conclusion) break;
+  }
+  if (!conclusion) decide(deadline, '超时', '到达截止时刻，策略仍未得出结论');
+  const pending = ordered.filter((task) => !task.done).sort((a, b) => a.id - b.id);
+  for (const task of pending) add(decisionTime, 'cancel', task.name + ' · 响应延迟 ' + task.delay + ' ms');
+  let closeTime = decisionTime;
+  for (const task of pending.sort((a, b) => a.delay - b.delay || a.id - b.id)) {
+    closeTime = decisionTime + task.delay;
+    add(closeTime, 'exit', task.name + ' · 响应取消');
+  }
+  add(closeTime, 'close', '所有子任务均已退出');
+  return events;
+}
+
+const rows = Array.from({ length: 4 }, (_, id) => {
+  const name = '任务 ' + 'ABCD'[id];
+  const row = document.createElement('tr');
+  row.innerHTML = '<td><label class="task"><input type="checkbox" aria-label="启用' + name + '">' +
+    'ABCD'[id] + '</label></td>' +
+    '<td><input type="number" min="0" max="999999" step="1" required aria-label="' + name + '耗时（毫秒）"></td>' +
+    '<td><select aria-label="' + name + '结果"><option value="success">成功</option><option value="failure">失败</option></select></td>' +
+    '<td><input type="number" min="0" max="999999" step="1" required aria-label="' + name + '取消延迟（毫秒）"></td>';
+  byId('tasks').append(row);
+  const [enabled, duration, result, delay] = row.querySelectorAll('input, select');
+  return { id, name, enabled, duration, result, delay };
+});
+const presetButtons = [...document.querySelectorAll('[data-case]')];
+let events = [];
+let cursor = 0;
+
+function updateRow(row) {
+  for (const control of [row.duration, row.result, row.delay]) control.disabled = !row.enabled.checked;
+}
+
+function clearCopy() {
+  byId('copy-status').hidden = true;
+  byId('copy-status').textContent = '';
+  byId('copy-fallback').hidden = true;
+  byId('copy-fallback').value = '';
+}
+
+function render() {
+  const visible = events.slice(0, cursor);
+  const current = visible[visible.length - 1];
+  const conclusion = visible.find((event) => event.outcome);
+  byId('time').textContent = (current?.at ?? 0) + ' ms';
+  byId('outcome').textContent = conclusion?.outcome ?? (cursor ? '进行中' : '待开始');
+  byId('progress').textContent = cursor + ' / ' + events.length;
+  byId('previous').disabled = cursor === 0;
+  byId('next').disabled = cursor === events.length;
+  byId('all-events').disabled = cursor === events.length;
+  byId('copy').disabled = events.length === 0;
+  byId('empty').hidden = cursor > 0;
+  byId('empty').textContent = events.length
+    ? '已生成 ' + events.length + ' 条事件。点击「下一步」开始演练。'
+    : '生成时间线后，用「下一步」逐条查看事件。';
+  const list = byId('events');
+  list.replaceChildren();
+  for (const event of visible) {
+    const item = document.createElement('li');
+    const time = document.createElement('time');
+    time.dateTime = 'PT' + event.at / 1000 + 'S';
+    time.textContent = event.at + ' ms';
+    const content = document.createElement('span');
+    const kind = document.createElement('span');
+    kind.className = 'kind kind-' + event.kind;
+    kind.textContent = labels[event.kind];
+    content.append(kind, event.detail);
+    item.append(time, content);
+    if (event === current) {
+      item.className = 'current';
+      item.setAttribute('aria-current', 'step');
+    }
+    list.append(item);
+  }
+  list.scrollTop = list.scrollHeight;
+  byId('step-status').textContent = current
+    ? '第 ' + cursor + ' 步，' + current.at + ' ms，' + labels[current.kind] + '，' + current.detail
+    : '';
+}
+
+function invalidate(message = '') {
+  events = [];
+  cursor = 0;
+  byId('form-status').textContent = message;
+  clearCopy();
+  render();
+}
+
+function loadPreset(key) {
+  const preset = presets[key];
+  byId('policy').value = preset.policy;
+  byId('deadline').value = preset.deadline;
+  for (const row of rows) {
+    const [duration, result, delay] = preset.tasks[row.id] ?? [1000, 'success', 0];
+    row.enabled.checked = row.id < preset.tasks.length;
+    row.duration.value = duration;
+    row.result.value = result;
+    row.delay.value = delay;
+    updateRow(row);
+  }
+  for (const button of presetButtons) button.setAttribute('aria-pressed', String(button.dataset.case === key));
+  invalidate();
+}
+
+for (const button of presetButtons) button.addEventListener('click', () => loadPreset(button.dataset.case));
+byId('reset').addEventListener('click', () => loadPreset('failure'));
+byId('config').addEventListener('input', () => {
+  for (const row of rows) updateRow(row);
+  for (const button of presetButtons) button.setAttribute('aria-pressed', 'false');
+  invalidate(events.length ? '配置已修改，请重新生成时间线。' : '');
+});
+byId('config').addEventListener('submit', (event) => {
+  event.preventDefault();
+  const tasks = rows.filter((row) => row.enabled.checked).map((row) => ({
+    id: row.id, name: row.name, duration: row.duration.valueAsNumber,
+    result: row.result.value, delay: row.delay.valueAsNumber
+  }));
+  if (!tasks.length) {
+    byId('form-status').textContent = '请至少启用一个子任务。';
+    rows[0].enabled.focus();
+    return;
+  }
+  events = simulate({ policy: byId('policy').value, deadline: byId('deadline').valueAsNumber, tasks });
+  cursor = 0;
+  clearCopy();
+  byId('form-status').textContent = '时间线已生成。';
+  render();
+});
+byId('previous').addEventListener('click', () => { cursor--; render(); });
+byId('next').addEventListener('click', () => { cursor++; render(); });
+byId('all-events').addEventListener('click', () => { cursor = events.length; render(); });
+
+byId('copy').addEventListener('click', async () => {
+  const snapshot = events;
+  const strategy = byId('policy').selectedOptions[0].textContent;
+  const summary = [
+    'Java 结构化并发模拟 · ' + strategy + ' · 总超时 ' + byId('deadline').valueAsNumber + ' ms',
+    ...events.map(({ at, kind, detail }) => at + ' ms | ' + labels[kind] + ' | ' + detail)
+  ].join('\n');
+  let copied = false;
+  try {
+    await navigator.clipboard.writeText(summary);
+    copied = true;
+  } catch {
+    if (snapshot !== events) return;
+    const fallback = byId('copy-fallback');
+    fallback.hidden = false;
+    fallback.value = summary;
+    fallback.select();
+    try { copied = document.execCommand('copy'); } catch { /* 保留手动复制入口 */ }
+    if (copied) {
+      fallback.hidden = true;
+      byId('copy').focus();
+    }
+  }
+  if (snapshot !== events) return;
+  byId('copy-status').hidden = false;
+  byId('copy-status').textContent = copied ? '已复制完整事件摘要。' : '请复制下方已选中的事件摘要。';
+});
+
+loadPreset('failure');
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/curl-to-fetch/"><span class="ghub-tag">Tools</span><span>cURL 转 Fetch 离线转换器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/container-query-compare/"><span class="ghub-tag">Tools</span><span>容器查询与媒体查询对比页</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/csv-export-example/"><span class="ghub-tag">Tools</span><span>原生 JavaScript CSV 导出案例</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>
