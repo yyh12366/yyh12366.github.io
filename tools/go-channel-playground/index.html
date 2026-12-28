@@ -1,0 +1,269 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Go Channel 可视化演练器｜缓冲、阻塞与关闭</title>
+<meta name="description" content="离线逐步演练 Go Channel 的发送、接收与关闭，观察缓冲队列、goroutine 阻塞和接收返回的 value 与 ok。">
+<style>
+:root{color-scheme:dark;--bg:#101211;--panel:#181b19;--line:#343a33;--text:#edf0e9;--muted:#a7afa3;--accent:#d7fa75;--mono:ui-monospace,SFMono-Regular,Consolas,monospace}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.55 system-ui,sans-serif}button,select{font:inherit}button{cursor:pointer}button:disabled{cursor:default;opacity:.45}button:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.wrap{width:min(1160px,calc(100% - 48px));margin:auto}.mast{border-bottom:1px solid var(--line)}.mast .wrap{display:flex;align-items:center;justify-content:space-between;min-height:63px;gap:12px}.brand{display:flex;align-items:center;gap:10px;font:700 14px var(--mono)}.mark{display:grid;place-items:center;width:32px;height:32px;background:var(--accent);color:#1a2411;border-radius:8px}.offline,.mono{font-family:var(--mono)}.offline{font-size:12px;color:var(--muted)}.offline::before,.dot::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--accent);margin-right:8px;vertical-align:2px}
+.hero{padding:44px 0 26px}.hero h1{margin:0;font-size:clamp(31px,5.6vw,66px);letter-spacing:-.055em;line-height:1.13}.hero h1 span{color:var(--accent)}.hero p{color:var(--muted);margin:15px 0 0}
+.presets{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:20px}.preset{border:1px solid var(--line);background:var(--panel);color:var(--text);border-radius:10px;text-align:left;padding:12px 15px}.preset strong,.preset small{display:block}.preset small{color:var(--muted);margin-top:3px;font-size:12px}.preset[aria-pressed=true]{border-color:var(--accent);background:#252d1b}.preset[aria-pressed=true] strong{color:var(--accent)}.preset:hover{border-color:var(--accent)}
+.grid{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(0,1fr);gap:16px;align-items:start}.stack{display:grid;gap:16px}.panel{border:1px solid var(--line);border-radius:13px;background:var(--panel);padding:18px;min-width:0}.head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:15px}h2{font-size:16px;margin:0}.badge{font:12px var(--mono);color:var(--accent);border:1px solid #4b5b35;padding:5px 9px;border-radius:20px}.closed{color:#ffc08b;border-color:#72523e}.buffer{border:1px dashed #495144;border-radius:10px;background:#141714;padding:14px}.buffer-head{display:flex;justify-content:space-between;gap:10px;color:var(--muted);font-size:12px;margin-bottom:10px}.slots{display:flex;gap:7px;flex-wrap:wrap}.slot{display:grid;place-items:center;min-width:45px;height:42px;border:1px solid #3b4238;border-radius:6px;font:14px var(--mono);color:var(--muted)}.filled{background:var(--accent);border-color:var(--accent);color:#1a2411;font-weight:bold}.direct{color:var(--muted);font-size:13px;padding:8px 0}.actors{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;margin-top:12px}.actor{background:#202420;border:1px solid #363d34;border-radius:8px;padding:8px;min-width:0;overflow-wrap:anywhere}.actor b,.actor span{display:block}.actor b{font:700 13px var(--mono)}.actor span{font-size:12px;color:var(--muted);margin-top:5px}.actor[data-state=waiting] span{color:#ffd083}.actor[data-state=done] span{color:var(--accent)}.actor[data-state=panic] span{color:#ff9e8f}
+.controls,.manual{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.btn,select{border:1px solid #464e42;background:#222720;color:var(--text);border-radius:8px;padding:7px 11px;min-height:40px}.btn:hover:enabled{border-color:var(--accent)}.primary{color:#18220f;background:var(--accent);border-color:var(--accent);font-weight:750}.manual{border-top:1px solid var(--line);padding-top:13px;margin-top:13px}.manual label{color:var(--muted);font-size:13px}.manual select{padding:5px 8px}.note,.empty{color:var(--muted);font-size:13px;margin:10px 0 0}.steps{list-style:none;margin:0;padding:0;display:grid;gap:5px}.steps li{display:flex;gap:10px;align-items:center;padding:7px 8px;border:1px solid transparent;border-radius:7px;color:var(--muted);font-size:13px}.steps li[aria-current=step]{background:#252d1b;border-color:#465537;color:var(--accent)}.steps .num{min-width:24px;font:12px var(--mono)}.steps .done{color:var(--text)}.log{list-style:none;padding:0;margin:0;max-height:210px;overflow:auto;overflow-wrap:anywhere}.log li{border-top:1px solid var(--line);padding:7px 0;font:13px/1.55 var(--mono)}footer{color:var(--muted);font-size:12px;padding:19px 0 26px}
+@media(max-width:780px){.grid{grid-template-columns:1fr}.presets{grid-template-columns:repeat(2,1fr)}.hero{padding-top:30px}}@media(max-width:420px){.wrap{width:calc(100% - 28px)}.panel{padding:13px}.actors{grid-template-columns:repeat(2,1fr)}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/go-channel-playground/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="Go Channel 可视化演练器｜缓冲、阻塞与关闭">
+<meta property="og:description" content="离线逐步演练 Go Channel 的发送、接收与关闭，观察缓冲队列、goroutine 阻塞和接收返回的 value 与 ok。">
+<meta property="og:url" content="https://yyh12366.github.io/tools/go-channel-playground/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="Go Channel 可视化演练器｜缓冲、阻塞与关闭">
+<meta name="twitter:description" content="离线逐步演练 Go Channel 的发送、接收与关闭，观察缓冲队列、goroutine 阻塞和接收返回的 value 与 ok。">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<header class="mast"><div class="wrap"><div class="brand"><span class="mark" aria-hidden="true">↔</span> Go Channel Playground</div><span class="offline">离线可用</span></div></header>
+<main class="wrap">
+<div class="hero"><h1>Go Channel <span>可视化演练器</span></h1><p>逐步观察缓冲队列、goroutine 阻塞与关闭后的接收结果。</p></div>
+<nav class="presets" aria-label="演练预设" id="presets"></nav>
+<div class="grid">
+<div class="stack">
+<section class="panel" aria-labelledby="channel-title">
+<div class="head"><h2 id="channel-title">通道状态 <code class="mono">chan int</code></h2><span class="badge dot" id="status"></span></div>
+<div class="buffer"><div class="buffer-head"><span>缓冲队列 · FIFO</span><span id="usage" class="mono"></span></div><div id="slots" class="slots"></div></div>
+<div class="actors" id="actors" aria-label="goroutine 状态"></div>
+</section>
+<section class="panel" aria-labelledby="control-title">
+<div class="head"><h2 id="control-title">执行控制</h2></div>
+<div class="controls"><button class="btn primary" id="next" type="button">执行下一步 →</button><button class="btn" id="back" type="button">回退</button><button class="btn" id="reset" type="button">重置</button></div>
+<div class="manual"><label for="capacity">缓冲容量</label><select id="capacity"></select><button class="btn" id="send" type="button">发送</button><button class="btn" id="receive" type="button">接收</button><button class="btn" id="close" type="button">关闭</button></div>
+<p class="note">修改容量会新建通道。手动操作会暂停预设，重置后可从头播放。</p>
+</section>
+</div>
+<div class="stack">
+<section class="panel" aria-labelledby="steps-title"><div class="head"><h2 id="steps-title">预设执行顺序</h2><span class="badge" id="progress"></span></div><ol class="steps" id="steps"></ol><p class="note" id="hint"></p></section>
+<section class="panel" aria-labelledby="log-title"><div class="head"><h2 id="log-title">事件记录</h2></div><p class="empty" id="empty">执行一步后，这里会显示事件和接收结果。</p><ol id="log" class="log" aria-label="事件记录，最新在前"></ol><span id="announce" role="status" style="position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)"></span></section>
+</div>
+</div>
+<footer>演练采用固定操作顺序。发送者和接收者各有两个 goroutine，发送值按 10、20、30 循环。</footer>
+</main>
+<script>
+'use strict';
+const presets = [
+  {name:'无缓冲交接', subtitle:'容量 0 · 发送等待接收', capacity:0, steps:['send','receive'], hint:'发送和接收直接交接，值不会进入缓冲队列。'},
+  {name:'缓冲写满', subtitle:'容量 1 · 写满后阻塞', capacity:1, steps:['send','send','receive','receive'], hint:'读出队首后，等待中的发送者将值放入腾出的槽位。'},
+  {name:'关闭后读完', subtitle:'容量 2 · 观察 ok 变化', capacity:2, steps:['send','send','close','receive','receive','receive'], hint:'先读完已有值，再得到 int 的零值和 ok=false。'},
+  {name:'向已关闭通道发送', subtitle:'容量 1 · 触发 panic', capacity:1, steps:['close','send'], hint:'关闭后的发送会触发 panic，演练会将它记录在发送者的状态中。'}
+];
+const values = [10,20,30];
+const byId = id => document.getElementById(id);
+const labels = {send:'发送', receive:'接收', close:'关闭'};
+let selected = 0;
+let state;
+let history = [];
+function fresh(capacity, custom = false) {
+  return {capacity, custom, position:0, manual:false, closed:false, queue:[], senders:[], receivers:[],
+    serial:0, turns:{send:0, receive:0}, actors:Object.fromEntries(
+      ['S1','S2','R1','R2'].map(id => [id,{status:'idle', text:'就绪'}])), log:[]};
+}
+function setActor(id,status,text) {
+  state.actors[id] = {status,text};
+}
+function record(text) {
+  state.log.unshift(text);
+}
+function deliver(id,value,ok) {
+  const result = 'value=' + value + ', ok=' + ok;
+  setActor(id,'done',result);
+  record(id + ' ← ' + result);
+}
+function panic(id) {
+  setActor(id,'panic','panic');
+  record(id + ' · panic: send on closed channel');
+}
+function available(kind) {
+  const prefix = kind === 'send' ? 'S' : 'R';
+  const offset = state.turns[kind] % 2;
+  return [offset,1-offset].map(i => prefix + (i+1)).find(id =>
+    !['waiting','panic'].includes(state.actors[id].status));
+}
+function perform(kind, scripted = false) {
+  const id = kind === 'close' ? null : available(kind);
+  if (kind !== 'close' && !id) return;
+  history.push(JSON.stringify(state));
+  if (scripted) state.position++;
+  else state.manual = true;
+
+  if (kind === 'close') {
+    if (state.closed) {
+      record('close(ch) · panic: close of closed channel');
+    } else {
+      state.closed = true;
+      record('close(ch) · 通道已关闭');
+      state.senders.splice(0).forEach(waiter => panic(waiter.id));
+      state.receivers.splice(0).forEach(waiter => deliver(waiter,0,false));
+    }
+  } else if (kind === 'send') {
+    state.turns.send++;
+    const value = values[state.serial++ % values.length];
+    if (state.closed) {
+      panic(id);
+    } else if (state.receivers.length) {
+      const receiver = state.receivers.shift();
+      setActor(id,'done','已交接 ' + value);
+      record(id + ' → ' + receiver + ' · 直接交接');
+      deliver(receiver,value,true);
+    } else if (state.queue.length < state.capacity) {
+      state.queue.push(value);
+      setActor(id,'done','已入队 ' + value);
+      record(id + ' → 缓冲队列 · ' + value);
+    } else {
+      state.senders.push({id,value});
+      setActor(id,'waiting','等待发送 ' + value);
+      record(id + ' · 发送 ' + value + ' 阻塞');
+    }
+  } else {
+    state.turns.receive++;
+    if (state.queue.length) {
+      deliver(id,state.queue.shift(),true);
+      if (state.senders.length) {
+        const sender = state.senders.shift();
+        state.queue.push(sender.value);
+        setActor(sender.id,'done','已入队 ' + sender.value);
+        record(sender.id + ' → 缓冲队列 · ' + sender.value + '（解除阻塞）');
+      }
+    } else if (state.senders.length) {
+      const sender = state.senders.shift();
+      setActor(sender.id,'done','已交接 ' + sender.value);
+      record(sender.id + ' → ' + id + ' · 直接交接');
+      deliver(id,sender.value,true);
+    } else if (state.closed) {
+      deliver(id,0,false);
+    } else {
+      state.receivers.push(id);
+      setActor(id,'waiting','等待接收');
+      record(id + ' · 接收阻塞');
+    }
+  }
+  render();
+  byId('announce').textContent = state.log[0];
+}
+function node(tag,text,className) {
+  const element = document.createElement(tag);
+  if (text !== undefined) element.textContent = text;
+  if (className) element.className = className;
+  return element;
+}
+function restart(capacity = presets[selected].capacity, custom = false) {
+  state = fresh(capacity,custom);
+  history = [];
+  render();
+}
+function render() {
+  const preset = presets[selected];
+  const next = preset.steps[state.position];
+  [...byId('presets').children].forEach((button,i) =>
+    button.setAttribute('aria-pressed',String(!state.custom && selected === i)));
+  const status = byId('status');
+  status.textContent = state.closed ? '已关闭' : '开放';
+  status.classList.toggle('closed',state.closed);
+  byId('usage').textContent = state.queue.length + ' / ' + state.capacity;
+  byId('slots').replaceChildren(...(state.capacity ?
+    Array.from({length:state.capacity},(_,i) => node('span',state.queue[i] ?? '·',
+      i < state.queue.length ? 'slot filled' : 'slot')) :
+    [node('span','无缓冲 · 发送者与接收者直接交接','direct')]));
+  byId('actors').replaceChildren(...Object.entries(state.actors).map(([id,actor]) => {
+    const item = node('div',undefined,'actor');
+    item.dataset.state = actor.status;
+    item.append(node('b',id),node('span',actor.text));
+    return item;
+  }));
+  byId('capacity').value = state.capacity;
+  byId('next').disabled = state.custom || state.manual || !next;
+  byId('back').disabled = !history.length;
+  byId('send').disabled = !available('send');
+  byId('receive').disabled = !available('receive');
+  byId('progress').textContent = state.custom ? '手动模式' :
+    state.position + ' / ' + preset.steps.length;
+  let sendIndex = 0;
+  byId('steps').replaceChildren(...(state.custom ? [] : preset.steps.map((kind,i) => {
+    const item = node('li');
+    if (i < state.position) item.className = 'done';
+    if (i === state.position && !state.manual) item.setAttribute('aria-current','step');
+    const detail = kind === 'send' ? ' ' + values[sendIndex++ % values.length] : '';
+    item.append(node('span',String(i+1).padStart(2,'0'),'num'),node('span',labels[kind] + detail));
+    return item;
+  })));
+  byId('hint').textContent = state.custom ? '可手动发送、接收或关闭通道。' :
+    state.manual ? '预设已暂停。回退手动操作或重置后可继续播放。' : preset.hint;
+  byId('log').replaceChildren(...state.log.map(event => node('li',event)));
+  byId('empty').hidden = state.log.length > 0;
+  byId('announce').textContent = '';
+}
+presets.forEach((preset,i) => {
+  const button = node('button',undefined,'preset');
+  button.type = 'button';
+  button.append(node('strong',preset.name),node('small',preset.subtitle));
+  button.onclick = () => { selected = i; restart(); };
+  byId('presets').append(button);
+});
+for (let i = 0; i <= 8; i++) byId('capacity').append(new Option(i,i));
+byId('capacity').onchange = event => restart(Number(event.target.value),true);
+byId('next').onclick = () => perform(presets[selected].steps[state.position],true);
+byId('back').onclick = () => {
+  state = JSON.parse(history.pop());
+  render();
+  byId('announce').textContent = '已回退一步';
+};
+byId('reset').onclick = () => {
+  restart(state.capacity,state.custom);
+  byId('announce').textContent = '演练已重置';
+};
+for (const kind of Object.keys(labels)) byId(kind).onclick = () => perform(kind);
+restart();
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/how-many-times-afc175/"><span class="ghub-tag">Tools</span><span>实用工具：围绕「How Many Times Should an」的交互工作台</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/thysrael-horizon-0c9630/"><span class="ghub-tag">Tools</span><span>实用工具：围绕「Thysrael/Horizon」的交互工作台</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/json-pointer-playground/"><span class="ghub-tag">Tools</span><span>JSON Pointer 路径试验台</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>
