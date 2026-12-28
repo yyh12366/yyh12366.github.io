@@ -1,0 +1,356 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="免费离线 Sprite 帧动画时长计算器。自定义帧数、FPS 和单帧停留时间，预览循环、往返或单次播放，拖动时间轴并复制关键帧起止时间。">
+<title>Sprite 帧动画时长计算器 | Sprite Timing Lab</title>
+<style>
+:root{color-scheme:light;--paper:#f5f4ef;--ink:#171b26;--muted:#575e6e;--line:#dedfdc;--blue:#263dbe;--night:#141b32;--mint:#a9ffcd;--mono:ui-monospace,SFMono-Regular,Consolas,monospace}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.55 system-ui,sans-serif}button,input,select,textarea{font:inherit}button,select,input[type=range]{cursor:pointer}button{color:inherit}button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #5871ff;outline-offset:3px}button:disabled{opacity:.55;cursor:default}
+.wrap{width:min(1160px,calc(100% - 64px));margin:auto}.mast{border-bottom:1px solid var(--line)}.mast .wrap{height:66px;display:flex;align-items:center;justify-content:space-between;gap:12px}.brand,.privacy,.tech{font:700 12px var(--mono);letter-spacing:.09em}.brand{display:flex;align-items:center;gap:11px}.logo{display:grid;place-items:center;width:30px;height:30px;background:var(--blue);color:white;border-radius:6px;font-size:18px}.privacy{color:var(--muted);letter-spacing:0}.privacy::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:#268259;margin-right:8px}
+.hero{display:flex;justify-content:space-between;align-items:end;gap:24px;padding:42px 0 28px}.tech{color:var(--blue)}h1{font-size:clamp(29px,4.2vw,49px);line-height:1.15;letter-spacing:-.055em;margin:9px 0 10px}.hero p{color:var(--muted);margin:0}.presets{display:flex;gap:8px;flex-wrap:wrap}.btn{border:1px solid var(--line);border-radius:8px;background:white;padding:8px 12px;font-weight:650;white-space:nowrap}.btn:hover{border-color:var(--blue);color:var(--blue)}.preset[aria-pressed=true]{background:#e8ebff;border-color:#b9c2f6;color:#26368d}
+.workspace{display:grid;grid-template-columns:minmax(285px,1fr) minmax(0,1.85fr);gap:16px}.card{background:#fff;border:1px solid var(--line);border-radius:15px;overflow:hidden}.settings{padding:21px 22px}.heading{display:flex;justify-content:space-between;align-items:center;gap:10px}h2{font-size:19px;margin:0;font-weight:750;letter-spacing:-.025em}.fields{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:17px 0 14px}label,.field-title{display:block;font-size:13px;font-weight:700}input[type=number],select{width:100%;min-width:0;border:1px solid #d3d6df;border-radius:7px;background:#fafbff;color:var(--ink);padding:7px 8px;margin-top:5px;font-family:var(--mono)}.seg{display:grid;grid-template-columns:repeat(3,1fr);gap:3px;background:#eef0f5;padding:3px;border-radius:8px;margin-top:6px}.seg button{border:0;background:transparent;border-radius:6px;padding:6px 2px;font-size:13px;font-weight:700}.seg button[aria-pressed=true]{background:white;color:var(--blue);box-shadow:0 1px 3px #18254a24}.override{border-top:1px solid var(--line);margin-top:15px;padding-top:13px}.override .fields{margin:8px 0 0}.note{font-size:12px;color:var(--muted);margin:7px 0 0}.textbtn{border:0;background:transparent;color:var(--blue);padding:2px;font-size:12px}.preview{display:flex;flex-direction:column;background:var(--night);color:#fff;border-color:var(--night)}.preview .heading{padding:17px 20px 0}.preview .tech{color:var(--mint)}.stage{display:grid;place-items:center;position:relative;flex:1;min-height:210px;margin:12px 20px;border:1px solid #35405c;border-radius:9px;background-color:#1a233d;background-image:linear-gradient(#27334e 1px,transparent 1px),linear-gradient(90deg,#27334e 1px,transparent 1px);background-size:18px 18px;background-position:center;overflow:hidden}.stage::after{content:"";position:absolute;top:76%;width:74%;border-top:1px dashed #617496}.sprite{image-rendering:pixelated;width:160px;height:160px;z-index:1}.frame-tag{position:absolute;top:10px;left:11px;font:700 11px var(--mono);background:#141b32;color:var(--mint);padding:5px 8px;border-radius:4px;z-index:2}.controls{padding:0 20px 15px}.toolbar{display:flex;align-items:center;gap:7px}.transport{border:1px solid #455474;border-radius:7px;background:#232f4d;color:#fff;min-width:36px;height:33px;font-weight:750}.transport:hover{background:#344468}.transport.primary{min-width:76px;background:var(--mint);border-color:var(--mint);color:#10281d}.clock{margin-left:auto;font:12px var(--mono);color:#d0d9f3;white-space:nowrap}.timeline{position:relative;margin-top:10px;height:17px;display:flex;align-items:center}.strip{position:absolute;inset:4px 0;display:flex;gap:1px;overflow:hidden;border-radius:3px;pointer-events:none}.strip span{background:#6577ac;min-width:0}.strip span:nth-child(even){background:#4a5d93}.strip span.current{background:var(--mint)}input[type=range]{position:relative;width:100%;margin:0;appearance:none;background:transparent;height:17px}input[type=range]::-webkit-slider-thumb{appearance:none;width:8px;height:17px;border-radius:2px;background:#fff}input[type=range]::-moz-range-thumb{width:8px;height:17px;border:0;border-radius:2px;background:#fff}
+.report{margin:16px 0 32px}.report .heading{padding:16px 21px;flex-wrap:wrap}.result-actions,.metrics{display:flex;align-items:center;gap:13px;flex-wrap:wrap}.metric{color:var(--muted);font-size:12px}.metric strong{font:750 17px var(--mono);color:var(--blue);margin-left:5px}.copy{background:var(--blue);color:#fff;border-color:var(--blue)}.copy:hover{color:white;background:#192c97}.status:empty,.fallback[hidden]{display:none}.status,.fallback{margin:0 21px 12px}.fallback{width:calc(100% - 42px);height:100px}.table-scroll{max-height:320px;overflow:auto}table{border-collapse:collapse;width:100%;text-align:left;white-space:nowrap;font:13px var(--mono)}th,td{padding:9px 20px;border-top:1px solid #e9eaf0}th{position:sticky;top:0;background:#f2f3f9;color:#444d63;font:700 12px system-ui,sans-serif;z-index:1}tr.active{background:#e9edff;color:#26368d}td button{border:0;background:transparent;padding:0 4px;color:var(--blue);text-decoration:underline;text-underline-offset:3px}footer{border-top:1px solid var(--line);padding:14px 0 22px;color:var(--muted);font-size:12px}
+@media(max-width:820px){.hero{align-items:start;flex-direction:column;gap:14px}.wrap{width:calc(100% - 32px)}}
+@media(max-width:650px){.workspace{grid-template-columns:1fr}.hero{padding-top:27px}.mast .wrap{height:54px}.settings{padding:16px}.stage{min-height:205px}.report .heading{padding:14px}.result-actions{width:100%;justify-content:space-between;gap:8px}th,td{padding:9px 10px}.preview .heading,.controls{padding-left:13px;padding-right:13px}.stage{margin-left:13px;margin-right:13px}.clock{font-size:11px}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/sprite-animation-timing-calculator/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="Sprite 帧动画时长计算器 | Sprite Timing Lab">
+<meta property="og:description" content="免费离线 Sprite 帧动画时长计算器。自定义帧数、FPS 和单帧停留时间，预览循环、往返或单次播放，拖动时间轴并复制关键帧起止时间。">
+<meta property="og:url" content="https://yyh12366.github.io/tools/sprite-animation-timing-calculator/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="Sprite 帧动画时长计算器 | Sprite Timing Lab">
+<meta name="twitter:description" content="免费离线 Sprite 帧动画时长计算器。自定义帧数、FPS 和单帧停留时间，预览循环、往返或单次播放，拖动时间轴并复制关键帧起止时间。">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<header class="mast"><div class="wrap"><div class="brand"><span class="logo" aria-hidden="true">▦</span> SPRITE TIMING LAB</div><div class="privacy">本地离线运行</div></div></header>
+<main class="wrap">
+<section class="hero" aria-labelledby="title">
+<div><div class="tech">ANIMATION WORKBENCH</div><h1 id="title">Sprite 帧动画时长计算器</h1><p>设置帧率与单帧停留时间，预览节奏并导出关键帧时间表。</p></div>
+<div class="presets" aria-label="示例"><button class="btn preset" id="walk" type="button">8 帧行走</button><button class="btn preset" id="hold" type="button">首帧停顿</button></div>
+</section>
+<div class="workspace">
+<section class="card settings" aria-labelledby="settings-title">
+<h2 id="settings-title">动画参数</h2>
+<div class="fields"><label>帧数<input id="count" type="number" min="1" max="240" step="1" value="8"></label><label>帧率（FPS）<input id="fps" type="number" min="0.1" max="240" step="any" value="12"></label></div>
+<div class="field-title" id="mode-title">播放模式</div>
+<div class="seg" role="group" aria-labelledby="mode-title"><button type="button" data-mode="loop">循环</button><button type="button" data-mode="ping">往返</button><button type="button" data-mode="once">单次</button></div>
+<div class="override"><div class="heading"><span class="field-title">自定义帧停留</span><button class="textbtn" id="clear" type="button">恢复默认</button></div>
+<div class="fields"><label>目标帧<select id="target"></select></label><label>停留（ms）<input id="duration" type="number" min="0.1" max="60000" step="any"></label></div>
+<p class="note" id="default-note"></p></div>
+</section>
+<section class="card preview" aria-labelledby="preview-title">
+<div class="heading"><h2 id="preview-title">色块预览</h2><span class="tech" id="play-state">PAUSED</span></div>
+<div class="stage"><span class="frame-tag" id="frame-tag"></span><canvas class="sprite" id="sprite" width="32" height="32" role="img" aria-label="合成像素角色的行走预览"></canvas></div>
+<div class="controls"><div class="toolbar"><button class="transport" id="prev" type="button" aria-label="上一帧">‹</button><button class="transport primary" id="play" type="button">▶ 播放</button><button class="transport" id="next" type="button" aria-label="下一帧">›</button><span class="clock" id="clock"></span></div>
+<div class="timeline"><div class="strip" id="strip" aria-hidden="true"></div><input id="seek" type="range" min="0" max="1" step="any" value="0" aria-label="播放时间轴"></div></div>
+</section>
+</div>
+<section class="card report" aria-labelledby="report-title">
+<div class="heading"><h2 id="report-title">关键帧时间表</h2><div class="result-actions"><div class="metrics"><span class="metric">单轮<strong id="total"></strong></span><span class="metric">步数<strong id="steps"></strong></span></div><button class="btn copy" id="copy" type="button">复制时间表</button></div></div>
+<p id="status" class="note status" role="status"></p><textarea id="fallback" class="fallback" aria-label="待复制的时间表" readonly hidden></textarea>
+<div class="table-scroll"><table aria-labelledby="report-title"><thead><tr><th scope="col">顺序</th><th scope="col">源帧</th><th scope="col">起点（ms）</th><th scope="col">终点（ms）</th><th scope="col">停留（ms）</th></tr></thead><tbody id="rows"></tbody></table></div>
+</section>
+<footer>合成色块示例 · 输入仅在当前页面内计算</footer>
+</main>
+<script>
+'use strict';
+const byId = id => document.getElementById(id);
+const countInput = byId('count');
+const fpsInput = byId('fps');
+const durationInput = byId('duration');
+const target = byId('target');
+const seek = byId('seek');
+const rows = byId('rows');
+const strip = byId('strip');
+const context = byId('sprite').getContext('2d');
+const modes = [...document.querySelectorAll('[data-mode]')];
+const overrides = new Map();
+const number = value => value.toFixed(2);
+let frameCount = 8;
+let fps = 12;
+let mode = 'loop';
+let preset = 'walk';
+let sequence = [];
+let total = 0;
+let position = 0;
+let current = -1;
+let playing = false;
+let last = 0;
+let animationId = 0;
+
+function draw(frame) {
+  const phase = Math.PI * 2 * frame / frameCount;
+  const stride = Math.round(Math.sin(phase) * 5);
+  const lift = Math.round(Math.cos(phase) * 2);
+  const y = Math.abs(lift) === 2 ? -1 : 0;
+  context.clearRect(0, 0, 32, 32);
+  function block(x, top, w, h, color) {
+    context.fillStyle = color;
+    context.fillRect(x, top + y, w, h);
+  }
+  function limb(x, top, dx, height, color) {
+    for (let row = 0; row < height; row++) {
+      block(x + Math.round(dx * row / (height - 1)), top + row, 3, 1, color);
+    }
+  }
+  block(8, 25 - y, 17, 2, '#10172c');
+  limb(16, 17, -stride, 7, '#5968d7');
+  block(16 - stride, 23, 5, 2, '#8b9bff');
+  limb(13, 17, stride, 7, '#7a8bf2');
+  block(13 + stride, 23, 5, 2, '#b7c3ff');
+  block(12, 10, 8, 8, '#57dba8');
+  block(12, 10, 2, 7, '#249f87');
+  limb(13, 11, -Math.round(stride / 2), 6, '#b0ffcd');
+  block(14, 5, 7, 5, '#ffe2a2');
+  block(13, 4, 8, 2, '#b0ffcd');
+  block(12, 5, 3, 3, '#57dba8');
+  block(18, 7, 1, 1, '#182039');
+  block(20, 5, 3, 1, '#b0ffcd');
+}
+
+function render() {
+  let low = 0;
+  let high = sequence.length - 1;
+  while (low < high) {
+    const middle = Math.floor((low + high) / 2);
+    if (position < sequence[middle].end) high = middle;
+    else low = middle + 1;
+  }
+  if (current !== low) {
+    rows.children[current]?.classList.remove('active');
+    strip.children[current]?.classList.remove('current');
+    current = low;
+    const frame = sequence[current].frame;
+    rows.children[current].classList.add('active');
+    strip.children[current].classList.add('current');
+    byId('frame-tag').textContent = 'FRAME ' + String(frame + 1).padStart(2, '0');
+    draw(frame);
+  }
+  seek.value = position;
+  seek.setAttribute('aria-valuetext', number(position) + ' 毫秒，第 ' + (sequence[current].frame + 1) + ' 帧');
+  byId('clock').textContent = number(position) + ' / ' + number(total) + ' ms';
+}
+
+function setPlaying(value) {
+  cancelAnimationFrame(animationId);
+  playing = value;
+  byId('play').textContent = value ? 'Ⅱ 暂停' : '▶ 播放';
+  byId('play-state').textContent = value ? 'PLAYING' : 'PAUSED';
+  if (value) {
+    if (position >= total) position = 0;
+    render();
+    last = performance.now();
+    animationId = requestAnimationFrame(tick);
+  }
+}
+
+function tick(now) {
+  position += Math.max(0, now - last);
+  last = now;
+  if (position >= total) {
+    if (mode === 'once') {
+      position = total;
+      setPlaying(false);
+    } else position %= total;
+  }
+  render();
+  if (playing) animationId = requestAnimationFrame(tick);
+}
+
+function rebuild(reset = false) {
+  const frames = Array.from({length: frameCount}, (_, i) => i);
+  if (mode === 'ping') {
+    for (let i = frameCount - 2; i > 0; i--) frames.push(i);
+  }
+  total = 0;
+  sequence = frames.map(frame => {
+    const start = total;
+    const duration = overrides.get(frame) ?? 1000 / fps;
+    total += duration;
+    return { frame, start, end: total, duration };
+  });
+  position = reset ? 0 : Math.min(position, total);
+  seek.max = total;
+  byId('total').textContent = number(total) + ' ms';
+  byId('steps').textContent = sequence.length;
+  byId('default-note').textContent = '默认 ' + number(1000 / fps) + ' ms/帧，留空使用默认值。';
+  durationInput.placeholder = number(1000 / fps);
+  modes.forEach(button => button.setAttribute('aria-pressed', button.dataset.mode === mode));
+  ['walk', 'hold'].forEach(id => byId(id).setAttribute('aria-pressed', preset === id));
+  byId('fallback').hidden = true;
+  byId('status').textContent = '';
+  rows.replaceChildren();
+  strip.replaceChildren();
+  sequence.forEach(({frame, start, end, duration}, index) => {
+    const row = rows.insertRow();
+    row.insertCell().textContent = index + 1;
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.textContent = String(frame + 1).padStart(2, '0');
+    button.setAttribute('aria-label', '查看第 ' + (index + 1) + ' 步的源帧 ' + (frame + 1));
+    button.addEventListener('click', () => jump(index));
+    row.insertCell().append(button);
+    [start, end, duration].forEach(value => row.insertCell().textContent = number(value));
+    const segment = document.createElement('span');
+    segment.style.flexGrow = duration;
+    strip.append(segment);
+  });
+  current = -1;
+  render();
+}
+
+function updateTarget() {
+  const selected = Math.min(Number(target.value), frameCount - 1);
+  target.replaceChildren(...Array.from({length: frameCount}, (_, i) => new Option('第 ' + (i + 1) + ' 帧', i)));
+  target.value = selected;
+  showOverride();
+}
+
+function showOverride() {
+  durationInput.value = overrides.get(Number(target.value)) ?? '';
+  byId('clear').disabled = !overrides.has(Number(target.value));
+}
+
+function jump(index) {
+  setPlaying(false);
+  if (mode === 'once') index = Math.max(0, Math.min(sequence.length - 1, index));
+  else index = (index + sequence.length) % sequence.length;
+  position = sequence[index].start;
+  target.value = sequence[index].frame;
+  showOverride();
+  render();
+}
+
+function applyPreset(name) {
+  setPlaying(false);
+  preset = name;
+  frameCount = 8;
+  fps = 12;
+  mode = 'loop';
+  countInput.value = frameCount;
+  fpsInput.value = fps;
+  overrides.clear();
+  if (name === 'hold') overrides.set(0, 450);
+  target.value = '0';
+  updateTarget();
+  rebuild(true);
+}
+
+countInput.addEventListener('input', () => {
+  if (!countInput.value || !countInput.validity.valid) return;
+  frameCount = countInput.valueAsNumber;
+  for (const frame of overrides.keys()) {
+    if (frame >= frameCount) overrides.delete(frame);
+  }
+  preset = '';
+  updateTarget();
+  rebuild();
+});
+fpsInput.addEventListener('input', () => {
+  if (!fpsInput.value || !fpsInput.validity.valid) return;
+  fps = fpsInput.valueAsNumber;
+  preset = '';
+  rebuild();
+});
+countInput.addEventListener('blur', () => countInput.value = frameCount);
+fpsInput.addEventListener('blur', () => fpsInput.value = fps);
+target.addEventListener('change', showOverride);
+durationInput.addEventListener('input', () => {
+  if (!durationInput.validity.valid) return;
+  const frame = Number(target.value);
+  if (durationInput.value) overrides.set(frame, durationInput.valueAsNumber);
+  else overrides.delete(frame);
+  byId('clear').disabled = !overrides.has(frame);
+  preset = '';
+  rebuild();
+});
+durationInput.addEventListener('blur', showOverride);
+byId('clear').addEventListener('click', () => {
+  overrides.delete(Number(target.value));
+  preset = '';
+  showOverride();
+  rebuild();
+});
+modes.forEach(button => button.addEventListener('click', () => {
+  if (mode === button.dataset.mode) return;
+  mode = button.dataset.mode;
+  preset = '';
+  rebuild(true);
+}));
+byId('walk').addEventListener('click', () => applyPreset('walk'));
+byId('hold').addEventListener('click', () => applyPreset('hold'));
+byId('play').addEventListener('click', () => setPlaying(!playing));
+byId('prev').addEventListener('click', () => jump(current - 1));
+byId('next').addEventListener('click', () => jump(current + 1));
+seek.addEventListener('input', () => {
+  setPlaying(false);
+  position = seek.valueAsNumber;
+  render();
+  target.value = sequence[current].frame;
+  showOverride();
+});
+byId('copy').addEventListener('click', async () => {
+  const lines = sequence.map(({frame, start, end, duration}, index) =>
+    [index + 1, frame + 1, number(start), number(end), number(duration)].join('\t'));
+  const text = ['顺序\t源帧\t起点 (ms)\t终点 (ms)\t停留 (ms)', ...lines].join('\n');
+  const status = byId('status');
+  const fallback = byId('fallback');
+  try {
+    await navigator.clipboard.writeText(text);
+    fallback.hidden = true;
+    status.textContent = '已复制时间表（TSV）。';
+  } catch {
+    fallback.value = text;
+    fallback.hidden = false;
+    fallback.focus();
+    fallback.select();
+    status.textContent = '按 Ctrl+C 或 ⌘C 复制已选中的时间表。';
+  }
+});
+applyPreset('walk');
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/srt-reading-speed-checker/"><span class="ghub-tag">Tools</span><span>SRT 字幕校验器：阅读速度与时间轴重叠</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/happy-eyeballs-timeline/"><span class="ghub-tag">Tools</span><span>IPv4 与 IPv6 连接回退时间轴模拟器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/llm-api-cost/"><span class="ghub-tag">Tools</span><span>大模型 API 成本计算器</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>

@@ -1,0 +1,373 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>配送车辆载重与趟数计算器｜批次装载规划</title>
+<meta name="description" content="输入匿名配送批次的件数、单件重量和体积，实时计算车辆利用率、单车可装件数、理论最少趟数与顺序试装方案，支持离线使用和复制结果。">
+<style>
+:root{color-scheme:light;--ink:#172e2a;--muted:#526660;--green:#15483c;--line:#dce6df;--paper:#f3f6ef;--mint:#d9fba9;font-family:system-ui,-apple-system,sans-serif}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);line-height:1.5}button,input{font:inherit}button{cursor:pointer}button:focus-visible,input:focus-visible{outline:3px solid #518859;outline-offset:3px}.wrap{width:min(1140px,calc(100% - 48px));margin:auto}.hero{background:#12382f;color:#fff;overflow:hidden}.top{display:flex;justify-content:space-between;align-items:center;padding:21px 0;border-bottom:1px solid #ffffff26;font-size:13px;letter-spacing:.09em}.brand{font-weight:750;display:flex;align-items:center;gap:10px}.mark{display:grid;place-items:center;width:27px;height:27px;border-radius:7px;background:var(--mint);color:var(--green)}.local{color:#d1e4d6}.hero-body{position:relative;padding:42px 0 46px;isolation:isolate}.hero h1{margin:0;font-size:clamp(30px,5vw,54px);letter-spacing:-.05em;line-height:1.14}.hero p{color:#d3e2d9;margin:16px 0 0;font-size:15px}.route{position:absolute;right:0;top:0;width:37%;height:100%;z-index:-1;opacity:.46;background:radial-gradient(circle,#a2c392 1px,transparent 1.5px) 0 0/17px 17px;mask-image:linear-gradient(90deg,transparent,black 35%)}.route:before,.route:after{content:"";position:absolute;border:2px dashed #bce791;border-radius:24px;width:54%;height:48%;top:25%;right:13%;transform:skew(-20deg,-10deg)}.route:after{width:11px;height:11px;border:0;background:var(--mint);top:30%;right:15%;box-shadow:-138px 65px 0 #c8b8ff}
+main{padding:28px 0 22px}.layout{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:20px;align-items:start}.stack{display:grid;gap:18px;min-width:0}.card{background:#fff;border:1px solid var(--line);border-radius:18px;padding:22px;box-shadow:0 3px 12px #17382a08}.head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:14px}h2{margin:0;font-size:19px;letter-spacing:-.02em}p{margin:0}.small{font-size:13px;color:var(--muted)}.vehicle{display:grid;grid-template-columns:1fr 1fr;gap:12px}.field{display:grid;gap:5px;font-size:12px;color:#435952;min-width:0;font-weight:650}input[type=number]{width:100%;min-width:0;border:1px solid #cfdbd2;background:#f8faf7;border-radius:8px;padding:9px 8px;color:var(--ink);font-variant-numeric:tabular-nums}input:invalid{border-color:#a8382e}.toggle{margin-top:15px;display:flex;align-items:center;gap:8px;font-size:14px;font-weight:650}.toggle input{accent-color:#21614f;width:17px;height:17px}.btn{border:1px solid #c8d8cf;padding:7px 11px;border-radius:8px;background:#fff;color:var(--green);font-weight:700;font-size:13px}.btn:hover{background:#ebf5e8}.rows{display:grid;gap:9px;margin-top:13px}.batch{display:grid;grid-template-columns:68px repeat(3,minmax(0,1fr)) 30px;gap:7px;align-items:end;padding:9px 0;border-bottom:1px solid #edf1ed}.batch-id{font-size:13px;font-weight:750;align-self:center;overflow-wrap:anywhere}.capacity{display:block;font-size:11px;color:var(--muted);font-weight:400}.remove{border:0;background:#f0f4ef;color:#526660;border-radius:8px;height:40px;font-size:18px}.remove:hover{background:#f9e8e3}.demo{margin-top:14px}.summary{background:#e9f4e4}.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:12px 0}.stat{padding:12px;background:#fffc;border:1px solid #d8e8d3;border-radius:11px;min-width:0}.stat strong{display:block;font-size:clamp(23px,3vw,32px);line-height:1.2;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}.stat span{font-size:12px;color:var(--muted)}.meter{margin-top:13px}.meter-line{display:flex;justify-content:space-between;gap:8px;font-size:13px}.track{height:7px;border-radius:10px;background:#d3e3d2;overflow:hidden;margin-top:5px}.fill{height:100%;border-radius:inherit;background:#306c57}.fill.volume{background:#7562b0}.fill.over{background:#9c3b31}.alerts{display:grid;gap:5px;margin-top:12px;color:#863329;font-size:13px;overflow-wrap:anywhere}.plan-list{margin-top:12px;display:grid;gap:8px;max-height:390px;overflow:auto}.trip{border:1px solid var(--line);background:#fafbf8;border-radius:10px;padding:9px 11px;font-size:13px;overflow-wrap:anywhere}.trip strong{display:block}.trip span{color:var(--muted)}.status{min-height:1.5em;font-size:12px;color:var(--green);margin-top:6px}.fallback{width:100%;min-height:110px}.footer{padding:0 0 23px;font-size:12px;color:var(--muted)}[hidden]{display:none!important}
+@media(max-width:850px){.layout{grid-template-columns:1fr}.wrap{width:min(660px,calc(100% - 32px))}.hero-body{padding:34px 0}.route{width:60%}}
+@media(max-width:420px){.wrap{width:calc(100% - 24px)}.card{padding:13px}.batch{grid-template-columns:repeat(3,minmax(0,1fr)) 29px;gap:5px}.batch-id{grid-column:1/-1}.capacity{display:inline;margin-left:7px}.hero p{font-size:13px}.field{font-size:11px}input[type=number]{padding-inline:5px}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/delivery-route-capacity-planner/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="配送车辆载重与趟数计算器｜批次装载规划">
+<meta property="og:description" content="输入匿名配送批次的件数、单件重量和体积，实时计算车辆利用率、单车可装件数、理论最少趟数与顺序试装方案，支持离线使用和复制结果。">
+<meta property="og:url" content="https://yyh12366.github.io/tools/delivery-route-capacity-planner/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="配送车辆载重与趟数计算器｜批次装载规划">
+<meta name="twitter:description" content="输入匿名配送批次的件数、单件重量和体积，实时计算车辆利用率、单车可装件数、理论最少趟数与顺序试装方案，支持离线使用和复制结果。">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<header class="hero"><div class="wrap">
+<div class="top"><div class="brand"><span class="mark" aria-hidden="true">↗</span> 配送计划台</div><span class="local">● 离线可用</span></div>
+<div class="hero-body"><div class="route" aria-hidden="true"></div><h1>配送车辆载重与趟数计算器</h1><p>按批次录入货量，用同一车型估算趟数和每趟装载明细。</p></div>
+</div></header>
+<main class="wrap">
+<noscript><p>请启用 JavaScript 以进行本地计算。</p></noscript>
+<div class="layout">
+<section class="stack" aria-label="装载设置">
+<div class="card">
+<div class="head"><h2>车辆参数</h2></div>
+<div class="vehicle">
+<label class="field">额定载重（kg）<input id="truck-weight" type="number" autocomplete="off" min="0.001" max="1000000" step="0.001" required value="1000"></label>
+<label class="field">可用容积（m³）<input id="truck-volume" type="number" autocomplete="off" min="0.001" max="1000000" step="0.001" required value="6"></label>
+</div>
+<label class="toggle"><input id="split" type="checkbox" autocomplete="off" checked>允许拆分订单</label>
+<p class="small">每个批次视为一笔订单。关闭拆分后，同批货物须装在同一趟。</p>
+</div>
+<div class="card">
+<div class="head"><h2>配送批次</h2><button class="btn" id="add" type="button">＋ 添加批次</button></div>
+<p class="small">按列表顺序试装。重量和体积最多输入三位小数。</p>
+<div class="rows" id="rows"></div>
+<button class="btn demo" id="demo" type="button">载入示例</button>
+</div>
+</section>
+<section class="stack" aria-label="计算结果">
+<div class="card summary">
+<div class="head"><h2>装载概览</h2></div>
+<p class="small" id="total"></p>
+<div class="stats">
+<div class="stat"><strong id="lower">—</strong><span>理论最少趟数</span></div>
+<div class="stat"><strong id="actual">—</strong><span>顺序试装趟数</span></div>
+<div class="stat"><strong id="first">—</strong><span>首趟装载件数</span></div>
+<div class="stat"><strong id="skipped">—</strong><span>无法装入件数</span></div>
+</div>
+<p class="small">利用率以全部货物对比单车容量，可超过 100%。</p>
+<div id="meters"></div>
+<div class="alerts" id="alerts"></div>
+</div>
+<div class="card">
+<div class="head"><h2>逐趟装载方案</h2><button class="btn" id="copy" type="button">复制结果</button></div>
+<p class="small" id="plan-note"></p>
+<div class="plan-list" id="plan"></div>
+<p class="status" id="status" role="status"></p>
+<textarea class="fallback" id="fallback" aria-label="可手动复制的结果" readonly hidden></textarea>
+</div>
+</section>
+</div>
+</main>
+<footer class="wrap footer">仅输入匿名批次和数值。数据只用于当前页面计算，不采集、不上传、不留存。</footer>
+<template id="batch-template">
+<div class="batch">
+<div class="batch-id"><span></span><small class="capacity"></small></div>
+<label class="field">件数<input type="number" autocomplete="off" min="1" max="10000" step="1" required></label>
+<label class="field">单件 kg<input type="number" autocomplete="off" min="0" max="1000000" step="0.001" required></label>
+<label class="field">单件 m³<input type="number" autocomplete="off" min="0" max="1000000" step="0.001" required></label>
+<button class="remove" type="button">×</button>
+</div>
+</template>
+<script>
+"use strict";
+const byId = id => document.getElementById(id);
+const rows = byId("rows");
+const truckWeight = byId("truck-weight");
+const truckVolume = byId("truck-volume");
+const split = byId("split");
+const maxBatches = 100;
+const format = new Intl.NumberFormat("zh-CN", { maximumFractionDigits: 3 });
+const units = value => format.format(value / 1000);
+const percent = (value, limit) => format.format(value / limit * 100) + "%";
+let copyText = "";
+
+function addBatch(values) {
+  const row = byId("batch-template").content.firstElementChild.cloneNode(true);
+  row.querySelectorAll("input").forEach((input, index) => { input.value = values[index]; });
+  rows.append(row);
+  return row;
+}
+
+function loadDemo() {
+  truckWeight.value = 1000;
+  truckVolume.value = 6;
+  split.checked = true;
+  rows.replaceChildren();
+  addBatch([24, 32, 0.18]);
+  addBatch([18, 43, 0.23]);
+  addBatch([12, 20, 0.32]);
+  render();
+}
+
+// Integer mass and volume units keep capacity comparisons exact.
+function fit(weight, volume, capacity) {
+  return Math.min(weight ? Math.floor(capacity.weight / weight) : Infinity,
+                  volume ? Math.floor(capacity.volume / volume) : Infinity);
+}
+
+function calculate(batches, capacity, allowSplit) {
+  const result = { weight: 0, volume: 0, count: 0, skipped: 0, blocked: [], trips: [], tripCount: 0 };
+  let current = { weight: 0, volume: 0, count: 0, parts: [] };
+  function record(trip, repeat = 1) {
+    const previous = result.trips.at(-1);
+    if (previous && previous.trip.parts.length === 1 && trip.parts.length === 1 &&
+        previous.trip.parts[0].id === trip.parts[0].id && previous.trip.count === trip.count) {
+      previous.repeat += repeat;
+    } else {
+      result.trips.push({ trip, repeat });
+    }
+    result.tripCount += repeat;
+  }
+  function flush() {
+    if (current.count) record(current);
+    current = { weight: 0, volume: 0, count: 0, parts: [] };
+  }
+  function append(batch, count, trip) {
+    trip.weight += count * batch.weight;
+    trip.volume += count * batch.volume;
+    trip.count += count;
+    trip.parts.push({ id: batch.id, count });
+  }
+  for (const batch of batches) {
+    const { id, count, weight, volume } = batch;
+    const fullFit = fit(weight, volume, capacity);
+    result.weight += weight * count;
+    result.volume += volume * count;
+    result.count += count;
+    if (fullFit < 1 || (!allowSplit && fullFit < count)) {
+      const isSingle = fullFit < 1;
+      const multiplier = isSingle ? 1 : count;
+      const excess = [];
+      if (weight * multiplier > capacity.weight) excess.push("重量");
+      if (volume * multiplier > capacity.volume) excess.push("体积");
+      result.blocked.push(id + "：" + (isSingle ? "单件" : "整单") +
+        excess.join("、") + "超限，" + format.format(count) + " 件无法装入。");
+      result.skipped += count;
+      continue;
+    }
+    const remainingFit = fit(weight, volume, {
+      weight: capacity.weight - current.weight,
+      volume: capacity.volume - current.volume
+    });
+    if (!allowSplit) {
+      if (remainingFit < count) flush();
+      append(batch, count, current);
+      continue;
+    }
+    const firstLoad = Math.min(count, remainingFit);
+    if (firstLoad) append(batch, firstLoad, current);
+    let remaining = count - firstLoad;
+    if (!remaining) continue;
+    flush();
+    // Leave the final load open so the next batch can use its spare capacity.
+    const repeats = Math.floor((remaining - 1) / fullFit);
+    if (repeats) {
+      const trip = { weight: 0, volume: 0, count: 0, parts: [] };
+      append(batch, fullFit, trip);
+      record(trip, repeats);
+      remaining -= repeats * fullFit;
+    }
+    append(batch, remaining, current);
+  }
+  flush();
+  return result;
+}
+
+function readBatches(capacity) {
+  return Array.from(rows.children, (row, index) => {
+    const id = "批次 " + String(index + 1).padStart(2, "0");
+    row.querySelector(".batch-id span").textContent = id;
+    row.querySelector("button").setAttribute("aria-label", "删除" + id);
+    row.querySelector("button").disabled = rows.children.length === 1;
+    const inputs = Array.from(row.querySelectorAll("input"));
+    const [count, weight, volume] = inputs.map(input => input.valueAsNumber);
+    const invalid = inputs.some(input => !input.validity.valid) || (weight === 0 && volume === 0);
+    const batch = { id, count, weight: Math.round(weight * 1000), volume: Math.round(volume * 1000), invalid };
+    const singleCapacity = capacity && !invalid ? fit(batch.weight, batch.volume, capacity) : null;
+    row.querySelector(".capacity").textContent = singleCapacity === null ? "" :
+      "单车上限 " + format.format(singleCapacity) + " 件";
+    return batch;
+  });
+}
+
+function meter(label, amount, limit, volume) {
+  const element = document.createElement("div");
+  element.className = "meter";
+  element.innerHTML = '<div class="meter-line"><span></span><strong></strong></div><div class="track" aria-hidden="true"><div class="fill"></div></div>';
+  element.querySelector("span").textContent = label;
+  element.querySelector("strong").textContent = percent(amount, limit);
+  const fill = element.querySelector(".fill");
+  fill.style.width = Math.min(100, amount / limit * 100) + "%";
+  fill.classList.toggle("volume", volume);
+  fill.classList.toggle("over", amount > limit);
+  return element;
+}
+
+function render() {
+  const validTruck = truckWeight.validity.valid && truckVolume.validity.valid;
+  const capacity = validTruck ? {
+    weight: Math.round(truckWeight.valueAsNumber * 1000),
+    volume: Math.round(truckVolume.valueAsNumber * 1000)
+  } : null;
+  const batches = readBatches(capacity);
+  byId("add").disabled = batches.length >= maxBatches;
+  byId("alerts").replaceChildren();
+  byId("plan").replaceChildren();
+  byId("meters").replaceChildren();
+  byId("status").textContent = "";
+  byId("fallback").hidden = true;
+  copyText = "";
+  byId("copy").disabled = true;
+  if (!capacity || batches.some(batch => batch.invalid)) {
+    for (const id of ["lower", "actual", "first", "skipped"]) byId(id).textContent = "—";
+    byId("total").textContent = "请检查输入";
+    byId("plan-note").textContent = "件数须为正整数，车辆参数须大于 0，单件重量与体积不能同时为 0。件数上限为 10,000，其余数值上限为 100 万。";
+    return;
+  }
+  const result = calculate(batches, capacity, split.checked);
+  const lower = Math.max(Math.ceil(result.weight / capacity.weight), Math.ceil(result.volume / capacity.volume));
+  const total = format.format(result.count) + " 件 · " + units(result.weight) + " kg · " + units(result.volume) + " m³";
+  const note = result.skipped
+    ? "全部货物无法排完。下方仅列可装批次，理论下界按全部货量计算。"
+    : "按录入顺序装车。理论趟数是容量下界，实际还受件数取整和批次组合约束。";
+  byId("total").textContent = total;
+  byId("lower").textContent = format.format(lower);
+  byId("actual").textContent = format.format(result.tripCount);
+  byId("first").textContent = format.format(result.trips[0]?.trip.count ?? 0);
+  byId("skipped").textContent = format.format(result.skipped);
+  byId("plan-note").textContent = note;
+  byId("meters").append(meter("重量利用率", result.weight, capacity.weight, false),
+    meter("容积利用率", result.volume, capacity.volume, true));
+  const alerts = [];
+  if (result.weight > capacity.weight) alerts.push("总重量超过单车载重 " + units(result.weight - capacity.weight) + " kg。");
+  if (result.volume > capacity.volume) alerts.push("总体积超过单车容积 " + units(result.volume - capacity.volume) + " m³。");
+  alerts.push(...result.blocked);
+  for (const alert of alerts) {
+    const line = document.createElement("p");
+    line.textContent = alert;
+    byId("alerts").append(line);
+  }
+  let nextTrip = 1;
+  const tripLines = result.trips.map(({ trip, repeat }) => {
+    const title = repeat === 1 ? "第 " + format.format(nextTrip) + " 趟"
+      : "第 " + format.format(nextTrip) + "–" + format.format(nextTrip + repeat - 1) + " 趟（每趟相同）";
+    nextTrip += repeat;
+    const details = trip.parts.map(part => part.id + " × " + format.format(part.count)).join(" · ");
+    const load = units(trip.weight) + " kg（" + percent(trip.weight, capacity.weight) + "） · " +
+      units(trip.volume) + " m³（" + percent(trip.volume, capacity.volume) + "）";
+    const item = document.createElement("div");
+    item.className = "trip";
+    const heading = document.createElement("strong");
+    const description = document.createElement("span");
+    heading.textContent = title;
+    description.textContent = details + "｜" + load;
+    item.append(heading, description);
+    byId("plan").append(item);
+    return title + "｜" + description.textContent;
+  });
+  if (!tripLines.length) byId("plan").textContent = "没有可装载的批次。";
+  copyText = [
+    "配送装载计算结果",
+    "车辆 " + units(capacity.weight) + " kg / " + units(capacity.volume) + " m³ · " + (split.checked ? "允许拆分" : "整单装载"),
+    "总货量 " + total,
+    "重量利用率 " + percent(result.weight, capacity.weight) + " · 容积利用率 " + percent(result.volume, capacity.volume),
+    "理论最少 " + format.format(lower) + " 趟（容量下界） · 顺序试装 " + format.format(result.tripCount) + " 趟",
+    "首趟装载 " + byId("first").textContent + " 件 · 无法装入 " + byId("skipped").textContent + " 件",
+    ...rows.querySelectorAll(".batch-id"),
+    ...alerts, note, ...tripLines
+  ].map(line => typeof line === "string" ? line : line.querySelector("span").textContent + " · " + line.querySelector("small").textContent).join("\n");
+  byId("copy").disabled = false;
+}
+
+rows.addEventListener("input", render);
+rows.addEventListener("click", event => {
+  const button = event.target.closest(".remove");
+  if (!button || rows.children.length <= 1) return;
+  button.closest(".batch").remove();
+  render();
+});
+for (const input of [truckWeight, truckVolume, split]) input.addEventListener("input", render);
+byId("add").addEventListener("click", () => {
+  if (rows.children.length >= maxBatches) return;
+  const row = addBatch([1, 1, 0.01]);
+  render();
+  row.querySelector("input").focus();
+});
+byId("demo").addEventListener("click", loadDemo);
+byId("copy").addEventListener("click", async () => {
+  const snapshot = copyText;
+  const fallback = byId("fallback");
+  try {
+    await navigator.clipboard.writeText(snapshot);
+  } catch {
+    if (snapshot !== copyText) return;
+    fallback.value = snapshot;
+    fallback.hidden = false;
+    fallback.select();
+    try {
+      if (!document.execCommand("copy")) throw new Error();
+      fallback.hidden = true;
+      byId("copy").focus();
+    } catch {
+      byId("status").textContent = "结果已选中，请使用系统复制命令。";
+      return;
+    }
+  }
+  if (snapshot === copyText) byId("status").textContent = "结果已复制。";
+});
+loadDemo();
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/shift-coverage-checker/"><span class="ghub-tag">Tools</span><span>员工排班自检：缺岗、重班与休息间隔</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/scan-ocr-dpi-calculator/"><span class="ghub-tag">Tools</span><span>扫描件 OCR 分辨率计算器：像素与 DPI 换算</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/streaming-json-preview/"><span class="ghub-tag">Tools</span><span>流式 JSON 分片调试器</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>
