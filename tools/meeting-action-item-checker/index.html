@@ -1,0 +1,344 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="离线检查会议待办中的缺负责人、缺截止日期、已逾期与重复编号，按截止日期排序并复制 Markdown 表格。仅填写脱敏事项与角色代号。">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<title>会议纪要待办与截止日期检查器</title>
+<style>
+:root{color-scheme:light;--ink:#142b23;--muted:#485e53;--green:#174935;--paper:#f4f5ef;--line:#d7e0d7;--white:#fff;--warn:#862d24;--pale:#fdf0ed}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.55 system-ui,sans-serif}
+.wrap{width:min(1180px,calc(100% - 48px));margin-inline:auto}
+header{background:#102e24;color:#fff;padding:52px 0 70px;background-image:radial-gradient(ellipse at 95% 0%,#2f6047,transparent 64%)}
+.kicker{font-size:13px;letter-spacing:.15em;color:#bde7c9;display:flex;align-items:center;gap:11px}
+.kicker::before{content:"";height:8px;width:8px;border-radius:50%;background:#bbec9e}
+h1{font-size:clamp(30px,5.5vw,58px);letter-spacing:-.045em;line-height:1.15;margin:15px 0}
+header p{color:#dbebe1;margin:0}
+main{margin-top:-29px;padding-bottom:44px}
+.panel{background:var(--white);border:1px solid var(--line);border-radius:20px;box-shadow:0 12px 35px #243d2310;overflow:hidden}
+.controls{display:flex;align-items:end;justify-content:space-between;gap:16px;flex-wrap:wrap;padding:20px}
+.buttons{display:flex;flex-wrap:wrap;gap:8px}
+button,input,textarea{font:inherit;color:inherit}
+button{border:1px solid var(--line);background:#fff;border-radius:9px;padding:8px 12px;min-height:42px;cursor:pointer}
+button:hover{background:#eaf1e8}
+button.primary{background:var(--green);color:#fff;border-color:var(--green)}
+button.primary:hover{background:#246247}
+button:disabled{opacity:.55;cursor:default}
+:focus-visible{outline:2px solid #218051;outline-offset:2px}
+label{display:block}
+input,textarea{display:block;width:100%;min-width:0;border:1px solid #aebfb2;background:#fff;border-radius:8px;padding:8px;min-height:42px}
+textarea{resize:vertical}
+.date label,.mobile-label{display:block;color:var(--muted);font-size:13px;margin-bottom:4px}
+.filters{display:flex;flex-wrap:wrap;gap:8px;padding:0 20px 20px}
+.filters button{background:#f5f7f2}
+.filters button[aria-pressed="true"]{background:#dcecdf;border-color:#49785b;font-weight:700}
+.count{display:inline-block;margin-left:7px;font-variant-numeric:tabular-nums}
+.grid{display:grid;grid-template-columns:minmax(90px,.8fr) minmax(100px,.9fr) minmax(145px,1fr) minmax(150px,2fr) minmax(110px,1fr) auto;gap:10px;align-items:start;padding:12px 20px}
+.columns{background:#eef2eb;border-block:1px solid var(--line);color:var(--muted);font-size:13px;font-weight:700}
+.row{border-bottom:1px solid var(--line)}
+.mobile-label{display:none}
+.status{display:flex;gap:4px;flex-wrap:wrap;padding-top:5px}
+.tag{display:inline-block;border-radius:6px;padding:3px 6px;font-size:12px;background:#eaf3eb;color:var(--green)}
+.tag.issue{background:var(--pale);color:var(--warn)}
+.remove{color:var(--warn)}
+.footer{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:13px 20px;color:var(--muted)}
+#message{margin:0}
+#empty,#manual{margin:16px 20px}
+#manual textarea{min-height:130px}
+[hidden]{display:none!important}
+@media(max-width:820px){
+.wrap{width:calc(100% - 24px)}
+header{padding:35px 0 58px}
+.columns{display:none}
+.row{grid-template-columns:repeat(2,minmax(0,1fr));padding:14px 0}
+#rows{padding-inline:14px;border-top:1px solid var(--line)}
+.row .acceptance,.row .status{grid-column:1/-1}
+.mobile-label{display:block}
+.remove{justify-self:end;grid-column:2}
+.controls,.footer{padding-inline:14px}
+.filters{padding-inline:14px}
+}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/meeting-action-item-checker/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="会议纪要待办与截止日期检查器">
+<meta property="og:description" content="离线检查会议待办中的缺负责人、缺截止日期、已逾期与重复编号，按截止日期排序并复制 Markdown 表格。仅填写脱敏事项与角色代号。">
+<meta property="og:url" content="https://yyh12366.github.io/tools/meeting-action-item-checker/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="会议纪要待办与截止日期检查器">
+<meta name="twitter:description" content="离线检查会议待办中的缺负责人、缺截止日期、已逾期与重复编号，按截止日期排序并复制 Markdown 表格。仅填写脱敏事项与角色代号。">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <div class="kicker">会议执行工具</div>
+    <h1>会议纪要待办与截止日期检查器</h1>
+    <p>仅填写脱敏后的待办编号、角色代号和验收条件。输入仅保留在当前页面内。</p>
+  </div>
+</header>
+<main class="wrap">
+  <section class="panel" aria-label="待办检查工作区">
+    <div class="controls">
+      <div class="date">
+        <label for="baseline">检查基准日</label>
+        <input id="baseline" type="date" autocomplete="off" required aria-describedby="date-rule">
+      </div>
+      <div class="buttons">
+        <button id="sample" type="button">加载虚构样例</button>
+        <button id="sort" type="button">按截止日期升序</button>
+        <button id="copy" class="primary" type="button">复制 Markdown</button>
+      </div>
+    </div>
+    <div class="filters" role="group" aria-label="按问题筛选">
+      <button type="button" data-filter="all" aria-pressed="true">全部<span class="count">0</span></button>
+      <button type="button" data-filter="owner" aria-pressed="false">缺负责人<span class="count">0</span></button>
+      <button type="button" data-filter="deadline" aria-pressed="false">缺截止日期<span class="count">0</span></button>
+      <button type="button" data-filter="late" aria-pressed="false">已逾期<span class="count">0</span></button>
+      <button type="button" data-filter="duplicate" aria-pressed="false">重复编号<span class="count">0</span></button>
+    </div>
+    <div class="grid columns" aria-hidden="true"><span>待办编号</span><span>角色代号</span><span>截止日期</span><span>验收条件</span><span>检查结果</span><span>操作</span></div>
+    <div id="rows"></div>
+    <p id="empty" hidden>当前筛选下没有事项。</p>
+    <div id="manual" hidden>
+      <label for="manual-text">自动复制不可用，请手动复制已选中的 Markdown</label>
+      <textarea id="manual-text" readonly></textarea>
+    </div>
+    <div class="footer">
+      <button id="add" type="button">＋ 添加一行</button>
+      <span id="date-rule">截止日期早于基准日才算逾期</span>
+      <p id="message" role="status"></p>
+    </div>
+  </section>
+</main>
+<template id="row-template">
+  <div class="grid row">
+    <label><span class="mobile-label" aria-hidden="true">待办编号</span><input data-field="id" aria-label="待办编号" placeholder="例：A-01" autocomplete="off" spellcheck="false"></label>
+    <label><span class="mobile-label" aria-hidden="true">角色代号</span><input data-field="owner" aria-label="角色代号" placeholder="例：R-01" autocomplete="off" spellcheck="false"></label>
+    <label><span class="mobile-label" aria-hidden="true">截止日期</span><input data-field="deadline" aria-label="截止日期" type="date" autocomplete="off"></label>
+    <label class="acceptance"><span class="mobile-label" aria-hidden="true">验收条件</span><textarea data-field="acceptance" aria-label="验收条件" placeholder="填写脱敏后的验收条件" rows="1" autocomplete="off" spellcheck="false"></textarea></label>
+    <div class="status"></div>
+    <button class="remove" type="button" aria-label="删除此行">删除</button>
+  </div>
+</template>
+<script>
+'use strict';
+const get = id => document.getElementById(id);
+const rows = get('rows');
+const baseline = get('baseline');
+const filters = [...document.querySelectorAll('[data-filter]')];
+const fields = ['id', 'owner', 'deadline', 'acceptance'];
+const labels = {owner: '缺负责人', deadline: '缺截止日期', late: '已逾期', duplicate: '重复编号'};
+let filter = 'all';
+let ascending = true;
+
+function localDate(offset = 0) {
+  const date = new Date();
+  date.setDate(date.getDate() + offset);
+  return [date.getFullYear(), date.getMonth() + 1, date.getDate()]
+    .map(part => String(part).padStart(2, '0')).join('-');
+}
+
+function addRow(values = []) {
+  const row = get('row-template').content.firstElementChild.cloneNode(true);
+  row.querySelectorAll('[data-field]').forEach((input, index) => {
+    input.value = values[index] ?? '';
+  });
+  rows.append(row);
+  return row;
+}
+
+function readRows() {
+  return [...rows.children].map(row => {
+    const values = row.querySelectorAll('[data-field]');
+    const data = Object.fromEntries(fields.map((field, index) => [field, values[index].value.trim()]));
+    return {row, data, date: values[2].valueAsNumber, active: Object.values(data).some(Boolean), issues: []};
+  });
+}
+
+function inspect() {
+  const items = readRows();
+  const counts = new Map();
+  const date = baseline.valueAsNumber;
+  for (const {data} of items) {
+    if (data.id) counts.set(data.id, (counts.get(data.id) ?? 0) + 1);
+  }
+  for (const item of items) {
+    if (!item.active) continue;
+    if (!item.data.owner) item.issues.push('owner');
+    if (!item.data.deadline) item.issues.push('deadline');
+    if (item.date < date) item.issues.push('late');
+    if (counts.get(item.data.id) > 1) item.issues.push('duplicate');
+  }
+  return items;
+}
+
+function render() {
+  const items = inspect();
+  const active = items.filter(item => item.active);
+  for (const button of filters) {
+    const key = button.dataset.filter;
+    button.setAttribute('aria-pressed', key === filter);
+    button.querySelector('.count').textContent =
+      key === 'all' ? active.length : active.filter(item => item.issues.includes(key)).length;
+  }
+  for (const {row, active, issues} of items) {
+    const status = row.querySelector('.status');
+    status.replaceChildren();
+    for (const label of issues.length ? issues.map(key => labels[key]) : [active ? '通过' : '待填写']) {
+      const tag = document.createElement('span');
+      tag.className = issues.length ? 'tag issue' : 'tag';
+      tag.textContent = label;
+      status.append(tag);
+    }
+    // Keep the active field editable if a correction removes this row from the filter.
+    row.hidden = filter !== 'all' && !issues.includes(filter) && !row.contains(document.activeElement);
+  }
+  get('empty').hidden = items.some(item => !item.row.hidden);
+  get('copy').disabled = active.length === 0;
+  get('date-rule').textContent = baseline.value ?
+    '截止日期早于基准日才算逾期' : '请选择基准日以检查逾期';
+}
+
+function resetCopy() {
+  get('manual').hidden = true;
+  get('manual-text').value = '';
+  get('message').textContent = '';
+}
+
+function markdownCell(value) {
+  const entities = {'&':'&amp;', '<':'&lt;', '>':'&gt;', '|':'&#124;', '\\':'&#92;',
+    '`':'&#96;', '*':'&#42;', '_':'&#95;', '[':'&#91;', ']':'&#93;', '~':'&#126;'};
+  return value.replace(/[&<>|\\`*_\[\]~]/g, char => entities[char]).replace(/\r\n?|\n/g, '<br>');
+}
+
+baseline.value = localDate();
+addRow();
+render();
+rows.addEventListener('input', () => {
+  resetCopy();
+  render();
+});
+rows.addEventListener('focusout', () => queueMicrotask(render));
+baseline.addEventListener('input', () => {
+  resetCopy();
+  render();
+});
+filters.forEach(button => button.addEventListener('click', () => {
+  filter = button.dataset.filter;
+  render();
+}));
+get('add').addEventListener('click', () => {
+  filter = 'all';
+  const row = addRow();
+  render();
+  row.querySelector('input').focus();
+});
+rows.addEventListener('click', event => {
+  if (!event.target.matches('.remove')) return;
+  event.target.closest('.row').remove();
+  if (!rows.children.length) addRow();
+  resetCopy();
+  render();
+  get('add').focus();
+});
+get('sample').addEventListener('click', () => {
+  const existing = readRows().some(item => item.active);
+  if (existing && !window.confirm('用虚构样例替换当前待办？')) return;
+  rows.replaceChildren();
+  baseline.value = localDate();
+  filter = 'all';
+  ascending = true;
+  get('sort').textContent = '按截止日期升序';
+  addRow(['A-01', 'R-01', localDate(-2), '示例清单包含三项核对结果']);
+  addRow(['A-02', '', localDate(3), '示例草稿包含两种方案']);
+  addRow(['A-02', 'R-02', '', '完成一次模拟验收']);
+  addRow(['A-03', 'R-03', localDate(5), '记录虚构测试的通过结果']);
+  resetCopy();
+  render();
+});
+get('sort').addEventListener('click', () => {
+  const items = readRows();
+  items.sort((a, b) => {
+    if (Number.isNaN(a.date) && Number.isNaN(b.date)) return Number(b.active) - Number(a.active);
+    if (Number.isNaN(a.date)) return 1;
+    if (Number.isNaN(b.date)) return -1;
+    return ascending ? a.date - b.date : b.date - a.date;
+  });
+  items.forEach(({row}) => rows.append(row));
+  resetCopy();
+  get('message').textContent = ascending ? '已按截止日期升序排列' : '已按截止日期降序排列';
+  ascending = !ascending;
+  get('sort').textContent = ascending ? '按截止日期升序' : '按截止日期降序';
+  render();
+});
+get('copy').addEventListener('click', async () => {
+  resetCopy();
+  const lines = inspect().filter(item => item.active).map(({data, issues}) => {
+    const cells = [...fields.map(field => data[field]), issues.map(key => labels[key]).join('、') || '通过'];
+    return '| ' + cells.map(markdownCell).join(' | ') + ' |';
+  });
+  const markdown = ['| 待办编号 | 角色代号 | 截止日期 | 验收条件 | 检查结果 |',
+    '| --- | --- | --- | --- | --- |', ...lines].join('\n');
+  try {
+    await navigator.clipboard.writeText(markdown);
+    get('message').textContent = '已复制全部待办';
+  } catch {
+    get('manual').hidden = false;
+    const output = get('manual-text');
+    output.value = markdown;
+    output.focus();
+    output.select();
+  }
+});
+window.addEventListener('pageshow', event => {
+  if (event.persisted) return;
+  baseline.value = localDate();
+  rows.replaceChildren();
+  addRow();
+  render();
+});
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/delayed-queue-backlog-calculator/"><span class="ghub-tag">Tools</span><span>消息队列积压计算器：延迟消息与清空时间</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/unit-test-assertion-checker/"><span class="ghub-tag">Tools</span><span>单元测试断言自检台：找出会假通过的测试</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/http-range-calculator/"><span class="ghub-tag">Tools</span><span>HTTP Range 字节区间计算器</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>
