@@ -1,0 +1,303 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MySQL 主从延迟与读写分离模拟器</title>
+<meta name="description" content="离线模拟 MySQL 主库写入、复制延迟与多次读取，对比三种读路由策略，定位读到旧值的请求并复制排查清单。">
+<style>
+:root{color-scheme:light;--bg:#f7f5ef;--paper:#fffdf8;--ink:#211e19;--sub:#635b50;--line:#ded8cb;--red:#a62f21;--wash:#f8eae3;--green:#28594a;font-family:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink)}button,input,textarea{font:inherit}button{cursor:pointer}button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid var(--red);outline-offset:3px}button:disabled{opacity:.48;cursor:default}button{border:1px solid var(--line);background:var(--paper);color:var(--ink);padding:8px 13px;border-radius:6px;font-size:.85rem;font-weight:650}button:hover:not(:disabled){border-color:var(--red)}button[aria-pressed=true]{background:var(--ink);color:var(--paper);border-color:var(--ink)}.shell{max-width:1240px;margin:auto;padding:0 32px}.mast{border-bottom:1px solid var(--line)}.mast .shell{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:55px}.brand{font-size:.85rem;font-weight:750;display:flex;align-items:center;gap:10px}.logo{display:grid;gap:3px;background:var(--red);border-radius:4px;padding:6px}.logo i{width:12px;height:2px;background:white;border-radius:4px}.local{font-size:.75rem;color:var(--sub)}.local:before{content:"";display:inline-block;width:6px;height:6px;background:var(--green);border-radius:50%;margin-right:6px}.hero{padding:36px 0 24px;border-bottom:1px solid var(--line)}h1{font-size:clamp(1.7rem,4.4vw,3.35rem);letter-spacing:-.045em;line-height:1.12;margin:0 0 12px}.hero p,.muted{color:var(--sub)}.hero p{margin:0;font-size:.95rem}.examples{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:15px 0}.examples strong{font-size:.8rem;color:var(--sub);margin-right:5px}.layout{display:grid;grid-template-columns:minmax(245px,300px) minmax(0,1fr);gap:16px;align-items:start}.panel{min-width:0;background:var(--paper);border:1px solid var(--line);border-radius:12px}.controls{padding:18px}.controls h2,.panel h2{margin:0;font-size:1.1rem;letter-spacing:-.02em}.group{border-top:1px solid var(--line);padding-top:14px;margin-top:14px}.group h3,legend{font-size:.87rem;font-weight:750;margin:0 0 8px;padding:0}.field{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:.84rem;margin:7px 0}.field span:first-child{min-width:0}.number{display:flex;align-items:center;gap:5px;color:var(--sub)}input[type=number]{width:78px;border:1px solid var(--line);border-radius:5px;background:var(--bg);color:var(--ink);padding:6px 4px 6px 8px;font: .83rem ui-monospace,monospace}input[type=radio],input[type=range]{accent-color:var(--red)}.remove{padding:5px 8px}.add{width:100%;border-style:dashed;margin-top:4px}fieldset{border:0;padding:0;margin:0;min-width:0}.route{display:flex;gap:7px;align-items:center;padding:5px 0;font-size:.85rem}.route input{margin:0}.hint{font-size:.73rem;line-height:1.55;color:var(--sub);margin:8px 0 0}.main{display:grid;min-width:0;gap:16px}.timeline{padding:18px}.heading{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.clock{font:700 .92rem ui-monospace,monospace;color:var(--red);background:var(--wash);padding:6px 9px;border-radius:5px}.snapshot{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:13px}.snapshot div{background:var(--bg);border-radius:6px;padding:10px 12px;color:var(--sub);font-size:.8rem}.snapshot b{color:var(--ink);margin-left:8px;font:700 1rem ui-monospace,monospace}.chart{--label:58px;position:relative;margin-top:13px;padding:4px 12px 0 0}.lane{display:grid;grid-template-columns:var(--label) minmax(0,1fr);align-items:center;min-height:37px;font-size:.75rem;color:var(--sub)}.track{height:24px;position:relative;background:repeating-linear-gradient(to right,var(--line) 0 1px,transparent 1px 25%);border-right:1px solid var(--line)}.track:before{content:"";position:absolute;top:50%;width:100%;border-top:1px solid var(--line)}.marker{position:absolute;top:50%;transform:translate(-50%,-50%);width:11px;height:11px;border:2px solid var(--paper);border-radius:50%;background:var(--green);box-shadow:0 0 0 1px var(--green);padding:0}.marker.write{background:var(--ink);box-shadow:0 0 0 1px var(--ink);border-radius:2px}.marker.stale{background:var(--red);box-shadow:0 0 0 1px var(--red)}.needle{position:absolute;z-index:2;top:3px;height:112px;width:1px;background:var(--red);pointer-events:none}.axis{grid-column:2;display:flex;justify-content:space-between;gap:6px;font: .68rem ui-monospace,monospace;color:var(--sub);margin-top:4px}.slider{width:100%;margin:11px 0 0}.results{overflow:hidden}.results .heading{padding:15px 18px}.count{font-size:.78rem;color:var(--red);font-weight:700}.table-wrap{overflow:auto}table{width:100%;border-collapse:collapse;text-align:left;font-size:.8rem;white-space:nowrap}th,td{padding:9px 12px;border-top:1px solid var(--line)}th:first-child,td:first-child{padding-left:18px}th{font-weight:650;color:var(--sub);background:var(--bg)}tr.stale{background:var(--wash)}td.stale{color:var(--red);font-weight:750}td.fresh{color:var(--green)}.foot{border-top:1px solid var(--line);margin-top:20px;padding:13px 0 24px;display:flex;justify-content:space-between;align-items:start;gap:12px;flex-wrap:wrap}.foot p{margin:5px 0;font-size:.76rem;color:var(--sub);line-height:1.55}.foot-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.copy{background:var(--red);color:white;border-color:var(--red)}#copy-status{font-size:.78rem}textarea{width:100%;min-height:170px;background:var(--paper);border:1px solid var(--line);padding:10px}
+@media(max-width:750px){.shell{padding:0 16px}.hero{padding-top:26px}.layout{grid-template-columns:1fr}.controls,.timeline{padding:14px}.results .heading{padding:13px 14px}th,td{padding:8px}th:first-child,td:first-child{padding-left:10px}}@media(max-width:365px){table{font-size:.72rem}th,td{padding:7px 5px}.chart{--label:48px}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/replica-lag-read-simulator/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="MySQL 主从延迟与读写分离模拟器">
+<meta property="og:description" content="离线模拟 MySQL 主库写入、复制延迟与多次读取，对比三种读路由策略，定位读到旧值的请求并复制排查清单。">
+<meta property="og:url" content="https://yyh12366.github.io/tools/replica-lag-read-simulator/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="MySQL 主从延迟与读写分离模拟器">
+<meta name="twitter:description" content="离线模拟 MySQL 主库写入、复制延迟与多次读取，对比三种读路由策略，定位读到旧值的请求并复制排查清单。">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<header class="mast"><div class="shell"><span class="brand"><span class="logo" aria-hidden="true"><i></i><i></i><i></i></span>数据库工具箱</span><span class="local">本地运行 · 合成数据</span></div></header>
+<main class="shell">
+<section class="hero"><h1>MySQL 主从延迟与读写分离模拟器</h1><p>对照主库写入、副本回放与读请求，查清哪次读取拿到了旧版本。</p></section>
+<nav class="examples" aria-label="内置示例"><strong>载入示例</strong><button type="button" data-example="profile" aria-pressed="true">修改资料后刷新</button><button type="button" data-example="burst" aria-pressed="false">连续两次写入</button></nav>
+<div class="layout">
+<section class="panel controls" aria-labelledby="controls-title">
+<h2 id="controls-title">模拟参数</h2>
+<p class="hint">时间为从模拟起点计算的毫秒数，可填 0–60000。</p>
+<div class="group"><h3>主库写入</h3><div id="writes"></div><button class="add" id="add-write" type="button">＋ 添加写入</button><label class="field"><span>复制延迟</span><span class="number"><input id="lag" type="number" min="0" max="60000" step="1"> ms</span></label></div>
+<div class="group"><h3>读请求</h3><div id="reads"></div><button class="add" id="add-read" type="button">＋ 添加读取</button></div>
+<div class="group"><fieldset><legend>读路由策略</legend>
+<label class="route"><input type="radio" name="route" value="primary">读主库</label>
+<label class="route"><input type="radio" name="route" value="replica" checked>读副本</label>
+<label class="route"><input type="radio" name="route" value="sticky">写后限时读主</label>
+</fieldset><label class="field"><span>读主窗口</span><span class="number"><input id="window" type="number" min="0" max="60000" step="1"> ms</span></label><p class="hint">限时策略从同一会话最近一次写入起算，窗口到期即恢复读副本。</p></div>
+</section>
+<div class="main">
+<section class="panel timeline" aria-labelledby="timeline-title">
+<div class="heading"><h2 id="timeline-title">复制时间轴</h2><output id="clock" class="clock" for="cursor"></output></div>
+<div class="snapshot"><div>主库可见<b id="primary-version"></b></div><div>副本可见<b id="replica-version"></b></div></div>
+<div class="chart" id="chart">
+<div class="lane"><span>主库写入</span><div class="track" id="primary-track"></div></div>
+<div class="lane"><span>副本可见</span><div class="track" id="replica-track"></div></div>
+<div class="lane"><span>读请求</span><div class="track" id="read-track"></div></div>
+<div class="lane" style="min-height:0"><div class="axis"><span>0 ms</span><span id="end"></span></div></div>
+<div class="needle" id="needle"></div>
+</div>
+<input class="slider" id="cursor" type="range" min="0" step="1" aria-label="查看时间点">
+<p class="hint" id="next"></p>
+</section>
+<section class="panel results" aria-labelledby="results-title">
+<div class="heading"><h2 id="results-title">读请求结果</h2><span class="count" id="count" aria-live="polite"></span></div>
+<div class="table-wrap" tabindex="0" aria-label="读请求结果表"><table aria-labelledby="results-title"><thead><tr><th scope="col">请求</th><th scope="col">时间</th><th scope="col">路由</th><th scope="col">读到</th><th scope="col">主库</th><th scope="col">判定</th></tr></thead><tbody id="results"></tbody></table></div>
+</section>
+</div>
+</div>
+<footer class="foot"><p>初始版本为 v0。相同时刻先写入，再回放，最后读取。输入仅在当前页面内存中使用。</p><div class="foot-actions"><button class="copy" id="copy" type="button">复制排查清单</button><span id="copy-status" role="status"></span></div><textarea id="copy-fallback" aria-label="排查清单" readonly hidden></textarea></footer>
+</main>
+<script>
+'use strict';
+const byId = id => document.getElementById(id);
+const maxTime = 60000;
+const maxEvents = 8;
+const examples = {
+  profile: {writes: [100], reads: [150, 330, 550], lag: 350, window: 250, cursor: 150},
+  burst: {writes: [100, 300], reads: [150, 350, 500, 700], lag: 260, window: 200, cursor: 350}
+};
+let state;
+let cursor;
+let route;
+let end;
+const slider = byId('cursor');
+
+function clearExample() {
+  document.querySelectorAll('[data-example]').forEach(button => button.setAttribute('aria-pressed', 'false'));
+}
+
+function normalize(input, previous) {
+  return Number.isFinite(input.valueAsNumber)
+    ? Math.max(0, Math.min(maxTime, Math.round(input.valueAsNumber)))
+    : previous;
+}
+
+function loadExample(name) {
+  state = {...examples[name], writes: [...examples[name].writes], reads: [...examples[name].reads]};
+  cursor = state.cursor;
+  route = 'replica';
+  document.querySelector('[name="route"][value="replica"]').checked = true;
+  document.querySelectorAll('[data-example]').forEach(button =>
+    button.setAttribute('aria-pressed', String(button.dataset.example === name)));
+  for (const key of ['lag', 'window']) byId(key).value = state[key];
+  renderInputs('writes');
+  renderInputs('reads');
+  render();
+}
+
+function renderInputs(key) {
+  const isWrite = key === 'writes';
+  const label = isWrite ? '写入' : 'R';
+  const container = byId(key);
+  container.replaceChildren();
+  state[key].forEach((time, index) => {
+    const row = document.createElement('div');
+    row.className = 'field';
+    row.innerHTML = '<label></label><span class="number"><input type="number" min="0" max="60000" step="1"> ms <button class="remove" type="button">×</button></span>';
+    const input = row.querySelector('input');
+    const name = label + (index + 1);
+    input.id = key + '-' + index;
+    input.value = time;
+    const rowLabel = row.querySelector('label');
+    rowLabel.htmlFor = input.id;
+    rowLabel.textContent = name;
+    const remove = row.querySelector('button');
+    remove.setAttribute('aria-label', '删除' + name);
+    remove.disabled = state[key].length === 1;
+    bindNumber(input, () => state[key][index], value => { state[key][index] = value; });
+    remove.addEventListener('click', () => {
+      state[key].splice(index, 1);
+      clearExample();
+      renderInputs(key);
+      const remaining = container.querySelectorAll('input');
+      remaining[Math.min(index, remaining.length - 1)].focus();
+      render();
+    });
+    container.append(row);
+  });
+  byId(isWrite ? 'add-write' : 'add-read').disabled = state[key].length >= maxEvents;
+}
+
+function bindNumber(input, get, set) {
+  input.addEventListener('input', () => {
+    if (!Number.isFinite(input.valueAsNumber)) return;
+    set(normalize(input, get()));
+    clearExample();
+    render();
+  });
+  input.addEventListener('change', () => { input.value = get(); });
+  input.addEventListener('blur', () => { input.value = get(); });
+}
+
+function versionAt(events, time) {
+  return events.filter(event => event <= time).length;
+}
+
+function getResult(time, index, writes, applies) {
+  const primary = versionAt(writes, time);
+  const onPrimary = route === 'primary' ||
+    (route === 'sticky' && primary > 0 && time - writes[primary - 1] < state.window);
+  const actual = onPrimary ? primary : versionAt(applies, time);
+  return {time, index, primary, actual, onPrimary, stale: actual < primary};
+}
+
+function renderMarkers(id, markers) {
+  const track = byId(id);
+  const buttons = new Map([...track.children].map(button => [button.dataset.key, button]));
+  for (const {time, label, kind, key} of markers) {
+    let button = buttons.get(key);
+    if (!button) {
+      button = document.createElement('button');
+      button.type = 'button';
+      button.dataset.key = key;
+      button.addEventListener('click', () => { cursor = Number(button.dataset.time); render(); });
+      track.append(button);
+    }
+    buttons.delete(key);
+    button.dataset.time = time;
+    button.className = 'marker ' + kind;
+    button.style.left = (time / end * 100) + '%';
+    button.title = label + ' · ' + time + ' ms';
+    button.setAttribute('aria-label', button.title);
+  }
+  buttons.forEach(button => button.remove());
+}
+
+function render() {
+  const writes = [...state.writes].sort((a, b) => a - b);
+  const applies = writes.map(time => time + state.lag);
+  const results = state.reads.map((time, index) => getResult(time, index, writes, applies))
+    .sort((a, b) => a.time - b.time || a.index - b.index);
+  end = Math.max(100, Math.ceil(Math.max(...applies, ...state.reads) / 100) * 100);
+  cursor = Math.min(cursor, end);
+  slider.max = end;
+  slider.value = cursor;
+  slider.setAttribute('aria-valuetext', cursor + ' 毫秒');
+  byId('clock').value = cursor + ' ms';
+  byId('end').textContent = end + ' ms';
+  const fraction = cursor / end;
+  byId('needle').style.left = 'calc(' + fraction * 100 + '% + var(--label) * ' + (1 - fraction) + ' - ' + fraction * 12 + 'px)';
+  const replica = versionAt(applies, cursor);
+  byId('primary-version').textContent = 'v' + versionAt(writes, cursor);
+  byId('replica-version').textContent = 'v' + replica;
+  byId('next').textContent = replica < applies.length
+    ? '副本将在 ' + applies[replica] + ' ms 读到 v' + (replica + 1) + '。'
+    : '副本已回放全部写入。';
+  renderMarkers('primary-track', writes.map((time, index) => ({time, key: String(index), label: '主库写入 v' + (index + 1), kind: 'write'})));
+  renderMarkers('replica-track', applies.map((time, index) => ({time, key: String(index), label: '副本可见 v' + (index + 1), kind: ''})));
+  renderMarkers('read-track', results.map(result => ({time: result.time, key: String(result.index), label: 'R' + (result.index + 1) + (result.stale ? ' · 旧值' : ' · 最新'), kind: result.stale ? 'stale' : ''})));
+  byId('count').textContent = results.filter(result => result.stale).length + ' / ' + results.length + ' 次读到旧值';
+  byId('results').innerHTML = results.map(({time, index, primary, actual, onPrimary, stale}) =>
+    '<tr class="' + (stale ? 'stale' : '') + '"><th scope="row">R' + (index + 1) +
+    '</th><td>' + time + ' ms</td><td>' + (onPrimary ? '主库' : '副本') +
+    '</td><td>v' + actual + '</td><td>v' + primary + '</td><td class="' +
+    (stale ? 'stale">旧值' : 'fresh">最新') + '</td></tr>').join('');
+}
+
+document.querySelectorAll('[data-example]').forEach(button =>
+  button.addEventListener('click', () => loadExample(button.dataset.example)));
+document.querySelectorAll('[name="route"]').forEach(input => input.addEventListener('change', () => {
+  route = input.value;
+  clearExample();
+  render();
+}));
+for (const [key, suffix] of [['writes', 'write'], ['reads', 'read']]) {
+  byId('add-' + suffix).addEventListener('click', () => {
+    const values = state[key];
+    if (values.length >= maxEvents) return;
+    values.push(Math.min(maxTime, Math.max(...values) + 100));
+    clearExample();
+    renderInputs(key);
+    byId(key + '-' + (values.length - 1)).focus();
+    render();
+  });
+}
+for (const key of ['lag', 'window']) bindNumber(byId(key), () => state[key], value => { state[key] = value; });
+slider.addEventListener('input', () => { cursor = slider.valueAsNumber; render(); });
+
+const checklist = [
+  'MySQL 主从延迟排查清单',
+  '□ 确认写事务提交成功，记录提交时间、目标记录版本与请求关联标识。',
+  '□ 核对读取实际命中的实例、路由策略和写后读主窗口。',
+  '□ 在副本查看 SHOW REPLICA STATUS（旧版本使用 SHOW SLAVE STATUS），检查接收线程、回放线程及最近错误。',
+  '□ 对照主库提交与副本执行的 GTID 或日志位置，结合心跳区分传输与回放延迟。',
+  '□ 检查大事务、锁等待、回放并行度及副本 CPU、磁盘和网络负载。',
+  '□ 排查应用缓存和长事务快照，复测刷新与连续写入。'
+].join('\n');
+
+byId('copy').addEventListener('click', async () => {
+  const fallback = byId('copy-fallback');
+  const status = byId('copy-status');
+  try {
+    await navigator.clipboard.writeText(checklist);
+    fallback.hidden = true;
+    status.textContent = '已复制';
+  } catch {
+    fallback.value = checklist;
+    fallback.hidden = false;
+    fallback.focus();
+    fallback.select();
+    if (typeof document.execCommand === 'function' && document.execCommand('copy')) {
+      fallback.hidden = true;
+      byId('copy').focus();
+      status.textContent = '已复制';
+    } else {
+      status.textContent = '清单已选中，请手动复制';
+    }
+  }
+});
+loadExample('profile');
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/sql-placeholder-converter/"><span class="ghub-tag">Tools</span><span>SQL 参数占位符转换器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/sprite-animation-timing-calculator/"><span class="ghub-tag">Tools</span><span>Sprite帧动画时长计算器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/delivery-route-capacity-planner/"><span class="ghub-tag">Tools</span><span>配送车辆载重与趟数计算器</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>
