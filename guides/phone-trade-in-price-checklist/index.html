@@ -1,0 +1,374 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>手机以旧换新到手价与验机扣款核对清单</title>
+<meta name="description" content="按门店或邮寄核对手机以旧换新条款，计算预估与复检后到手价，生成可打印的报价核对卡与交机卡。纯静态离线使用。">
+<style>
+:root{color-scheme:light;--paper:#f8f6ef;--white:#fffdf8;--ink:#202a28;--muted:#565e56;--line:#dcded1;--yellow:#f7dc7d;--green:#273e36;--mint:#dce9d6;--radius:22px}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.55 system-ui,-apple-system,"PingFang SC",sans-serif}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+a{color:inherit}
+:focus-visible{outline:3px solid #3f6d57;outline-offset:4px}
+.wrap{width:min(1140px,calc(100% - 64px));margin-inline:auto}
+header{border-bottom:1px solid var(--line)}
+.top{min-height:70px;display:flex;align-items:center;justify-content:space-between;gap:12px;font-weight:750;font-size:.87rem}
+.brand{display:flex;align-items:center;gap:10px}
+.mark{width:27px;height:27px;display:grid;place-items:center;border-radius:8px;background:var(--green);color:#fff;font-size:1.05rem}
+.top a{text-decoration:none;border-bottom:1px solid #9da79a}
+.hero{position:relative;overflow:hidden;margin-top:26px;padding:45px 49px;background:var(--yellow);border-radius:28px;display:grid;grid-template-columns:minmax(0,1fr) 255px;gap:16px;align-items:center}
+.hero h1{font-size:clamp(2rem,4.4vw,3.72rem);line-height:1.13;letter-spacing:-.045em;margin:0 0 20px;font-weight:850}
+.hero p{margin:0;max-width:34em;color:#454432}
+.art{position:relative;height:198px;isolation:isolate}
+.art:before{content:"";position:absolute;width:174px;height:174px;border-radius:50%;background:#ead071;right:28px;top:11px}
+.phone{position:absolute;width:105px;height:172px;right:82px;top:6px;transform:rotate(-15deg);background:var(--green);border:3px solid var(--ink);border-radius:20px;box-shadow:7px 8px 0 #202a2830;padding:9px}
+.phone-screen{background:#e5eed9;height:100%;border-radius:10px;display:grid;place-items:center;font-size:37px;font-weight:700;color:var(--green)}
+.phone-screen:before{content:"";position:absolute;top:17px;width:23px;height:5px;background:var(--green);border-radius:6px}
+.slip{position:absolute;right:4px;top:91px;width:112px;background:var(--white);border:2px solid var(--ink);border-radius:10px;transform:rotate(12deg);padding:12px;box-shadow:4px 6px 0 #202a2826;color:var(--green)}
+.slip b{font-size:20px;line-height:1}
+.slip i{display:block;margin-top:7px;background:#b8c8b3;width:100%;height:3px;border-radius:5px}
+.slip i:last-child{width:63%}
+main{padding-bottom:34px}
+.workspace{display:grid;grid-template-columns:minmax(0,1.18fr) minmax(0,1fr);gap:20px;margin-top:24px;align-items:start}
+.panel{background:var(--white);border:1px solid var(--line);border-radius:var(--radius);padding:25px}
+h2,h3,p{margin-top:0}
+h2{font-size:1.45rem;line-height:1.24;margin-bottom:8px;letter-spacing:-.025em}
+h3{font-size:1rem;margin-bottom:4px}
+.kicker{color:var(--muted);font-size:.89rem;margin-bottom:18px}
+fieldset{min-width:0;padding:0;margin:0;border:0}
+legend{padding:0;font-size:.9rem;font-weight:760;margin-bottom:8px}
+.switch{display:grid;grid-template-columns:1fr 1fr;gap:5px;background:#eeefe6;border-radius:11px;padding:4px;margin-bottom:18px}
+.switch label{position:relative;cursor:pointer;text-align:center;font-weight:700;font-size:.88rem;padding:7px;border-radius:8px}
+.switch label:has(:checked){background:var(--green);color:white}
+.switch label:has(:focus-visible){outline:2px solid #3f6d57;outline-offset:2px}
+.switch input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer;width:100%;height:100%}
+.fields{display:grid;grid-template-columns:1fr 1fr;gap:13px 12px}
+.field{min-width:0;font-size:.88rem;font-weight:700}
+.money{display:flex;align-items:center;gap:6px;padding-inline:11px;margin-top:5px;border:1px solid #cdd2c5;border-radius:10px;background:#fff}
+.money span{color:var(--muted)}
+.money input{width:100%;min-width:0;border:0;background:none;padding:9px 0;outline:none}
+.money:focus-within{outline:2px solid #3f6d57}
+.money:has([aria-invalid="true"]){border-color:#9e3d2c}
+.money input::placeholder{color:#687269;font-weight:400}
+.error{color:#8b3325;font-size:.82rem;margin:8px 0 0}
+.result{margin-top:17px;padding:15px;background:var(--green);color:#fff;border-radius:15px}
+.result dl,.card dl{display:grid;grid-template-columns:1fr 1fr;gap:12px 8px;margin:0}
+.result dt{color:#e0eadf;font-size:.78rem}
+dd{margin:1px 0 0;font-weight:800;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.result dd{font-size:clamp(1rem,2vw,1.35rem)}
+.result dl div:last-child{grid-column:1/-1;padding-top:8px;border-top:1px solid #ffffff42}
+.formula{font-size:.8rem;color:var(--muted);margin:10px 0 0}
+.steps{display:grid;gap:0}
+.step{display:grid;grid-template-columns:auto minmax(0,1fr);gap:11px;align-items:start;padding:12px 0;border-top:1px solid var(--line);cursor:pointer}
+.step input{width:19px;height:19px;margin:3px 0 0;accent-color:var(--green)}
+.step strong,.step small{display:block}
+.step strong{font-size:.93rem}
+.step small{color:var(--muted);font-size:.82rem;margin-top:4px}
+.step:last-child{padding-bottom:0}
+.cards-section{margin-top:29px}
+.cards-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:13px}
+.cards-head h2{margin:0}
+.cards{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.card{background:var(--white);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;break-inside:avoid}
+.card-top{padding:15px 22px;display:flex;justify-content:space-between;align-items:center;gap:10px;background:var(--mint)}
+.card:nth-child(2) .card-top{background:var(--yellow)}
+.card h3{font-size:1.15rem;margin:0}
+.channel{font-size:.8rem;font-weight:700}
+.card-body{padding:17px 22px}
+.card dt,.card p{font-size:.8rem;color:var(--muted)}
+.card p{margin:12px 0 0}
+.card ul{list-style:none;padding:0;margin:0}
+.card li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;padding:7px 0;border-bottom:1px solid var(--line);font-size:.88rem}
+.card li strong{white-space:nowrap}
+.card li span small{display:block;font-size:.78rem;color:var(--muted)}
+.btn{border:1px solid var(--green);border-radius:9px;background:transparent;padding:7px 12px;font-size:.83rem;font-weight:750}
+.btn:hover{background:var(--mint)}
+.btn-primary{background:var(--green);color:#fff}
+.btn-primary:hover{background:#3d5a4e}
+.card .btn{margin-top:13px}
+footer{border-top:1px solid var(--line);padding:15px 0 20px;color:var(--muted);font-size:.82rem}
+@media(max-width:810px){.wrap{width:calc(100% - 36px)}.hero{padding:32px 25px;grid-template-columns:minmax(0,1fr) 198px}.workspace,.cards{gap:13px}.panel{padding:17px}}
+@media(max-width:640px){.workspace,.cards{grid-template-columns:1fr}.top{min-height:56px}.hero{grid-template-columns:1fr;gap:2px;margin-top:15px;padding:23px 20px}.hero h1{font-size:clamp(1.75rem,7.4vw,2.7rem);margin-bottom:12px}.art{width:210px;height:120px;transform:scale(.59);transform-origin:top right;justify-self:end;margin-top:7px}.workspace{margin-top:15px}.wrap{width:calc(100% - 24px)}}
+@media print{
+ @page{margin:12mm}
+ body,.card{background:white;color:#111}
+ .wrap{width:100%;margin:0}
+ header,.hero,.workspace,footer,.cards-head,.btn{display:none!important}
+ main{padding:0}
+ .cards-section{margin:0}
+ .cards{display:block}
+ .card{margin:0 0 7mm;border:1px solid #555}
+ .card-top,.card:nth-child(2) .card-top{background:white;border-bottom:1px solid #555}
+ body[data-print="quote"] #handoff-card,body[data-print="handoff"] #quote-card{display:none}
+}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/guides/phone-trade-in-price-checklist/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="手机以旧换新到手价与验机扣款核对清单">
+<meta property="og:description" content="按门店或邮寄核对手机以旧换新条款，计算预估与复检后到手价，生成可打印的报价核对卡与交机卡。纯静态离线使用。">
+<meta property="og:url" content="https://yyh12366.github.io/guides/phone-trade-in-price-checklist/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="手机以旧换新到手价与验机扣款核对清单">
+<meta name="twitter:description" content="按门店或邮寄核对手机以旧换新条款，计算预估与复检后到手价，生成可打印的报价核对卡与交机卡。纯静态离线使用。">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<header><div class="wrap top"><span class="brand"><span class="mark" aria-hidden="true">⇄</span>换新核对指南</span><a href="#cards">查看打印图卡 ↓</a></div></header>
+<main class="wrap">
+<section class="hero" aria-labelledby="page-title">
+<div><h1 id="page-title">手机以旧换新<br>到手价与验机核对清单</h1><p>先算预估到手价，再核对复检降价、旧机退回和交机前的数据清除。</p></div>
+<div class="art" aria-hidden="true"><div class="phone"><div class="phone-screen">¥</div></div><div class="slip"><b>✓</b><i></i><i></i></div></div>
+</section>
+<noscript><p>请启用浏览器的 JavaScript 以使用计算、清单切换和图卡更新。</p></noscript>
+<div class="workspace">
+<section class="panel" aria-labelledby="calculator-title">
+<h2 id="calculator-title">核算到手价</h2>
+<p class="kicker">金额按元填写，补贴只填已确认可用的金额。</p>
+<fieldset><legend>选择交机方式</legend>
+<div class="switch">
+<label><input type="radio" name="channel" value="store" checked>门店交机</label>
+<label><input type="radio" name="channel" value="mail">邮寄交机</label>
+</div></fieldset>
+<div class="fields">
+<label class="field" for="retail">新机售价<span class="money"><span aria-hidden="true">¥</span><input id="retail" inputmode="decimal" autocomplete="off" maxlength="10" placeholder="输入售价" aria-describedby="money-error"></span></label>
+<label class="field" for="estimate">旧机预估价<span class="money"><span aria-hidden="true">¥</span><input id="estimate" inputmode="decimal" autocomplete="off" maxlength="10" placeholder="输入预估价" aria-describedby="money-error"></span></label>
+<label class="field" for="review">旧机复检价<span class="money"><span aria-hidden="true">¥</span><input id="review" inputmode="decimal" autocomplete="off" maxlength="10" placeholder="待复检可留空" aria-describedby="money-error"></span></label>
+<label class="field" for="subsidy">已确认补贴<span class="money"><span aria-hidden="true">¥</span><input id="subsidy" inputmode="decimal" autocomplete="off" maxlength="10" placeholder="留空按 0 元" aria-describedby="money-error"></span></label>
+</div>
+<p id="money-error" class="error" role="status" hidden></p>
+<div class="result" role="status" aria-atomic="true"><dl>
+<div><dt>预估到手价</dt><dd id="estimated-total">—</dd></div>
+<div><dt>复检后到手价</dt><dd id="reviewed-total">—</dd></div>
+<div><dt>复检后到手价变化</dt><dd id="difference">—</dd></div>
+</dl></div>
+<p class="formula">到手价＝新机售价 − 旧机抵扣 − 已确认补贴。若复检影响补贴，请按复检后确认的补贴重新核算。寄回费用另核对。</p>
+</section>
+<section class="panel" aria-labelledby="checklist-title">
+<h2 id="checklist-title">逐项确认交机条款</h2>
+<p class="kicker" id="progress" role="status">已确认 0 / 4 项</p>
+<div class="steps" id="steps"></div>
+</section>
+</div>
+<section class="cards-section" id="cards" aria-labelledby="cards-title">
+<div class="cards-head"><h2 id="cards-title">打印图卡</h2><button type="button" class="btn btn-primary" data-card="all">打印两张</button></div>
+<div class="cards">
+<article class="card" id="quote-card">
+<div class="card-top"><h3>报价核对卡</h3><span class="channel">门店交机</span></div>
+<div class="card-body">
+<dl id="quote-values"></dl>
+<p>到手价含已确认补贴，寄回费用单独核对。</p>
+<button type="button" class="btn" data-card="quote">打印报价卡</button>
+</div></article>
+<article class="card" id="handoff-card">
+<div class="card-top"><h3>交机卡</h3><span class="channel">门店交机</span></div>
+<div class="card-body">
+<ul id="handoff-items"></ul>
+<button type="button" class="btn" data-card="handoff">打印交机卡</button>
+</div></article>
+</div>
+</section>
+</main>
+<footer><div class="wrap">金额与勾选仅在当前页面使用，无需填写序列号、交易凭证或联系方式。</div></footer>
+<script>
+'use strict';
+
+const channels = {
+  store: {
+    label: '门店交机',
+    items: [
+      ['补贴适用条件', '确认参与门店、适用机型和订单条件，问清复检降价是否影响补贴。'],
+      ['降价后能否取回旧机', '当面确认拒绝复检价能否取消换新并取回原机，以及取回期限。'],
+      ['寄回费用与取回安排', '确认是否现场免费取回。若门店转寄验机，问清寄回和保价费用由谁承担。'],
+      ['交机前清除数据', '备份并验证资料，退出账号和关停设备查找，取出 SIM 卡，再按设备指引恢复出厂设置。']
+    ]
+  },
+  mail: {
+    label: '邮寄交机',
+    items: [
+      ['补贴适用条件', '确认邮寄渠道、下单与寄达期限，问清复检降价是否影响补贴。'],
+      ['降价后能否退回旧机', '确认拒绝复检价的操作入口和期限，问清逾期是否会自动成交。'],
+      ['寄回与保价费用', '确认拒绝复检价或订单取消后，寄回运费与保价费由谁承担。'],
+      ['寄出前清除数据', '备份并验证资料，退出账号和关停设备查找，取出 SIM 卡，再按设备指引恢复出厂设置。']
+    ]
+  }
+};
+
+const byId = id => document.getElementById(id);
+const fields = ['retail', 'estimate', 'review', 'subsidy'].map(byId);
+const amountLabels = ['新机售价', '旧机预估价', '旧机复检价', '已确认补贴'];
+const resultLabels = ['预估到手价', '复检后到手价', '复检后到手价变化'];
+const resultIds = ['estimated-total', 'reviewed-total', 'difference'];
+const selections = { store: new Set(), mail: new Set() };
+const formatter = new Intl.NumberFormat('zh-CN', {
+  style: 'currency', currency: 'CNY', minimumFractionDigits: 2
+});
+let active = 'store';
+
+function readAmount(input, index) {
+  const raw = input.value.trim();
+  const invalid = raw !== '' && !/^(?:\d{1,7}(?:\.\d{1,2})?|\.\d{1,2})$/.test(raw);
+  input.setAttribute('aria-invalid', String(invalid));
+  if (invalid) return { value: null, invalid };
+  if (raw === '') return { value: index === 3 ? 0 : null, invalid };
+  const [whole, fraction = ''] = raw.split('.');
+  return {
+    value: Number(whole) * 100 + Number(fraction.padEnd(2, '0')),
+    invalid
+  };
+}
+
+function format(value) {
+  return value === null ? '—' : formatter.format(value / 100);
+}
+
+function formatDifference(value) {
+  return value === null || value === 0 ? format(value)
+    : (value > 0 ? '多付 ' : '少付 ') + format(Math.abs(value));
+}
+
+function renderQuote() {
+  const amounts = fields.map(readAmount);
+  const [retail, estimate, review, subsidy] = amounts.map(amount => amount.value);
+  const total = tradeIn => [retail, tradeIn, subsidy].includes(null)
+    ? null : retail - tradeIn - subsidy;
+  const results = [
+    format(total(estimate)), format(total(review)),
+    formatDifference([total(estimate), total(review)].includes(null) ? null : estimate - review)
+  ];
+  const invalidLabels = amountLabels.filter((_, index) => amounts[index].invalid);
+  const error = byId('money-error');
+  error.hidden = invalidLabels.length === 0;
+  error.textContent = invalidLabels.length
+    ? invalidLabels.join('、') + '请输入 0 至 9,999,999.99 元，最多两位小数。' : '';
+  resultIds.forEach((id, index) => { byId(id).textContent = results[index]; });
+  const values = [...amounts.map(amount => amount.invalid ? '待更正' : format(amount.value)), ...results];
+  const list = byId('quote-values');
+  list.replaceChildren();
+  [...amountLabels, ...resultLabels].forEach((label, index) => {
+    const entry = document.createElement('div');
+    const term = document.createElement('dt');
+    const detail = document.createElement('dd');
+    term.textContent = label;
+    detail.textContent = values[index];
+    entry.append(term, detail);
+    list.append(entry);
+  });
+}
+
+function renderHandoff() {
+  const list = byId('handoff-items');
+  const checked = selections[active];
+  byId('progress').textContent = '已确认 ' + checked.size + ' / 4 项';
+  list.replaceChildren();
+  channels[active].items.forEach(([title, note], index) => {
+    const item = document.createElement('li');
+    const text = document.createElement('span');
+    const hint = document.createElement('small');
+    const status = document.createElement('strong');
+    text.textContent = title;
+    hint.textContent = note;
+    text.append(hint);
+    status.textContent = checked.has(index) ? '✓ 已确认' : '□ 待确认';
+    item.append(text, status);
+    list.append(item);
+  });
+}
+
+function renderChannel() {
+  const steps = byId('steps');
+  const channel = channels[active];
+  steps.replaceChildren();
+  document.querySelectorAll('.channel').forEach(label => { label.textContent = channel.label; });
+  channel.items.forEach(([title, note], index) => {
+    const label = document.createElement('label');
+    const checkbox = document.createElement('input');
+    const text = document.createElement('span');
+    const heading = document.createElement('strong');
+    const hint = document.createElement('small');
+    label.className = 'step';
+    checkbox.type = 'checkbox';
+    checkbox.checked = selections[active].has(index);
+    checkbox.setAttribute('autocomplete', 'off');
+    checkbox.addEventListener('change', () => {
+      const checked = selections[active];
+      if (checkbox.checked) checked.add(index);
+      else checked.delete(index);
+      renderHandoff();
+    });
+    heading.textContent = title;
+    hint.textContent = note;
+    text.append(heading, hint);
+    label.append(checkbox, text);
+    steps.append(label);
+  });
+  renderHandoff();
+}
+
+fields.forEach(input => input.addEventListener('input', renderQuote));
+document.querySelectorAll('input[name="channel"]').forEach(input => {
+  input.addEventListener('change', () => {
+    active = input.value;
+    renderChannel();
+  });
+});
+document.querySelectorAll('[data-card]').forEach(button => {
+  button.addEventListener('click', () => {
+    document.body.dataset.print = button.dataset.card;
+    window.print();
+  });
+});
+window.addEventListener('afterprint', () => { delete document.body.dataset.print; });
+window.addEventListener('pageshow', event => {
+  if (event.persisted) return;
+  fields.forEach(input => { input.value = ''; });
+  document.querySelector('input[value="store"]').checked = true;
+  renderQuote();
+  renderChannel();
+});
+renderQuote();
+renderChannel();
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/guides/hotel-room-checklist/"><span class="ghub-tag">Guides</span><span>酒店到店加价与房型不符处理清单</span></a><a class="ghub-chip" href="https://yyh12366.github.io/guides/property-manager-vote-guide/"><span class="ghub-tag">Guides</span><span>小区换物业怎么表决？人数、面积与流程清单</span></a><a class="ghub-chip" href="https://yyh12366.github.io/guides/wide-phone-store-test/"><span class="ghub-tag">Guides</span><span>宽屏手机买前怎么试？单手握持与应用适配清单</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>
