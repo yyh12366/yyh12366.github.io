@@ -1,0 +1,312 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SQL Placeholder Converter — Convert ? to PostgreSQL $1 and Back</title>
+<meta name="description" content="Convert SQL positional placeholders between ? and PostgreSQL $1, $2, … offline. Preserve strings and comments, and get the binding order for repeated parameters.">
+<style>
+:root{color-scheme:dark;--bg:#101419;--panel:#191f26;--field:#11161c;--line:#323b45;--text:#f2f5f6;--muted:#aebbc5;--accent:#aef2cd;font-family:system-ui,sans-serif}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text)}header{border-bottom:1px solid var(--line)}.wrap{width:min(1120px,calc(100% - 40px));margin:auto}.brand{min-height:66px;display:flex;align-items:center;gap:12px;font-size:.86rem;font-weight:700;letter-spacing:.03em}.mark{display:grid;place-items:center;width:34px;height:34px;border-radius:9px;background:var(--accent);color:#143126;font:700 17px ui-monospace,monospace}.offline{margin-left:auto;color:var(--muted);font-size:.75rem}.offline::before{content:"";display:inline-block;width:7px;height:7px;background:var(--accent);border-radius:50%;margin-right:8px}
+main{padding:54px 0 44px}.intro{margin-bottom:29px}h1{font-size:clamp(2rem,5vw,3.8rem);letter-spacing:-.06em;line-height:1.05;margin:0 0 14px}p{color:var(--muted);line-height:1.65;margin:0}.workbench{border:1px solid var(--line);border-radius:17px;background:var(--panel);overflow:hidden}.toolbar{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:15px;border-bottom:1px solid var(--line);flex-wrap:wrap}.directions{display:flex;gap:5px;flex-wrap:wrap}.directions label{position:relative;cursor:pointer}.directions input{position:absolute;opacity:0}.directions span,button{display:inline-flex;align-items:center;justify-content:center;border:1px solid var(--line);border-radius:8px;padding:9px 12px;background:var(--field);color:var(--text);font:600 .82rem system-ui,sans-serif;min-height:39px}.directions span{font-family:ui-monospace,monospace}.directions input:checked+span{background:#254136;color:#c2ffdd;border-color:#49735f}button{cursor:pointer}button:hover:not(:disabled){border-color:var(--accent)}button:disabled{opacity:.5;cursor:default}button.primary{background:var(--accent);color:#142b20;border-color:var(--accent)}:focus-visible,.directions input:focus-visible+span{outline:2px solid var(--accent);outline-offset:3px}
+.editors{display:grid;grid-template-columns:1fr 1fr}.editor{min-width:0;padding:16px}.editor+.editor{border-left:1px solid var(--line)}.editor-head{min-height:39px;margin-bottom:10px;display:flex;align-items:center;justify-content:space-between;gap:8px;font-weight:650}.editor-head div{display:flex;gap:6px}textarea{width:100%;display:block;min-height:230px;resize:vertical;border:1px solid var(--line);border-radius:10px;background:var(--field);color:#e2efe9;padding:14px;font: .92rem/1.65 ui-monospace,SFMono-Regular,Consolas,monospace;tab-size:2}textarea::placeholder{color:var(--muted)}
+.details{border-top:1px solid var(--line);padding:14px 16px 16px}.details p{font-size:.85rem}.details .error{color:#ffb3ac}.binding{margin-bottom:8px}.binding h2,.syntax h2{font-size:.95rem;margin:0 0 6px}.binding code{display:inline-block;color:var(--accent);overflow-wrap:anywhere;font-size:.88rem;margin-bottom:4px}.syntax{margin:26px 0 0;max-width:840px}.syntax p{font-size:.88rem}.syntax p+p{margin-top:7px}code{color:#c5f5dd}footer{border-top:1px solid var(--line);padding:18px 0;color:var(--muted);font-size:.78rem}
+@media(max-width:690px){.wrap{width:calc(100% - 26px)}main{padding-top:34px}.editors{grid-template-columns:1fr}.editor+.editor{border-left:0;border-top:1px solid var(--line)}textarea{min-height:164px}.toolbar{padding:12px}.editor{padding:12px}.brand{min-height:58px}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/sql-placeholder-converter/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="SQL Placeholder Converter — Convert ? to PostgreSQL $1 and Back">
+<meta property="og:description" content="Convert SQL positional placeholders between ? and PostgreSQL $1, $2, … offline. Preserve strings and comments, and get the binding order for repeated paramet…">
+<meta property="og:url" content="https://yyh12366.github.io/tools/sql-placeholder-converter/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="SQL Placeholder Converter — Convert ? to PostgreSQL $1 and Back">
+<meta name="twitter:description" content="Convert SQL positional placeholders between ? and PostgreSQL $1, $2, … offline. Preserve strings and comments, and get the binding order for repeated paramet…">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<header><div class="wrap brand"><span class="mark" aria-hidden="true">$_</span><span>SQL Tools</span><span class="offline">Works offline</span></div></header>
+<main class="wrap">
+<section class="intro">
+<h1>SQL Placeholder Converter</h1>
+<p>Switch between <code>?</code> and PostgreSQL <code>$n</code> placeholders and see how to reorder your bindings.</p>
+</section>
+<section class="workbench" aria-label="SQL conversion workspace">
+<div class="toolbar">
+<div class="directions" role="group" aria-label="Conversion direction">
+<label><input type="radio" name="direction" value="numbered" checked><span>? → $n</span></label>
+<label><input type="radio" name="direction" value="question"><span>$n → ?</span></label>
+</div>
+<button type="button" class="primary" id="convert">Convert SQL</button>
+</div>
+<div class="editors">
+<div class="editor">
+<div class="editor-head"><label for="source">Input SQL</label><button type="button" id="example">Load example</button></div>
+<textarea id="source" spellcheck="false" autocomplete="off" autocapitalize="off"></textarea>
+</div>
+<div class="editor">
+<div class="editor-head"><label for="output">Converted SQL</label><div><button type="button" id="select" disabled>Select SQL</button><button type="button" id="copy" disabled>Copy SQL</button></div></div>
+<textarea id="output" readonly spellcheck="false" placeholder="Converted SQL appears here."></textarea>
+</div>
+</div>
+<div class="details">
+<div class="binding" id="binding" hidden>
+<h2>Binding order</h2>
+<code id="order"></code>
+<p id="mapping"></p>
+</div>
+<p id="status" role="status" aria-live="polite">Results appear after conversion. You can select the output for manual copying.</p>
+</div>
+</section>
+<section class="syntax">
+<h2>Supported syntax</h2>
+<p>Converts positional placeholders in SQL with standard single-quoted strings, double-quoted identifiers, PostgreSQL <code>E'…'</code> strings and dollar-quoted bodies, <code>--</code> line comments, and nested <code>/* … */</code> comments. Standard quotes escape by doubling. Backslash escapes apply only in <code>E'…'</code> strings.</p>
+<p>Use SQL templates where every bare <code>?</code> is a placeholder. Question-mark operators, named parameters, square brackets, and nonstandard quoting styles are outside the supported scope. The converter checks lexical structure and placeholder syntax. It does not validate SQL grammar.</p>
+</section>
+</main>
+<footer><div class="wrap">SQL is processed in this page and stays in your browser.</div></footer>
+<script>
+'use strict';
+
+function convertSql(sql, direction) {
+  const order = [];
+  const parts = [];
+  let sawQuestion = false;
+  let sawNumbered = false;
+  let copiedThrough = 0;
+  const identifierStart = /[a-zA-Z_\u0080-\uFFFF]/;
+  const identifierPart = /[a-zA-Z_0-9$\u0080-\uFFFF]/;
+  const digit = /[0-9]/;
+
+  function fail(message, index) {
+    const lines = sql.slice(0, index).split(/\r\n|\r|\n/);
+    throw new Error(message + ' (line ' + lines.length + ', column ' + (lines.at(-1).length + 1) + ').');
+  }
+
+  function endOfQuote(start, quote, escapes) {
+    for (let i = start + 1; i < sql.length; i++) {
+      if (escapes && sql[i] === '\\') {
+        i++;
+      } else if (sql[i] === quote) {
+        if (sql[i + 1] !== quote) return i + 1;
+        i++;
+      }
+    }
+    fail('Unterminated quoted text', start);
+  }
+
+  function endOfComment(start) {
+    let depth = 1;
+    let i = start + 2;
+    while (i < sql.length) {
+      if (sql.startsWith('/*', i)) {
+        depth++;
+        i += 2;
+      } else if (sql.startsWith('*/', i)) {
+        depth--;
+        i += 2;
+        if (!depth) return i;
+      } else {
+        i++;
+      }
+    }
+    fail('Unterminated block comment', start);
+  }
+
+  function replace(start, end, replacement) {
+    parts.push(sql.slice(copiedThrough, start), replacement);
+    copiedThrough = end;
+  }
+
+  if (!sql.trim()) throw new Error('Enter a SQL template to convert.');
+  for (let i = 0; i < sql.length;) {
+    const char = sql[i];
+    const next = sql[i + 1] || '';
+    if (char === '-' && next === '-') {
+      while (i < sql.length && sql[i] !== '\r' && sql[i] !== '\n') i++;
+    } else if (char === '/' && next === '*') {
+      i = endOfComment(i);
+    } else if (char === '*' && next === '/') {
+      fail('Unexpected block comment terminator', i);
+    } else if ((char === 'E' || char === 'e') && next === "'") {
+      i = endOfQuote(i + 1, "'", true);
+    } else if (char === "'" || char === '"') {
+      i = endOfQuote(i, char, false);
+    } else if (identifierStart.test(char)) {
+      while (i < sql.length && identifierPart.test(sql[i])) i++;
+    } else if (char === '?') {
+      if (/[?|&]/.test(next) || sql[i - 1] === '@' || identifierPart.test(next) || identifierPart.test(sql[i - 1] || '')) {
+        fail('Unsupported or adjacent question mark', i);
+      }
+      sawQuestion = true;
+      if (sawNumbered) fail('Mixed placeholder styles', i);
+      order.push(order.length + 1);
+      replace(i, i + 1, '$' + order.length);
+      i++;
+    } else if (char === '$' && digit.test(next)) {
+      let end = i + 2;
+      while (end < sql.length && digit.test(sql[end])) end++;
+      const number = Number(sql.slice(i + 1, end));
+      if (identifierPart.test(sql[i - 1] || '') || next === '0' || number > 2147483647 || identifierPart.test(sql[end] || '')) {
+        fail('Invalid PostgreSQL parameter number', i);
+      }
+      sawNumbered = true;
+      if (sawQuestion) fail('Mixed placeholder styles', i);
+      order.push(number);
+      replace(i, end, '?');
+      i = end;
+    } else if (char === '$') {
+      const delimiter = /\$(?:[a-zA-Z_\u0080-\uFFFF][a-zA-Z_0-9\u0080-\uFFFF]*)?\$/y;
+      delimiter.lastIndex = i;
+      const match = delimiter.exec(sql);
+      if (!match) fail('Invalid dollar token', i);
+      const close = sql.indexOf(match[0], delimiter.lastIndex);
+      if (close === -1) fail('Unterminated dollar-quoted text', i);
+      i = close + match[0].length;
+    } else if (char === ':' && next === ':') {
+      i += 2;
+    } else if (char === '`' || char === '\\' || char === '#' || char === '[' ||
+        (char === ':' && (identifierStart.test(next) || digit.test(next)))) {
+      fail('Unsupported SQL syntax', i);
+    } else if (char === '\0') {
+      fail('Unexpected NUL character', i);
+    } else {
+      i++;
+    }
+  }
+
+  if ((direction === 'numbered' && sawNumbered) || (direction === 'question' && sawQuestion)) {
+    throw new Error('The input uses the destination style. Switch conversion direction.');
+  }
+  parts.push(sql.slice(copiedThrough));
+  return { sql: parts.join(''), order };
+}
+
+const byId = (id) => document.getElementById(id);
+const source = byId('source');
+const output = byId('output');
+const copy = byId('copy');
+const select = byId('select');
+const binding = byId('binding');
+const status = byId('status');
+const direction = () => document.querySelector('input[name="direction"]:checked').value;
+const examples = {
+  numbered: "SELECT item_id, label\nFROM catalog\nWHERE category = ? AND label <> 'On sale?'\n  AND stock >= ?; -- $1 is comment text",
+  question: "SELECT item_id, label\nFROM catalog\nWHERE category = $2 AND label <> 'On sale?'\n  AND (stock >= $1 OR reserve >= $1); -- $1 is comment text"
+};
+
+function setStatus(message, error = false) {
+  status.textContent = message;
+  status.classList.toggle('error', error);
+}
+
+function clearOutput() {
+  output.value = '';
+  binding.hidden = true;
+  copy.disabled = true;
+  select.disabled = true;
+}
+
+function runConversion() {
+  clearOutput();
+  try {
+    const mode = direction();
+    const result = convertSql(source.value, mode);
+    output.value = result.sql;
+    copy.disabled = false;
+    select.disabled = false;
+    if (mode === 'question' && result.order.length) {
+      const positions = new Map();
+      result.order.forEach((number, index) => {
+        if (!positions.has(number)) positions.set(number, []);
+        positions.get(number).push(index + 1);
+      });
+      byId('order').textContent = '[' + result.order.join(', ') + ']';
+      byId('mapping').textContent = 'Old parameter → new position(s): ' +
+        [...positions].map(([number, indexes]) => '$' + number + ' → ' + indexes.join(', ')).join(' · ');
+      binding.hidden = false;
+    }
+    const count = result.order.length;
+    setStatus(count ? 'Converted ' + count + (count === 1 ? ' placeholder.' : ' placeholders.') : 'No placeholders found. SQL passed through unchanged.');
+  } catch (error) {
+    setStatus(error.message, true);
+  }
+}
+
+function manualCopy() {
+  output.focus();
+  output.select();
+  setStatus('SQL selected. Press Ctrl+C or Command+C, or use your device’s Copy menu.');
+}
+
+let exampleLoaded = true;
+source.value = examples[direction()];
+byId('example').addEventListener('click', () => {
+  exampleLoaded = true;
+  source.value = examples[direction()];
+  runConversion();
+});
+source.addEventListener('input', () => {
+  exampleLoaded = false;
+  clearOutput();
+  setStatus('Input changed. Convert to refresh the result.');
+});
+document.querySelectorAll('input[name="direction"]').forEach((radio) => {
+  radio.addEventListener('change', () => {
+    if (exampleLoaded) source.value = examples[direction()];
+    runConversion();
+  });
+});
+byId('convert').addEventListener('click', runConversion);
+select.addEventListener('click', manualCopy);
+copy.addEventListener('click', async () => {
+  const value = output.value;
+  try {
+    await navigator.clipboard.writeText(value);
+    if (output.value === value) setStatus('SQL copied.');
+  } catch {
+    if (output.value === value) manualCopy();
+  }
+});
+runConversion();
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/carton-pallet-fit-calculator/"><span class="ghub-tag">Tools</span><span>纸箱托盘码放与载重计算器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/jvm-container-memory-budget/"><span class="ghub-tag">Tools</span><span>Java容器内存预算与OOM自检计算器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/image-print-size/"><span class="ghub-tag">Tools</span><span>图片像素与打印尺寸计算器</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>
