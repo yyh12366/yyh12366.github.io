@@ -1,0 +1,247 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="离线估算 Git 仓库每月体积增长与新增大文件占比，比较普通 Git 与 Git LFS，并单独查看 LFS 对象存储量。">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; form-action 'none'; base-uri 'none'">
+<title>Git 仓库体积增长计算器｜Git 与 Git LFS 离线对比</title>
+<style>
+:root{color-scheme:dark;--bg:#0c1119;--panel:#141d29;--line:#2a3748;--ink:#f1f5fb;--muted:#a6b4c6;--lime:#c5f36b;--cyan:#6ce5e1;--purple:#bfadff;font-family:system-ui,sans-serif}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 83% 0%,#182a32 0%,transparent 43%),var(--bg);color:var(--ink);font-size:14px}
+main{max-width:1280px;margin:auto;padding:0 36px 48px}.top{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line);padding:22px 0;color:var(--muted)}.brand{color:var(--ink);font-weight:700;display:flex;align-items:center;gap:10px}.glyph{display:grid;place-items:center;background:var(--lime);color:#17240c;border-radius:8px;width:30px;height:30px;font:700 17px monospace}.local{display:flex;align-items:center;gap:8px}.local:before,.dot{content:"";width:8px;height:8px;border-radius:50%;background:var(--lime);display:inline-block;flex:none}
+header{padding:37px 0 28px}h1{margin:0;font-size:clamp(27px,4vw,48px);letter-spacing:-.045em;line-height:1.15}header p{margin:13px 0 0;color:var(--muted);line-height:1.6}
+.layout{display:grid;grid-template-columns:305px minmax(0,1fr);gap:20px;align-items:start}.panel,.metric{background:var(--panel);border:1px solid var(--line);border-radius:16px}.controls{padding:20px}.heading{display:flex;align-items:center;justify-content:space-between;gap:12px}h2{font-size:17px;margin:0}button{font:inherit;color:var(--lime);background:none;border:1px solid var(--line);border-radius:7px;padding:5px 9px;cursor:pointer}button:hover{border-color:var(--lime)}
+.fields{display:grid;gap:12px;margin-top:16px}label{display:block;color:var(--muted);font-size:13px}input{font:inherit;color:var(--ink);width:100%;min-width:0;border:1px solid var(--line);border-radius:8px;background:#0e1621;padding:8px 11px;font-variant-numeric:tabular-nums}input:focus,button:focus-visible,summary:focus-visible{outline:2px solid var(--lime);outline-offset:2px}input[aria-invalid=true]{border-color:#ff969b}.input{position:relative;display:block;margin-top:5px}.input input{padding-right:61px}.unit{position:absolute;right:11px;top:9px;color:var(--muted);pointer-events:none}.ratio{border-top:1px solid var(--line);margin-top:17px;padding-top:14px}.ratio h3{font-size:13px;margin:0 0 9px}.pair{display:grid;grid-template-columns:1fr 1fr;gap:10px}.pair input{padding-right:34px}.hint,.error{font-size:12px;margin:9px 0 0;line-height:1.55;color:var(--muted)}.error{color:#ffb5b9}.results{min-width:0}.metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.metric{padding:15px 16px;border-top:2px solid var(--accent)}.metric span{color:var(--muted);font-size:12px}.metric strong{display:block;color:var(--accent);font-size:clamp(17px,2vw,25px);line-height:1.3;margin:8px 0 4px;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}.git{--accent:var(--lime)}.lfs{--accent:var(--cyan)}.obj{--accent:var(--purple)}.chart{margin-top:14px;padding:19px 18px 15px}.chart .heading span{color:var(--muted);font-size:12px}.legend{display:flex;gap:8px 17px;flex-wrap:wrap;color:var(--muted);font-size:12px;margin:13px 0 5px}.legend i{background:var(--accent);margin-right:5px}.legend .band{border-radius:2px;background:#c5f36445;border:1px solid var(--lime);width:12px}canvas{display:block;width:100%;height:282px}.share{border-top:1px solid var(--line);padding-top:13px}.share strong{color:var(--lime);font-size:16px}progress{display:block;width:100%;height:8px;appearance:none;border:0;border-radius:10px;overflow:hidden;background:#283445;margin-top:8px}progress::-webkit-progress-bar{background:#283445}progress::-webkit-progress-value{background:var(--lime)}progress::-moz-progress-bar{background:var(--lime)}details{margin-top:14px;padding:13px 17px;color:var(--muted);line-height:1.65}summary{cursor:pointer;color:var(--ink)}.scroll{overflow:auto}table{width:100%;border-collapse:collapse;text-align:right;white-space:nowrap}th,td{border-bottom:1px solid var(--line);padding:7px 9px}th:first-child,td:first-child{text-align:left}footer{color:var(--muted);font-size:12px;margin-top:22px;line-height:1.6}
+@media(max-width:920px){main{padding-inline:22px}.layout{grid-template-columns:250px minmax(0,1fr);gap:13px}.metric{padding:11px}.metrics{gap:7px}}
+@media(max-width:720px){main{padding-inline:15px}.layout{grid-template-columns:1fr}header{padding:26px 0 21px}.fields{grid-template-columns:1fr 1fr}.chart{padding-inline:12px}canvas{height:245px}}
+@media(max-width:380px){.metrics{grid-template-columns:1fr}.metric strong{margin:3px 0}.controls{padding:15px}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/git-repository-growth-calculator/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="Git 仓库体积增长计算器｜Git 与 Git LFS 离线对比">
+<meta property="og:description" content="离线估算 Git 仓库每月体积增长与新增大文件占比，比较普通 Git 与 Git LFS，并单独查看 LFS 对象存储量。">
+<meta property="og:url" content="https://yyh12366.github.io/tools/git-repository-growth-calculator/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="Git 仓库体积增长计算器｜Git 与 Git LFS 离线对比">
+<meta name="twitter:description" content="离线估算 Git 仓库每月体积增长与新增大文件占比，比较普通 Git 与 Git LFS，并单独查看 LFS 对象存储量。">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<main>
+<div class="top"><div class="brand"><span class="glyph" aria-hidden="true">↗</span> Git 容量工具</div><span class="local">离线可用</span></div>
+<header><h1>Git 仓库体积增长计算器</h1><p>估算大文件对仓库体积的影响，对比普通 Git 与 Git LFS 的存储增长。</p></header>
+<div class="layout">
+<form class="panel controls" id="controls" autocomplete="off" novalidate>
+<div class="heading"><h2>估算参数</h2><button type="reset">恢复默认</button></div>
+<div class="fields">
+<label>当前打包体积<span class="input"><input name="base" type="number" min="0" max="1000000000" step="any" value="320" required><span class="unit">MiB</span></span></label>
+<label>每月新增大文件<span class="input"><input name="count" type="number" min="0" max="1000000" step="1" value="4" required><span class="unit">个/月</span></span></label>
+<label>平均文件大小<span class="input"><input name="size" type="number" min="0" max="1000000" step="any" value="18" required><span class="unit">MiB</span></span></label>
+<label>单文件每月更新频次<span class="input"><input name="updates" type="number" min="0" max="1000" step="any" value="0.5" required><span class="unit">次/月</span></span></label>
+<label>估算周期<span class="input"><input name="months" type="number" min="1" max="120" step="1" value="12" required><span class="unit">月</span></span></label>
+</div>
+<div class="ratio"><h3>Git 打包后保留比例</h3><div class="pair">
+<label>下限<span class="input"><input name="low" type="number" min="0" max="100" step="any" value="55" required><span class="unit">%</span></span></label>
+<label>上限<span class="input"><input name="high" type="number" min="0" max="100" step="any" value="85" required><span class="unit">%</span></span></label>
+</div><p class="hint">例如 55% 表示打包后保留原始体积的 55%。</p></div>
+<p id="error" class="error" role="status" hidden></p>
+</form>
+<section class="results" aria-label="估算结果" id="results">
+<div class="metrics">
+<div class="metric git"><span>普通 Git · 仓库</span><strong id="git-value"></strong><span>期末估算区间</span></div>
+<div class="metric lfs"><span>Git LFS · 仓库</span><strong id="lfs-value"></strong><span>含新增指针的期末体积</span></div>
+<div class="metric obj"><span>Git LFS · 对象存储</span><strong id="object-value"></strong><span>独立于仓库累计</span></div>
+</div>
+<section class="panel chart">
+<div class="heading"><h2>月度增长曲线</h2><span id="period"></span></div>
+<div class="legend"><span><i class="dot git"></i>普通 Git 区间中点</span><span><i class="dot band"></i>压缩估算区间</span><span><i class="dot lfs"></i>Git LFS 仓库</span></div>
+<canvas id="chart" role="img" aria-label="普通 Git 与 Git LFS 的仓库增长曲线，具体数值见月度明细"></canvas>
+<div class="share"><div class="heading"><label for="share-progress">期末普通 Git 中新增大文件占比</label><strong id="share-value"></strong></div><progress id="share-progress" max="100"></progress></div>
+</section>
+<details class="panel"><summary>月度明细</summary><div class="scroll" tabindex="0" aria-label="月度明细表"><table><thead><tr><th scope="col">月份</th><th scope="col">普通 Git 区间</th><th scope="col">新增大文件占比</th><th scope="col">Git LFS 仓库</th><th scope="col">LFS 对象存储</th></tr></thead><tbody id="rows"></tbody></table></div></details>
+</section>
+</div>
+<details class="panel"><summary>估算口径</summary><p>两种方案沿用同一当前打包体积。新增文件从次月起参与更新，每次更新按一个完整版本估算。普通 Git 对所有新增版本应用打包比例。Git LFS 按每版本约 130 字节计入仓库指针，完整内容计入独立对象存储。</p><p>占比为估算期内新增大文件及其版本占普通 Git 期末仓库体积的比例，区间中点用于进度条。当前仓库中的大文件、历史迁移、内容去重、其他文件增长和 Git 额外开销均未纳入估算。</p></details>
+<footer>仅录入数值，计算在当前页面完成。页面不采集、不保存输入。</footer>
+</main>
+<script>
+'use strict';
+const byId = id => document.getElementById(id);
+const form = byId('controls');
+const canvas = byId('chart');
+const ctx = canvas.getContext('2d');
+const number = new Intl.NumberFormat('zh-CN', {maximumFractionDigits: 2});
+let series = [];
+
+function size(value) {
+  const units = ['MiB', 'GiB', 'TiB', 'PiB', 'EiB', 'ZiB'];
+  let index = 0;
+  while (value >= 1024 && index < units.length - 1) {
+    value /= 1024;
+    index++;
+  }
+  if (index === 0 && value > 0 && value < 0.01) return '＜0.01 MiB';
+  return number.format(value) + ' ' + units[index];
+}
+
+function estimate({base, count, size, updates, months, low, high}) {
+  return Array.from({length: months + 1}, (_, month) => {
+    const versions = count * (month + updates * month * (month - 1) / 2);
+    const objects = versions * size;
+    const minAdded = objects * low / 100;
+    const maxAdded = objects * high / 100;
+    const midAdded = (minAdded + maxAdded) / 2;
+    const share = added => base + added === 0 ? 0 : 100 * added / (base + added);
+    return {month, objects, min: base + minAdded, max: base + maxAdded,
+      mid: base + midAdded, lfs: base + versions * 130 / 1048576,
+      minShare: share(minAdded), maxShare: share(maxAdded), midShare: share(midAdded)};
+  });
+}
+
+function range(first, last, format) {
+  return first === last ? format(first) : format(first) + ' – ' + format(last);
+}
+const percent = value => number.format(value) + '%';
+function render() {
+  const values = {};
+  const problems = [];
+  let orderInvalid = false;
+  for (const field of form.querySelectorAll('input')) {
+    values[field.name] = field.valueAsNumber;
+    field.setAttribute('aria-invalid', String(!field.validity.valid));
+    if (!field.validity.valid) {
+      const integer = field.step === '1' ? '内的整数' : '内的数值';
+      problems.push(field.closest('label').firstChild.textContent + '须为 ' + field.min + '–' + field.max + ' ' + integer);
+    }
+  }
+  if (!problems.length && values.low > values.high) {
+    orderInvalid = true;
+    form.elements.low.setAttribute('aria-invalid', 'true');
+    form.elements.high.setAttribute('aria-invalid', 'true');
+  }
+  const message = problems.join('。') || (orderInvalid ? '打包比例下限须小于或等于上限' : '');
+  byId('error').textContent = message ? message + '。' : '';
+  byId('error').hidden = !message;
+  byId('results').hidden = Boolean(message);
+  if (message) return;
+
+  series = estimate(values);
+  const end = series.at(-1);
+  byId('period').textContent = '0–' + end.month + ' 个月';
+  byId('git-value').textContent = range(end.min, end.max, size);
+  byId('lfs-value').textContent = size(end.lfs);
+  byId('object-value').textContent = size(end.objects);
+  byId('share-value').textContent = range(end.minShare, end.maxShare, percent);
+  byId('share-progress').value = end.midShare;
+  const rows = series.map(point => {
+    const row = document.createElement('tr');
+    const cells = [point.month, range(point.min, point.max, size),
+      range(point.minShare, point.maxShare, percent), size(point.lfs), size(point.objects)];
+    for (const value of cells) row.insertCell().textContent = value;
+    return row;
+  });
+  byId('rows').replaceChildren(...rows);
+  draw();
+}
+
+function draw() {
+  const {width, height} = canvas.getBoundingClientRect();
+  if (!ctx || !width || !series.length) return;
+  const scale = window.devicePixelRatio || 1;
+  canvas.width = Math.round(width * scale);
+  canvas.height = Math.round(height * scale);
+  ctx.setTransform(scale, 0, 0, scale, 0, 0);
+  const end = series.at(-1);
+  const max = Math.max(end.max, end.lfs) || 1;
+  const left = 74, right = width - 14, top = 17, bottom = height - 30;
+  const x = month => left + month / end.month * (right - left);
+  const y = size => bottom - size / max * (bottom - top);
+  ctx.font = '11px system-ui, sans-serif';
+  ctx.fillStyle = '#a6b4c6';
+  ctx.strokeStyle = '#2a3748';
+  ctx.textAlign = 'right';
+  ctx.textBaseline = 'middle';
+  for (let tick = 0; tick <= 4; tick++) {
+    const value = tick * max / 4;
+    ctx.fillText(size(value), left - 8, y(value), left - 10);
+    ctx.beginPath();
+    ctx.moveTo(left, y(value));
+    ctx.lineTo(right, y(value));
+    ctx.stroke();
+  }
+  ctx.textAlign = 'center';
+  const ticks = Math.min(end.month, width < 400 ? 4 : 6);
+  for (let tick = 0; tick <= ticks; tick++) {
+    const month = Math.round(tick * end.month / ticks);
+    ctx.fillText(month + '月', x(month), bottom + 15);
+  }
+  ctx.beginPath();
+  series.forEach(point => ctx.lineTo(x(point.month), y(point.max)));
+  [...series].reverse().forEach(point => ctx.lineTo(x(point.month), y(point.min)));
+  ctx.closePath();
+  ctx.fillStyle = '#c5f36b35';
+  ctx.fill();
+  for (const [key, color] of [['mid', '#c5f36b'], ['lfs', '#6ce5e1']]) {
+    ctx.beginPath();
+    if (key === 'lfs') ctx.setLineDash([4, 4]);
+    series.forEach(point => ctx.lineTo(x(point.month), y(point[key])));
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = color;
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.beginPath();
+    ctx.arc(x(end.month), y(end[key]), 3, 0, Math.PI * 2);
+    ctx.fillStyle = color;
+    ctx.fill();
+  }
+}
+
+form.addEventListener('input', render);
+form.addEventListener('reset', () => queueMicrotask(render));
+form.addEventListener('submit', event => event.preventDefault());
+window.addEventListener('pageshow', render);
+new ResizeObserver(draw).observe(canvas);
+render();
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/shift-staffing-calculator/"><span class="ghub-tag">Tools</span><span>排班人力计算器：班次缺口与最低人数</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/touch-target-size-checker/"><span class="ghub-tag">Tools</span><span>网页触控热区检测器：按钮尺寸与间距</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/rust-proc-macro-crate-check/"><span class="ghub-tag">Tools</span><span>Rust 过程宏找不到 crate 排查器</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>
