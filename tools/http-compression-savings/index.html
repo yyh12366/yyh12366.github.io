@@ -1,0 +1,237 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HTTP Compression Savings Calculator | Compare gzip and Brotli</title>
+<meta name="description" content="Compare measured gzip and Brotli response sizes against the original. Calculate bytes saved, reduction percentages, and total response body volume by request count in decimal or binary units.">
+<style>
+:root{color-scheme:light;--paper:#f8f6f0;--ink:#202b27;--muted:#525e57;--line:#dbded2;--accent:#ca572f;--green:#236046;--white:#fffefa;font-family:system-ui,sans-serif}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink)}
+.wrap{width:min(1120px,calc(100% - 56px));margin:auto}
+header{border-bottom:1px solid var(--line)}
+.brand{min-height:67px;display:flex;align-items:center;gap:11px;font-size:.83rem;font-weight:750;letter-spacing:.07em;text-transform:uppercase}
+.mark{display:grid;place-items:center;width:29px;height:29px;background:var(--accent);color:#fff;border-radius:8px;font-size:1.05rem}
+.hero{padding:45px 0 31px}
+.eyebrow,.kicker{font-size:.71rem;font-weight:750;letter-spacing:.13em;text-transform:uppercase}
+.eyebrow{color:#a13e22}
+h1{font-family:Georgia,serif;font-size:clamp(2.7rem,6vw,5rem);font-weight:500;letter-spacing:-.065em;line-height:.94;margin:14px 0 20px}
+.hero p,.sub,.note{color:var(--muted);line-height:1.55;margin:0}
+.layout{display:grid;grid-template-columns:minmax(275px, .83fr) minmax(0,1.5fr);gap:18px;align-items:start}
+.panel{background:var(--white);border:1px solid var(--line);border-radius:19px;padding:23px;min-width:0}
+h2{font-size:1.14rem;margin:0 0 5px;letter-spacing:-.025em}
+.sub,.note{font-size:.82rem}
+label{display:block;font-size:.79rem;font-weight:700;margin:15px 0 6px}
+.field{display:grid;grid-template-columns:minmax(0,1fr) 88px;gap:7px}
+input,select,button{font:inherit;color:inherit}
+input,select{width:100%;min-width:0;border:1px solid #cdd3c7;border-radius:8px;padding:9px;background:#fafaf5;font-size:.86rem}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.unit-row{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:17px}
+.unit-row label{margin:0}
+.unit-row select{width:auto;max-width:60%}
+.form-note{margin-top:12px}
+.result-head{margin-bottom:15px}
+.baseline{padding:14px 15px;background:#eef0e7;border-radius:11px;display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:.83rem}
+.baseline strong{font-size:1.03rem;text-align:right;overflow-wrap:anywhere}
+.cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:10px}
+.card{border:1px solid var(--line);border-radius:12px;padding:15px;min-width:0}
+.card h3{margin:0;font-size:.89rem}
+.rate{font-size:clamp(1.45rem,3vw,2.35rem);font-weight:700;letter-spacing:-.06em;margin:8px 0 2px;overflow-wrap:anywhere}
+.status{font-size:.74rem;font-weight:700;color:var(--green)}
+.growth{color:#a13e22}
+.neutral{color:var(--muted)}
+dl{margin:13px 0 0;border-top:1px solid var(--line);padding-top:8px;font-size:.78rem}
+dl div{display:flex;justify-content:space-between;gap:8px;margin:6px 0}
+dt{color:var(--muted)}
+dd{margin:0;text-align:right;font-weight:700;overflow-wrap:anywhere}
+.chart{margin-top:19px}
+.chart h3{font-size:.81rem;margin:0 0 10px}
+.track-row{display:grid;grid-template-columns:75px 1fr;align-items:center;gap:8px;margin:7px 0;font-size:.73rem}
+.track{background:#edf0e7;height:9px;border-radius:10px;overflow:hidden}
+.bar{display:block;height:100%;border-radius:10px;background:#68766c}
+#gzip-bar{background:#cc623d}
+#brotli-bar{background:#4a8067}
+.footer{border-top:1px solid var(--line);padding:16px 0 24px;margin-top:22px}
+.error{color:#a13e22;font-size:.84rem;margin:0 0 12px}
+[hidden]{display:none!important}
+@media(max-width:740px){.layout{grid-template-columns:1fr}.hero{padding-top:31px}.wrap{width:calc(100% - 32px)}}
+@media(max-width:360px){.panel{padding:15px}.cards{grid-template-columns:1fr}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/http-compression-savings/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="HTTP Compression Savings Calculator | Compare gzip and Brotli">
+<meta property="og:description" content="Compare measured gzip and Brotli response sizes against the original. Calculate bytes saved, reduction percentages, and total response body volume by request…">
+<meta property="og:url" content="https://yyh12366.github.io/tools/http-compression-savings/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="HTTP Compression Savings Calculator | Compare gzip and Brotli">
+<meta name="twitter:description" content="Compare measured gzip and Brotli response sizes against the original. Calculate bytes saved, reduction percentages, and total response body volume by request…">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<header><div class="wrap brand"><span class="mark" aria-hidden="true">↓</span> HTTP Compression</div></header>
+<main class="wrap">
+  <section class="hero">
+    <div class="eyebrow">Response size calculator</div>
+    <h1>HTTP compression<br>savings calculator</h1>
+    <p>Compare measured gzip and Brotli sizes for the same response, then estimate body volume at scale.</p>
+  </section>
+  <div class="layout">
+    <form class="panel" id="calculator">
+      <h2>Measured sizes</h2>
+      <p class="sub">Enter response body sizes. Each measurement can use its own unit.</p>
+      <label for="original">Uncompressed body</label>
+      <div class="field"><input id="original" type="number" min="0" max="1000000000000" step="any" value="120" required><select id="original-unit" aria-label="Uncompressed body unit"></select></div>
+      <label for="gzip">gzip body</label>
+      <div class="field"><input id="gzip" type="number" min="0" max="1000000000000" step="any" value="36" required><select id="gzip-unit" aria-label="gzip body unit"></select></div>
+      <label for="brotli">Brotli body</label>
+      <div class="field"><input id="brotli" type="number" min="0" max="1000000000000" step="any" value="28" required><select id="brotli-unit" aria-label="Brotli body unit"></select></div>
+      <label for="requests">Request count</label>
+      <input id="requests" type="number" min="0" max="1000000000000" step="1" value="100000" required>
+      <div class="unit-row">
+        <label for="system">Display units</label>
+        <select id="system"><option value="decimal">Decimal (1000)</option><option value="binary">Binary (1024)</option></select>
+      </div>
+      <p class="note form-note">Switching display units preserves your measurements.</p>
+    </form>
+    <section class="panel" aria-labelledby="results-heading">
+      <div class="result-head">
+        <h2 id="results-heading">Compression comparison</h2>
+        <p class="sub" id="request-context"></p>
+      </div>
+      <p id="error" class="error" role="status" hidden></p>
+      <div id="results" aria-live="polite">
+        <div class="baseline"><span>Uncompressed total body volume</span><strong id="baseline"></strong></div>
+        <div class="cards">
+          <article class="card">
+            <h3>gzip</h3>
+            <p class="rate" id="gzip-rate"></p>
+            <div class="status" id="gzip-status"></div>
+            <dl>
+              <div><dt>Saved / response</dt><dd id="gzip-saved"></dd></div>
+              <div><dt>Total body volume</dt><dd id="gzip-total"></dd></div>
+            </dl>
+          </article>
+          <article class="card">
+            <h3>Brotli</h3>
+            <p class="rate" id="brotli-rate"></p>
+            <div class="status" id="brotli-status"></div>
+            <dl>
+              <div><dt>Saved / response</dt><dd id="brotli-saved"></dd></div>
+              <div><dt>Total body volume</dt><dd id="brotli-total"></dd></div>
+            </dl>
+          </article>
+        </div>
+        <div class="chart" aria-hidden="true">
+          <h3>Body size per response</h3>
+          <div class="track-row"><span>Original</span><div class="track"><span class="bar" id="original-bar"></span></div></div>
+          <div class="track-row"><span>gzip</span><div class="track"><span class="bar" id="gzip-bar"></span></div></div>
+          <div class="track-row"><span>Brotli</span><div class="track"><span class="bar" id="brotli-bar"></span></div></div>
+        </div>
+      </div>
+    </section>
+  </div>
+  <footer class="footer">
+    <p class="note"><strong>Response body only.</strong> Totals multiply body size by request count. HTTP headers, protocol framing, TLS and transport overhead are excluded.</p>
+  </footer>
+</main>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const methods = ['gzip', 'brotli'];
+const sizes = ['original', ...methods];
+const decimal = ['B', 'kB', 'MB', 'GB', 'TB', 'PB', 'EB', 'ZB', 'YB', 'RB', 'QB'];
+const binary = ['B', 'KiB', 'MiB', 'GiB', 'TiB', 'PiB', 'EiB', 'ZiB', 'YiB'];
+const factors = { B: 1, kB: 1000, MB: 1000 ** 2, GB: 1000 ** 3, KiB: 1024, MiB: 1024 ** 2, GiB: 1024 ** 3 };
+const number = new Intl.NumberFormat('en', { maximumFractionDigits: 2 });
+const scientific = new Intl.NumberFormat('en', { notation: 'scientific', maximumFractionDigits: 2 });
+function formatNumber(value) {
+  return value !== 0 && Math.abs(value) < 0.01 ? scientific.format(value) : number.format(value);
+}
+function formatBytes(bytes) {
+  const useBinary = $('system').value === 'binary';
+  const units = useBinary ? binary : decimal;
+  const base = useBinary ? 1024 : 1000;
+  let index = 0;
+  while (Math.abs(bytes) >= base && index < units.length - 1) {
+    bytes /= base;
+    index++;
+  }
+  return formatNumber(bytes) + ' ' + units[index];
+}
+for (const size of sizes) {
+  const select = $(size + '-unit');
+  for (const unit of Object.keys(factors)) select.add(new Option(unit, unit));
+  select.value = 'kB';
+}
+function render() {
+  const valid = sizes.concat('requests').every(id => $(id).validity.valid);
+  $('results').hidden = !valid;
+  $('error').hidden = valid;
+  $('error').textContent = valid ? '' : 'Enter non-negative sizes and a whole request count. Each input is limited to 1 trillion.';
+  $('request-context').textContent = valid ? number.format($('requests').valueAsNumber) + ' requests · response bodies only' : '';
+  if (!valid) return;
+  const count = $('requests').valueAsNumber;
+  const bytes = Object.fromEntries(sizes.map(id => [id, $(id).valueAsNumber * factors[$(id + '-unit').value]]));
+  const original = bytes.original;
+  $('baseline').textContent = formatBytes(original * count);
+  for (const method of methods) {
+    const compressed = bytes[method];
+    const difference = original - compressed;
+    const saved = Math.abs(difference) <= Number.EPSILON * Math.max(original, compressed) ? 0 : difference;
+    const rate = original > 0 ? (saved / original) * 100 : NaN;
+    $(method + '-rate').textContent = Number.isFinite(rate) ? formatNumber(rate) + '%' : 'N/A';
+    const status = $(method + '-status');
+    status.className = 'status' + (saved < 0 ? ' growth' : saved === 0 ? ' neutral' : '');
+    status.textContent = saved < 0 ? 'Larger than original' : saved === 0 ? 'Same size' : 'Reduction';
+    $(method + '-saved').textContent = formatBytes(saved);
+    $(method + '-total').textContent = formatBytes(compressed * count);
+  }
+  const max = Math.max(...Object.values(bytes));
+  for (const size of sizes) $(size + '-bar').style.width = (max ? bytes[size] / max * 100 : 0) + '%';
+}
+$('calculator').addEventListener('input', render);
+$('calculator').addEventListener('submit', event => event.preventDefault());
+render();
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/hono-runtime-checker/"><span class="ghub-tag">Tools</span><span>Hono 部署兼容性自检：Node、Bun 与 Workers</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/java-volatile-counter-simulator/"><span class="ghub-tag">Tools</span><span>Java volatile 计数器模拟器：为什么自增会丢</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/blind-code-review-audit/"><span class="ghub-tag">Tools</span><span>代码审查盲测台：独立复审多发现了什么</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>
