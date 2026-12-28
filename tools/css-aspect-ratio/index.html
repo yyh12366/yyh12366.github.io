@@ -1,0 +1,329 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Aspect Ratio Calculator &amp; CSS Generator | Pixels to Ratio</title>
+<meta name="description" content="Simplify pixel dimensions to an aspect ratio, calculate a missing width or height, and copy the CSS aspect-ratio declaration. Includes presets and a live preview.">
+<style>
+:root{color-scheme:light;--ink:#211c36;--muted:#615b73;--line:#e8e3f0;--purple:#5935be;--pale:#f0eaff;--paper:#faf9fd}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.5 system-ui,sans-serif}
+button,input,select{font:inherit}
+button,select{cursor:pointer}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #9676ed;outline-offset:2px}
+[hidden]{display:none!important}
+header{border-bottom:1px solid var(--line);background:#fff}
+.wrap{width:min(1080px,calc(100% - 48px));margin:auto}
+.brand{display:flex;align-items:center;gap:10px;height:66px;font-weight:760}
+.mark{display:grid;place-items:center;width:34px;height:34px;background:var(--pale);color:var(--purple);border-radius:10px}
+.mark::before{content:"";width:16px;height:11px;border:2px solid currentColor;border-radius:3px}
+.intro{padding:53px 0 32px}
+.kicker{margin:0 0 8px;color:var(--purple);font-size:12px;font-weight:800;letter-spacing:.14em;text-transform:uppercase}
+h1{font-size:clamp(35px,6vw,62px);line-height:1.04;letter-spacing:-.065em;margin:0 0 14px}
+.intro p:last-child{color:var(--muted);margin:0;font-size:17px}
+.workspace{display:grid;grid-template-columns:1.08fr 1fr;gap:20px;align-items:start}
+.card{min-width:0;padding:24px;background:white;border:1px solid var(--line);border-radius:22px;box-shadow:0 8px 28px #2d1a5610}
+h2{margin:0;font-size:21px;letter-spacing:-.035em}
+.modes{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:#f4f1f9;padding:4px;border-radius:12px;margin:16px 0 21px}
+button{border:1px solid var(--line);border-radius:9px;background:white;color:var(--ink);font-weight:690;padding:8px 11px}
+button:hover{border-color:#a48ae8}
+.modes button{border-color:transparent;background:transparent;color:var(--muted)}
+.modes button[aria-pressed=true]{background:#fff;color:var(--purple);box-shadow:0 1px 5px #211c3615}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+label{display:block;font-weight:690;min-width:0}
+.field{display:flex;align-items:center;border:1px solid #dcd5e8;border-radius:10px;margin-top:6px}
+.field:focus-within{border-color:var(--purple)}
+input,select{width:100%;min-width:0;color:var(--ink);background:#fff}
+input{border:0;border-radius:10px;padding:10px 12px;font-weight:700}
+select{margin-top:6px;border:1px solid #dcd5e8;border-radius:10px;padding:10px}
+.unit{padding-right:12px;color:var(--muted);font-weight:450;pointer-events:none}
+.known{margin-top:12px}
+.actions{display:flex;flex-wrap:wrap;align-items:center;gap:7px;margin:17px 0}
+.actions button{font-size:13px}
+.actions button[aria-pressed=true]{background:var(--pale);border-color:#d9c9fc;color:var(--purple)}
+.swap{margin-left:auto}
+.results{padding:14px 15px;background:#f7f4fc;border-radius:12px;margin:0}
+.results div{display:grid;grid-template-columns:100px 1fr;gap:10px;padding:4px 0;align-items:baseline}
+dt{color:var(--muted);font-size:13px}
+dd{margin:0;font-weight:750;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+#error{color:#a12449;font-weight:650;margin:0 0 10px}
+.preview-heading{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:16px}
+#shape-type{background:var(--pale);color:var(--purple);border-radius:20px;padding:4px 10px;font-size:12px;font-weight:750}
+.stage{height:246px;background-color:#211936;background-image:radial-gradient(#635479 1px,transparent 1px);background-size:16px 16px;background-position:center;display:grid;place-items:center;border-radius:15px;overflow:hidden;position:relative}
+.shape{width:var(--w);height:var(--h);border:2px solid #e0d2ff;border-radius:var(--r,10px);background:linear-gradient(135deg,#c8b2ff,#ae90f6);box-shadow:0 0 32px #b39aff55}
+.stage strong{position:absolute;max-width:85%;overflow-wrap:anywhere;text-align:center;color:#fff;background:#30224d;padding:4px 9px;border-radius:6px}
+.code-label{font-size:13px;font-weight:750;margin:17px 0 7px}
+.code-box{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 8px 8px 12px;background:#f7f4fc;border:1px solid var(--line);border-radius:12px}
+code{font-size:13px;color:#412483;overflow-wrap:anywhere;min-width:0}
+#copy{background:var(--purple);border-color:var(--purple);color:white;flex:none}
+#copy:hover{background:#472496}
+#copy:disabled{opacity:.5;cursor:default}
+#status{font-size:13px;color:var(--muted);margin:7px 0 0;min-height:1.5em}
+footer{color:var(--muted);font-size:13px;padding:22px 0 30px}
+@media(max-width:740px){.workspace{grid-template-columns:1fr}.intro{padding-top:34px}.stage{height:220px}}
+@media(max-width:390px){.wrap{width:calc(100% - 28px)}.card{padding:16px}.swap{margin-left:0}.modes button{padding-inline:5px}.code-box{flex-wrap:wrap}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/css-aspect-ratio/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="Aspect Ratio Calculator &amp; CSS Generator | Pixels to Ratio">
+<meta property="og:description" content="Simplify pixel dimensions to an aspect ratio, calculate a missing width or height, and copy the CSS aspect-ratio declaration. Includes presets and a live pre…">
+<meta property="og:url" content="https://yyh12366.github.io/tools/css-aspect-ratio/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="Aspect Ratio Calculator &amp; CSS Generator | Pixels to Ratio">
+<meta name="twitter:description" content="Simplify pixel dimensions to an aspect ratio, calculate a missing width or height, and copy the CSS aspect-ratio declaration. Includes presets and a live pre…">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<header><div class="wrap brand"><span class="mark" aria-hidden="true"></span>Ratio Studio</div></header>
+<main class="wrap">
+  <div class="intro">
+    <p class="kicker">CSS &amp; layout tool</p>
+    <h1>Aspect ratio calculator</h1>
+    <p>Simplify pixel dimensions or find a missing side, then copy the CSS.</p>
+  </div>
+  <div class="workspace">
+    <section class="card" aria-labelledby="calculator-title">
+      <h2 id="calculator-title">Calculator</h2>
+      <div class="modes" role="group" aria-label="Calculation mode">
+        <button type="button" id="from-pixels" aria-pressed="true">Pixels to ratio</button>
+        <button type="button" id="from-ratio" aria-pressed="false">Find missing side</button>
+      </div>
+      <div class="row" id="pixels">
+        <label>Width <span class="field"><input id="width" inputmode="decimal" maxlength="13" value="1920"><span class="unit" aria-hidden="true">px</span></span></label>
+        <label>Height <span class="field"><input id="height" inputmode="decimal" maxlength="13" value="1080"><span class="unit" aria-hidden="true">px</span></span></label>
+      </div>
+      <div id="ratio" hidden>
+        <div class="row">
+          <label>Ratio width <span class="field"><input id="rw" inputmode="decimal" maxlength="13" value="16"></span></label>
+          <label>Ratio height <span class="field"><input id="rh" inputmode="decimal" maxlength="13" value="9"></span></label>
+        </div>
+        <div class="row known">
+          <label>Known side <select id="side"><option value="width">Width</option><option value="height">Height</option></select></label>
+          <label>Length <span class="field"><input id="length" inputmode="decimal" maxlength="13" value="1920"><span class="unit" aria-hidden="true">px</span></span></label>
+        </div>
+      </div>
+      <div class="actions" role="group" aria-label="Ratio presets and orientation">
+        <button type="button" data-ratio="16:9">16:9</button>
+        <button type="button" data-ratio="4:3">4:3</button>
+        <button type="button" data-ratio="1:1">1:1</button>
+        <button type="button" data-ratio="9:16">9:16</button>
+        <button type="button" class="swap" id="swap"><span aria-hidden="true">⇄</span> Swap</button>
+      </div>
+      <p id="error" role="status" hidden></p>
+      <dl class="results" aria-live="polite">
+        <div><dt>Reduced ratio</dt><dd id="reduced"></dd></div>
+        <div><dt>Calculated size</dt><dd id="calculated"></dd></div>
+        <div><dt>Rounded pixels</dt><dd id="rounded"></dd></div>
+      </dl>
+    </section>
+    <section class="card" aria-labelledby="preview-title">
+      <div class="preview-heading"><h2 id="preview-title">Live preview</h2><span id="shape-type"></span></div>
+      <div class="stage" id="stage"><div class="shape" id="shape" aria-hidden="true"></div><strong id="preview-ratio"></strong></div>
+      <p class="code-label" id="css-label">CSS declaration</p>
+      <div class="code-box" role="group" aria-labelledby="css-label"><code id="css"></code><button type="button" id="copy">Copy CSS</button></div>
+      <p id="status" role="status"></p>
+    </section>
+  </div>
+</main>
+<footer class="wrap">Dimensions are shown as width × height. Rounded pixels use the nearest whole number.</footer>
+<script>
+'use strict';
+const el = id => document.getElementById(id);
+const presets = [...document.querySelectorAll('[data-ratio]')];
+let mode = 'pixels';
+
+function gcd(a, b) {
+  while (b) [a, b] = [b, a % b];
+  return a;
+}
+
+function fraction(n, d) {
+  const divisor = gcd(n, d);
+  return [n / divisor, d / divisor];
+}
+
+function read(id) {
+  const input = el(id);
+  const value = input.value.trim();
+  const valid = /^(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)$/.test(value)
+    && value.replace('.', '').length <= 12 && /[1-9]/.test(value);
+  input.setAttribute('aria-invalid', String(!valid));
+  if (!valid) return null;
+  const [whole, decimals = ''] = value.split('.');
+  return fraction(BigInt(whole + decimals), 10n ** BigInt(decimals.length));
+}
+
+function decimal(n, d, precision) {
+  let digits = '';
+  let remainder = n % d;
+  while (remainder && digits.length < precision) {
+    remainder *= 10n;
+    digits += remainder / d;
+    remainder %= d;
+  }
+  return {value: String(n / d) + (digits ? '.' + digits : ''), remainder};
+}
+
+function exactSize([n, d]) {
+  const {value, remainder} = decimal(n, d, 12);
+  return remainder ? n + '/' + d : value;
+}
+
+function roundedSize([n, d]) {
+  return (2n * n + d) / (2n * d);
+}
+
+function fitPreview() {
+  const stage = el('stage');
+  const shape = el('shape');
+  const ratio = Number(shape.dataset.ratio);
+  if (!ratio) return;
+  const width = Math.min(stage.clientWidth - 44, (stage.clientHeight - 44) * ratio);
+  const height = width / ratio;
+  shape.style.setProperty('--w', width + 'px');
+  shape.style.setProperty('--h', height + 'px');
+  shape.style.setProperty('--r', Math.min(10, width / 4, height / 4) + 'px');
+}
+
+function render() {
+  const isPixels = mode === 'pixels';
+  const first = read(isPixels ? 'width' : 'rw');
+  const second = read(isPixels ? 'height' : 'rh');
+  const known = isPixels ? first : read('length');
+  const valid = Boolean(first && second && known);
+  el('status').textContent = '';
+  el('error').hidden = valid;
+  el('error').textContent = valid ? '' : 'Enter positive numbers with up to 12 digits.';
+  el('shape').hidden = !valid;
+  el('copy').disabled = !valid;
+  if (!valid) {
+    for (const id of ['reduced', 'calculated', 'rounded', 'css', 'shape-type', 'preview-ratio']) el(id).textContent = '—';
+    for (const button of presets) button.setAttribute('aria-pressed', 'false');
+    return;
+  }
+
+  const [a, b] = fraction(first[0] * second[1], first[1] * second[0]);
+  let width = first;
+  let height = second;
+  if (!isPixels) {
+    const [n, d] = known;
+    const widthKnown = el('side').value === 'width';
+    width = widthKnown ? known : fraction(n * a, d * b);
+    height = widthKnown ? fraction(n * b, d * a) : known;
+  }
+
+  const ratio = a + ':' + b;
+  el('reduced').textContent = ratio;
+  el('calculated').textContent = exactSize(width) + ' × ' + exactSize(height) + ' px';
+  el('rounded').textContent = roundedSize(width) + ' × ' + roundedSize(height) + ' px';
+  el('shape-type').textContent = a === b ? 'Square' : a > b ? 'Landscape' : 'Portrait';
+  el('preview-ratio').textContent = ratio;
+  el('css').textContent = 'aspect-ratio: ' + a + ' / ' + b + ';';
+  el('shape').dataset.ratio = Number(a) / Number(b);
+  for (const button of presets) button.setAttribute('aria-pressed', String(button.dataset.ratio === ratio));
+  fitPreview();
+}
+
+function setMode(next) {
+  mode = next;
+  const isPixels = mode === 'pixels';
+  el('pixels').hidden = !isPixels;
+  el('ratio').hidden = isPixels;
+  el('from-pixels').setAttribute('aria-pressed', String(isPixels));
+  el('from-ratio').setAttribute('aria-pressed', String(!isPixels));
+  render();
+}
+
+el('from-pixels').addEventListener('click', () => setMode('pixels'));
+el('from-ratio').addEventListener('click', () => setMode('ratio'));
+document.querySelectorAll('input, select').forEach(field => field.addEventListener('input', render));
+
+for (const button of presets) {
+  button.addEventListener('click', () => {
+    if (mode === 'pixels') {
+      const width = read('width');
+      if (width) {
+        el('side').value = 'width';
+        el('length').value = exactSize(width);
+      }
+    }
+    [el('rw').value, el('rh').value] = button.dataset.ratio.split(':');
+    setMode('ratio');
+  });
+}
+
+el('swap').addEventListener('click', () => {
+  if (mode === 'pixels') {
+    [el('width').value, el('height').value] = [el('height').value, el('width').value];
+  } else {
+    [el('rw').value, el('rh').value] = [el('rh').value, el('rw').value];
+    el('side').value = el('side').value === 'width' ? 'height' : 'width';
+  }
+  render();
+});
+
+el('copy').addEventListener('click', async () => {
+  const declaration = el('css').textContent;
+  try {
+    await navigator.clipboard.writeText(declaration);
+    el('status').textContent = 'Copied to clipboard.';
+  } catch {
+    const selection = window.getSelection();
+    const range = document.createRange();
+    range.selectNodeContents(el('css'));
+    selection.removeAllRanges();
+    selection.addRange(range);
+    let copied = false;
+    try {
+      copied = document.execCommand('copy');
+    } catch {}
+    if (copied) selection.removeAllRanges();
+    el('status').textContent = copied ? 'Copied to clipboard.' : 'CSS selected. Use your device’s Copy command.';
+  }
+});
+
+window.addEventListener('resize', fitPreview);
+render();
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/claude-vs-gemini-long-context/"><span class="ghub-tag">Tools</span><span>百万上下文长文档哪家模型最省钱</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/mcp-security-checklist/"><span class="ghub-tag">Tools</span><span>AI Coding Agent 安全自检清单</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/video-model-prompt-guide/"><span class="ghub-tag">Tools</span><span>AI 视频运镜词典（Seedance/Kling/Sora）</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>

@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>SQL DECIMAL Precision &amp; Range Calculator | DECIMAL(p,s)</title>
+<meta name="description" content="Calculate SQL DECIMAL(p,s) integer digits, maximum and minimum values, and smallest step. Check whether a decimal fits exactly without rounding or overflow.">
+<style>
+:root{font-family:system-ui,sans-serif;color:#182037;background:#f4f5fa;line-height:1.5;--blue:#3448cf;--muted:#515c74;--border:#dce0ed}
+*{box-sizing:border-box}
+body{margin:0}
+main{width:min(1080px,calc(100% - 40px));margin:auto;padding:50px 0 30px}
+.brand{display:inline-flex;align-items:center;gap:10px;font-size:.86rem;font-weight:750;color:var(--blue)}
+.mark{display:grid;place-items:center;width:34px;height:34px;border-radius:10px;background:var(--blue);color:white;font:bold 1rem ui-monospace,monospace}
+header{margin:24px 0 30px}
+h1{margin:0;font-size:clamp(2.25rem,5vw,4rem);line-height:1.06;letter-spacing:-.055em;max-width:780px}
+header p{color:var(--muted);font-size:1.04rem;margin:14px 0 0}
+code,output{font-family:ui-monospace,SFMono-Regular,Consolas,monospace}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.13fr);gap:18px;align-items:stretch}
+.panel{padding:clamp(20px,3vw,30px);background:white;border:1px solid var(--border);border-radius:22px;box-shadow:0 10px 30px #222f5610;min-width:0}
+h2{font-size:1.18rem;margin:0 0 14px;letter-spacing:-.018em}
+.fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+label{display:block;font-weight:700;font-size:.85rem;margin-bottom:7px}
+input{width:100%;min-width:0;padding:10px 12px;border:1px solid #afb8ce;border-radius:9px;background:#fafbff;color:inherit;font:1rem ui-monospace,monospace}
+input:focus-visible{outline:3px solid #7182ff;outline-offset:2px}
+.hint{font-size:.82rem;color:var(--muted);margin:8px 0 0}
+hr{border:0;border-top:1px solid var(--border);margin:22px 0}
+.status{display:block;font:650 .88rem/1.45 system-ui,sans-serif;color:#255b4c;background:#eaf6f0;border-radius:8px;padding:10px 12px;margin-top:12px;overflow-wrap:anywhere}
+.status:empty{display:none}
+.status[data-error]{color:#8b2b24;background:#fff0ee}
+.range{color:#fff;border:0;background:radial-gradient(ellipse at top right,#384b9b,transparent 75%),#171e48}
+.range h2{margin-bottom:8px}
+dl{margin:0}
+.row{padding:11px 0;border-bottom:1px solid #ffffff2b}
+.row:last-child{border-bottom:0;padding-bottom:0}
+dt{font-size:.79rem;color:#e0e5ff;font-weight:600}
+dd{margin:2px 0 0}
+dd output{display:block;overflow-wrap:anywhere;max-height:7em;overflow:auto;font-size:clamp(1rem,2vw,1.4rem);font-weight:650;color:#fff}
+footer{font-size:.82rem;color:var(--muted);margin-top:19px}
+@media(max-width:680px){main{padding-top:28px}.grid{grid-template-columns:1fr}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/sql-decimal-calculator/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="SQL DECIMAL Precision &amp; Range Calculator | DECIMAL(p,s)">
+<meta property="og:description" content="Calculate SQL DECIMAL(p,s) integer digits, maximum and minimum values, and smallest step. Check whether a decimal fits exactly without rounding or overflow.">
+<meta property="og:url" content="https://yyh12366.github.io/tools/sql-decimal-calculator/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="SQL DECIMAL Precision &amp; Range Calculator | DECIMAL(p,s)">
+<meta name="twitter:description" content="Calculate SQL DECIMAL(p,s) integer digits, maximum and minimum values, and smallest step. Check whether a decimal fits exactly without rounding or overflow.">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<main>
+<div class="brand"><span class="mark" aria-hidden="true">.0</span> SQL DECIMAL</div>
+<header>
+<h1>SQL DECIMAL Precision &amp; Range Calculator</h1>
+<p>Find the limits of <code>DECIMAL(p,s)</code> and check whether a value fits without rounding.</p>
+</header>
+<div class="grid">
+<section class="panel" aria-labelledby="definition">
+<h2 id="definition">Decimal definition</h2>
+<div class="fields">
+<div><label for="precision">Precision (p)</label><input id="precision" inputmode="numeric" value="8" aria-describedby="definition-hint" autocomplete="off"></div>
+<div><label for="scale">Scale (s)</label><input id="scale" inputmode="numeric" value="2" aria-describedby="definition-hint" autocomplete="off"></div>
+</div>
+<p class="hint" id="definition-hint">Common fixed-point definition: 0 ≤ s ≤ p and p ≥ 1.</p>
+<output class="status" id="definition-error" for="precision scale" aria-live="polite" data-error></output>
+<hr>
+<h2>Exact storage check</h2>
+<label for="decimal">Decimal value (optional)</label>
+<input id="decimal" inputmode="decimal" value="1234.5600" aria-describedby="decimal-hint" autocomplete="off" spellcheck="false">
+<p class="hint" id="decimal-hint">Use a decimal point, with no separators or exponent. Trailing fractional zeros are allowed.</p>
+<output class="status" id="verdict" for="precision scale decimal" aria-live="polite"></output>
+</section>
+<section class="panel range" aria-labelledby="range-title">
+<h2 id="range-title">Representable range</h2>
+<dl>
+<div class="row"><dt>Integer digits</dt><dd><output id="digits" for="precision scale"></output></dd></div>
+<div class="row"><dt>Maximum positive value</dt><dd><output id="maximum" for="precision scale" tabindex="0"></output></dd></div>
+<div class="row"><dt>Minimum negative value</dt><dd><output id="minimum" for="precision scale" tabindex="0"></output></dd></div>
+<div class="row"><dt>Smallest step</dt><dd><output id="step" for="precision scale" tabindex="0"></output></dd></div>
+</dl>
+</section>
+</div>
+<footer>Database engines may enforce their own precision and scale limits. This calculator displays up to 100,000 digits of precision.</footer>
+</main>
+<script>
+'use strict';
+
+function definition(precision, scale) {
+  if (!/^\d+$/.test(precision) || !/^\d+$/.test(scale)) {
+    throw new Error('Enter whole numbers for precision and scale.');
+  }
+  const p = BigInt(precision);
+  const s = BigInt(scale);
+  if (p < 1n || s > p) {
+    throw new Error('Use precision of at least 1 and scale from 0 through precision.');
+  }
+  if (p > 100000n) {
+    throw new Error('This calculator displays up to 100,000 digits of precision.');
+  }
+
+  // The display limit makes these digit counts safe to convert to Number.
+  const integerDigits = Number(p - s);
+  const fractionalDigits = Number(s);
+  const wholeLimit = '9'.repeat(integerDigits);
+  const fractionLimit = '9'.repeat(fractionalDigits);
+  const maximum = (wholeLimit || '0') + (fractionLimit ? '.' + fractionLimit : '');
+
+  return {
+    integerDigits,
+    fractionalDigits,
+    wholeLimit,
+    fractionLimit,
+    maximum,
+    step: fractionalDigits ? '0.' + '0'.repeat(fractionalDigits - 1) + '1' : '1'
+  };
+}
+
+function checkDecimal(value, spec) {
+  if (!/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)$/.test(value)) {
+    return ['Enter a decimal such as -12.50 or .125.', true];
+  }
+  const [rawWhole, rawFraction = ''] = value.replace(/^[+-]/, '').split('.');
+  const whole = rawWhole.replace(/^0+/, '');
+  const fraction = rawFraction.replace(/0+$/, '');
+  const excessScale = fraction.length > spec.fractionalDigits;
+  // The magnitude exceeds the limit if the whole part is too long, or
+  // all available digits are nines and the remaining fraction is nonzero.
+  const outOfRange = whole.length > spec.integerDigits ||
+    (excessScale && whole === spec.wholeLimit && fraction.startsWith(spec.fractionLimit));
+
+  if (excessScale && outOfRange) return ['Scale exceeded and value out of range.', true];
+  if (excessScale) return ['Scale exceeded. Exact storage would require more fractional digits.', true];
+  if (outOfRange) return ['Value out of range for this definition.', true];
+  return ['Fits exactly.', false];
+}
+
+const fields = ['precision', 'scale', 'decimal'].map(id => document.getElementById(id));
+const results = ['digits', 'maximum', 'minimum', 'step'].map(id => document.getElementById(id));
+const definitionError = document.getElementById('definition-error');
+const verdict = document.getElementById('verdict');
+
+function render() {
+  const [precision, scale, decimal] = fields.map(field => field.value.trim());
+  definitionError.value = '';
+  verdict.value = '';
+  verdict.removeAttribute('data-error');
+
+  let spec;
+  try {
+    spec = definition(precision, scale);
+  } catch (error) {
+    definitionError.value = error.message;
+    results.forEach(result => { result.value = '—'; });
+    return;
+  }
+
+  const values = [String(spec.integerDigits), spec.maximum, '-' + spec.maximum, spec.step];
+  results.forEach((result, index) => { result.value = values[index]; });
+  if (decimal) {
+    const [message, hasError] = checkDecimal(decimal, spec);
+    verdict.toggleAttribute('data-error', hasError);
+    verdict.value = message;
+  }
+}
+
+fields.forEach(field => field.addEventListener('input', render));
+render();
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/http-cache-timeline/"><span class="ghub-tag">Tools</span><span>HTTP 缓存新鲜度时间轴</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/hdr-playback-checker/"><span class="ghub-tag">Tools</span><span>4K HDR 播放兼容性自检：黑屏、偏灰与无声</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/sse-stream-playground/"><span class="ghub-tag">Tools</span><span>SSE 流式响应调试器：分包、空行与结束标记</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>
