@@ -1,0 +1,252 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<title>Kubernetes Pod Disruption Budget Calculator | PDB Evictions &amp; Rounding</title>
+<meta name="description" content="Calculate Kubernetes Pod Disruption Budget eviction allowance from desired replicas and Ready Pods. Compare minAvailable and maxUnavailable, see percentage rounding, and find the minimum healthy replica count.">
+<link rel="icon" href="data:,">
+<style>
+:root{color-scheme:light;--ink:#182839;--muted:#4c5e70;--line:#d9e3eb;--teal:#087467;--paper:#f3f7fa;--navy:#102638;--mint:#9cf1d0}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.55 system-ui,sans-serif}
+header{background:#fff;border-bottom:1px solid var(--line)}
+.wrap{width:min(1080px,calc(100% - 48px));margin-inline:auto}
+.bar{display:flex;justify-content:space-between;align-items:center;min-height:68px;gap:12px;font-weight:700;font-size:.93rem}
+.brand{display:flex;align-items:center;gap:10px}
+.mark{display:grid;place-items:center;width:32px;height:32px;border-radius:9px;background:#d6f5ea;color:#076659;font:700 15px ui-monospace,monospace}
+a{color:var(--teal);text-underline-offset:4px}
+.bar a{text-decoration:none}
+.intro{padding:54px 0 28px}
+h1,h2,h3,p{margin:0}
+h1{max-width:790px;font-size:clamp(2.25rem,5vw,3.8rem);line-height:1.05;letter-spacing:-.055em;text-wrap:balance}
+.intro p{margin-top:16px;color:var(--muted);max-width:650px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.card{border:1px solid var(--line);border-radius:20px;background:#fff;padding:clamp(20px,3vw,32px);box-shadow:0 8px 28px #17395008;min-width:0}
+h2{font-size:1.23rem;letter-spacing:-.025em}
+fieldset{padding:0;border:0;margin:20px 0 0;min-inline-size:0}
+label,legend{font-size:.875rem;font-weight:700}
+legend{padding:0;margin-bottom:7px}
+.pair,.budget{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:18px}
+.budget{grid-template-columns:1fr minmax(112px,32%)}
+input,select,button{font:inherit}
+input:not([type=radio]),select{width:100%;min-width:0;min-height:46px;margin-top:6px;border:1px solid #b8c7d4;border-radius:9px;background:#fff;color:var(--ink);padding:8px 10px}
+.segment{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:#edf3f6;border-radius:10px;padding:4px}
+.segment label{position:relative;text-align:center;padding:9px 2px;cursor:pointer;font-family:ui-monospace,monospace;border-radius:7px}
+.segment input{position:absolute;opacity:0;width:1px;height:1px}
+.segment label:has(:checked){background:#fff;color:#076659;box-shadow:0 1px 5px #132b4020}
+:focus-visible,.segment label:has(:focus-visible){outline:3px solid #128678;outline-offset:3px}
+.hint,.error{margin-top:10px;font-size:.82rem;color:var(--muted)}
+.error{color:#a62735}
+.examples{display:flex;flex-wrap:wrap;gap:7px;border-top:1px solid var(--line);padding-top:15px;margin-top:20px}
+.examples button{background:#f6fafb;border:1px solid var(--line);border-radius:7px;padding:5px 8px;color:var(--ink);font-size:.76rem;cursor:pointer}
+.examples button:hover{background:#dcf4ec;border-color:#74bba9}
+.result{color:#eef7fb;background:radial-gradient(ellipse at top right,#204757,transparent 65%),var(--navy);border-color:#224151}
+.result h2{color:#e8f1f5}
+.big{display:block;color:var(--mint);font-weight:750;font-size:clamp(3.5rem,7vw,5rem);letter-spacing:-.06em;line-height:1.05;margin-top:12px;overflow-wrap:anywhere}
+.metric-label{font-size:.9rem;color:#d6e5ec}
+.stats{margin:19px 0 0}
+.stats div{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-top:1px solid #446271}
+.stats dt{font-size:.88rem;color:#d6e5ec}
+.stats dd{margin:0;font-weight:700}
+.math{margin-top:10px;padding:12px 14px;border-radius:10px;background:#091e2d;color:#e3f2f6}
+.math h3{font-size:.82rem;margin-bottom:5px;color:var(--mint)}
+.math p{font: .78rem/1.65 ui-monospace,monospace;overflow-wrap:anywhere}
+.rules{margin:20px 0 36px}
+.rules p{margin-top:8px;color:var(--muted);font-size:.92rem;max-width:90ch}
+code{font-family:ui-monospace,monospace;font-size:.9em}
+footer{color:var(--muted);font-size:.78rem;border-top:1px solid var(--line);padding:14px 0 22px}
+@media(max-width:760px){.grid{grid-template-columns:1fr}.intro{padding-top:34px}}
+@media(max-width:380px){.wrap{width:calc(100% - 24px)}.card{padding:16px}.bar{font-size:.81rem}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/k8s-pdb-calculator/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="Kubernetes Pod Disruption Budget Calculator | PDB Evictions &amp; Rounding">
+<meta property="og:description" content="Calculate Kubernetes Pod Disruption Budget eviction allowance from desired replicas and Ready Pods. Compare minAvailable and maxUnavailable, see percentage r…">
+<meta property="og:url" content="https://yyh12366.github.io/tools/k8s-pdb-calculator/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="Kubernetes Pod Disruption Budget Calculator | PDB Evictions &amp; Rounding">
+<meta name="twitter:description" content="Calculate Kubernetes Pod Disruption Budget eviction allowance from desired replicas and Ready Pods. Compare minAvailable and maxUnavailable, see percentage r…">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<header><div class="wrap bar"><span class="brand"><span class="mark" aria-hidden="true">K8</span>Kubernetes Tools</span><a href="#rules">Calculation rules</a></div></header>
+<main class="wrap">
+<section class="intro">
+<h1>Kubernetes Pod Disruption Budget Calculator</h1>
+<p>Estimate how many Ready Pods you can voluntarily evict under one PDB. See how Kubernetes rounds percentages and sets the minimum healthy replica count.</p>
+</section>
+<div class="grid">
+<section class="card" aria-labelledby="settings">
+<h2 id="settings">Budget settings</h2>
+<div id="inputs">
+<div class="pair">
+<label>Desired replicas<input id="desired" type="text" inputmode="numeric" value="7" aria-describedby="input-error"></label>
+<label>Ready Pods<input id="ready" type="text" inputmode="numeric" value="7" aria-describedby="input-error"></label>
+</div>
+<fieldset><legend>Budget type</legend>
+<div class="segment">
+<label><input name="policy" type="radio" value="minAvailable" checked>minAvailable</label>
+<label><input name="policy" type="radio" value="maxUnavailable">maxUnavailable</label>
+</div>
+</fieldset>
+<div class="budget">
+<label>Budget value<input id="budget" type="text" inputmode="numeric" value="75" aria-describedby="budget-hint input-error"></label>
+<label>Unit<select id="unit"><option value="percent">Percent (%)</option><option value="count">Pods</option></select></label>
+</div>
+<p class="hint" id="budget-hint">Use a whole number. Percentages range from 0 to 100.</p>
+<p class="error" id="input-error" role="status" hidden></p>
+</div>
+<div class="examples" aria-label="Example scenarios">
+<button type="button" data-example="single">Single replica</button>
+<button type="button" data-example="rounding">Rounding</button>
+<button type="button" data-example="none">No Ready Pods</button>
+<button type="button" data-example="below">Below target</button>
+</div>
+<noscript><p class="error">Enable JavaScript to use the calculator offline.</p></noscript>
+</section>
+<section class="card result" aria-labelledby="result-title">
+<h2 id="result-title">Eviction allowance</h2>
+<div role="status" aria-atomic="true">
+<strong class="big" id="allowance">—</strong>
+<p class="metric-label">Ready Pods eligible for voluntary eviction</p>
+</div>
+<dl class="stats">
+<div><dt>Minimum healthy replicas</dt><dd id="minimum">—</dd></div>
+<div><dt>Current healthy replicas</dt><dd id="healthy">—</dd></div>
+</dl>
+<div class="math">
+<h3>Calculation breakdown</h3>
+<p id="rounding"></p>
+<p id="target"></p>
+<p id="formula"></p>
+</div>
+</section>
+</div>
+<section class="card rules" id="rules" aria-labelledby="rules-title">
+<h2 id="rules-title">How Kubernetes calculates a PDB</h2>
+<p><code>minAvailable</code> sets the minimum healthy count directly. <code>maxUnavailable</code> subtracts the budget from desired replicas and floors the minimum at zero. Kubernetes rounds percentages up in either mode.</p>
+<p>At steady state, the allowance is Ready Pods minus the minimum healthy count, floored at zero. With zero desired replicas, the allowance is zero. Ready Pods can exceed desired replicas during a rollout.</p>
+<p>This estimate assumes one PDB selects Pods from one scalable controller and that counted Ready Pods are neither terminating nor already marked for disruption. Live eviction decisions also depend on PDB status, in-flight disruptions, overlapping budgets, and the unhealthy Pod eviction policy. PDBs govern voluntary evictions through the Eviction API.</p>
+</section>
+</main>
+<footer><div class="wrap">Runs entirely offline in your browser.</div></footer>
+<script>
+'use strict';
+const get = (id) => document.getElementById(id);
+const examples = {
+  single: [1, 1, 'maxUnavailable', 30, 'percent'],
+  rounding: [7, 7, 'minAvailable', 75, 'percent'],
+  none: [4, 0, 'maxUnavailable', 1, 'count'],
+  below: [5, 2, 'minAvailable', 3, 'count']
+};
+
+function calculate(desired, ready, policy, value, percent) {
+  const scaled = percent ? desired * value / 100 : value;
+  const budget = Math.ceil(scaled);
+  const minimum = policy === 'minAvailable' ? budget : Math.max(0, desired - budget);
+  const allowance = desired === 0 ? 0 : Math.max(0, ready - minimum);
+  return { scaled, budget, minimum, allowance };
+}
+
+function parseCount(field, limit) {
+  const value = field.value.trim();
+  const number = Number(value);
+  const valid = /^\d+$/.test(value) && Number.isInteger(number) && number <= limit;
+  field.setAttribute('aria-invalid', String(!valid));
+  return valid ? number : null;
+}
+
+function update() {
+  const percent = get('unit').value === 'percent';
+  get('budget-hint').textContent = percent
+    ? 'Enter a whole percentage from 0 to 100.'
+    : 'Enter a whole Pod count from 0 to 2,147,483,647.';
+  const desired = parseCount(get('desired'), 2147483647);
+  const ready = parseCount(get('ready'), 2147483647);
+  const value = parseCount(get('budget'), percent ? 100 : 2147483647);
+  const policy = document.querySelector('input[name="policy"]:checked').value;
+  const error = get('input-error');
+  const invalid = [desired, ready, value].includes(null);
+  error.hidden = !invalid;
+  error.textContent = invalid
+    ? 'Use whole numbers from 0 to 2,147,483,647 for counts and 0 to 100 for percentages.'
+    : '';
+  if (invalid) {
+    for (const id of ['allowance', 'minimum', 'healthy']) get(id).textContent = '—';
+    get('rounding').textContent = 'Enter valid inputs to see the calculation.';
+    get('target').textContent = '';
+    get('formula').textContent = '';
+    return;
+  }
+  const { scaled, budget, minimum, allowance } = calculate(desired, ready, policy, value, percent);
+  get('allowance').textContent = allowance;
+  get('minimum').textContent = minimum;
+  get('healthy').textContent = ready;
+  get('rounding').textContent = percent
+    ? 'ceil(' + desired + ' × ' + value + '%) = ceil(' + scaled + ') = ' + budget
+    : 'Integer budget = ' + budget + ' (no rounding)';
+  get('target').textContent = policy === 'minAvailable'
+    ? 'Minimum healthy = ' + budget
+    : 'Minimum healthy = max(0, ' + desired + ' − ' + budget + ') = ' + minimum;
+  get('formula').textContent = desired === 0
+    ? 'Zero desired replicas → 0 allowed evictions'
+    : 'Allowed = max(0, ' + ready + ' − ' + minimum + ') = ' + allowance;
+}
+
+get('inputs').addEventListener('input', update);
+for (const button of document.querySelectorAll('[data-example]')) {
+  button.addEventListener('click', () => {
+    const [desired, ready, policy, value, unit] = examples[button.dataset.example];
+    get('desired').value = desired;
+    get('ready').value = ready;
+    document.querySelector('input[value="' + policy + '"]').checked = true;
+    get('budget').value = value;
+    get('unit').value = unit;
+    update();
+  });
+}
+update();
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/classification-threshold-sweep/"><span class="ghub-tag">Tools</span><span>AI 分类阈值与误判成本计算器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/container-probe-timeline/"><span class="ghub-tag">Tools</span><span>Kubernetes 探针时序模拟器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/annual-review-impact-calculator/"><span class="ghub-tag">Tools</span><span>年终总结成果量化计算器</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>
