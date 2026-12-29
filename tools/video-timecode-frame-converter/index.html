@@ -1,0 +1,305 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>视频帧数与时间码双向换算器 | 剪辑工具</title>
+<meta name="description" content="离线双向换算视频帧号、SMPTE 时间码与实际时长，支持常见分数帧率及 29.97 和 59.94 丢帧时间码，并可计算片段长度和复制剪辑交接表。">
+<style>
+:root{color-scheme:dark;--bg:#111513;--panel:#1a201d;--line:#39433b;--muted:#aab6ad;--ink:#eef3e9;--accent:#d0ff81;--mono:ui-monospace,SFMono-Regular,Consolas,monospace}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 system-ui,sans-serif}header,main,footer{width:min(1120px,calc(100% - 48px));margin:auto}header{height:74px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between}.brand{font-weight:750;display:flex;align-items:center;gap:12px}.mark{width:32px;height:32px;display:grid;place-items:center;background:var(--accent);color:var(--bg);border-radius:8px;font:700 21px var(--mono)}.local{color:var(--muted);font-size:13px}.local::before{content:"";display:inline-block;width:7px;height:7px;background:var(--accent);border-radius:50%;margin-right:8px}.hero{display:grid;grid-template-columns:1fr minmax(245px,36%);align-items:end;gap:24px;padding:47px 0 32px}.eyebrow{color:var(--accent);font:13px var(--mono);letter-spacing:.13em}h1{font-size:clamp(29px,5vw,56px);line-height:1.14;letter-spacing:-.065em;margin:12px 0 14px}.hero p{color:var(--muted);margin:0}.preview{min-width:0;background:#161c17;border:1px solid var(--line);border-radius:14px;padding:16px 20px}.preview span{color:var(--muted);font-size:12px}.preview output{display:block;color:var(--accent);font:clamp(21px,3.4vw,38px)/1.3 var(--mono);overflow-wrap:anywhere}.ticks{height:15px;margin-top:10px;border-bottom:1px solid #5e704f;background:repeating-linear-gradient(90deg,#66775c 0 1px,transparent 1px 10px) bottom/100% 6px no-repeat,repeating-linear-gradient(90deg,#92aa81 0 1px,transparent 1px 50px) bottom/100% 14px no-repeat}
+.settings,.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:22px}.settings{display:grid;grid-template-columns:1fr 1fr 1.15fr;gap:18px;align-items:end;margin-bottom:16px}.settings p{margin:0;font-size:13px;color:var(--muted)}.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}.card{min-width:0}h2{font-size:22px;margin:0 0 15px;letter-spacing:-.03em}label{display:block;color:var(--muted);font-size:13px}input,select,textarea,button{font:inherit}input:not([type=checkbox]),select,textarea{width:100%;min-width:0;background:#101511;border:1px solid #4a574c;color:var(--ink);border-radius:8px;padding:9px 11px;margin-top:5px}input:not([type=checkbox]),textarea{font-family:var(--mono)}:focus-visible{outline:2px solid var(--accent);outline-offset:2px}[aria-invalid=true]{border-color:#ffab9d!important}.fields{display:grid;gap:10px}.pair{display:grid;grid-template-columns:1fr 1fr;gap:12px}.hint{font-size:12px;color:var(--muted);margin:9px 0}.error{color:#ffab9d;font-size:13px;margin:5px 0 0}.error:empty{display:none}.segment-header{display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:0 10px}.segment-header label{white-space:nowrap}input[type=checkbox]{accent-color:var(--accent);vertical-align:middle}.results{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:13px 0}.metric{background:#262f24;border-radius:8px;padding:8px 11px;color:var(--muted);font-size:12px;min-width:0}.metric output{display:block;color:var(--accent);font:19px/1.5 var(--mono);overflow-wrap:anywhere}textarea{font-size:12px;resize:vertical;min-height:54px}button{background:var(--accent);color:#17200f;border:0;border-radius:8px;padding:8px 14px;font-weight:750;cursor:pointer}button:disabled{opacity:.45;cursor:default}.actions{display:flex;align-items:center;gap:10px;margin-top:9px}.actions span{font-size:12px;color:var(--muted)}footer{color:var(--muted);font-size:12px;padding:17px 0 24px}footer details{border-top:1px solid var(--line);padding-top:11px}summary{cursor:pointer}
+@media(max-width:780px){.hero,.grid{grid-template-columns:1fr}.hero{padding:30px 0 20px}.settings{grid-template-columns:1fr 1fr}.settings p{grid-column:1/-1}.preview{width:100%}}@media(max-width:420px){header,main,footer{width:calc(100% - 28px)}.card,.settings{padding:15px}.pair,.settings{gap:9px}.pair input{padding-inline:6px;font-size:13px}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/video-timecode-frame-converter/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="视频帧数与时间码双向换算器 | 剪辑工具">
+<meta property="og:description" content="离线双向换算视频帧号、SMPTE 时间码与实际时长，支持常见分数帧率及 29.97 和 59.94 丢帧时间码，并可计算片段长度和复制剪辑交接表。">
+<meta property="og:url" content="https://yyh12366.github.io/tools/video-timecode-frame-converter/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="视频帧数与时间码双向换算器 | 剪辑工具">
+<meta name="twitter:description" content="离线双向换算视频帧号、SMPTE 时间码与实际时长，支持常见分数帧率及 29.97 和 59.94 丢帧时间码，并可计算片段长度和复制剪辑交接表。">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<header><div class="brand"><span class="mark" aria-hidden="true">▥</span>剪辑工具</div><span class="local">离线可用</span></header>
+<main>
+<section class="hero">
+<div><div class="eyebrow" lang="en">VIDEO TIMECODE</div><h1>视频帧数与时间码<br>双向换算器</h1><p>在帧号、时间码与实际秒数之间换算，计算片段长度并复制剪辑交接表。</p></div>
+<div class="preview"><span>当前时间码</span><output id="display">00:01:00;02</output><div class="ticks" aria-hidden="true"></div></div>
+</section>
+<section class="settings" aria-label="项目设置">
+<label>帧率<select id="rate"></select></label>
+<label>计时标准<select id="mode"><option value="ndf">NDF · 非丢帧</option><option value="df">DF · 丢帧</option></select></label>
+<p id="rule"></p>
+</section>
+<div class="grid">
+<section class="card">
+<h2>单点换算</h2>
+<div class="fields">
+<label>帧号（从 0 起）<input id="frame" inputmode="numeric" value="1800" aria-describedby="point-error"></label>
+<label>SMPTE 时间码<input id="tc" value="00:01:00;02" spellcheck="false" autocapitalize="off" aria-describedby="point-error"></label>
+<label>实际秒数<input id="seconds" inputmode="decimal" aria-describedby="point-error"></label>
+</div>
+<p class="error" id="point-error" role="status"></p>
+<p class="hint">编辑任一栏即可更新另外两栏。输入秒数时取最近的整帧。</p>
+</section>
+<section class="card">
+<div class="segment-header"><h2>片段与交接</h2><label><input type="checkbox" id="inclusive"> 包含结束帧</label></div>
+<div class="pair">
+<label>入点（帧号 / 时间码）<input id="start" value="00:00:55;00" spellcheck="false" autocapitalize="off" aria-describedby="segment-error"></label>
+<label>出点（帧号 / 时间码）<input id="end" value="00:01:05;00" spellcheck="false" autocapitalize="off" aria-describedby="segment-error"></label>
+</div>
+<p class="error" id="segment-error" role="status"></p>
+<div class="results">
+<div class="metric">片段帧数<output id="count">—</output></div>
+<div class="metric">实际时长（秒）<output id="duration">—</output></div>
+</div>
+<label>剪辑交接表（TSV）<textarea id="handoff" rows="2" readonly spellcheck="false"></textarea></label>
+<div class="actions"><button id="copy" type="button">复制交接表</button><span id="copy-status" role="status"></span></div>
+</section>
+</div>
+</main>
+<footer><details><summary>时间码与时长说明</summary><p>DF 仅跳过时间码编号，视频帧连续。29.97 与 59.94 分别按 30000/1001 与 60000/1001 计算实际时长。每个整十分钟均保留所有编号。时间码小时可超过 23，秒数显示至多 6 位小数。</p></details></footer>
+<script>
+'use strict';
+const byId = id => document.getElementById(id);
+const rates = [
+  [15, 1], [24000, 1001], [24, 1], [25, 1], [30000, 1001],
+  [30, 1], [48, 1], [50, 1], [60000, 1001], [60, 1], [100, 1],
+  [120000, 1001], [120, 1]
+];
+const rate = byId('rate');
+const mode = byId('mode');
+const maxFrame = 9999999999;
+const rateLabel = ([n, d]) => d === 1 ? String(n) : (n / d).toFixed(n === 24000 ? 3 : 2);
+rates.forEach(([n, d], index) => {
+  const label = rateLabel([n, d]) + ' fps' + (d === 1 ? '' : ' (' + n + '/' + d + ')');
+  rate.add(new Option(label, index));
+});
+rate.value = '4';
+mode.value = 'df';
+
+function settings() {
+  const [n, d] = rates[Number(rate.value)];
+  const nominal = Math.round(n / d);
+  const allowed = d === 1001 && (n === 30000 || n === 60000);
+  const drop = allowed && mode.value === 'df' ? nominal / 15 : 0;
+  return {n, d, nominal, allowed, drop};
+}
+
+function checkedFrame(value) {
+  if (!Number.isSafeInteger(value) || value < 0 || value > maxFrame) {
+    throw new Error('帧号须为 0 至 9,999,999,999 之间的整数。');
+  }
+  return value;
+}
+
+function readFrame(raw) {
+  if (!/^\d+$/.test(raw)) throw new Error('请输入非负整数帧号。');
+  return checkedFrame(Number(raw));
+}
+
+function readTimecode(raw, {nominal, drop}) {
+  const width = nominal > 100 ? 3 : 2;
+  const pattern = new RegExp('^(\\d{2,}):(\\d{2}):(\\d{2})([:;])(\\d{' + width + '})$');
+  const match = raw.match(pattern);
+  const separator = drop ? ';' : ':';
+  if (!match || match[4] !== separator) {
+    throw new Error('时间码格式应为 HH:MM:SS' + separator + 'F'.repeat(width) + '。');
+  }
+  const hours = Number(match[1]);
+  const minutes = Number(match[2]);
+  const seconds = Number(match[3]);
+  const frames = Number(match[5]);
+  if (minutes > 59 || seconds > 59) throw new Error('分钟和秒须在 00 至 59 之间。');
+  if (frames >= nominal) throw new Error('帧位须在 ' + '0'.repeat(width) + ' 至 ' + String(nominal - 1).padStart(width, '0') + ' 之间。');
+  const totalMinutes = hours * 60 + minutes;
+  if (drop && minutes % 10 && seconds === 0 && frames < drop) {
+    throw new Error('此处为丢帧跳号位置，首个有效帧位为 ' + String(drop).padStart(width, '0') + '。');
+  }
+  return checkedFrame((totalMinutes * 60 + seconds) * nominal + frames -
+    drop * (totalMinutes - Math.floor(totalMinutes / 10)));
+}
+
+function formatTimecode(frame, {nominal, drop}) {
+  let labelFrame = frame;
+  if (drop) {
+    const minute = nominal * 60 - drop;
+    const block = nominal * 600 - 9 * drop;
+    const remainder = frame % block;
+    labelFrame += drop * (9 * Math.floor(frame / block) +
+      Math.max(0, Math.floor((remainder - drop) / minute)));
+  }
+  const seconds = Math.floor(labelFrame / nominal);
+  const pad = (value, width = 2) => String(value).padStart(width, '0');
+  return [pad(Math.floor(seconds / 3600)), pad(Math.floor(seconds / 60) % 60), pad(seconds % 60)].join(':') +
+    (drop ? ';' : ':') + pad(labelFrame % nominal, nominal > 100 ? 3 : 2);
+}
+
+function formatSeconds(frames, {n, d}) {
+  return (frames * d / n).toFixed(6).replace(/\.?0+$/, '');
+}
+
+function readSeconds(raw, {n, d}) {
+  if (!/^(?:\d+(?:\.\d*)?|\.\d+)$/.test(raw)) throw new Error('请输入非负秒数，小数点用句点。');
+  return checkedFrame(Math.round(Number(raw) * n / d));
+}
+
+const frame = byId('frame');
+const tc = byId('tc');
+const seconds = byId('seconds');
+const fields = [frame, tc, seconds];
+let source = frame;
+
+function updatePoint() {
+  const config = settings();
+  fields.forEach(input => input.removeAttribute('aria-invalid'));
+  byId('point-error').textContent = '';
+  const raw = source.value.trim();
+  try {
+    const index = source === frame ? readFrame(raw) :
+      source === tc ? readTimecode(raw, config) : readSeconds(raw, config);
+    const code = formatTimecode(index, config);
+    const values = [String(index), code, formatSeconds(index, config)];
+    fields.forEach((input, i) => { if (input !== source) input.value = values[i]; });
+    byId('display').value = code;
+  } catch (error) {
+    source.setAttribute('aria-invalid', 'true');
+    fields.forEach(input => { if (input !== source) input.value = ''; });
+    byId('display').value = '—';
+    byId('point-error').textContent = error.message;
+  }
+}
+
+const start = byId('start');
+const end = byId('end');
+const handoff = byId('handoff');
+const copy = byId('copy');
+const copyStatus = byId('copy-status');
+
+function readEndpoint(input, config, label) {
+  input.removeAttribute('aria-invalid');
+  const value = input.value.trim();
+  try {
+    return /[:;]/.test(value) ? readTimecode(value, config) : readFrame(value);
+  } catch (error) {
+    input.setAttribute('aria-invalid', 'true');
+    return label + '：' + error.message;
+  }
+}
+
+function updateSegment() {
+  const config = settings();
+  const first = readEndpoint(start, config, '入点');
+  const last = readEndpoint(end, config, '出点');
+  const errors = [first, last].filter(value => typeof value === 'string');
+  const inclusive = byId('inclusive').checked;
+  if (!errors.length && last < first) {
+    end.setAttribute('aria-invalid', 'true');
+    errors.push('出点不能早于入点。');
+  }
+  byId('segment-error').textContent = errors.join(' ');
+  copyStatus.textContent = '';
+  copy.disabled = errors.length > 0;
+  if (errors.length) {
+    byId('count').value = byId('duration').value = '—';
+    handoff.value = '';
+    return;
+  }
+  const count = last - first + Number(inclusive);
+  const duration = formatSeconds(count, config);
+  byId('count').value = count;
+  byId('duration').value = duration;
+  const columns = ['帧率 (fps)', '标准', '入点帧号', '入点时间码', '出点帧号', '出点时间码', '包含结束帧', '片段帧数', '实际秒数'];
+  const values = [config.d === 1 ? config.n : config.n + '/' + config.d, config.drop ? 'DF' : 'NDF',
+    first, formatTimecode(first, config), last, formatTimecode(last, config), inclusive ? '是' : '否', count, duration];
+  handoff.value = columns.join('\t') + '\n' + values.join('\t');
+}
+
+let previous = settings();
+function updateSettings() {
+  const config = settings();
+  mode.options[1].disabled = !config.allowed;
+  if (!config.allowed) mode.value = 'ndf';
+  // Reformat valid endpoint labels to keep their underlying frame indices.
+  [start, end].forEach(input => {
+    const raw = input.value.trim();
+    if (!/[:;]/.test(raw)) return;
+    try {
+      input.value = formatTimecode(readTimecode(raw, previous), config);
+    } catch {
+      // Leave invalid input available for correction.
+    }
+  });
+  if (source === tc && !frame.hasAttribute('aria-invalid') && frame.value) source = frame;
+  previous = config;
+  byId('rule').textContent = config.drop ?
+    '每分钟跳过前 ' + config.drop + ' 个帧号，每逢整十分钟除外。' :
+    '非丢帧按名义整数帧率编号，实际秒数按所选帧率计算。';
+  updatePoint();
+  updateSegment();
+}
+
+fields.forEach(input => input.addEventListener('input', () => {
+  source = input;
+  updatePoint();
+}));
+[rate, mode].forEach(input => input.addEventListener('change', updateSettings));
+[start, end, byId('inclusive')].forEach(input => input.addEventListener('input', updateSegment));
+copy.addEventListener('click', async () => {
+  const value = handoff.value;
+  try {
+    await navigator.clipboard.writeText(value);
+    copyStatus.textContent = '已复制';
+  } catch {
+    handoff.focus();
+    handoff.select();
+    let copied = false;
+    try { copied = document.execCommand('copy'); } catch {}
+    copyStatus.textContent = copied ? '已复制' : '已选中，请使用系统复制。';
+  }
+});
+updateSettings();
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/confusion-matrix-calculator/"><span class="ghub-tag">Tools</span><span>二分类混淆矩阵计算器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/critical-path-calculator/"><span class="ghub-tag">Tools</span><span>项目关键路径计算器：工期与任务浮动时间</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/screen-ppi-aspect-calculator/"><span class="ghub-tag">Tools</span><span>屏幕 PPI 与长宽比计算器</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>

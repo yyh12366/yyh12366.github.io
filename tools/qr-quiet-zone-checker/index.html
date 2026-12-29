@@ -1,0 +1,240 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>二维码留白与印刷可扫性自检工具</title>
+<meta name="description" content="按二维码版本、成品边长和四侧实测留白计算模块尺寸，检查四模块静区，预览裁切与反色，并复制印前核对清单和实机试扫步骤。">
+<style>
+:root{color-scheme:light;--ink:#172c27;--muted:#52655b;--paper:#f5f5ee;--line:#d9e0d6;--green:#d7f784;--deep:#173e33;--warn:#8a370e}*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.6 system-ui,sans-serif}main{max-width:1170px;margin:auto;padding:0 26px 48px}header{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line);padding:19px 0;font-weight:750}header span{color:var(--muted);font-size:13px}.brand b{display:inline-grid;place-items:center;width:30px;height:30px;background:var(--green);border-radius:8px;margin-right:9px}.hero{padding:38px 0 29px}.hero h1{font-size:clamp(31px,5vw,57px);letter-spacing:-.055em;line-height:1.16;margin:0 0 12px}.hero p,p.help{color:var(--muted);margin:0}.grid{display:grid;grid-template-columns:minmax(0,.93fr) minmax(0,1.07fr);gap:18px;align-items:start}.card{background:#fff;border:1px solid var(--line);border-radius:20px;padding:24px;min-width:0}h2{font-size:21px;margin:0 0 12px;line-height:1.25}.row{display:grid;grid-template-columns:1fr 1fr;gap:12px}.section{margin-top:15px}label{display:block;font-weight:650;font-size:13px}input[type=number],select,textarea{width:100%;font:inherit;color:var(--ink);background:#f8faf6;border:1px solid var(--line);border-radius:9px;padding:8px 10px;margin-top:4px}button{font:inherit;font-weight:750;border:1px solid var(--line);border-radius:9px;background:white;color:var(--ink);cursor:pointer;padding:7px 13px}button[aria-pressed=true],#copy{background:var(--green);border-color:transparent}button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid #22765c;outline-offset:2px}.between{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}.between h2{margin:0}.units{display:flex;gap:4px}.help{font-size:13px}.metrics{display:grid;grid-template-columns:1fr 1fr;gap:12px;background:var(--deep);color:white;border-radius:13px;padding:12px 15px}.metrics span{display:block;font-size:12px;color:#d4e4dc}.metrics strong{display:block;font-variant-numeric:tabular-nums;font-size:19px;overflow-wrap:anywhere}.results{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-top:8px}.result{font-size:13px;padding:4px 8px;border-radius:6px;background:#eff5e8;overflow-wrap:anywhere}.result.bad{background:#fff0e1;color:var(--warn)}#status{margin-top:8px;min-height:21px}.stage{margin:14px 0 10px;border-radius:12px;background-color:#edf1e9;background-image:radial-gradient(#a8b6a6 1px,transparent 1px);background-size:14px 14px;display:grid;place-items:center;padding:9px}svg{display:block;width:100%;max-width:370px;height:auto}.switches{display:flex;flex-wrap:wrap;gap:8px 14px}.switches label{display:flex;align-items:center;gap:5px}.switches input{accent-color:#22765c}.check{margin-top:18px}textarea{resize:vertical;min-height:205px}#feedback{font-size:13px;color:var(--muted)}footer{margin-top:18px;color:var(--muted);font-size:13px}@media(max-width:740px){.grid{grid-template-columns:1fr}.hero{padding-top:27px}main{padding-inline:14px}.card{padding:17px}} 
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/qr-quiet-zone-checker/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="二维码留白与印刷可扫性自检工具">
+<meta property="og:description" content="按二维码版本、成品边长和四侧实测留白计算模块尺寸，检查四模块静区，预览裁切与反色，并复制印前核对清单和实机试扫步骤。">
+<meta property="og:url" content="https://yyh12366.github.io/tools/qr-quiet-zone-checker/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="二维码留白与印刷可扫性自检工具">
+<meta name="twitter:description" content="按二维码版本、成品边长和四侧实测留白计算模块尺寸，检查四模块静区，预览裁切与反色，并复制印前核对清单和实机试扫步骤。">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<main>
+<header><div class="brand"><b aria-hidden="true">▦</b>印前自检</div><span>离线工具</span></header>
+<section class="hero"><h1>二维码留白与印刷可扫性自检</h1><p>用成品尺寸核对四侧静区，并把试扫步骤交给印前和质检。</p></section>
+<div class="grid">
+<section class="card" aria-labelledby="measure">
+<div class="between"><h2 id="measure">排版参数</h2><div class="units" role="group" aria-label="尺寸单位"><button type="button" data-unit="mm" aria-pressed="true">毫米</button><button type="button" data-unit="in" aria-pressed="false">英寸</button></div></div>
+<div class="row section"><label>二维码版本<select id="version"></select></label><label>成品边长（<span class="unit">mm</span>）<input id="size" type="number" min="0" step="any" value="40"></label></div>
+<p class="help">成品指裁切线围成的正方形，边长包含码体和留白。</p>
+<div class="row section">
+<label>上侧留白（<span class="unit">mm</span>）<input id="top" type="number" min="0" step="any" value="3"></label>
+<label>右侧留白（<span class="unit">mm</span>）<input id="right" type="number" min="0" step="any" value="4"></label>
+<label>下侧留白（<span class="unit">mm</span>）<input id="bottom" type="number" min="0" step="any" value="5"></label>
+<label>左侧留白（<span class="unit">mm</span>）<input id="left" type="number" min="0" step="any" value="4"></label>
+</div>
+<div class="metrics section"><div><span>单模块尺寸</span><strong id="module">—</strong></div><div><span>静区要求 · 4 模块</span><strong id="minimum">—</strong></div></div>
+<div class="results" id="results" aria-live="polite"></div><p id="status" class="help" role="status"></p>
+</section>
+<section class="card" aria-labelledby="preview">
+<h2 id="preview">版面示意</h2>
+<p class="help">虚线框为裁切线，色带表示边缘至码体的距离。</p>
+<div class="stage"><svg id="diagram" viewBox="0 0 320 300" role="img" aria-label="二维码版面示意，码体不可扫码"></svg></div>
+<div class="switches">
+<label><input type="checkbox" id="cut" checked>裁切线</label>
+<label><input type="checkbox" id="intrusion">背景侵入</label>
+<label><input type="checkbox" id="invert">前景反色</label>
+</div>
+<p class="help section" id="preview-note">示意码体仅用于观察排版。</p>
+</section>
+</div>
+<section class="card check" aria-labelledby="check-title">
+<div class="between"><h2 id="check-title">印前核对清单</h2><button id="copy" type="button">复制清单</button></div>
+<textarea id="checklist" aria-label="印前核对清单与实机试扫步骤" readonly></textarea><span id="feedback" role="status"></span>
+</section>
+<footer>仅检查标准 QR Code（版本 1–40）的排版参数。可扫性以最终成品的实机试扫为准。</footer>
+</main>
+<script>
+'use strict';
+const get = id => document.getElementById(id);
+const sides = [['top','上'],['right','右'],['bottom','下'],['left','左']];
+const fields = ['size', ...sides.map(([id]) => id)].map(get);
+const version = get('version');
+for (let v = 1; v <= 40; v++) {
+  const modules = 17 + 4 * v;
+  version.add(new Option('V' + v + ' · ' + modules + ' × ' + modules, v));
+}
+version.value = '3';
+let unit = 'mm';
+const buttons = document.querySelectorAll('[data-unit]');
+const toMm = () => unit === 'in' ? 25.4 : 1;
+const mm = new Map(fields.map(field => [field, field.valueAsNumber]));
+const fmt = value => Number(value.toPrecision(9)).toString();
+const show = value => fmt(value / toMm()) + ' ' + unit;
+for (const button of buttons) {
+  button.addEventListener('click', () => {
+    if (unit === button.dataset.unit) return;
+    unit = button.dataset.unit;
+    for (const field of fields) {
+      const value = mm.get(field);
+      field.value = Number.isFinite(value) ? value / toMm() : '';
+    }
+    for (const control of buttons) control.setAttribute('aria-pressed', control === button);
+    document.querySelectorAll('.unit').forEach(node => { node.textContent = unit; });
+    update();
+  });
+}
+for (const field of fields) field.addEventListener('input', () => {
+  mm.set(field, field.valueAsNumber * toMm());
+  update();
+});
+for (const id of ['version','cut','intrusion','invert']) get(id).addEventListener('change', update);
+
+function draw(size, margins, passes) {
+  const svg = get('diagram');
+  if (!passes) {
+    svg.innerHTML = '<text x="160" y="150" text-anchor="middle" fill="#52655b" font-size="15">输入有效尺寸后显示示意</text>';
+    return;
+  }
+  const edge = 228, ox = 46, oy = 36;
+  const [t,r,b,l] = margins.map(value => value / size * edge);
+  const w = edge-l-r, h = edge-t-b;
+  const x = ox+l, y = oy+t;
+  const invert = get('invert').checked;
+  const rect = (x,y,w,h,fill) => '<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" fill="'+fill+'"/>';
+  const band = (i,...bounds) => rect(...bounds, passes[i] ? '#dcebbf' : '#f7d5a9');
+  let art = rect(ox,oy,edge,edge,'#fff') +
+    band(0,ox,oy,edge,t) + band(1,x+w,y,r,h) +
+    band(2,ox,y+h,edge,b) + band(3,ox,y,l,h);
+  art += rect(x,y,w,h,invert ? '#192d27' : '#fffef6');
+  const ink = invert ? '#fffef6' : '#192d27';
+  for (let row = 0; row < 17; row++) {
+    for (let col = 0; col < 17; col++) {
+      const finder = [[0,0],[0,12],[12,0]].find(([r,c]) => row >= r && row < r+5 && col >= c && col < c+5);
+      if (finder) {
+        const [r,c] = finder;
+        if (![0,4].includes(row-r) && ![0,4].includes(col-c) && !(row-r===2 && col-c===2)) continue;
+      } else if ((row*13 + col*7 + row*col*3) % 19 > 7) continue;
+      art += rect(x+col*w/17,y+row*h/17,w/17,h/17,ink);
+    }
+  }
+  if (get('intrusion').checked) {
+    const depth = Math.min(r, edge*.12);
+    art += '<path d="M '+(ox+edge)+' '+(y+h*.27)+' h '+(-depth)+' v '+(h*.45)+' h '+depth+' Z" fill="#b84d21"/>';
+    art += '<path d="M 302 150 H '+(ox+edge-depth/2)+'" stroke="#b84d21" stroke-width="2"/>';
+  }
+  if (get('cut').checked) art += '<rect x="46" y="36" width="228" height="228" fill="none" stroke="#35594a" stroke-width="2" stroke-dasharray="6 4"/>';
+  for (const [tx,ty,label] of [[160,24,'上'],[292,118,'右'],[160,286,'下'],[28,154,'左']]) {
+    art += '<text x="'+tx+'" y="'+ty+'" text-anchor="middle" fill="#35594a" font-size="12">'+label+'</text>';
+  }
+  svg.innerHTML = art;
+}
+
+function update() {
+  const [size, ...margins] = fields.map(field => mm.get(field));
+  const [top,right,bottom,left] = margins;
+  const horizontal = size-left-right, vertical = size-top-bottom;
+  const count = 17 + 4 * Number(version.value);
+  const valid = [size,...margins].every(Number.isFinite) && margins.every(n => n >= 0) && horizontal > 0 && vertical > 0;
+  const moduleSize = Math.max(horizontal,vertical) / count;
+  const minimum = 4 * moduleSize;
+  const tolerance = Math.max(horizontal,vertical) * 1e-10;
+  const mismatch = valid && Math.abs(horizontal-vertical) > tolerance;
+  const passes = valid ? margins.map(n => n + tolerance >= minimum) : null;
+  const status = !valid ? '请输入有效尺寸，且每对相对留白之和须小于成品边长。' :
+    (mismatch ? '横纵码体估算不同，已按较大值计算，请复测。' : '') +
+    (passes.every(Boolean) ? '四侧尺寸均达到四模块。' : '有留白不足，请按侧调整。');
+  get('module').textContent = valid ? show(moduleSize) : '—';
+  get('minimum').textContent = valid ? show(minimum) : '—';
+  get('results').replaceChildren(...sides.map(([,label], i) => {
+    const node = document.createElement('div');
+    node.className = 'result' + (valid && !passes[i] ? ' bad' : '');
+    node.textContent = label + '侧 · ' + (!valid ? '待检查' : passes[i] ? '达标' : '差 ' + show(minimum-margins[i]));
+    return node;
+  }));
+  get('status').textContent = status;
+  const intrusion = get('intrusion').checked;
+  const invert = get('invert').checked;
+  get('preview-note').textContent = '示意码体仅用于观察排版。' +
+    (intrusion ? '右侧橙标提示背景侵入，请清空静区。' : '') +
+    (invert ? '反色可能影响识读，请用目标设备验证。' : '');
+  draw(size, margins, passes);
+  const dimensions = valid ? [
+    '成品边长 ' + show(size) + '，单模块 ' + show(moduleSize) + '，静区下限 ' + show(minimum),
+    ...sides.map(([,label],i) => label + '侧 ' + show(margins[i]) + ' · ' +
+      (passes[i] ? '达标' : '差 ' + show(minimum-margins[i])))
+  ] : [];
+  get('checklist').value = [
+    '二维码印前核对清单',
+    '版本 V' + version.value + '（' + count + ' × ' + count + ' 模块）',
+    ...dimensions, status,
+    '□ 按最终裁切线实测四侧，计入裁切偏差，确保各侧至少保留四模块。',
+    '□ 清理静区内的底纹、文字和装饰，检查深浅对比与套印。',
+    '□ 检查反色、覆膜反光、材质和曲面对识读的影响。',
+    '实机试扫',
+    '1. 按实际尺寸和工艺打样，完成裁切及表面处理。',
+    '2. 用目标手机或扫码器，在实际距离、角度和光照下多次试扫。',
+    '3. 核对识读结果与预期一致，记录失败条件，调整后复扫。'
+  ].join('\n');
+  get('feedback').textContent = '';
+}
+get('copy').addEventListener('click', async () => {
+  const checklist = get('checklist');
+  const payload = checklist.value;
+  try {
+    await navigator.clipboard.writeText(payload);
+  } catch {
+    checklist.focus();
+    checklist.select();
+    let copied = false;
+    try { copied = document.execCommand('copy'); } catch {}
+    if (!copied) {
+      get('feedback').textContent = '清单已选中，请使用设备的复制命令。';
+      return;
+    }
+  }
+  get('feedback').textContent = '已复制清单。';
+});
+update();
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/docker-size-converter/"><span class="ghub-tag">Tools</span><span>Docker 容量单位换算器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/http-retry-after/"><span class="ghub-tag">Tools</span><span>HTTP Retry-After 时间计算器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/java-structured-concurrency-timeline/"><span class="ghub-tag">Tools</span><span>Java 结构化并发超时与取消模拟器</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>
