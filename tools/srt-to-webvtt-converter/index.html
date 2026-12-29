@@ -1,0 +1,296 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SRT 转 WebVTT 字幕工具｜时间轴校验与预览</title>
+<meta name="description" content="离线将 UTF-8 SRT 字幕转换为 WebVTT，批量调整字幕时间，检查格式、负时间与重叠，预览文字时间轴并下载 VTT。字幕仅在页面内存中处理。">
+<style>
+:root{color-scheme:dark;--bg:#101415;--panel:#191f20;--line:#343d3b;--muted:#afbab6;--ink:#f3f5ed;--mint:#c9f680;--warn:#ffd18a;--bad:#ffafaa;font:16px/1.6 system-ui,sans-serif}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 85% 0%,#253421,transparent 48%),var(--bg);color:var(--ink)}main,footer{width:min(1240px,calc(100% - 64px));margin:auto}header{padding:58px 0 32px}.brand{display:flex;align-items:center;gap:10px;color:var(--mint);font-size:.82rem;font-weight:700;letter-spacing:.13em}.logo{display:grid;place-items:center;width:29px;height:24px;border:1px solid;border-radius:5px;letter-spacing:0;font:700 13px ui-monospace,monospace}h1{font-size:clamp(2.3rem,6vw,4.8rem);line-height:1.08;margin:24px 0 13px;letter-spacing:-.045em}h1 span{color:var(--mint)}p{margin:0;color:var(--muted)}.grid{display:grid;grid-template-columns:1fr 1fr;gap:20px}.panel{min-width:0;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:20px}.head,.controls,.actions{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}.head{margin-bottom:14px}h2{font-size:1.12rem;margin:0}.ext{font: .75rem ui-monospace,monospace;color:var(--mint);background:#2b3828;padding:5px 8px;border-radius:5px;margin-right:8px}button,input,textarea{font:inherit}button{cursor:pointer;color:var(--ink);border:1px solid var(--line);background:#242c2b;border-radius:8px;padding:7px 11px;font-size:.84rem}button:hover:not(:disabled){border-color:var(--mint)}button:disabled{opacity:.48;cursor:default}:focus-visible{outline:2px solid var(--mint);outline-offset:3px}.primary{background:var(--mint);color:#17220c;font-weight:750;border-color:transparent}.drop{background:#202825;border:1px dashed #647759;border-radius:9px;padding:10px;text-align:center;color:var(--muted);font-size:.82rem;margin-bottom:10px}.drag{border-color:var(--mint);background:#324327}textarea{display:block;width:100%;height:300px;resize:vertical;border:1px solid var(--line);border-radius:9px;background:#111617;color:var(--ink);padding:12px;font: .86rem/1.55 ui-monospace,monospace;tab-size:4}.controls{margin-top:13px;justify-content:flex-start}.controls label{font-size:.85rem}.controls input{width:106px;padding:5px 8px;background:#111617;color:var(--ink);border:1px solid var(--line);border-radius:7px}.hint,.status{font-size:.78rem;color:var(--muted)}.result-bar{min-height:48px;justify-content:space-between;margin-bottom:10px}.timeline{margin-top:20px}.timeline .head{margin-bottom:9px}.issues,.rows{list-style:none;margin:0;padding:0}.issues li{margin:7px 0}.issues button{width:100%;text-align:left;color:var(--bad);overflow-wrap:anywhere}.issues .warning{color:var(--warn)}.row{display:grid;grid-template-columns:minmax(210px,auto) 1fr;gap:14px;padding:10px 0;border-top:1px solid var(--line);align-items:start}.time{font: .8rem/1.65 ui-monospace,monospace;text-align:left;color:var(--mint)}.row p{white-space:pre-wrap;overflow-wrap:anywhere;color:var(--ink)}.rows{max-height:360px;overflow:auto}.empty{font-size:.88rem;padding:10px 0}footer{padding:21px 0 35px;color:var(--muted);font-size:.8rem}
+@media(max-width:760px){main,footer{width:calc(100% - 28px)}header{padding-top:32px}.grid{grid-template-columns:1fr;gap:13px}.panel{padding:14px}.row{grid-template-columns:1fr;gap:5px}textarea{height:230px}.timeline{margin-top:13px}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/srt-to-webvtt-converter/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="SRT 转 WebVTT 字幕工具｜时间轴校验与预览">
+<meta property="og:description" content="离线将 UTF-8 SRT 字幕转换为 WebVTT，批量调整字幕时间，检查格式、负时间与重叠，预览文字时间轴并下载 VTT。字幕仅在页面内存中处理。">
+<meta property="og:url" content="https://yyh12366.github.io/tools/srt-to-webvtt-converter/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="SRT 转 WebVTT 字幕工具｜时间轴校验与预览">
+<meta name="twitter:description" content="离线将 UTF-8 SRT 字幕转换为 WebVTT，批量调整字幕时间，检查格式、负时间与重叠，预览文字时间轴并下载 VTT。字幕仅在页面内存中处理。">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<main>
+<header>
+<div class="brand"><span class="logo" aria-hidden="true">CC</span> 字幕工作台</div>
+<h1>SRT 转 <span>WebVTT</span></h1>
+<p>调整字幕时间，检查时间轴，再导出可用于网页视频的字幕。</p>
+</header>
+<div class="grid">
+<section class="panel" id="source-panel" aria-labelledby="source-title">
+<div class="head"><h2 id="source-title"><span class="ext" aria-hidden="true">SRT</span>原始字幕</h2><div class="actions"><button id="sample" type="button">试用样例</button><button id="clear" type="button">清空</button></div></div>
+<div class="drop" id="drop">拖入 UTF-8 字幕文件，或 <button id="pick" type="button">选择文件</button><input id="file" type="file" accept=".srt,text/plain,application/x-subrip" hidden></div>
+<textarea id="source" aria-label="原始 SRT 字幕" placeholder="在这里粘贴 SRT 字幕…" spellcheck="false" autocomplete="off"></textarea>
+<div class="controls"><label for="offset">时间偏移（秒）</label><input id="offset" type="number" step="0.001" value="0" aria-describedby="offset-hint" autocomplete="off"><span class="hint" id="offset-hint">负数提前，正数延后</span></div>
+<p role="status" id="file-status" class="status"></p>
+</section>
+<section class="panel" aria-labelledby="result-title">
+<div class="head"><h2 id="result-title"><span class="ext" aria-hidden="true">VTT</span>转换结果</h2><button class="primary" id="download" type="button" disabled>下载 .vtt ↓</button></div>
+<div class="actions result-bar"><p id="summary" class="status" role="status"></p></div>
+<textarea id="output" aria-label="WebVTT 转换结果" readonly spellcheck="false" placeholder="转换后的 WebVTT 将显示在这里"></textarea>
+</section>
+</div>
+<section class="panel timeline" aria-labelledby="timeline-title">
+<div class="head"><h2 id="timeline-title">文字时间轴</h2><span class="hint">点击时间或问题定位原文</span></div>
+<ul class="issues" id="issues" aria-label="校验问题"></ul>
+<p class="empty" id="empty">粘贴字幕或载入样例后，即可预览。</p>
+<ol class="rows" id="rows" aria-label="按开始时间排序的字幕"></ol>
+</section>
+</main>
+<footer>字幕仅在当前页面内存中处理，不上传、不留存。页面可离线使用。</footer>
+<script>
+'use strict';
+const byId = id => document.getElementById(id);
+const source = byId('source');
+const offset = byId('offset');
+const output = byId('output');
+const download = byId('download');
+const issues = byId('issues');
+const rows = byId('rows');
+const fileStatus = byId('file-status');
+const stamp = '(\\d{2,}):([0-5]\\d):([0-5]\\d)[,.](\\d{3})';
+const range = new RegExp('^\\s*(-?' + stamp + ')\\s*-->\\s*(-?' + stamp + ')\\s*$');
+const sample = `1
+00:00:01,000 --> 00:00:03,800
+观测站来电：今晚能看到蓝色彗星。
+
+2
+00:00:04,200 --> 00:00:06,700
+把望远镜转向北边的山脊。
+
+3
+00:00:06,100 --> 00:00:09,000
+看见了！像一根发光的羽毛。`;
+function milliseconds(parts) {
+  const [time, hours, minutes, seconds, fraction] = parts;
+  const value = ((+hours * 60 + +minutes) * 60 + +seconds) * 1000 + +fraction;
+  return time.startsWith('-') ? -value : value;
+}
+function timestamp(ms) {
+  const pad = (n, length = 2) => String(n).padStart(length, '0');
+  const time = Math.abs(ms);
+  return (ms < 0 ? '−' : '') + pad(Math.floor(time / 3600000)) + ':' +
+    pad(Math.floor(time / 60000) % 60) + ':' + pad(Math.floor(time / 1000) % 60) + '.' + pad(time % 1000, 3);
+}
+function parse(text, shift) {
+  const lines = text.split('\n');
+  const cues = [];
+  const problems = [];
+  const report = (line, message, warning = false) => problems.push({line, message, warning});
+  let cursor = 0;
+  while (cursor < lines.length) {
+    if (!lines[cursor].trim()) { cursor++; continue; }
+    const first = cursor;
+    while (cursor < lines.length && lines[cursor].trim()) cursor++;
+    const numbered = /^\d+$/.test(lines[first].trim());
+    const line = numbered ? first + 1 : first;
+    const match = line < cursor && range.exec(lines[line]);
+    if (!match) {
+      report(line < cursor ? line : first, '时间戳格式错误，应为 HH:MM:SS,mmm --> HH:MM:SS,mmm');
+      continue;
+    }
+    const start = milliseconds(match.slice(1, 6));
+    const end = milliseconds(match.slice(6, 11));
+    const shiftedStart = start + shift;
+    const shiftedEnd = end + shift;
+    const payload = lines.slice(line + 1, cursor);
+    let valid = true;
+    if (![start, end, shiftedStart, shiftedEnd].every(Number.isSafeInteger)) {
+      report(line, '时间超出可处理范围');
+      continue;
+    }
+    if (start < 0 || end < 0 || shiftedStart < 0 || shiftedEnd < 0) {
+      report(line, '原始或偏移后的时间为负值');
+      valid = false;
+    }
+    if (end <= start) {
+      report(line, '结束时间必须晚于开始时间');
+      valid = false;
+    }
+    if (!payload.length) {
+      report(line, '缺少字幕正文');
+      valid = false;
+    }
+    payload.forEach((part, index) => {
+      if (part.includes('-->')) {
+        report(line + 1 + index, '正文含有时间分隔符，请检查字幕之间是否缺少空行');
+        valid = false;
+      }
+    });
+    cues.push({line, start: shiftedStart, end: shiftedEnd, payload: payload.join('\n'), valid});
+  }
+  cues.sort((a, b) => a.start - b.start || a.line - b.line);
+  let active = [];
+  for (const cue of cues) {
+    if (cue.end <= cue.start) continue;
+    active = active.filter(previous => previous.end > cue.start);
+    for (const previous of active) {
+      const overlap = timestamp(cue.start) + ' → ' + timestamp(Math.min(previous.end, cue.end));
+      report(cue.line, '与第 ' + (previous.line + 1) + ' 行重叠 ' + overlap, true);
+      report(previous.line, '与第 ' + (cue.line + 1) + ' 行重叠 ' + overlap, true);
+    }
+    active.push(cue);
+  }
+  problems.sort((a, b) => a.line - b.line);
+  return {cues, problems};
+}
+function locate(line) {
+  const lines = source.value.split('\n');
+  let start = 0;
+  for (let i = 0; i < line; i++) start += lines[i].length + 1;
+  source.focus();
+  source.setSelectionRange(start, start + lines[line].length);
+  const lineHeight = parseFloat(getComputedStyle(source).lineHeight);
+  const mirror = document.createElement('div');
+  const style = getComputedStyle(source);
+  Object.assign(mirror.style, {position:'absolute', visibility:'hidden', width:source.clientWidth + 'px',
+    padding:style.padding, font:style.font, whiteSpace:'pre-wrap', overflowWrap:'break-word', tabSize:style.tabSize});
+  mirror.textContent = source.value.slice(0, start) + ' ';
+  document.body.append(mirror);
+  source.scrollTop = Math.max(0, mirror.offsetHeight - source.clientHeight / 2 - lineHeight);
+  mirror.remove();
+}
+function button(label, line, className = '') {
+  const element = document.createElement('button');
+  element.type = 'button';
+  element.textContent = label;
+  element.className = className;
+  element.addEventListener('click', () => locate(line));
+  return element;
+}
+function update() {
+  const shift = Math.round(Number(offset.value) * 1000);
+  const shiftValid = offset.validity.valid && Number.isSafeInteger(shift);
+  const {cues, problems} = parse(source.value.replace(/^\uFEFF/, ' '), shiftValid ? shift : 0);
+  const usable = cues.filter(cue => cue.valid);
+  const errors = problems.filter(problem => !problem.warning).length;
+  const warnings = problems.length - errors;
+  issues.replaceChildren();
+  rows.replaceChildren();
+  for (const {line, message, warning} of problems) {
+    const item = document.createElement('li');
+    item.append(button('第 ' + (line + 1) + ' 行 · ' + message, line, warning ? 'warning' : ''));
+    issues.append(item);
+  }
+  for (const cue of cues) {
+    const row = document.createElement('li');
+    row.className = 'row';
+    const caption = document.createElement('p');
+    caption.textContent = cue.payload;
+    row.append(button(timestamp(cue.start) + ' → ' + timestamp(cue.end), cue.line, 'time'), caption);
+    rows.append(row);
+  }
+  byId('empty').hidden = cues.length > 0;
+  byId('empty').textContent = source.value.trim() ? '暂无可预览的字幕时间。' : '粘贴字幕或载入样例后，即可预览。';
+  output.value = shiftValid && usable.length ? 'WEBVTT\n\n' + usable.map(cue =>
+    timestamp(cue.start) + ' --> ' + timestamp(cue.end) + '\n' + cue.payload.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;')
+  ).join('\n\n') + '\n' : '';
+  download.disabled = !output.value || errors > 0;
+  byId('summary').textContent = !shiftValid ? '请输入精确到毫秒、范围有效的偏移秒数。' :
+    !source.value.trim() ? '等待字幕输入' :
+    usable.length + ' 条可转换 · ' + errors + ' 处错误 · ' + warnings + ' 条重叠标记' + (errors ? ' · 修复错误后可下载' : '');
+}
+let importVersion = 0;
+async function load(file) {
+  if (!file) return;
+  const version = ++importVersion;
+  try {
+    const decoded = new TextDecoder('utf-8', {fatal:true}).decode(await file.arrayBuffer());
+    if (version !== importVersion) return;
+    source.value = decoded;
+    fileStatus.textContent = '已载入本地 UTF-8 字幕。';
+    update();
+  } catch {
+    if (version === importVersion) fileStatus.textContent = '无法读取文件，请确认文件使用 UTF-8 编码。';
+  }
+}
+function resetImport() {
+  importVersion++;
+  fileStatus.textContent = '';
+}
+source.addEventListener('input', () => { resetImport(); update(); });
+offset.addEventListener('input', update);
+byId('sample').addEventListener('click', () => {resetImport(); source.value = sample; offset.value = '0'; update();});
+byId('clear').addEventListener('click', () => {resetImport(); source.value = ''; offset.value = '0'; update(); source.focus();});
+byId('pick').addEventListener('click', () => byId('file').click());
+byId('file').addEventListener('change', event => {
+  load(event.target.files[0]);
+  event.target.value = '';
+});
+const panel = byId('source-panel');
+panel.addEventListener('dragover', event => {if (event.dataTransfer.types.includes('Files')) {event.preventDefault(); byId('drop').classList.add('drag');}});
+panel.addEventListener('dragleave', event => {if (!panel.contains(event.relatedTarget)) byId('drop').classList.remove('drag');});
+panel.addEventListener('drop', event => {
+  if (!event.dataTransfer.files.length) return;
+  event.preventDefault();
+  byId('drop').classList.remove('drag');
+  load(event.dataTransfer.files[0]);
+});
+download.addEventListener('click', () => {
+  const url = URL.createObjectURL(new Blob([output.value], {type:'text/vtt;charset=utf-8'}));
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = 'subtitles.vtt';
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+});
+window.addEventListener('pagehide', () => {
+  resetImport();
+  source.value = '';
+  offset.value = '0';
+  update();
+});
+update();
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/csv-export-example/"><span class="ghub-tag">Tools</span><span>原生 JavaScript CSV 导出案例</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/local-llm-vram-calculator/"><span class="ghub-tag">Tools</span><span>本地大模型显存计算器：量化与上下文估算</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/mysql-explain-index-check/"><span class="ghub-tag">Tools</span><span>MySQL EXPLAIN 索引自检与慢查询练习台</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>
