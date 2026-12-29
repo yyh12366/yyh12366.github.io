@@ -1,0 +1,344 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<title>SQL CASE WHEN Generator – Numeric Ranges to SQL</title>
+<meta name="description" content="Generate and copy SQL CASE WHEN expressions from numeric ranges. Choose inclusive or exclusive bounds, spot overlaps and gaps, and preview the first matching branch, including NULL.">
+<style>
+:root{color-scheme:light;--ink:#182a26;--muted:#51665e;--border:#d4dfd7;--accent:#245c47;--paper:#fff;--wash:#edf3ed}
+*{box-sizing:border-box}body{margin:0;background:var(--wash);color:var(--ink);font:15px/1.5 system-ui,sans-serif}button,input,select,textarea{font:inherit}button{cursor:pointer}button:disabled{cursor:default;opacity:.55}button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #648e71;outline-offset:2px}header{background:#16362c;color:#f8fff9;border-bottom:5px solid #b9db9d}.wrap{width:min(1152px,calc(100% - 40px));margin:auto}.hero{padding:36px 0 44px}.brand{display:flex;align-items:center;gap:10px;font-weight:650;color:#d9edd9}.mark{display:grid;place-items:center;width:34px;height:34px;border:1px solid #81a48d;border-radius:9px;font:700 15px ui-monospace,monospace;color:#d5f0b9}h1{font:normal clamp(36px,6vw,66px)/1.05 Georgia,serif;letter-spacing:-.045em;margin:24px 0 12px}.hero p{margin:0;color:#d1e2d7;max-width:57ch}.layout{display:grid;grid-template-columns:minmax(0,1.57fr) minmax(0,1fr);gap:20px;align-items:start;padding:24px 0 36px}.panel{background:var(--paper);border:1px solid var(--border);border-radius:16px;padding:22px;box-shadow:0 5px 18px #18332a09}.stack{display:grid;gap:16px;min-width:0}h2{font-size:21px;letter-spacing:-.025em;margin:0}p{margin:6px 0}.note,small{color:var(--muted);font-size:13px}.fields,.range-fields{display:grid;gap:10px}.fields{grid-template-columns:1fr 1fr;margin-top:18px}.field{display:grid;align-content:start;gap:5px;min-width:0;font-size:13px;font-weight:650}.field span{overflow-wrap:anywhere}input:not([type=checkbox]),select{width:100%;min-width:0;border:1px solid #b9cbc0;border-radius:8px;background:#fff;color:var(--ink);padding:8px 9px;min-height:40px}.section{border-top:1px solid var(--border);margin-top:18px;padding-top:17px}.bar{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}.btn{border:1px solid #b9cbc0;border-radius:8px;background:#f5f9f4;color:var(--accent);font-weight:700;padding:7px 11px}.primary{background:#d6efb8;border-color:#d6efb8;color:#19372a}.range{border:1px solid var(--border);border-radius:11px;background:#f7faf6;padding:11px;margin-top:10px}.range strong{font-size:13px}.tools{display:flex;flex-wrap:wrap;gap:5px}.tools .btn{font-size:12px;padding:4px 7px}.range-fields{grid-template-columns:1fr 1fr 1.04fr;margin-top:8px}.bound{display:flex;gap:4px}.bound select{width:44px;flex:none;padding:6px 3px}.check{display:flex;align-items:center;gap:7px;font-weight:650;margin-bottom:8px}.check input{accent-color:var(--accent)}.output{background:#17362c;color:#f1f9f1;border-color:#17362c}.output .note{color:#c7dbcf}textarea{width:100%;resize:vertical;display:block;margin-top:15px;border:1px solid #59786a;background:#10291f;color:#e1f4d7;border-radius:10px;min-height:208px;padding:13px;font:13px/1.65 ui-monospace,monospace;white-space:pre;overflow:auto}.preview-line{display:flex;align-items:center;gap:9px;margin-top:12px}.preview-line input:not([type=checkbox]){flex:1}.result{border-radius:9px;background:#e8f3e1;padding:10px 12px;margin-top:10px;overflow-wrap:anywhere;white-space:pre-wrap}.diagnostics ul{margin:8px 0 0;padding-left:19px;font-size:13px;overflow-wrap:anywhere}.warn{color:#774505}.error{color:#9a2929}.status{min-height:1.4em;margin-top:6px}code{font-family:ui-monospace,monospace}
+@media(max-width:880px){.layout{grid-template-columns:1fr 1fr}.range-fields{grid-template-columns:1fr 1fr}.range-fields>.field:last-child{grid-column:1/-1}}
+@media(max-width:690px){.layout{grid-template-columns:1fr}.hero{padding:24px 0 30px}.wrap{width:calc(100% - 28px)}.panel{padding:16px}}
+@media(max-width:350px){.fields,.range-fields{grid-template-columns:1fr}.range-fields>.field:last-child{grid-column:auto}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/sql-case-builder/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="SQL CASE WHEN Generator – Numeric Ranges to SQL">
+<meta property="og:description" content="Generate and copy SQL CASE WHEN expressions from numeric ranges. Choose inclusive or exclusive bounds, spot overlaps and gaps, and preview the first matching…">
+<meta property="og:url" content="https://yyh12366.github.io/tools/sql-case-builder/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="SQL CASE WHEN Generator – Numeric Ranges to SQL">
+<meta name="twitter:description" content="Generate and copy SQL CASE WHEN expressions from numeric ranges. Choose inclusive or exclusive bounds, spot overlaps and gaps, and preview the first matching…">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<header><div class="wrap hero">
+<div class="brand"><span class="mark" aria-hidden="true">SQL</span> Range builder</div>
+<h1>SQL CASE WHEN Generator</h1>
+<p>Turn numeric ranges into a copy-ready CASE expression and check which branch matches before you run it.</p>
+</div></header>
+<main class="wrap layout">
+<section class="panel" aria-labelledby="builder-title">
+<h2 id="builder-title">Configure your ranges</h2>
+<div class="fields">
+<label class="field">Numeric column<input id="column" value="order_total" spellcheck="false" autocomplete="off" maxlength="255"></label>
+<label class="field">Default label<input id="fallback" value="Other"></label>
+</div>
+<p class="note">Use letters, digits, and underscores in unquoted names. Start each part with a letter or underscore. Dots can qualify names, as in <code>orders.total</code>. Avoid SQL reserved words.</p>
+<div class="section">
+<div class="bar"><h2>Range rules</h2><button id="add" type="button" class="btn">+ Add range</button></div>
+<p class="note">[ and ] include an endpoint. ( and ) exclude it. Leave a bound blank for no limit. Rules run from top to bottom.</p>
+<div id="ranges"></div>
+</div>
+<div class="section">
+<label class="check"><input type="checkbox" id="use-null"> Set a separate NULL label</label>
+<label class="field" id="null-field" hidden>NULL label<input id="null-label" value="Missing"></label>
+</div>
+</section>
+<div class="stack">
+<section class="panel output" aria-labelledby="sql-title">
+<div class="bar"><h2 id="sql-title">Generated SQL</h2><button type="button" class="btn primary" id="copy">Copy SQL</button></div>
+<p class="note">Paste this expression into a SQL query.</p>
+<textarea id="sql" aria-labelledby="sql-title" readonly wrap="off" spellcheck="false"></textarea>
+<div id="copy-status" class="note status" role="status"></div>
+</section>
+<section class="panel" aria-labelledby="preview-title">
+<h2 id="preview-title">Preview a value</h2>
+<div class="preview-line"><input id="sample" aria-label="Example value" value="50" placeholder="e.g. 50 or NULL" spellcheck="false"><button class="btn" type="button" id="try-null">Try NULL</button></div>
+<div class="result" id="result" role="status"></div>
+</section>
+<section class="panel diagnostics" aria-labelledby="diagnostics-title">
+<h2 id="diagnostics-title">Range checks</h2>
+<p class="note">Uncovered numbers use the default label.</p>
+<div id="checks" aria-live="polite"></div>
+</section>
+</div>
+</main>
+<script>
+'use strict';
+const get = id => document.getElementById(id);
+const ranges = get('ranges');
+const sql = get('sql');
+const decimal = /^[+-]?(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)$/;
+
+function number(raw) {
+  const value = raw.trim();
+  if (!decimal.test(value)) return null;
+  const [whole, fraction = ''] = value.replace(/^[+-]/, '').split('.');
+  const integer = whole.replace(/^0+/, '') || '0';
+  const digits = fraction.replace(/0+$/, '');
+  const negative = value.startsWith('-') && (integer !== '0' || digits !== '');
+  return {integer, digits, negative, sql: (negative ? '-' : '') + integer + (digits ? '.' + digits : '')};
+}
+
+function compare(a, b) {
+  if (a.negative !== b.negative) return a.negative ? -1 : 1;
+  // Canonical fractional strings compare lexically because trailing zeroes are removed.
+  const magnitude = Math.sign(a.integer.length - b.integer.length)
+    || (a.integer > b.integer ? 1 : a.integer < b.integer ? -1 : 0)
+    || (a.digits > b.digits ? 1 : a.digits < b.digits ? -1 : 0);
+  return a.negative ? -magnitude : magnitude;
+}
+
+function starts(a, b) {
+  if (!a.low || !b.low) return Number(Boolean(a.low)) - Number(Boolean(b.low));
+  return compare(a.low, b.low) || Number(b.includeLow) - Number(a.includeLow);
+}
+
+function interval(low, high, includeLow, includeHigh) {
+  return (low && includeLow ? '[' : '(') + (low?.sql ?? '−∞') + ', '
+    + (high?.sql ?? '+∞') + (high && includeHigh ? ']' : ')');
+}
+
+function rangeChecks(rules) {
+  const messages = [];
+  const sorted = [...rules].sort(starts);
+  let upper;
+  let included = false;
+  for (const [index, rule] of sorted.entries()) {
+    if (index === 0 && rule.low) {
+      messages.push('Gap ' + interval(null, rule.low, false, !rule.includeLow));
+    }
+    if (index > 0 && upper && rule.low) {
+      const order = compare(upper, rule.low);
+      if (order < 0 || (order === 0 && !included && !rule.includeLow)) {
+        messages.push('Gap ' + interval(upper, rule.low, !included, !rule.includeLow));
+      }
+    }
+    if (index === 0 || (upper && (!rule.high || compare(rule.high, upper) > 0))) {
+      upper = rule.high;
+      included = rule.includeHigh;
+    } else if (upper && rule.high && compare(rule.high, upper) === 0) {
+      included ||= rule.includeHigh;
+    }
+    for (const other of sorted.slice(0, index)) {
+      const order = other.high && rule.low ? compare(other.high, rule.low) : 1;
+      if (order > 0 || (order === 0 && other.includeHigh && rule.includeLow)) {
+        const first = Math.min(rule.index, other.index);
+        const second = Math.max(rule.index, other.index);
+        messages.push('Overlap between rules ' + first + ' and ' + second + '. Rule ' + first + ' comes first.');
+      }
+    }
+  }
+  if (!sorted.length || upper) messages.push('Gap ' + interval(upper, null, !included, false));
+  return messages;
+}
+
+const literal = value => "'" + value.replace(/'/g, "''") + "'";
+function matches(value, rule) {
+  const lower = rule.low ? compare(value, rule.low) : 1;
+  const upper = rule.high ? compare(value, rule.high) : -1;
+  return (lower > 0 || (lower === 0 && rule.includeLow))
+    && (upper < 0 || (upper === 0 && rule.includeHigh));
+}
+
+function refresh() {
+  const column = get('column').value.trim();
+  const errors = [];
+  if (!/^[A-Za-z_][A-Za-z0-9_]*(?:\.[A-Za-z_][A-Za-z0-9_]*)*$/.test(column)) {
+    errors.push('Enter a valid unquoted column name, such as orders.total.');
+  }
+  const nullEnabled = get('use-null').checked;
+  get('null-field').style.display = nullEnabled ? 'grid' : 'none';
+  get('null-field').hidden = !nullEnabled;
+  const rows = [...ranges.children];
+  const rules = rows.map((row, offset) => {
+    const index = offset + 1;
+    row.querySelector('strong').textContent = 'Rule ' + index;
+    row.querySelector('[data-action=up]').disabled = offset === 0;
+    row.querySelector('[data-action=down]').disabled = offset === rows.length - 1;
+    for (const button of row.querySelectorAll('button')) {
+      button.setAttribute('aria-label', button.textContent + ' rule ' + index);
+    }
+    const field = name => row.querySelector('[data-field=' + name + ']').value;
+    const low = number(field('low'));
+    const high = number(field('high'));
+    const includeLow = field('include-low') === 'yes';
+    const includeHigh = field('include-high') === 'yes';
+    if ((!low && field('low').trim()) || (!high && field('high').trim())) {
+      errors.push('Rule ' + index + ' needs decimal bounds or blank fields.');
+    } else if (low && high) {
+      const order = compare(low, high);
+      if (order > 0 || (order === 0 && !(includeLow && includeHigh))) {
+        errors.push('Rule ' + index + ' is empty. Check the bounds and endpoint settings.');
+      }
+    }
+    return {index, low, high, includeLow, includeHigh, label: field('label')};
+  });
+  const fallback = get('fallback').value;
+  const nullLabel = get('null-label').value;
+  if (!rules.length && !nullEnabled) errors.push('Add a range or enable the NULL branch to generate a CASE expression.');
+  const checks = get('checks');
+  const messages = errors.length ? errors : rangeChecks(rules);
+  const list = document.createElement('ul');
+  for (const message of messages) {
+    const item = document.createElement('li');
+    item.textContent = message;
+    list.append(item);
+  }
+  list.className = errors.length ? 'error' : 'warn';
+  checks.replaceChildren(messages.length ? list : 'No overlaps or gaps.');
+  get('copy').disabled = Boolean(errors.length);
+  get('copy-status').textContent = '';
+  if (errors.length) {
+    sql.value = '';
+    get('result').textContent = 'Fix the configuration to preview a value.';
+    return;
+  }
+  const branches = rules.map(rule => {
+    const terms = [];
+    if (rule.low) terms.push(column + (rule.includeLow ? ' >= ' : ' > ') + rule.low.sql);
+    if (rule.high) terms.push(column + (rule.includeHigh ? ' <= ' : ' < ') + rule.high.sql);
+    return '  WHEN ' + (terms.join(' AND ') || column + ' IS NOT NULL') + ' THEN ' + literal(rule.label);
+  });
+  if (nullEnabled) branches.unshift('  WHEN ' + column + ' IS NULL THEN ' + literal(nullLabel));
+  sql.value = ['CASE', ...branches, '  ELSE ' + literal(fallback), 'END'].join('\n');
+  const sample = get('sample').value.trim();
+  const result = get('result');
+  if (/^null$/i.test(sample)) {
+    result.textContent = (nullEnabled ? 'NULL branch → ' + literal(nullLabel) : 'Default → ' + literal(fallback));
+  } else {
+    const value = number(sample);
+    if (!value) {
+      result.textContent = 'Enter a decimal number or NULL.';
+      return;
+    }
+    const rule = rules.find(candidate => matches(value, candidate));
+    result.textContent = rule ? 'Rule ' + rule.index + ' → ' + literal(rule.label) : 'Default → ' + literal(fallback);
+  }
+}
+
+function addRange(low = '', high = '', label = '') {
+  const row = document.createElement('div');
+  row.className = 'range';
+  row.innerHTML = `
+    <div class="bar"><strong></strong><div class="tools">
+      <button type="button" class="btn" data-action="up">Move up</button>
+      <button type="button" class="btn" data-action="down">Move down</button>
+      <button type="button" class="btn" data-action="remove">Remove</button>
+    </div></div>
+    <div class="range-fields">
+      <div class="field"><span>Lower bound</span><div class="bound">
+        <select data-field="include-low" aria-label="Lower endpoint"><option value="yes">[</option><option value="no">(</option></select>
+        <input data-field="low" aria-label="Lower bound" placeholder="None" maxlength="100" spellcheck="false">
+      </div></div>
+      <div class="field"><span>Upper bound</span><div class="bound">
+        <input data-field="high" aria-label="Upper bound" placeholder="None" maxlength="100" spellcheck="false">
+        <select data-field="include-high" aria-label="Upper endpoint"><option value="no">)</option><option value="yes">]</option></select>
+      </div></div>
+      <label class="field">Output label<input data-field="label"></label>
+    </div>`;
+  row.querySelector('[data-field=low]').value = low;
+  row.querySelector('[data-field=high]').value = high;
+  row.querySelector('[data-field=label]').value = label;
+  ranges.append(row);
+  return row;
+}
+
+ranges.addEventListener('click', event => {
+  const button = event.target.closest('button[data-action]');
+  if (!button) return;
+  const row = button.closest('.range');
+  if (button.dataset.action === 'up' && row.previousElementSibling) {
+    ranges.insertBefore(row, row.previousElementSibling);
+  } else if (button.dataset.action === 'down' && row.nextElementSibling) {
+    ranges.insertBefore(row.nextElementSibling, row);
+  } else if (button.dataset.action === 'remove') {
+    const next = row.nextElementSibling || row.previousElementSibling;
+    row.remove();
+    (next?.querySelector('[data-action=remove]') || get('add')).focus();
+  }
+  refresh();
+  if (row.isConnected) {
+    (button.disabled ? row.querySelector(button.dataset.action === 'up' ? '[data-action=down]' : '[data-action=up]') : button).focus();
+  }
+});
+document.addEventListener('input', event => {
+  if (event.target !== sql) refresh();
+});
+get('add').addEventListener('click', () => {
+  const row = addRange();
+  refresh();
+  row.querySelector('[data-field=low]').focus();
+});
+get('try-null').addEventListener('click', () => {
+  get('sample').value = 'NULL';
+  refresh();
+});
+get('copy').addEventListener('click', async () => {
+  const status = get('copy-status');
+  try {
+    await navigator.clipboard.writeText(sql.value);
+    status.textContent = 'SQL copied.';
+  } catch {
+    sql.focus();
+    sql.select();
+    try {
+      if (document.execCommand('copy')) {
+        status.textContent = 'SQL copied.';
+        return;
+      }
+    } catch {
+      // Keep the expression selected for manual copying.
+    }
+    status.textContent = 'SQL selected. Use your device’s copy command.';
+  }
+});
+addRange('', '50', 'Starter');
+addRange('50', '100', 'Standard');
+addRange('100', '', 'Premium');
+refresh();
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/lockfree-cas-visualizer/"><span class="ghub-tag">Tools</span><span>无锁编程 CAS 并发演练器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/remote-desktop-benchmark/"><span class="ghub-tag">Tools</span><span>跨境远程桌面体验与年成本对比工具</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/regex-replace-preview/"><span class="ghub-tag">Tools</span><span>正则替换结果预览器</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>

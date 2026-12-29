@@ -1,0 +1,403 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>JSON Patch Playground &amp; Step-by-Step Preview | RFC 6902</title>
+<meta name="description" content="Apply an RFC 6902 JSON Patch to your JSON and preview each add, remove, replace, move, copy, and test operation. Find failing paths and copy the final JSON. Works offline.">
+<style>
+:root{color-scheme:light;--paper:#f7f4ee;--panel:#fffdf9;--ink:#24201e;--muted:#695e56;--line:#ded6cc;--accent:#a83321;--quiet:#f1ebe3;--green:#226348;--pink:#f9e6e0}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.5 system-ui,sans-serif}
+.shell{width:min(1300px,calc(100% - 80px));margin:auto}
+header{border-bottom:1px solid var(--line)}
+.top{min-height:66px;display:flex;align-items:center;justify-content:space-between;gap:14px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:750;letter-spacing:-.03em}
+.mark{display:grid;place-items:center;width:33px;height:33px;background:var(--accent);color:white;border-radius:9px;font:700 15px ui-monospace,monospace}
+.offline{font-size:12px;color:var(--muted);display:flex;align-items:center;gap:8px}
+.offline::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--green)}
+.hero{padding:42px 0 30px}
+.spec{margin:0 0 7px;color:var(--accent);font:700 12px/1.5 ui-monospace,monospace;letter-spacing:.12em}
+h1{margin:0;font:normal clamp(39px,6vw,76px)/1 Georgia,serif;letter-spacing:-.055em}
+.intro{max-width:640px;margin:15px 0 0;color:var(--muted);font-size:16px}
+.toolbar{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:13px}
+.toolbar h2,h3{margin:0;font-size:15px;letter-spacing:-.015em}
+.actions{display:flex;gap:8px}
+button{font:inherit;font-size:13px;font-weight:650;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink);padding:8px 12px;cursor:pointer}
+button:hover{border-color:var(--muted)}
+button:focus-visible,textarea:focus-visible,pre:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+button:disabled{opacity:.5;cursor:default}
+.primary{background:var(--accent);border-color:var(--accent);color:white;padding-inline:15px}
+.primary:hover{background:#882818}
+.workspace{display:grid;grid-template-columns:1fr 1fr 1.16fr;gap:12px;align-items:start}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;min-width:0;overflow:hidden;box-shadow:0 2px 6px #40201308}
+.card-head{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:13px 15px;border-bottom:1px solid var(--line);min-height:54px}
+.card-head small{color:var(--muted);font:11px ui-monospace,monospace}
+.editor{display:flex;background:#fcfaf6}
+textarea,pre{font:13px/1.65 ui-monospace,SFMono-Regular,Consolas,monospace;tab-size:2}
+textarea{display:block;width:100%;min-height:360px;resize:vertical;border:0;padding:15px 15px 20px;background:transparent;color:var(--ink);border-radius:0}
+textarea:focus-visible{outline-offset:-3px}
+textarea[aria-invalid=true]{box-shadow:inset 0 0 0 2px var(--accent)}
+.result{background:#25201f;color:#f9f2eb;border-color:#403532}
+.result .card-head{border-color:#493d39}
+.result button{color:#fff5ed;background:#362d2a;border-color:#675650;padding:5px 9px}
+.result button:focus-visible,.result pre:focus-visible{outline-color:#ffad94}
+.status{margin:0;padding:10px 15px;color:#bce0c9;background:#2b3029;font-size:12px;overflow-wrap:anywhere;white-space:pre-wrap}
+.status.error{background:#512e2a;color:#ffd2c6}
+.steps{list-style:none;margin:0;padding:6px 9px;max-height:178px;overflow:auto}
+.steps:empty{display:none}
+.steps button{width:100%;display:grid;grid-template-columns:24px auto minmax(0,1fr) auto;align-items:center;gap:8px;text-align:left;background:transparent;border-color:transparent;font:12px ui-monospace,monospace;min-height:32px}
+.steps button:hover,.steps button[aria-pressed=true]{background:#463531;border-color:#765448}
+.step-index{color:#cfb7aa}
+.step-path{overflow-wrap:anywhere;white-space:pre-wrap;color:#f0d3c3}
+.step-state{color:#bce0c9;font-size:11px}
+.failed .step-state{color:#ffb29d}
+.snapshot{border-top:1px solid #493d39}
+.snapshot h3{font-size:12px;padding:10px 15px 0;color:#dec6b9}
+pre{margin:0;padding:8px 15px 15px;min-height:145px;max-height:350px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;color:#f5d7ac}
+footer{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px 22px;padding:18px 0 30px;color:var(--muted);font-size:12px}
+footer code{color:var(--accent)}
+@media(max-width:960px){.shell{width:calc(100% - 40px)}.workspace{grid-template-columns:1fr 1fr}.result{grid-column:1/-1}textarea{min-height:260px}}
+@media(max-width:560px){.shell{width:calc(100% - 28px)}.top{min-height:55px}.hero{padding:29px 0 23px}.workspace{grid-template-columns:1fr}.toolbar{flex-wrap:wrap}.result{grid-column:auto}textarea{min-height:205px;font-size:16px}.intro{font-size:14px}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/json-patch-preview/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="JSON Patch Playground &amp; Step-by-Step Preview | RFC 6902">
+<meta property="og:description" content="Apply an RFC 6902 JSON Patch to your JSON and preview each add, remove, replace, move, copy, and test operation. Find failing paths and copy the final JSON.…">
+<meta property="og:url" content="https://yyh12366.github.io/tools/json-patch-preview/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="JSON Patch Playground &amp; Step-by-Step Preview | RFC 6902">
+<meta name="twitter:description" content="Apply an RFC 6902 JSON Patch to your JSON and preview each add, remove, replace, move, copy, and test operation. Find failing paths and copy the final JSON.…">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<header><div class="shell top"><div class="brand"><span class="mark" aria-hidden="true">{ }</span> Patch Preview</div><span class="offline">Runs offline</span></div></header>
+<main class="shell">
+  <section class="hero" aria-labelledby="page-title">
+    <p class="spec">RFC 6902 · JSON POINTER</p>
+    <h1 id="page-title">JSON Patch Playground</h1>
+    <p class="intro">Paste a JSON document and a patch, then inspect the document after each operation. Copy the final JSON when every step passes.</p>
+  </section>
+  <section aria-labelledby="workspace-title">
+    <div class="toolbar">
+      <h2 id="workspace-title">Patch workspace</h2>
+      <div class="actions"><button type="button" id="example">Load example</button><button type="button" class="primary" id="run">Apply patch <span aria-hidden="true">→</span></button></div>
+    </div>
+    <div class="workspace">
+      <div class="card">
+        <div class="card-head"><h3><label for="original">Original JSON</label></h3><small>DOCUMENT</small></div>
+        <div class="editor"><textarea id="original" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea></div>
+      </div>
+      <div class="card">
+        <div class="card-head"><h3><label for="patch">JSON Patch</label></h3><small>OPERATIONS</small></div>
+        <div class="editor"><textarea id="patch" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea></div>
+      </div>
+      <div class="card result">
+        <div class="card-head"><h3>Preview</h3><button type="button" id="copy" disabled>Copy final JSON</button></div>
+        <p class="status" id="status" role="status"></p>
+        <ol class="steps" id="steps" aria-label="Patch steps"></ol>
+        <div class="snapshot"><h3 id="snapshot-title">Result</h3><pre id="output" tabindex="0" aria-labelledby="snapshot-title"></pre></div>
+      </div>
+    </div>
+  </section>
+  <footer><span>Supported operations: <code>add · remove · replace · move · copy · test</code></span><span>Use <code>""</code> for the root and <code>/-</code> to append to an array.</span></footer>
+</main>
+<script>
+"use strict";
+const has = (object, key) => Object.hasOwn(object, key);
+const isObject = value => value !== null && typeof value === "object";
+const pretty = value => value === undefined ? undefined : JSON.stringify(value, null, 2);
+const clone = value => value === undefined ? undefined : JSON.parse(JSON.stringify(value));
+
+function tokens(pointer) {
+  if (typeof pointer !== "string" || (pointer !== "" && !pointer.startsWith("/"))) {
+    throw new Error("Expected an empty pointer or a pointer starting with /.");
+  }
+  if (/~(?![01])/u.test(pointer)) throw new Error("Invalid escape in JSON Pointer. Use ~0 or ~1.");
+  return pointer === "" ? [] : pointer.slice(1).split("/").map(part => part.replaceAll("~1", "/").replaceAll("~0", "~"));
+}
+
+function arrayIndex(array, token, inserting = false) {
+  if (inserting && token === "-") return array.length;
+  if (!/^(0|[1-9][0-9]*)$/.test(token)) throw new Error("Invalid array index " + JSON.stringify(token) + ".");
+  const index = Number(token);
+  if (!Number.isSafeInteger(index) || index >= array.length + Number(inserting)) {
+    throw new Error("Array index is out of bounds.");
+  }
+  return index;
+}
+
+function read(documentValue, path) {
+  let value = documentValue;
+  if (value === undefined) throw new Error("The document has no root value.");
+  for (const token of path) {
+    if (!isObject(value)) throw new Error("The path crosses a scalar value.");
+    const key = Array.isArray(value) ? arrayIndex(value, token) : token;
+    if (!has(value, key)) throw new Error("Property " + JSON.stringify(token) + " does not exist.");
+    value = value[key];
+  }
+  return value;
+}
+
+function write(documentValue, path, operation, value) {
+  if (!path.length) {
+    if (operation !== "add") read(documentValue, path);
+    return operation === "remove" ? undefined : value;
+  }
+  const parent = read(documentValue, path.slice(0, -1));
+  const token = path.at(-1);
+  if (!isObject(parent)) throw new Error("The parent must be an object or array.");
+  if (Array.isArray(parent)) {
+    const index = arrayIndex(parent, token, operation === "add");
+    if (operation === "add") parent.splice(index, 0, value);
+    else if (operation === "remove") parent.splice(index, 1);
+    else parent[index] = value;
+  } else {
+    if (operation !== "add" && !has(parent, token)) {
+      throw new Error("Property " + JSON.stringify(token) + " does not exist.");
+    }
+    if (operation === "remove") delete parent[token];
+    else Object.defineProperty(parent, token, {value, writable: true, enumerable: true, configurable: true});
+  }
+  return documentValue;
+}
+
+function equal(left, right) {
+  if (left === right) return true;
+  if (!isObject(left) || !isObject(right) || Array.isArray(left) !== Array.isArray(right)) return false;
+  const keys = Object.keys(left);
+  return keys.length === Object.keys(right).length &&
+    keys.every(key => has(right, key) && equal(left[key], right[key]));
+}
+
+function applyOperation(documentValue, step) {
+  if (!isObject(step) || Array.isArray(step)) throw new Error("Each operation must be an object.");
+  const {op, path, from, value} = step;
+  if (!["add", "remove", "replace", "move", "copy", "test"].includes(op)) {
+    throw new Error("Unknown or missing operation.");
+  }
+  const destination = tokens(path);
+  if (["add", "replace", "test"].includes(op) && !has(step, "value")) {
+    throw new Error("The operation requires a value member.");
+  }
+  if (op === "test") {
+    if (!equal(read(documentValue, destination), value)) throw new Error("Test failed. The value at this path differs.");
+    return documentValue;
+  }
+  if (op === "move" || op === "copy") {
+    let source, sourceValue;
+    try {
+      source = tokens(from);
+      sourceValue = read(documentValue, source);
+    } catch (error) {
+      throw new Error("Source " + (typeof from === "string" ? JSON.stringify(from) : "(missing or invalid)") + ": " + error.message);
+    }
+    if (op === "copy") return write(documentValue, destination, "add", clone(sourceValue));
+    if (source.every((token, index) => token === destination[index])) {
+      if (source.length === destination.length) return documentValue;
+      throw new Error("Cannot move a value into its own descendant.");
+    }
+    const remaining = write(documentValue, source, "remove");
+    return write(remaining, destination, "add", sourceValue);
+  }
+  return write(documentValue, destination, op, clone(value));
+}
+
+function parse(text) {
+  return JSON.parse(text, (_key, value) => {
+    if (typeof value === "number" && !Number.isFinite(value)) throw new Error("Number exceeds the supported range.");
+    return value;
+  });
+}
+
+const byId = id => document.getElementById(id);
+const original = byId("original");
+const patch = byId("patch");
+const steps = byId("steps");
+const status = byId("status");
+const output = byId("output");
+const snapshotTitle = byId("snapshot-title");
+const copy = byId("copy");
+let finalJson;
+let revision = 0;
+
+function report(message, error = false) {
+  status.textContent = message;
+  status.classList.toggle("error", error);
+}
+
+function preview(title, json) {
+  snapshotTitle.textContent = title;
+  output.textContent = json === undefined ? "No JSON document" : json;
+}
+
+function reset() {
+  revision += 1;
+  finalJson = undefined;
+  copy.disabled = true;
+  copy.textContent = "Copy final JSON";
+  steps.replaceChildren();
+  original.removeAttribute("aria-invalid");
+  patch.removeAttribute("aria-invalid");
+  preview("Result", "Apply the patch to see a preview.");
+}
+
+function addStep(index, operation, path, json, failed) {
+  const row = document.createElement("li");
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = failed ? "failed" : "";
+  button.setAttribute("aria-pressed", "false");
+  [String(index + 1).padStart(2, "0"), operation, path, failed ? "Failed" : "Passed"].forEach((label, position) => {
+    const span = document.createElement("span");
+    span.className = ["step-index", "", "step-path", "step-state"][position];
+    span.textContent = label;
+    button.append(span);
+  });
+  const select = () => {
+    steps.querySelector('[aria-pressed="true"]')?.setAttribute("aria-pressed", "false");
+    button.setAttribute("aria-pressed", "true");
+    preview(failed ? "Before failed step " + (index + 1) : "After step " + (index + 1), json);
+  };
+  button.addEventListener("click", select);
+  row.append(button);
+  steps.append(row);
+  return select;
+}
+
+function run() {
+  reset();
+  let documentValue, operations;
+  try {
+    documentValue = parse(original.value);
+  } catch (error) {
+    original.setAttribute("aria-invalid", "true");
+    report("Original JSON: " + error.message, true);
+    return;
+  }
+  try {
+    operations = parse(patch.value);
+    if (!Array.isArray(operations)) throw new Error("Expected an array of operations.");
+  } catch (error) {
+    patch.setAttribute("aria-invalid", "true");
+    report("JSON Patch: " + error.message, true);
+    return;
+  }
+  let selectLast;
+  for (const [index, step] of operations.entries()) {
+    const operation = typeof step?.op === "string" ? step.op : "(invalid op)";
+    const path = typeof step?.path === "string" ? JSON.stringify(step.path) : "(missing or invalid path)";
+    try {
+      documentValue = applyOperation(clone(documentValue), step);
+    } catch (error) {
+      addStep(index, operation, path, pretty(documentValue), true)();
+      report("Step " + (index + 1) + " · " + path + " · " + error.message, true);
+      return;
+    }
+    selectLast = addStep(index, operation, path, pretty(documentValue), false);
+  }
+  finalJson = pretty(documentValue);
+  if (selectLast) selectLast();
+  else preview("Final JSON", finalJson);
+  copy.disabled = finalJson === undefined;
+  const count = operations.length;
+  report((count === 1 ? "1 operation passed" : count + " operations passed") +
+    (finalJson === undefined ? " · No JSON document remains" : " · Final JSON ready"));
+}
+
+function loadExample() {
+  original.value = pretty({board: "Studio", tasks: ["Draft", "Review"], "owner/name": "Team"});
+  patch.value = pretty([
+    {op: "add", path: "/tasks/-", value: "Publish"},
+    {op: "replace", path: "/owner~1name", value: "Editors"},
+    {op: "test", path: "/tasks/2", value: "Publish"}
+  ]);
+  run();
+}
+
+function legacyCopy(value) {
+  const field = document.createElement("textarea");
+  field.value = value;
+  field.readOnly = true;
+  field.style.cssText = "position:fixed;top:0;left:0;width:1px;height:1px;min-height:0;opacity:0";
+  document.body.append(field);
+  field.select();
+  try {
+    if (!document.execCommand("copy")) throw new Error("Clipboard unavailable");
+  } finally {
+    field.remove();
+    copy.focus();
+  }
+}
+
+copy.addEventListener("click", async () => {
+  const value = finalJson;
+  const currentRevision = revision;
+  try {
+    try {
+      await navigator.clipboard.writeText(value);
+    } catch {
+      if (revision !== currentRevision) return;
+      legacyCopy(value);
+    }
+    if (revision === currentRevision) copy.textContent = "Copied!";
+  } catch {
+    preview("Final JSON · Select and copy manually", value);
+    copy.textContent = "Retry copy";
+    output.focus();
+  }
+});
+
+for (const editor of [original, patch]) {
+  editor.addEventListener("input", () => {
+    reset();
+    report("Inputs changed. Apply the patch to refresh the preview.");
+  });
+}
+byId("example").addEventListener("click", loadExample);
+byId("run").addEventListener("click", run);
+loadExample();
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/css-shadow-generator/"><span class="ghub-tag">Tools</span><span>CSS 多层阴影生成器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/iso-week-number-converter/"><span class="ghub-tag">Tools</span><span>2027年第几周？ISO周数与日期互查</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/mysql-keyset-pagination-builder/"><span class="ghub-tag">Tools</span><span>MySQL游标分页SQL生成器</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>
