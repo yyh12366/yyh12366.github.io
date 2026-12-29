@@ -1,0 +1,277 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RAG 检索效果计算器｜Recall@K、MRR@K 与 nDCG@K</title>
+<meta name="description" content="离线对比两版 RAG 检索排序，计算逐查询与宏平均 Recall@K、MRR@K 和 nDCG@K，查看首次命中与漏召回。仅输入虚构文档编号和相关性等级。">
+<style>
+:root{color-scheme:light;--ink:#17283f;--muted:#4d6075;--line:#dce4ec;--paper:#fff;--bg:#f2f5f9;--blue:#1855b4;--teal:#08695b;--bad:#a03527;font-family:system-ui,-apple-system,sans-serif}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);line-height:1.6}button,input,textarea{font:inherit}button{cursor:pointer}button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid #3178e6;outline-offset:3px}.shell{width:min(1120px,calc(100% - 40px));margin-inline:auto}
+header{background:radial-gradient(ellipse at 85% 0%,#224a73,transparent 62%),#101f36;color:white;padding:34px 0 61px}.brand{display:flex;gap:10px;align-items:center;color:#bed4ef;font-size:.86rem;font-weight:650;letter-spacing:.08em}.mark{display:inline-grid;place-items:center;width:28px;height:28px;border:1px solid #547194;border-radius:8px;color:#9be5d9;font:700 16px ui-monospace,monospace}h1{margin:19px 0 8px;font-size:clamp(1.8rem,5vw,3.1rem);line-height:1.18;letter-spacing:-.04em}header p{margin:0;color:#c6d6e9}
+main{padding-bottom:48px}.panel{background:var(--paper);border:1px solid var(--line);border-radius:16px;box-shadow:0 4px 18px #17283f08;padding:22px}.controls{position:relative;margin-top:-29px;display:flex;align-items:center;justify-content:space-between;gap:20px;flex-wrap:wrap}.slider{display:flex;align-items:center;gap:12px;flex:1 1 310px}.slider label{font-weight:700;white-space:nowrap}.slider input{min-width:70px;max-width:290px;flex:1;accent-color:var(--blue)}output{min-width:34px;text-align:center;background:#e9f1ff;color:var(--blue);border-radius:8px;font-weight:750}.actions{display:flex;gap:8px;flex-wrap:wrap}button{background:#fff;color:var(--ink);border:1px solid #cbd7e3;border-radius:8px;padding:7px 12px;font-weight:650;font-size:.87rem}button.primary{background:var(--blue);color:white;border-color:var(--blue)}button:hover{box-shadow:0 0 0 2px #1958af26}
+section{margin-top:23px}h2,h3,p{margin-top:0}h2{font-size:1.18rem;margin-bottom:5px}h3{font-size:1rem;margin-bottom:0}.hint,.status{color:var(--muted);font-size:.86rem;margin:0}.summary-grid,.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.summary-grid{margin-top:13px}.side{--accent:var(--blue);--tint:#edf4ff;min-width:0}.b{--accent:var(--teal);--tint:#e8f6f2}.score,.detail{background:var(--tint);border-radius:11px;padding:13px}.side h3,.detail strong{color:var(--accent)}dl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin:8px 0 0}dt{font-size:.72rem;color:var(--muted);white-space:nowrap}dd{margin:0;font-size:clamp(.88rem,2.6vw,1.6rem);font-weight:750;font-variant-numeric:tabular-nums}.status{margin-top:8px}
+.query{margin-top:12px}.query-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}.query-head h3,code{font-family:ui-monospace,monospace}.field label{display:block;font-size:.85rem;font-weight:700;margin-bottom:4px}.field textarea{display:block;width:100%;min-height:57px;resize:vertical;border:1px solid #c5d1dd;border-radius:8px;padding:8px;color:var(--ink);background:#fbfcfe;font: .9rem/1.5 ui-monospace,monospace}.field textarea[aria-invalid=true]{border-color:var(--bad)}.field small{display:block;color:var(--bad);font-size:.78rem;overflow-wrap:anywhere}.relevance{margin-bottom:11px}.detail{margin-top:9px;font-size:.8rem;overflow-wrap:anywhere}.detail dd{font-size:clamp(.8rem,2vw,1.15rem)}.detail p{margin:7px 0 0}.ranks{display:flex;gap:4px;flex-wrap:wrap;margin-top:8px}.token{background:#fff;border-radius:5px;padding:1px 5px;font: .75rem/1.6 ui-monospace,monospace}.hit{color:#08604e;background:#d3eee3}.first{outline:1px solid #08715e}.excluded{padding:14px 18px;margin-top:12px}.excluded h3{margin-bottom:4px}.empty{margin-top:12px}
+@media(max-width:570px){.shell{width:calc(100% - 24px)}header{padding-top:24px}.panel{padding:12px}.pair,.summary-grid{gap:7px}.score,.detail{padding:7px}.detail dl,.score dl{grid-template-columns:1fr}.side dl div{display:flex;align-items:baseline;justify-content:space-between;gap:3px}.slider{gap:8px}.query-head{margin-bottom:8px}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/rag-retrieval-metrics/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="RAG 检索效果计算器｜Recall@K、MRR@K 与 nDCG@K">
+<meta property="og:description" content="离线对比两版 RAG 检索排序，计算逐查询与宏平均 Recall@K、MRR@K 和 nDCG@K，查看首次命中与漏召回。仅输入虚构文档编号和相关性等级。">
+<meta property="og:url" content="https://yyh12366.github.io/tools/rag-retrieval-metrics/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="RAG 检索效果计算器｜Recall@K、MRR@K 与 nDCG@K">
+<meta name="twitter:description" content="离线对比两版 RAG 检索排序，计算逐查询与宏平均 Recall@K、MRR@K 和 nDCG@K，查看首次命中与漏召回。仅输入虚构文档编号和相关性等级。">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<header><div class="shell">
+<div class="brand"><span class="mark" aria-hidden="true">≋</span> RAG 评估工具</div>
+<h1>检索效果计算器</h1>
+<p>对比两版排序，查看前 K 条结果把相关文档排到了哪里。</p>
+</div></header>
+<main class="shell">
+<div class="controls panel">
+<div class="slider"><label for="k">截断位置 K</label><input id="k" type="range" min="1" max="20" value="3"><output id="k-value" for="k">3</output></div>
+<div class="actions"><button id="example" type="button">载入示例</button><button id="add" type="button" class="primary">＋ 添加查询</button></div>
+</div>
+<section class="panel" aria-labelledby="summary-heading">
+<h2 id="summary-heading">宏平均</h2>
+<p class="hint">两版使用同一组标注有效、含相关文档且两版排名均有效的查询。</p>
+<div class="summary-grid" id="summary" aria-live="polite"></div>
+</section>
+<section aria-labelledby="queries-heading">
+<h2 id="queries-heading">逐查询对比</h2>
+<p class="hint">仅输入虚构编号 <code>D001</code> 至 <code>D999</code>。排名按从左到右顺序填写，标注写作 <code>D001:3</code>（0 不相关，3 最相关）。用空格、逗号或换行分隔。</p>
+<p id="empty" class="hint empty" hidden>还没有查询，点击「添加查询」开始。</p>
+<div id="queries"></div>
+<aside class="panel excluded" aria-labelledby="excluded-heading">
+<h3 id="excluded-heading">无相关标注的查询</h3>
+<p id="excluded" class="hint" aria-live="polite"></p>
+</aside>
+</section>
+</main>
+<template id="query-template">
+<article class="panel query">
+<div class="query-head"><h3></h3><button class="remove" type="button">删除</button></div>
+<div class="field relevance"><label>相关文档与等级</label><textarea rows="2" placeholder="D001:3 D004:1" spellcheck="false" autocomplete="off" autocapitalize="off"></textarea><small aria-live="polite"></small></div>
+<div class="pair">
+<div class="side field"><label>版本 A · 排名</label><textarea rows="2" placeholder="D001 D002 D003" spellcheck="false" autocomplete="off" autocapitalize="off"></textarea><small aria-live="polite"></small><div class="detail"></div></div>
+<div class="side b field"><label>版本 B · 排名</label><textarea rows="2" placeholder="D002 D004 D001" spellcheck="false" autocomplete="off" autocapitalize="off"></textarea><small aria-live="polite"></small><div class="detail"></div></div>
+</div>
+</article>
+</template>
+<script>
+'use strict';
+
+const examples = [
+  ['D003:3 D009:2 D012:1', 'D011 D003 D018 D009 D012', 'D003 D009 D020 D012 D011'],
+  ['D021:2 D025:3', 'D025 D022 D021 D023 D024', 'D022 D023 D024 D021 D025'],
+  ['', 'D031 D032 D033', 'D032 D031 D034']
+];
+const queryList = document.querySelector('#queries');
+const template = document.querySelector('#query-template');
+const slider = document.querySelector('#k');
+let nextQuery = 1;
+
+function parse(input, graded) {
+  const entries = new Map();
+  const duplicates = new Set();
+  let malformed = false;
+  const pattern = graded ? /^(D(?!000)[0-9]{3}):([0-3])$/ : /^(D(?!000)[0-9]{3})$/;
+  for (const token of input.trim().toUpperCase().split(/[\s,，、]+/).filter(Boolean)) {
+    const match = pattern.exec(token);
+    if (!match) {
+      malformed = true;
+      continue;
+    }
+    const id = match[1];
+    if (entries.has(id)) duplicates.add(id);
+    entries.set(id, graded ? Number(match[2]) : 0);
+  }
+  const errors = [];
+  if (malformed) errors.push(graded ? '格式错误，请使用 D001:0 至 D999:3。' : '格式错误，请使用 D001 至 D999。');
+  if (duplicates.size) errors.push('重复编号 · ' + [...duplicates].join('、'));
+  return { entries, error: errors.join(' ') };
+}
+
+function evaluate(ranking, relevant, k) {
+  const top = [...ranking.keys()].slice(0, k);
+  const hits = top.filter(id => relevant.has(id));
+  const first = top.findIndex(id => relevant.has(id)) + 1;
+  const firstOverall = [...ranking.keys()].findIndex(id => relevant.has(id)) + 1;
+  const dcg = grades => grades.reduce((sum, grade, index) =>
+    sum + (2 ** grade - 1) / Math.log2(index + 2), 0);
+  const ideal = [...relevant.values()].sort((a, b) => b - a).slice(0, k);
+  return {
+    scores: [hits.length / relevant.size, first ? 1 / first : 0,
+      dcg(top.map(id => relevant.get(id) ?? 0)) / dcg(ideal)],
+    first, firstOverall, top, hits: new Set(hits),
+    missing: [...relevant.keys()].filter(id => !hits.includes(id))
+  };
+}
+
+function metrics(scores, k) {
+  return '<dl>' + ['Recall', 'MRR', 'nDCG'].map((name, index) =>
+    '<div><dt>' + name + '@' + k + '</dt><dd>' +
+    (scores ? scores[index].toFixed(3) : '—') + '</dd></div>').join('') + '</dl>';
+}
+
+function renderDetail(field, result, k, unavailable) {
+  const box = field.querySelector('.detail');
+  box.innerHTML = metrics(result?.scores, k);
+  const message = document.createElement('p');
+  box.append(message);
+  if (!result) {
+    message.textContent = unavailable;
+    return;
+  }
+  const { first, firstOverall, hits, missing, top } = result;
+  message.textContent = first ? '首次命中 · 第 ' + first + ' 位' :
+    firstOverall ? '首次命中 · 第 ' + firstOverall + ' 位（超出 K）' : '首次命中 · 无';
+  const omitted = document.createElement('p');
+  omitted.textContent = '漏召回（前 K）· ' + (missing.join('、') || '无');
+  box.append(omitted);
+  if (!top.length) return;
+  const ranks = document.createElement('div');
+  ranks.className = 'ranks';
+  ranks.setAttribute('aria-label', '前 K 位排名');
+  top.forEach((id, index) => {
+    const token = document.createElement('span');
+    token.className = 'token' + (hits.has(id) ? ' hit' : '') + (index + 1 === first ? ' first' : '');
+    token.textContent = (index + 1) + ' ' + id + (hits.has(id) ? ' ✓' : '');
+    ranks.append(token);
+  });
+  box.append(ranks);
+}
+
+function render() {
+  const rows = [...queryList.children];
+  const data = rows.map(row => [...row.querySelectorAll('textarea')].map((input, index) => {
+    const parsed = parse(input.value, index === 0);
+    input.setAttribute('aria-invalid', Boolean(parsed.error));
+    const feedback = input.nextElementSibling;
+    if (feedback.textContent !== parsed.error) feedback.textContent = parsed.error;
+    return parsed;
+  }));
+  const max = Math.max(20, ...data.flatMap(([, a, b]) => [a.entries.size, b.entries.size]));
+  slider.max = max;
+  const k = Number(slider.value);
+  document.querySelector('#k-value').value = k;
+  document.querySelector('#empty').hidden = rows.length > 0;
+
+  const excluded = [];
+  const totals = [[0, 0, 0], [0, 0, 0]];
+  let comparable = 0;
+  data.forEach(([labels, a, b], index) => {
+    const row = rows[index];
+    const relevant = new Map([...labels.entries].filter(([, grade]) => grade > 0));
+    if (!labels.error && !relevant.size) excluded.push(row.querySelector('h3').textContent);
+    const results = [a, b].map((ranking, side) => {
+      const reason = labels.error ? '请先修正相关标注。' :
+        ranking.error ? '请先修正此版排名。' :
+        !relevant.size ? '无相关标注，指标不适用。' : '';
+      const result = reason ? null : evaluate(ranking.entries, relevant, k);
+      renderDetail(row.querySelectorAll('.pair .field')[side], result, k, reason);
+      return result;
+    });
+    if (results.every(Boolean)) {
+      comparable++;
+      results.forEach(({ scores }, side) => scores.forEach((score, metric) => {
+        totals[side][metric] += score;
+      }));
+    }
+  });
+  document.querySelector('#summary').innerHTML = totals.map((scores, side) =>
+    '<div class="score side' + (side ? ' b' : '') + '"><h3>版本 ' + (side ? 'B' : 'A') + '</h3>' +
+    metrics(comparable ? scores.map(score => score / comparable) : null, k) +
+    '<p class="status">纳入 ' + comparable + ' / ' + rows.length + ' 组查询</p></div>').join('');
+  document.querySelector('#excluded').textContent = excluded.length ? excluded.join('、') : '暂无';
+}
+
+function addQuery(values = ['', '', '']) {
+  const number = nextQuery++;
+  const row = template.content.firstElementChild.cloneNode(true);
+  const name = 'Q' + String(number).padStart(2, '0');
+  row.querySelector('h3').textContent = name;
+  row.querySelector('.remove').setAttribute('aria-label', '删除查询 ' + name);
+  row.querySelectorAll('.field').forEach((field, index) => {
+    const input = field.querySelector('textarea');
+    const feedback = field.querySelector('small');
+    input.id = 'query-' + number + '-field-' + index;
+    feedback.id = input.id + '-error';
+    input.setAttribute('aria-describedby', feedback.id);
+    field.querySelector('label').htmlFor = input.id;
+    input.value = values[index];
+  });
+  queryList.append(row);
+  return row;
+}
+
+function loadExample() {
+  queryList.replaceChildren();
+  nextQuery = 1;
+  slider.value = 3;
+  examples.forEach(values => addQuery(values));
+  render();
+}
+
+queryList.addEventListener('input', render);
+queryList.addEventListener('click', event => {
+  const button = event.target.closest('.remove');
+  if (!button) return;
+  const row = button.closest('.query');
+  const next = row.nextElementSibling || row.previousElementSibling;
+  row.remove();
+  (next?.querySelector('.remove') || document.querySelector('#add')).focus();
+  render();
+});
+slider.addEventListener('input', render);
+document.querySelector('#add').addEventListener('click', () => {
+  addQuery().querySelector('textarea').focus();
+  render();
+});
+document.querySelector('#example').addEventListener('click', loadExample);
+loadExample();
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/sql-null-logic/"><span class="ghub-tag">Tools</span><span>SQL NULL 三值逻辑练习台</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/llm-batch-padding/"><span class="ghub-tag">Tools</span><span>大模型批处理填充浪费计算器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/http-content-type-check/"><span class="ghub-tag">Tools</span><span>HTTP Content-Type 与文件类型检查器</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>

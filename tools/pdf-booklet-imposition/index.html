@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PDF 小册子双面打印页序计算器｜折页工坊</title>
+<meta name="description" content="输入 PDF 总页数，计算小册子双面打印拼版页序、补白和用纸量。预览每张纸的正反面，查看翻边示意，打印四页样张并复制拼版表。">
+<style>
+:root{color-scheme:light;--ink:#252623;--muted:#655f56;--paper:#f6f3eb;--line:#ded8cb;--accent:#a83d25;--orange:#ffac84;--white:#fffcf7}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.6 system-ui,sans-serif}button,input,textarea{font:inherit}button{cursor:pointer}button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid #aa482c;outline-offset:3px}button:disabled{opacity:.45;cursor:default}[hidden]{display:none!important}.wrap{width:min(1120px,calc(100% - 48px));margin:auto}
+header{border-bottom:1px solid var(--line)}.top{height:68px;display:flex;align-items:center;justify-content:space-between}.brand{display:flex;align-items:center;gap:10px;font-weight:800}.mark{display:inline-grid;place-items:center;width:30px;height:30px;background:var(--accent);color:white;border-radius:8px;font-size:19px}.fine,.tag{font-size:13px;color:var(--muted)}
+.hero{padding:46px 0 35px;display:flex;justify-content:space-between;align-items:center;gap:25px}.eyebrow{color:var(--accent);font-weight:750;font-size:13px;letter-spacing:.13em;margin:0 0 8px}h1{font-size:clamp(32px,5vw,58px);line-height:1.14;letter-spacing:-.045em;margin:0}h1 span{display:block}p{margin:0}.hero p:last-child{color:var(--muted);margin-top:14px}.cover{width:190px;flex:none;display:flex;justify-content:center;align-items:center;perspective:500px}.cover i{width:67px;height:93px;display:grid;place-items:center;font:700 28px Georgia,serif;font-style:normal;border:1px solid #863820;box-shadow:0 8px 14px #44200e26}.cover i:first-child{transform:rotateY(30deg) rotate(-9deg);background:#ffd6be}.cover i:last-child{transform:rotateY(-26deg) rotate(8deg);background:var(--orange)}
+.layout{display:grid;grid-template-columns:310px minmax(0,1fr);gap:22px;align-items:start}.panel{border:1px solid var(--line);border-radius:17px;background:var(--white);padding:22px}.settings{background:#292a26;color:#fffaf0;border-color:#292a26}.settings .fine{color:#ddd2bf}.settings h2,.panel h2{font-size:21px;margin:0 0 12px}.field{display:block;font-size:14px;font-weight:700;margin:17px 0 6px}input[type=number]{width:100%;border:1px solid #666458;border-radius:9px;padding:8px 12px;color:#fff;background:#393a34;font-size:21px;font-weight:700}fieldset{border:0;padding:0;margin:0;min-width:0}.choices{display:flex;gap:7px}.choices label{flex:1;position:relative}.choices input{position:absolute;opacity:0}.choices span{display:block;text-align:center;border:1px solid #666458;border-radius:8px;padding:8px;cursor:pointer}.choices input:checked+span{background:#ffba93;color:#262320;border-color:#ffba93;font-weight:750}.choices input:focus-visible+span{outline:2px solid white;outline-offset:2px}.settings .fine{margin-top:12px}.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;border-top:1px solid #5a5a50;margin-top:20px;padding-top:14px}.stats strong{display:block;color:#ffba93;font-size:clamp(18px,2.4vw,26px);line-height:1.2;font-variant-numeric:tabular-nums}.stats span{font-size:12px;color:#ddd2bf}
+.heading,.rowhead,.paging{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}.heading h2{margin:0}.btn{border:1px solid var(--line);background:var(--white);color:var(--ink);border-radius:8px;padding:7px 11px;font-size:13px;font-weight:700}.btn:hover:not(:disabled){border-color:var(--accent)}.primary{background:var(--accent);color:white;border-color:var(--accent)}.intro{color:var(--muted);font-size:13px;margin:8px 0 14px}.sheet{border-top:1px solid var(--line);padding:12px 0}.rowhead{margin-bottom:8px;font-size:13px}.sides,.guides{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.face{border:1px solid #ded3c3;border-radius:9px;background:#faf5e9;padding:7px}.face-name{display:block;color:var(--muted);font-size:12px;margin:0 3px 5px}.leaves{display:grid;grid-template-columns:1fr 1fr;background:#fffdf8;border:1px solid #dcd2c1;border-radius:5px;overflow:hidden}.leaf{min-width:0;min-height:55px;display:grid;place-content:center;text-align:center;font:bold clamp(16px,3vw,25px)/1.05 Georgia,serif;font-variant-numeric:tabular-nums}.leaf+.leaf{border-left:1px dashed #ad9d86}.leaf small{font:10px/1.4 system-ui,sans-serif;color:var(--muted);margin-top:3px}.blank{background:repeating-linear-gradient(135deg,#eee8dc 0 1px,transparent 1px 7px);color:#746859;font:600 13px system-ui,sans-serif}.paging{border-top:1px solid var(--line);padding-top:12px}.paging div{display:flex;gap:6px}.error{color:#ffbfad;font-size:13px;margin-top:7px}.status{color:var(--accent);font-size:13px}.copybox{width:100%;min-height:110px;margin-top:10px}
+.reference{margin-top:22px}.guides{margin:12px 0}.guide{background:#f6efe3;border:1px solid var(--line);border-radius:10px;padding:12px}.guide strong{font-size:14px}.guide p,.trial-note{font-size:13px;color:var(--muted);margin-top:6px}.flip{width:94px;height:51px;border:1px solid #ad9d86;border-radius:4px;margin:8px 0;display:grid;place-items:center;font-size:22px;background:#fffaf1;color:var(--accent)}.short{border-left:4px solid var(--accent)}.long{border-top:4px solid var(--accent)}.trial{border-top:1px solid var(--line);padding-top:14px}.trial h3{margin:0;font-size:16px}.trial .sides{margin-top:10px}.trial-print{display:none}footer{padding:23px 0;text-align:center}
+@media(max-width:760px){.layout{grid-template-columns:1fr}.cover{width:105px}.cover i{width:43px;height:64px;font-size:19px}.hero{padding:29px 0 23px}.wrap{width:calc(100% - 28px)}}
+@media(max-width:420px){.cover{display:none}.panel{padding:14px}.sides,.guides{gap:7px}.face{padding:4px}.leaf{min-height:53px}}
+@page{size:landscape;margin:10mm}
+@media print{body{background:white;color:black}header,main,footer{display:none!important}.trial-print{display:block}.trial-print article{height:148mm;display:grid;grid-template-columns:1fr 1fr;break-inside:avoid}.trial-print article+article{break-before:page}.trial-print section{display:grid;place-content:center;text-align:center;border:1px solid black}.trial-print section+section{border-left:1px dashed black}.trial-print b{font-size:62pt;line-height:1}.trial-print p{font-size:12pt}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/pdf-booklet-imposition/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="PDF 小册子双面打印页序计算器｜折页工坊">
+<meta property="og:description" content="输入 PDF 总页数，计算小册子双面打印拼版页序、补白和用纸量。预览每张纸的正反面，查看翻边示意，打印四页样张并复制拼版表。">
+<meta property="og:url" content="https://yyh12366.github.io/tools/pdf-booklet-imposition/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="PDF 小册子双面打印页序计算器｜折页工坊">
+<meta name="twitter:description" content="输入 PDF 总页数，计算小册子双面打印拼版页序、补白和用纸量。预览每张纸的正反面，查看翻边示意，打印四页样张并复制拼版表。">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<header><div class="wrap top"><div class="brand"><span class="mark" aria-hidden="true">◫</span>折页工坊</div><span class="fine">离线打印工具</span></div></header>
+<main class="wrap">
+<section class="hero"><div><p class="eyebrow">双面打印 · 骑马折</p><h1>PDF 小册子<span>双面打印页序计算器</span></h1><p>算好每张纸的正反面，再叠放、对折成册。</p></div><div class="cover" aria-hidden="true"><i>12</i><i>01</i></div></section>
+<div class="layout">
+<section class="panel settings" aria-labelledby="settings-title">
+<h2 id="settings-title">拼版设置</h2>
+<label class="field" for="pages">PDF 总页数</label><input id="pages" type="number" min="1" max="40000" step="1" value="12" required aria-describedby="limit error">
+<p class="fine" id="limit">支持 1–40,000 页</p><p class="error" id="error" role="status" hidden>请输入 1–40,000 之间的整数。</p>
+<fieldset><legend class="field">装订方向</legend><div class="choices"><label><input name="binding" type="radio" value="left" checked><span>左翻</span></label><label><input name="binding" type="radio" value="right"><span>右翻</span></label></div></fieldset>
+<div class="stats" aria-live="polite"><div><strong id="paper">3</strong><span>用纸张数</span></div><div><strong id="padding">0</strong><span>补白页数</span></div><div><strong id="total">12</strong><span>拼版总页数</span></div></div>
+<p class="fine">空白补在文档末尾，每张纸容纳 4 页。</p>
+</section>
+<section class="panel" aria-labelledby="preview-title">
+<div class="heading"><h2 id="preview-title">逐张拼版预览</h2><button class="btn primary" id="copy" type="button">复制拼版表</button></div>
+<p class="intro">从外层到内层排列。正反面都按面对该面、文字朝上时的左右位置显示。</p>
+<p class="status" id="copy-status" role="status"></p><textarea class="copybox" id="copybox" readonly aria-label="拼版表文本" hidden></textarea>
+<div id="sheets"></div>
+<div class="paging" id="paging" hidden><span class="fine" id="range"></span><div><button type="button" class="btn" id="prev">上一组</button><button type="button" class="btn" id="next">下一组</button></div></div>
+</section>
+</div>
+<section class="panel reference" aria-labelledby="guide-title">
+<h2 id="guide-title">翻边与四页试印</h2>
+<p class="intro">装订方向决定左右页码，打印机的翻边设置决定背面朝向。</p>
+<div class="guides">
+<div class="guide"><strong>短边翻转</strong><div class="flip short" aria-hidden="true">↔</div><p>横向纸绕较短的竖边翻，像翻书。四页试印先用此设置。</p></div>
+<div class="guide"><strong>长边翻转</strong><div class="flip long" aria-hidden="true">↕</div><p>横向纸绕较长的横边翻，像翻挂历。背面倒立时，可换另一种翻边重试。</p></div>
+</div>
+<div class="trial"><div class="heading"><h3>四页试印图</h3><button class="btn" id="print" type="button">打印四页试印图</button></div><p class="trial-note">打印对话框中选横向、每张 1 页、双面打印。试印图的两面已拼好。对折后，第 1 页是封面，打开按选定方向读到第 2、3 页，第 4 页是封底。</p><div class="sides" id="sample"></div></div>
+</section>
+</main>
+<footer class="wrap fine">计算在本机完成 · 无需上传 PDF</footer>
+<div class="trial-print" id="trial-print"></div>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const pages = $('pages');
+const batchSize = 3;
+let offset = 0;
+let count = 0;
+let total = 0;
+let right = false;
+
+function pairs(padded, sheet, rightBinding) {
+  const first = 1 + sheet * 2;
+  const last = padded - sheet * 2;
+  return rightBinding
+    ? [[first, last], [last - 1, first + 1]]
+    : [[last, first], [first + 1, last - 1]];
+}
+
+function faces(order, limit) {
+  return order.map((pair, side) => `<div class="face"><span class="face-name">${side ? '反面' : '正面'}</span><div class="leaves">${pair.map((page, position) =>
+    `<div class="leaf${page > limit ? ' blank' : ''}">${page > limit ? '空白' : page}<small>${position ? '右页' : '左页'}</small></div>`
+  ).join('')}</div></div>`).join('');
+}
+
+function renderSheets() {
+  const number = total / 4;
+  const end = Math.min(offset + batchSize, number);
+  let html = '';
+  for (let sheet = offset; sheet < end; sheet++) {
+    const layer = number === 1 ? '' : sheet === 0 ? '最外层' : sheet === number - 1 ? '最内层' : '';
+    html += `<article class="sheet"><div class="rowhead"><strong>第 ${sheet + 1} 张</strong><span class="tag">${layer}</span></div><div class="sides">${faces(pairs(total, sheet, right), count)}</div></article>`;
+  }
+  $('sheets').innerHTML = html;
+  $('paging').hidden = number <= batchSize;
+  $('range').textContent = `第 ${offset + 1}–${end} 张 / 共 ${number} 张`;
+  $('prev').disabled = offset === 0;
+  $('next').disabled = end === number;
+}
+
+function update() {
+  offset = 0;
+  right = document.querySelector('[name=binding]:checked').value === 'right';
+  count = pages.valueAsNumber;
+  const valid = pages.validity.valid && Number.isInteger(count);
+  total = valid ? Math.ceil(count / 4) * 4 : 0;
+  $('error').hidden = valid;
+  pages.setAttribute('aria-invalid', String(!valid));
+  $('paper').textContent = valid ? total / 4 : '—';
+  $('padding').textContent = valid ? total - count : '—';
+  $('total').textContent = valid ? total : '—';
+  $('copy').disabled = !valid;
+  $('copy-status').textContent = '';
+  $('copybox').hidden = true;
+  renderSheets();
+  const sample = pairs(4, 0, right);
+  $('sample').innerHTML = faces(sample, 4);
+  $('trial-print').innerHTML = sample.map((pair, side) => `<article>${pair.map(page =>
+    `<section><p>↑ 页顶</p><b>${page}</b><p>${side ? '反面' : '正面'} · ${right ? '右翻' : '左翻'}</p></section>`
+  ).join('')}</article>`).join('');
+}
+
+function copyText() {
+  const rows = [
+    `PDF ${count} 页｜${right ? '右翻' : '左翻'}｜补白 ${total - count} 页｜用纸 ${total / 4} 张`,
+    '纸张\t正面左\t正面右\t反面左\t反面右'
+  ];
+  for (let sheet = 0; sheet < total / 4; sheet++) {
+    const positions = pairs(total, sheet, right).flat().map(page => page > count ? '空白' : page);
+    rows.push([sheet + 1, ...positions].join('\t'));
+  }
+  return rows.join('\n');
+}
+
+$('copy').addEventListener('click', async () => {
+  const value = copyText();
+  try {
+    await navigator.clipboard.writeText(value);
+    $('copy-status').textContent = '已复制全部纸张的拼版表。';
+  } catch {
+    const area = $('copybox');
+    area.hidden = false;
+    area.value = value;
+    area.focus();
+    area.select();
+    let copied = false;
+    try { copied = document.execCommand('copy'); } catch {}
+    $('copy-status').textContent = copied ? '已复制全部纸张的拼版表。' : '已选中拼版表，请使用系统复制命令。';
+  }
+});
+pages.addEventListener('input', update);
+document.querySelectorAll('[name=binding]').forEach(input => input.addEventListener('change', update));
+$('prev').addEventListener('click', () => { offset -= batchSize; renderSheets(); });
+$('next').addEventListener('click', () => { offset += batchSize; renderSheets(); });
+$('print').addEventListener('click', () => window.print());
+update();
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/sql-null-logic/"><span class="ghub-tag">Tools</span><span>SQL NULL 三值逻辑练习台</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/llm-batch-padding/"><span class="ghub-tag">Tools</span><span>大模型批处理填充浪费计算器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/http-content-type-check/"><span class="ghub-tag">Tools</span><span>HTTP Content-Type 与文件类型检查器</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>
