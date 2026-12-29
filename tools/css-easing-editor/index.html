@@ -1,0 +1,441 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<link rel="icon" href="data:,">
+<title>CSS Cubic Bezier Generator &amp; Easing Curve Editor</title>
+<meta name="description" content="Generate CSS cubic-bezier() easing curves. Drag two control points, edit coordinates, explore presets, compare your easing with linear motion, and copy the CSS.">
+<style>
+:root{color-scheme:light;--ink:#211b39;--muted:#625a73;--paper:#f8f7fc;--line:#e5e0ef;--accent:#5938cf;--purple:#6947ed;--wash:#f1ecff;--teal:#00776f}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.5 system-ui,sans-serif}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+button:focus-visible,input:focus-visible{outline:3px solid #8d71f5;outline-offset:3px}
+.wrap{width:min(1100px,calc(100% - 48px));margin-inline:auto}
+header{background:#211635;color:#fff}
+.masthead{height:66px;display:flex;align-items:center;gap:11px;font-weight:750;letter-spacing:-.02em}
+.brand-icon{display:grid;place-items:center;width:30px;height:30px;border-radius:9px;background:#bba8ff;color:#211635}
+.brand-icon svg{width:21px;height:21px}
+main{padding:32px 0 34px}
+.intro{margin-bottom:23px}
+h1,h2,p{margin:0}
+h1{font-size:clamp(2rem,5.5vw,3.55rem);line-height:1.05;letter-spacing:-.065em}
+.intro p{color:var(--muted);margin-top:10px;font-size:1rem}
+.workspace{display:grid;grid-template-columns:minmax(0,1.34fr) minmax(0,1fr);gap:18px;align-items:start}
+.sidebar{display:grid;gap:16px;min-width:0}
+.card{background:#fff;border:1px solid var(--line);border-radius:19px;padding:20px;box-shadow:0 3px 10px #2b184b06;min-width:0}
+h2{font-size:1.1rem;line-height:1.25;letter-spacing:-.025em}
+.sub,.hint{color:var(--muted);font-size:.83rem}
+.sub{margin-top:5px}
+.plot{margin-top:16px;border-radius:13px;background:#faf8ff;border:1px solid #ece5fc}
+.plot svg{display:block;width:100%;height:auto;max-height:350px}
+.plot text{fill:#665c7b;font:12px system-ui,sans-serif}
+.plot .axis-title{font-size:11px;font-weight:650;letter-spacing:.05em}
+.handle{cursor:grab;touch-action:none}
+.handle:active{cursor:grabbing}
+.legend{display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:11px;font-size:.78rem;color:var(--muted)}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--purple)}
+.dot.teal{background:var(--teal)}
+.dash{width:14px;border-top:2px dashed #a49ab5}
+.presets{display:flex;gap:6px;flex-wrap:wrap;margin:11px 0 14px}
+.chip,.secondary{border:1px solid var(--line);background:#fff;border-radius:8px;padding:6px 10px;font-size:.81rem;font-weight:650}
+.chip:hover,.secondary:hover{background:var(--wash)}
+.chip[aria-pressed=true]{background:var(--wash);border-color:#d6c9ff;color:var(--accent)}
+.coordinates{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+fieldset{border:1px solid var(--line);min-width:0;margin:0;padding:7px 9px 9px;border-radius:9px}
+legend{font-size:.78rem;font-weight:700;padding:0 4px;color:var(--accent)}
+fieldset:nth-child(2) legend{color:var(--teal)}
+.fields{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.fields label{display:grid;gap:2px;color:var(--muted);font-size:.73rem;font-weight:650;min-width:0}
+input{min-width:0;width:100%;background:#faf9fd;border:1px solid var(--line);border-radius:7px;padding:6px 7px}
+.fields input,.css-value{font-family:ui-monospace,monospace;font-size:.81rem}
+input[aria-invalid=true]{border-color:#b82a52;background:#fff3f6}
+.message{color:#9c2044;font-size:.79rem}
+.message:not(:empty){margin-top:6px}
+.hint{margin-top:7px}
+.css-panel{margin-top:13px;padding-top:12px;border-top:1px solid var(--line)}
+.css-panel label{display:block;font-weight:700;font-size:.83rem;margin-bottom:6px}
+.css-row{display:flex;gap:6px}
+.css-value{flex:1}
+.primary{border:1px solid var(--accent);border-radius:8px;background:var(--accent);color:#fff;padding:6px 11px;font-size:.82rem;font-weight:700;white-space:nowrap}
+.primary:hover{background:#4829b5}
+.copy-status{color:var(--teal);font-size:.78rem}
+.copy-status:not(:empty){margin-top:6px}
+.preview-head{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px}
+.preview-label{display:block;font-size:.77rem;font-weight:680;margin:7px 0 4px}
+.lane{height:24px;position:relative;border-radius:7px;background:#f2edfd;overflow:hidden}
+.lane::before{content:"";position:absolute;inset:7px 12% ;border-inline:1px solid #c6b8e5}
+.travel{position:absolute;inset:0 12%}
+.marker{position:absolute;left:0;top:50%;translate:-50% -50%;width:12px;height:12px;border-radius:50%;background:var(--purple)}
+.marker.linear{background:#665a7a}
+.preview .sub{margin-top:9px}
+@media(max-width:760px){.workspace{grid-template-columns:1fr}.wrap{width:calc(100% - 28px)}main{padding-top:24px}}
+@media(max-width:380px){.card{padding:13px}.css-row{flex-wrap:wrap}.css-value{flex-basis:100%}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/css-easing-editor/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="CSS Cubic Bezier Generator &amp; Easing Curve Editor">
+<meta property="og:description" content="Generate CSS cubic-bezier() easing curves. Drag two control points, edit coordinates, explore presets, compare your easing with linear motion, and copy the CSS.">
+<meta property="og:url" content="https://yyh12366.github.io/tools/css-easing-editor/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="CSS Cubic Bezier Generator &amp; Easing Curve Editor">
+<meta name="twitter:description" content="Generate CSS cubic-bezier() easing curves. Drag two control points, edit coordinates, explore presets, compare your easing with linear motion, and copy the CSS.">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<header>
+  <div class="wrap masthead">
+    <span class="brand-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 18C14 18 10 6 20 6" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="4" cy="18" r="2" fill="currentColor"/><circle cx="20" cy="6" r="2" fill="currentColor"/></svg></span>
+    Motion Tools
+  </div>
+</header>
+<main class="wrap">
+  <div class="intro">
+    <h1>CSS Cubic Bezier Generator</h1>
+    <p>Shape an easing curve, compare it with linear motion, and copy the CSS.</p>
+  </div>
+  <div class="workspace">
+    <section class="card" aria-labelledby="curve-title">
+      <h2 id="curve-title">Easing curve</h2>
+      <p class="sub">Drag either control point to change how the motion accelerates.</p>
+      <div class="plot">
+        <svg id="plot" viewBox="0 0 490 328" aria-hidden="true">
+          <g id="grid"></g>
+          <path id="linear-guide" fill="none" stroke="#a49ab5" stroke-width="1.5" stroke-dasharray="5 5"/>
+          <path id="arm1" stroke="#9278f3" stroke-width="1.5"/>
+          <path id="arm2" stroke="#35988f" stroke-width="1.5"/>
+          <path id="curve" fill="none" stroke="#5938cf" stroke-width="3.5"/>
+          <circle id="start" r="4" fill="#5938cf"/>
+          <circle id="end" r="4" fill="#5938cf"/>
+          <g id="point1" class="handle" data-point="0"><circle r="17" fill="transparent"/><circle r="8.5" fill="#6947ed" stroke="white" stroke-width="2.5"/></g>
+          <g id="point2" class="handle" data-point="2"><circle r="17" fill="transparent"/><circle r="8.5" fill="#00776f" stroke="white" stroke-width="2.5"/></g>
+          <text x="256" y="315" text-anchor="middle" class="axis-title">TIME</text>
+          <text transform="translate(15 146) rotate(-90)" text-anchor="middle" class="axis-title">PROGRESS</text>
+        </svg>
+      </div>
+      <div class="legend"><span><i class="dot"></i>Point 1</span><span><i class="dot teal"></i>Point 2</span><span><i class="dash"></i>Linear reference</span></div>
+    </section>
+    <div class="sidebar">
+      <section class="card" aria-labelledby="controls-title">
+        <h2 id="controls-title">Curve controls</h2>
+        <div class="presets" id="presets" role="group" aria-label="Easing presets"></div>
+        <div class="coordinates">
+          <fieldset><legend>Point 1</legend><div class="fields">
+            <label>X<input id="x1" type="number" min="0" max="1" step="0.01" aria-describedby="coordinate-hint coordinate-error"></label>
+            <label>Y<input id="y1" type="number" step="0.01" aria-describedby="coordinate-hint coordinate-error"></label>
+          </div></fieldset>
+          <fieldset><legend>Point 2</legend><div class="fields">
+            <label>X<input id="x2" type="number" min="0" max="1" step="0.01" aria-describedby="coordinate-hint coordinate-error"></label>
+            <label>Y<input id="y2" type="number" step="0.01" aria-describedby="coordinate-hint coordinate-error"></label>
+          </div></fieldset>
+        </div>
+        <p class="hint" id="coordinate-hint">X stays between 0 and 1. Y can go outside that range for overshoot.</p>
+        <p class="message" id="coordinate-error" role="status"></p>
+        <form class="css-panel" id="css-form">
+          <label for="css-value">CSS timing function</label>
+          <div class="css-row">
+            <input id="css-value" class="css-value" type="text" spellcheck="false" autocomplete="off" aria-describedby="css-hint css-error">
+            <button type="submit" class="secondary">Apply</button>
+            <button type="button" class="primary" id="copy">Copy CSS</button>
+          </div>
+          <p id="css-hint" class="hint">Paste a cubic-bezier() value here, then apply it.</p>
+          <p id="css-error" class="message" role="status"></p>
+          <p id="copy-status" class="copy-status" role="status"></p>
+        </form>
+      </section>
+      <section class="card preview" aria-labelledby="preview-title">
+        <div class="preview-head"><h2 id="preview-title">Motion preview</h2><button class="primary" id="play">▶&nbsp; Play</button></div>
+        <span class="preview-label">Your curve</span>
+        <div class="lane" aria-hidden="true"><div class="travel"><div class="marker" id="custom-marker"></div></div></div>
+        <span class="preview-label">Linear</span>
+        <div class="lane" aria-hidden="true"><div class="travel"><div class="marker linear" id="linear-marker"></div></div></div>
+        <p class="sub" id="motion-note">Both tracks play together over 1.2 seconds.</p>
+      </section>
+    </div>
+  </div>
+</main>
+<script>
+'use strict';
+const byId = id => document.getElementById(id);
+const presets = [
+  ['Ease', [.25, .1, .25, 1]],
+  ['Linear', [0, 0, 1, 1]],
+  ['Ease In', [.42, 0, 1, 1]],
+  ['Ease Out', [0, 0, .58, 1]],
+  ['Ease In Out', [.42, 0, .58, 1]],
+  ['Overshoot', [.34, 1.56, .64, 1]]
+];
+const inputs = ['x1', 'y1', 'x2', 'y2'].map(byId);
+const cssField = byId('css-value');
+const plot = byId('plot');
+const grid = byId('grid');
+const playButton = byId('play');
+const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+const bounds = {left: 57, right: 455, top: 22, bottom: 278};
+const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
+const rounded = value => Number(value.toFixed(2));
+const cssValue = () => `cubic-bezier(${points.join(', ')})`;
+let points = [...presets[0][1]];
+let range;
+let dragging;
+let animations = [];
+const namespace = plot.namespaceURI;
+
+function gridElement(tag, attributes, label) {
+  const element = document.createElementNS(namespace, tag);
+  for (const [name, value] of Object.entries(attributes)) element.setAttribute(name, value);
+  if (label !== undefined) element.textContent = label;
+  grid.append(element);
+}
+
+function plotX(value) {
+  return bounds.left + value * (bounds.right - bounds.left);
+}
+
+function plotY(value) {
+  const scale = Math.max(Math.abs(range.min), Math.abs(range.max));
+  const position = (value / scale - range.min / scale) / (range.max / scale - range.min / scale);
+  return bounds.bottom - position * (bounds.bottom - bounds.top);
+}
+
+function draw() {
+  if (!dragging) range = {
+    min: Math.min(-.5, points[1], points[3]),
+    max: Math.max(1.5, points[1], points[3])
+  };
+  const start = [plotX(0), plotY(0)];
+  const end = [plotX(1), plotY(1)];
+  const first = [plotX(points[0]), plotY(points[1])];
+  const second = [plotX(points[2]), plotY(points[3])];
+  grid.replaceChildren();
+  for (const tick of [0, .25, .5, .75, 1]) {
+    const x = plotX(tick);
+    gridElement('path', {d: `M ${x} ${bounds.top} V ${bounds.bottom}`, stroke: '#e4dcef'});
+    gridElement('text', {x, y: 297, 'text-anchor': 'middle'}, tick);
+  }
+  let lastLabel = -Infinity;
+  for (const tick of [...new Set([range.max, 1, .75, .5, .25, 0, range.min])]) {
+    const y = plotY(tick);
+    gridElement('path', {d: `M ${bounds.left} ${y} H ${bounds.right}`, stroke: tick === 0 || tick === 1 ? '#c7badc' : '#e4dcef'});
+    if (y - lastLabel >= 15) {
+      const label = String(tick).length > 5 ? tick.toExponential(1) : tick;
+      gridElement('text', {x: 50, y: y + 4, 'text-anchor': 'end'}, label);
+      lastLabel = y;
+    }
+  }
+  byId('curve').setAttribute('d', `M ${start} C ${first} ${second} ${end}`);
+  byId('linear-guide').setAttribute('d', `M ${start} L ${end}`);
+  byId('arm1').setAttribute('d', `M ${start} L ${first}`);
+  byId('arm2').setAttribute('d', `M ${end} L ${second}`);
+  for (const [id, position] of [['start', start], ['end', end], ['point1', first], ['point2', second]]) {
+    byId(id).setAttribute('transform', `translate(${position.join(' ')})`);
+  }
+}
+
+function stopPreview() {
+  animations.forEach(animation => animation.cancel());
+  animations = [];
+  playButton.textContent = '▶ Play';
+}
+
+function render(focusedInput) {
+  if (!focusedInput) {
+    inputs.forEach(input => input.removeAttribute('aria-invalid'));
+    byId('coordinate-error').textContent = '';
+  }
+  inputs.forEach((input, index) => {
+    if (input !== focusedInput && input.getAttribute('aria-invalid') !== 'true') input.value = points[index];
+  });
+  cssField.value = cssValue();
+  cssField.removeAttribute('aria-invalid');
+  byId('css-error').textContent = '';
+  byId('copy-status').textContent = '';
+  for (const [index, button] of Array.from(byId('presets').children).entries()) {
+    button.setAttribute('aria-pressed', presets[index][1].every((value, axis) => value === points[axis]));
+  }
+  stopPreview();
+  draw();
+}
+
+for (const [name, values] of presets) {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = 'chip';
+  button.textContent = name;
+  button.addEventListener('click', () => {
+    points = [...values];
+    render();
+  });
+  byId('presets').append(button);
+}
+
+inputs.forEach((input, index) => {
+  input.addEventListener('input', () => {
+    const value = input.valueAsNumber;
+    const isX = index % 2 === 0;
+    const invalid = !Number.isFinite(value) || (isX && (value < 0 || value > 1));
+    if (invalid) input.setAttribute('aria-invalid', 'true');
+    else input.removeAttribute('aria-invalid');
+    const invalidInputs = inputs.filter(field => field.getAttribute('aria-invalid') === 'true');
+    byId('coordinate-error').textContent = invalidInputs.some(field => field.validity.rangeUnderflow || field.validity.rangeOverflow)
+      ? 'X coordinates must be between 0 and 1.'
+      : invalidInputs.length ? 'Enter a number for each coordinate.' : '';
+    if (invalid) return;
+    points[index] = value;
+    render(input);
+  });
+});
+
+plot.addEventListener('pointerdown', event => {
+  const handle = event.target.closest('[data-point]');
+  if (!handle || dragging || event.button !== 0) return;
+  dragging = {id: event.pointerId, index: Number(handle.dataset.point)};
+  plot.setPointerCapture(event.pointerId);
+  event.preventDefault();
+});
+plot.addEventListener('pointermove', event => {
+  if (!dragging || dragging.id !== event.pointerId) return;
+  const transform = plot.getScreenCTM();
+  if (!transform) return;
+  const {x, y} = new DOMPoint(event.clientX, event.clientY).matrixTransform(transform.inverse());
+  const progress = clamp((bounds.bottom - y) / (bounds.bottom - bounds.top), 0, 1);
+  points[dragging.index] = rounded(clamp((x - bounds.left) / (bounds.right - bounds.left), 0, 1));
+  points[dragging.index + 1] = rounded(range.min * (1 - progress) + range.max * progress);
+  render();
+});
+plot.addEventListener('lostpointercapture', event => {
+  if (dragging?.id !== event.pointerId) return;
+  dragging = undefined;
+  draw();
+});
+
+const numberPattern = '[+-]?(?:[0-9]*\\.[0-9]+|[0-9]+)(?:e[+-]?[0-9]+)?';
+const bezierPattern = new RegExp(
+  `^(?:[a-z-]+\\s*:\\s*)?cubic-bezier\\(\\s*(${Array(4).fill(numberPattern).join(')\\s*,\\s*(')})\\s*\\)\\s*;?$`, 'i'
+);
+
+byId('css-form').addEventListener('submit', event => {
+  event.preventDefault();
+  const match = cssField.value.trim().match(bezierPattern);
+  const values = match ? match.slice(1).map(Number) : [];
+  let error = '';
+  if (values.length !== 4 || !values.every(Number.isFinite)) {
+    error = 'Enter a cubic-bezier() value with four numbers.';
+  } else if ([values[0], values[2]].some(value => value < 0 || value > 1)) {
+    error = 'X coordinates (the first and third numbers) must be between 0 and 1.';
+  }
+  if (error) {
+    cssField.setAttribute('aria-invalid', 'true');
+    byId('css-error').textContent = error;
+    return;
+  }
+  points = values;
+  render();
+});
+cssField.addEventListener('input', () => {
+  cssField.removeAttribute('aria-invalid');
+  byId('css-error').textContent = '';
+  byId('copy-status').textContent = '';
+});
+
+byId('copy').addEventListener('click', async () => {
+  const text = cssValue();
+  const status = byId('copy-status');
+  try {
+    await navigator.clipboard.writeText(text);
+    status.textContent = 'Copied to clipboard.';
+  } catch {
+    const selection = document.createElement('textarea');
+    selection.value = text;
+    selection.style.position = 'fixed';
+    selection.style.opacity = '0';
+    document.body.append(selection);
+    selection.select();
+    let copied = false;
+    try {
+      copied = document.execCommand('copy');
+    } catch {
+      copied = false;
+    } finally {
+      selection.remove();
+    }
+    if (copied) {
+      byId('copy').focus();
+      status.textContent = 'Copied to clipboard.';
+    } else {
+      cssField.value = text;
+      cssField.focus();
+      cssField.select();
+      status.textContent = 'Value selected. Press Ctrl+C or Command+C to copy.';
+    }
+  }
+});
+
+playButton.addEventListener('click', () => {
+  stopPreview();
+  const frames = [{left: '0%'}, {left: '100%'}];
+  const options = {duration: 1200, fill: 'forwards'};
+  const custom = byId('custom-marker').animate(frames, {...options, easing: cssValue()});
+  const linear = byId('linear-marker').animate(frames, {...options, easing: 'linear'});
+  const startTime = document.timeline.currentTime;
+  custom.startTime = startTime;
+  linear.startTime = startTime;
+  animations = [custom, linear];
+  playButton.textContent = '↻ Replay';
+});
+
+function updateMotionNote() {
+  if (reducedMotion.matches) stopPreview();
+  byId('motion-note').textContent = reducedMotion.matches
+    ? 'Reduced motion is on. Play starts a single 1.2-second comparison.'
+    : 'Both tracks play together over 1.2 seconds.';
+}
+reducedMotion.addEventListener('change', updateMotionNote);
+updateMotionNote();
+render();
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/annual-review-prompt-builder/"><span class="ghub-tag">Tools</span><span>年终工作总结提纲与AI提示词生成器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/wcag-contrast-checker/"><span class="ghub-tag">Tools</span><span>WCAG 网页配色对比度检测器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/function-call-schema-validator/"><span class="ghub-tag">Tools</span><span>AI Function Call 参数校验器</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>
