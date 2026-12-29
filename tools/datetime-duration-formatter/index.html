@@ -1,0 +1,289 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ISO 8601 Duration Converter | Parse and Format Durations</title>
+<meta name="description" content="Convert ISO 8601 durations to weeks, days, hours, minutes, and seconds or build a copyable duration string. See calendar months and years separately. Works offline.">
+<style>
+:root{color-scheme:dark;--bg:#101714;--panel:#18231e;--line:#344239;--ink:#f4f5ec;--muted:#b3c0b5;--lime:#d6f68b;--error:#ffb7ac;font-family:system-ui,sans-serif}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 77% 0%,#243527 0,transparent 53%),var(--bg);color:var(--ink);min-height:100vh}main{max-width:1140px;margin:auto;padding:0 32px}header{display:flex;align-items:center;gap:11px;padding:26px 0;border-bottom:1px solid var(--line);font-weight:700;letter-spacing:.025em}.mark{display:grid;place-items:center;color:var(--lime);width:29px;height:29px;border:1px solid #71834e;border-radius:8px}.hero{padding:50px 0 37px}h1{font-size:clamp(2.6rem,6vw,5.35rem);line-height:.99;letter-spacing:-.072em;margin:0;max-width:830px}h1 span{color:var(--lime)}p{line-height:1.55}.hero p{margin:18px 0 0;color:var(--muted);max-width:640px}.workspace{display:grid;grid-template-columns:1fr 1fr;gap:16px}.panel{min-width:0;border:1px solid var(--line);background:var(--panel);border-radius:20px;padding:24px}.result{background:#1d2b23}h2{margin:0 0 18px;font-size:1.17rem;letter-spacing:-.025em}.modes{display:flex;gap:4px;background:#111a15;border-radius:11px;padding:4px;margin-bottom:22px}button{font:inherit;cursor:pointer;border:1px solid transparent;border-radius:8px;padding:9px 12px;background:#27372d;color:var(--ink);font-weight:650}button:hover{border-color:var(--lime)}.modes button{flex:1;background:transparent;color:var(--muted);font-size:.89rem}.modes button[aria-pressed=true]{background:#324337;color:var(--ink)}label,.caption{display:block;font-size:.82rem;font-weight:650;color:var(--muted)}input{font:inherit;font-family:ui-monospace,monospace;display:block;width:100%;margin-top:7px;color:var(--ink);background:#111a15;border:1px solid #4a5b4e;border-radius:9px;padding:11px 12px}input:focus-visible,button:focus-visible,textarea:focus-visible{outline:2px solid var(--lime);outline-offset:3px}.samples{display:flex;gap:6px;flex-wrap:wrap;margin-top:9px}.samples button{font: .8rem ui-monospace,monospace;padding:6px 8px}.parts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.action{background:var(--lime);color:#182215;margin-top:18px}.help,.note,.status{font-size:.84rem;color:var(--muted);margin:9px 0 0}.status{min-height:1.35em}.error{color:var(--error);font-size:.88rem;margin:12px 0 0}.output{display:flex;align-items:center;justify-content:space-between;gap:12px;border:1px solid #506048;background:#152019;border-radius:11px;padding:12px;margin:7px 0 15px}.output code{color:var(--lime);font-size:clamp(1.1rem,3vw,1.65rem);overflow-wrap:anywhere;user-select:all}.output button{flex:none;font-size:.83rem}.details{margin:0;display:grid;grid-template-columns:1fr 1fr;gap:16px 12px}.details div{min-width:0;border-top:1px solid #405147;padding-top:9px}.details .wide{grid-column:1/-1}.details dt{font-size:.81rem;color:var(--muted)}dd{margin:4px 0 0;overflow-wrap:anywhere}footer{padding:17px 0 25px;color:var(--muted);font-size:.83rem}footer p{margin:0}[hidden]{display:none!important}
+@media(max-width:720px){main{padding:0 16px}header{padding:18px 0}.workspace{grid-template-columns:1fr}.hero{padding:32px 0 25px}.panel{padding:18px;border-radius:15px}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/datetime-duration-formatter/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="ISO 8601 Duration Converter | Parse and Format Durations">
+<meta property="og:description" content="Convert ISO 8601 durations to weeks, days, hours, minutes, and seconds or build a copyable duration string. See calendar months and years separately. Works o…">
+<meta property="og:url" content="https://yyh12366.github.io/tools/datetime-duration-formatter/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="ISO 8601 Duration Converter | Parse and Format Durations">
+<meta name="twitter:description" content="Convert ISO 8601 durations to weeks, days, hours, minutes, and seconds or build a copyable duration string. See calendar months and years separately. Works o…">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<main>
+<header><span class="mark" aria-hidden="true">◷</span> Duration tools</header>
+<section class="hero">
+<h1>ISO 8601 <span>Duration Converter</span></h1>
+<p>Read an ISO 8601 duration in plain English, or enter time units to build a standard duration string.</p>
+</section>
+<div class="workspace">
+<section class="panel" aria-labelledby="converter">
+<h2 id="converter">Convert a duration</h2>
+<div class="modes" role="group" aria-label="Conversion direction">
+<button type="button" id="parse-mode" aria-pressed="true">ISO to units</button>
+<button type="button" id="build-mode" aria-pressed="false">Units to ISO</button>
+</div>
+<form id="parse-form" novalidate>
+<label for="iso">ISO 8601 duration</label>
+<input id="iso" value="P1DT2H" placeholder="P1DT2H" autocomplete="off" spellcheck="false" aria-describedby="syntax error">
+<p class="help" id="syntax">Use <code>T</code> before time units. <code>P1M</code> is one month and <code>PT1M</code> is one minute.</p>
+<p class="caption">Try an example</p>
+<div class="samples" id="samples">
+<button type="button">P2W</button><button type="button">P1DT2H</button><button type="button">PT0.5S</button><button type="button">P1M</button><button type="button">PT1M</button>
+</div>
+<button class="action">Convert duration</button>
+</form>
+<form id="build-form" novalidate hidden>
+<div class="parts" id="parts"></div>
+<p class="help" id="parts-help">Leave unused units blank. Use weeks on their own. The smallest entered unit can have a decimal.</p>
+<button class="action">Build ISO duration</button>
+</form>
+<p id="error" class="error" role="alert" hidden></p>
+</section>
+<section class="panel result" aria-labelledby="result-heading">
+<h2 id="result-heading">Conversion result</h2>
+<div id="result" aria-live="polite">
+<span class="caption">Standard ISO 8601</span>
+<div class="output"><code id="standard"></code><button type="button" id="copy">Copy</button></div>
+<dl class="details">
+<div class="wide"><dt>Human-readable duration</dt><dd id="readable"></dd></div>
+<div><dt>Calendar components</dt><dd id="calendar"></dd></div>
+<div><dt id="seconds-label">Total seconds</dt><dd id="seconds"></dd></div>
+</dl>
+<p id="calendar-note" class="note" hidden>To convert years or months to seconds, you need a reference date.</p>
+</div>
+<p id="empty" class="note" hidden>Submit a duration to see the result.</p>
+<p id="copy-status" class="status" role="status"></p>
+</section>
+</div>
+<footer><p>Fixed-unit convention: 1 week = 604,800 seconds, 1 day = 86,400 seconds, 1 hour = 3,600 seconds, and 1 minute = 60 seconds.</p></footer>
+</main>
+<script>
+'use strict';
+const get = id => document.getElementById(id);
+const units = [
+  ['year', 'Y', null], ['month', 'M', null], ['week', 'W', 604800n],
+  ['day', 'D', 86400n], ['hour', 'H', 3600n], ['minute', 'M', 60n], ['second', 'S', 1n]
+];
+const decimal = /^\d+(?:[.,]\d+)?$/;
+function normalize(number) {
+  const [integer, fraction = ''] = number.replace(',', '.').split('.');
+  const cleanFraction = fraction.replace(/0+$/, '');
+  const cleanInteger = integer.replace(/^0+(?=\d)/, '');
+  return cleanFraction ? cleanInteger + '.' + cleanFraction : cleanInteger;
+}
+function parse(raw) {
+  const value = raw.trim();
+  const offset = raw.length - raw.trimStart().length;
+  const fail = (index, message) => {
+    const at = offset + index;
+    throw { field: get('iso'), start: at, end: at + 1, message: 'Character ' + (at + 1) + ': ' + message };
+  };
+  if (value[0] !== 'P') fail(0, 'Start the duration with uppercase P.');
+  const parts = [];
+  let position = 1;
+  let time = false;
+  while (position < value.length) {
+    if (value[position] === 'T' && !time) {
+      time = true;
+      position++;
+      if (position === value.length) fail(position, 'Enter a time component after T.');
+    }
+    const match = /^\d+(?:[.,]\d+)?/.exec(value.slice(position));
+    if (!match) fail(position, 'Expected a number.');
+    const number = match[0];
+    const unitAt = position + number.length;
+    const index = units.findIndex((unit, i) => (i >= 4) === time && unit[1] === value[unitAt]);
+    if (index < 0) fail(unitAt, time ? 'Expected H, M, or S after the number.' : 'Expected Y, M, W, or D after the number.');
+    const previous = parts.at(-1);
+    if (previous && (index === 2 || previous.index === 2)) fail(position, 'Weeks must appear on their own.');
+    if (previous && index <= previous.index) fail(unitAt, 'Units must be unique and in descending order.');
+    if (previous && previous.fractional) fail(position, 'Only the smallest unit may have a decimal.');
+    parts.push({index, amount: normalize(number), fractional: /[.,]/.test(number)});
+    position = unitAt + 1;
+  }
+  if (!parts.length) fail(position, 'Enter at least one duration component.');
+  return parts;
+}
+function build() {
+  const parts = [];
+  for (let index = 2; index < units.length; index++) {
+    const field = get('unit-' + index);
+    const number = field.value.trim();
+    if (!number) continue;
+    const name = units[index][0];
+    if (!decimal.test(number)) throw {field, message: 'Enter a nonnegative number for ' + name + 's, such as 2 or 0.5.'};
+    const previous = parts.at(-1);
+    if (previous && previous.index === 2) throw {field, message: 'Enter weeks on their own.'};
+    if (previous && previous.fractional) throw {field, message: 'Only the smallest unit may have a decimal.'};
+    parts.push({index, amount: normalize(number), fractional: /[.,]/.test(number)});
+  }
+  if (!parts.length) throw {field: get('unit-2'), message: 'Enter at least one unit. Use 0 seconds for a zero duration.'};
+  return parts;
+}
+function format(parts) {
+  let date = '', time = '';
+  for (const {index, amount} of parts) {
+    const component = amount + units[index][1];
+    if (index < 4) date += component;
+    else time += component;
+  }
+  return 'P' + date + (time ? 'T' + time : '');
+}
+function fixedSeconds(parts) {
+  const scale = Math.max(0, ...parts.map(({amount}) => (amount.split('.')[1] || '').length));
+  let total = 0n;
+  for (const {index, amount} of parts) {
+    const [whole, fraction = ''] = amount.split('.');
+    total += BigInt(whole + fraction.padEnd(scale, '0')) * units[index][2];
+  }
+  const digits = total.toString().padStart(scale + 1, '0');
+  return scale ? normalize(digits.slice(0, -scale) + '.' + digits.slice(-scale)) : digits;
+}
+function read(parts) {
+  return parts.map(({index, amount}) => amount + ' ' + units[index][0] + (amount === '1' ? '' : 's')).join(', ');
+}
+let invalidField;
+let focusVersion = 0;
+function convert(method, focusError = false) {
+  focusVersion++;
+  invalidField?.removeAttribute('aria-invalid');
+  get('error').hidden = true;
+  get('copy-status').textContent = '';
+  try {
+    const parts = method();
+    const calendar = parts.filter(({index}) => index < 2);
+    const fixed = parts.filter(({index}) => index >= 2);
+    get('standard').textContent = format(parts);
+    get('readable').textContent = read(parts);
+    get('calendar').textContent = calendar.length ? read(calendar) : 'None';
+    get('seconds-label').textContent = calendar.length ? 'Fixed-unit seconds' : 'Total seconds';
+    get('seconds').textContent = fixed.length ? fixedSeconds(fixed) : '—';
+    get('calendar-note').hidden = !calendar.length;
+    get('result').hidden = false;
+    get('empty').hidden = true;
+  } catch (error) {
+    if (!error.field) throw error;
+    invalidField = error.field;
+    invalidField.setAttribute('aria-invalid', 'true');
+    get('error').textContent = error.message;
+    get('error').hidden = false;
+    get('result').hidden = true;
+    get('empty').hidden = false;
+    if (focusError) {
+      invalidField.focus();
+      if (error.start !== undefined) invalidField.setSelectionRange(error.start, error.end);
+    }
+  }
+}
+const parseInput = () => parse(get('iso').value);
+for (let index = 2; index < units.length; index++) {
+  const label = document.createElement('label');
+  const name = units[index][0] + 's';
+  label.textContent = name[0].toUpperCase() + name.slice(1);
+  const input = document.createElement('input');
+  input.id = 'unit-' + index;
+  input.inputMode = 'decimal';
+  input.autocomplete = 'off';
+  input.setAttribute('aria-describedby', 'parts-help error');
+  label.append(input);
+  get('parts').append(label);
+}
+function selectMode(isParse) {
+  get('parse-mode').setAttribute('aria-pressed', String(isParse));
+  get('build-mode').setAttribute('aria-pressed', String(!isParse));
+  get('parse-form').hidden = !isParse;
+  get('build-form').hidden = isParse;
+  if (isParse) convert(parseInput);
+  else if ([...get('parts').querySelectorAll('input')].some(input => input.value.trim())) convert(build);
+  else {
+    focusVersion++;
+    invalidField?.removeAttribute('aria-invalid');
+    get('error').hidden = true;
+    get('copy-status').textContent = '';
+    get('result').hidden = true;
+    get('empty').hidden = false;
+  }
+}
+get('parse-mode').onclick = () => selectMode(true);
+get('build-mode').onclick = () => selectMode(false);
+get('parse-form').onsubmit = event => { event.preventDefault(); convert(parseInput, true); };
+get('build-form').onsubmit = event => { event.preventDefault(); convert(build, true); };
+get('samples').onclick = event => {
+  if (event.target.tagName !== 'BUTTON') return;
+  get('iso').value = event.target.textContent;
+  convert(parseInput);
+};
+get('copy').onclick = async () => {
+  const value = get('standard').textContent;
+  const version = focusVersion;
+  try {
+    await navigator.clipboard.writeText(value);
+  } catch {
+    if (version !== focusVersion) return;
+    const range = document.createRange();
+    range.selectNodeContents(get('standard'));
+    const selection = window.getSelection();
+    selection.removeAllRanges();
+    selection.addRange(range);
+    let copied = false;
+    try { copied = document.execCommand('copy'); } catch {}
+    get('copy-status').textContent = copied ? 'Copied.' : 'Selected. Use your device’s Copy command.';
+    return;
+  }
+  if (version === focusVersion) get('copy-status').textContent = 'Copied.';
+};
+convert(parseInput);
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/container-probe-timeline/"><span class="ghub-tag">Tools</span><span>Kubernetes 探针时序模拟器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/annual-review-impact-calculator/"><span class="ghub-tag">Tools</span><span>年终总结成果量化计算器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/ev-charging-cost-calculator/"><span class="ghub-tag">Tools</span><span>新能源车充电费用与每公里成本计算器</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>

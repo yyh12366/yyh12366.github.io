@@ -1,0 +1,390 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Parse HTTP Link response headers online or offline. Inspect targets, rel values, parameters, and prev/next pagination in source order, and copy structured JSON.">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; form-action 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>HTTP Link Header Parser — Inspect Pagination &amp; Copy JSON</title>
+<style>
+  :root{color-scheme:light;--paper:#f7f4ed;--panel:#fffcf6;--ink:#20241e;--mute:#5e6257;--line:#d9d6cb;--accent:#ffbb88;--dark:#252a23;--mono:ui-monospace,SFMono-Regular,Consolas,monospace}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.55 system-ui,sans-serif}
+  .shell{width:min(1160px,calc(100% - 64px));margin:auto}
+  header{border-bottom:1px solid var(--line)}
+  .bar{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:67px}
+  .brand{display:flex;align-items:center;gap:10px;font-weight:750}
+  .mark{display:grid;place-items:center;width:32px;height:32px;border-radius:8px;background:var(--dark);color:var(--accent);font:700 13px var(--mono)}
+  .offline{display:flex;align-items:center;gap:8px;color:var(--mute);font:12px var(--mono)}
+  .offline::before{content:"";height:7px;width:7px;border-radius:50%;background:#4b7952}
+  main{padding:53px 0 48px}
+  .hero{padding:0 0 35px}
+  .eyebrow{font:700 12px var(--mono);letter-spacing:.13em;text-transform:uppercase;color:#854421}
+  h1{font-size:clamp(34px,5.8vw,72px);line-height:1.05;letter-spacing:-.06em;margin:12px 0 15px}
+  .hero p{color:var(--mute);margin:0;font-size:17px;max-width:64ch}
+  .workspace{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.08fr);gap:20px;align-items:start}
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:18px;overflow:hidden}
+  .panel-head{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:15px 20px;border-bottom:1px solid var(--line)}
+  h2{font-size:17px;line-height:1.2;margin:0;letter-spacing:-.02em}
+  .panel-body{padding:20px}
+  .source{background:var(--dark);color:#fcf8ee;border-color:var(--dark)}
+  .source .panel-head{border-color:#454c41}
+  textarea{display:block;width:100%;min-height:210px;resize:vertical;background:#191d17;color:#f6f2e8;border:1px solid #525a4e;border-radius:9px;padding:14px;font:14px/1.65 var(--mono)}
+  textarea::placeholder{color:#aab3a5}
+  button{font:650 13px system-ui,sans-serif;min-height:38px;border-radius:8px;padding:7px 12px;cursor:pointer;border:1px solid var(--line);background:transparent;color:inherit}
+  button:hover:not(:disabled){background:#eae5d9}
+  .source button{border-color:#626a5e;color:#fcf8ee}
+  .source button:hover{background:#414a3c}
+  .source .primary{background:var(--accent);border-color:var(--accent);color:#231c15;padding-inline:18px}
+  .source .primary:hover{background:#ffd2af}
+  button:disabled{opacity:.5;cursor:default}
+  :focus-visible{outline:2px solid #b45c32;outline-offset:3px}
+  .source :focus-visible{outline-color:var(--accent)}
+  .actions{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin-top:14px}
+  .hint{font-size:13px;color:#bec6ba;margin:12px 0 0}
+  .notice{font-size:13px;color:var(--mute);margin:0}
+  .notice:empty{display:none}
+  .notice.error{padding:12px;background:#f9e5dc;border-radius:8px;color:#792e1b;overflow-wrap:anywhere}
+  .results{list-style:none;padding:0;margin:0;display:grid;gap:10px}
+  .notice:not(:empty)+.results:not(:empty){margin-top:12px}
+  .card{border:1px solid var(--line);border-radius:11px;padding:13px 14px;min-width:0}
+  .card-top{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+  .order{font:12px var(--mono);color:var(--mute);margin-right:4px}
+  .chip{padding:2px 8px;border-radius:6px;background:#eeeae0;font:12px/1.5 var(--mono);overflow-wrap:anywhere;max-width:100%}
+  .chip.page{background:#ffdfc5;color:#6b3215}
+  .target{display:block;font:13px/1.5 var(--mono);overflow-wrap:anywhere;white-space:pre-wrap;margin-top:8px}
+  .params{margin:9px 0 0;display:grid;grid-template-columns:minmax(0,max-content) minmax(0,1fr);gap:3px 10px;font:12px/1.5 var(--mono);overflow-wrap:anywhere}
+  .params dt{color:var(--mute);max-width:100px}
+  .params dd{margin:0;white-space:pre-wrap}
+  .pagination{margin-top:20px;border:1px solid var(--line);border-radius:14px;padding:16px 20px}
+  .pagination p{margin:8px 0 0}
+  .chain{margin-top:13px;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:10px}
+  .step{min-width:0;background:var(--panel);border:1px solid var(--line);border-radius:9px;padding:10px 12px}
+  .step strong{font-size:13px}
+  .step .target{margin-top:4px}
+  .current{text-align:center;background:#f1ece1}
+  .arrow{color:#854421;text-align:center}
+  footer{border-top:1px solid var(--line);padding:18px 0;color:var(--mute);font-size:13px}
+  @media(max-width:760px){.shell{width:calc(100% - 32px)}main{padding-top:34px}.hero{padding-bottom:25px}.workspace{grid-template-columns:minmax(0,1fr)}}
+  @media(max-width:460px){.chain{grid-template-columns:minmax(0,1fr)}.arrow{transform:rotate(90deg)}.panel-body,.panel-head{padding-inline:14px}.offline{font-size:11px}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/http-link-header-parser/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="HTTP Link Header Parser — Inspect Pagination &amp; Copy JSON">
+<meta property="og:description" content="Parse HTTP Link response headers online or offline. Inspect targets, rel values, parameters, and prev/next pagination in source order, and copy structured JSON.">
+<meta property="og:url" content="https://yyh12366.github.io/tools/http-link-header-parser/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="HTTP Link Header Parser — Inspect Pagination &amp; Copy JSON">
+<meta name="twitter:description" content="Parse HTTP Link response headers online or offline. Inspect targets, rel values, parameters, and prev/next pagination in source order, and copy structured JSON.">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<header><div class="shell bar"><div class="brand"><span class="mark" aria-hidden="true">&lt;&gt;</span> Link Header Parser</div><span class="offline">Runs offline</span></div></header>
+<main class="shell">
+  <div class="hero">
+    <div class="eyebrow">HTTP response headers</div>
+    <h1>HTTP Link Header Parser</h1>
+    <p>Decode Link headers into ordered targets, relations, and parameters. Trace pagination and copy the result as JSON.</p>
+  </div>
+  <div class="workspace">
+    <form id="form" class="panel source">
+      <div class="panel-head"><h2><label for="source">Link header input</label></h2><button id="sample" type="button">Load example</button></div>
+      <div class="panel-body">
+        <textarea id="source" spellcheck="false" autocomplete="off" autocapitalize="off" aria-describedby="input-hint" placeholder="Link: &lt;/items?page=2&gt;; rel=next"></textarea>
+        <div class="actions"><button class="primary" type="submit">Parse header</button><button id="clear" type="button">Clear</button></div>
+        <p class="hint" id="input-hint">Paste a Link header or its field value.</p>
+      </div>
+    </form>
+    <section class="panel" aria-labelledby="result-title">
+      <div class="panel-head"><h2 id="result-title">Parsed links</h2><button id="copy" type="button" disabled>Copy JSON</button></div>
+      <div class="panel-body">
+        <p id="notice" class="notice" role="status"></p>
+        <ol id="results" class="results"></ol>
+      </div>
+    </section>
+  </div>
+  <section class="pagination" aria-labelledby="pagination-title">
+    <h2 id="pagination-title">Pagination</h2>
+    <p id="chain-note" class="notice"></p>
+    <div id="chain"></div>
+  </section>
+</main>
+<footer><div class="shell">Parsing happens in your browser. Link targets are displayed as text.</div></footer>
+<script>
+"use strict";
+
+function parseLinkHeader(source) {
+  const links = [];
+  const token = /[!#$%&'*+.^_`|~0-9A-Za-z-]/;
+  let index = 0;
+
+  function spaces() {
+    while (source[index] === " " || source[index] === "\t") index++;
+  }
+
+  function fail(message, position = index) {
+    const lines = source.slice(0, position).split(/\r\n|\r|\n/);
+    throw new SyntaxError(`Line ${lines.length}, column ${lines.at(-1).length + 1}: ${message}`);
+  }
+
+  function readToken() {
+    const start = index;
+    while (index < source.length && token.test(source[index])) index++;
+    return source.slice(start, index);
+  }
+
+  function readValue() {
+    if (source[index] !== '"') {
+      const value = readToken();
+      if (!value) fail("Expected a token or quoted parameter value.");
+      return value;
+    }
+    const start = index++;
+    let value = "";
+    while (index < source.length && !/[\r\n]/.test(source[index])) {
+      const char = source[index++];
+      if (char === '"') return value;
+      if (char === "\\") {
+        if (index === source.length || /[\r\n]/.test(source[index])) break;
+        value += source[index++];
+      } else {
+        value += char;
+      }
+    }
+    fail("Unclosed quoted parameter value.", start);
+  }
+
+  function readLink() {
+    if (source[index] !== "<") fail("Expected a link target starting with <.");
+    const start = index++;
+    while (index < source.length && !/[>\r\n]/.test(source[index])) {
+      if (source[index] === "<") fail("Unexpected < inside the link target.");
+      index++;
+    }
+    if (source[index] !== ">") fail("Unclosed link target. Expected >.", start);
+    const target = source.slice(start + 1, index++);
+    const parameters = [];
+    spaces();
+    while (source[index] === ";") {
+      index++;
+      spaces();
+      const name = readToken();
+      if (!name) fail("Expected a parameter name after ;.");
+      spaces();
+      let value = null;
+      if (source[index] === "=") {
+        index++;
+        spaces();
+        value = readValue();
+        spaces();
+      }
+      parameters.push({ name, value });
+    }
+    const relation = parameters.find(({ name }) => name.toLowerCase() === "rel");
+    const rel = relation?.value?.split(/[ \t]+/).filter(Boolean) ?? [];
+    return { order: links.length + 1, target, rel, parameters };
+  }
+
+  while (index < source.length) {
+    spaces();
+    if (source.slice(index, index + 5).toLowerCase() === "link:") {
+      index += 5;
+      spaces();
+    }
+    while (index < source.length && !/[\r\n]/.test(source[index])) {
+      if (source[index] === ",") {
+        index++;
+        spaces();
+        continue;
+      }
+      links.push(readLink());
+      if (index < source.length && !/[,\r\n]/.test(source[index])) {
+        fail("Expected ; before a parameter or , between links.");
+      }
+    }
+    if (source[index] === "\r") index++;
+    if (source[index] === "\n") index++;
+  }
+  return links;
+}
+
+const example = 'Link: </items?page=1>; rel="prev"; title="Page 1, earlier; archived",\n      </items?page=3>; rel="next alternate"; type="application/json",\n      </items/a,b>; rel="item"; hreflang=en';
+const byId = id => document.getElementById(id);
+const source = byId("source");
+const notice = byId("notice");
+const results = byId("results");
+const chain = byId("chain");
+const chainNote = byId("chain-note");
+const copy = byId("copy");
+let json = "";
+
+function element(tag, className, content = "") {
+  const node = document.createElement(tag);
+  node.className = className;
+  node.textContent = content;
+  return node;
+}
+
+function renderCard(link) {
+  const card = element("li", "card");
+  const top = element("div", "card-top");
+  top.append(element("span", "order", `#${link.order}`));
+  for (const rel of link.rel.length ? link.rel : ["No rel"]) {
+    const page = ["prev", "next"].includes(rel.toLowerCase());
+    top.append(element("span", page ? "chip page" : "chip", rel));
+  }
+  card.append(top, element("code", "target", link.target || "(empty target)"));
+  if (link.parameters.length) {
+    const params = element("dl", "params");
+    for (const { name, value } of link.parameters) {
+      params.append(element("dt", "", name), element("dd", "", value === null ? "(flag)" : value || '""'));
+    }
+    card.append(params);
+  }
+  return card;
+}
+
+function renderPagination(links) {
+  const forRelation = name => links.filter(link => link.rel.some(rel => rel.toLowerCase() === name));
+  const prev = forRelation("prev");
+  const next = forRelation("next");
+  if (!prev.length && !next.length) {
+    chainNote.textContent = "No prev or next relations.";
+    return;
+  }
+
+  function step(label, matches) {
+    const card = element("div", "step");
+    card.append(element("strong", "", label));
+    for (const { target, order } of matches) {
+      card.append(element("code", "target", `#${order}  ${target || "(empty target)"}`));
+    }
+    if (!matches.length) card.append(element("div", "notice", "No link"));
+    return card;
+  }
+
+  const row = element("div", "chain");
+  const arrows = ["→", "→"].map(char => {
+    const arrow = element("span", "arrow", char);
+    arrow.setAttribute("aria-hidden", "true");
+    return arrow;
+  });
+  row.append(step("Previous · prev", prev), arrows[0], element("div", "step current", "Current response"),
+    arrows[1], step("Next · next", next));
+  chain.append(row);
+}
+
+function reset(message) {
+  json = "";
+  results.replaceChildren();
+  chain.replaceChildren();
+  chainNote.textContent = "Parse a header to trace pagination.";
+  copy.disabled = true;
+  notice.className = "notice";
+  notice.textContent = message;
+}
+
+function parse() {
+  reset("No links found. Paste a Link header or load the example.");
+  try {
+    const links = parseLinkHeader(source.value);
+    if (!links.length) return;
+    for (const link of links) results.append(renderCard(link));
+    chainNote.textContent = "";
+    renderPagination(links);
+    json = JSON.stringify(links, null, 2);
+    copy.disabled = false;
+    notice.textContent = `${links.length} ${links.length === 1 ? "link" : "links"} in header order.`;
+  } catch (error) {
+    notice.className = "notice error";
+    notice.textContent = error.message;
+  }
+}
+
+function loadExample() {
+  source.value = example;
+  parse();
+}
+
+byId("form").addEventListener("submit", event => {
+  event.preventDefault();
+  parse();
+});
+byId("sample").addEventListener("click", loadExample);
+byId("clear").addEventListener("click", () => {
+  source.value = "";
+  reset("Paste a Link header or load the example.");
+  source.focus();
+});
+source.addEventListener("input", () => reset("Select Parse header to update the results."));
+
+copy.addEventListener("click", async () => {
+  const output = json;
+  try {
+    await navigator.clipboard.writeText(output);
+  } catch {
+    const field = element("textarea", "", output);
+    field.readOnly = true;
+    field.setAttribute("aria-label", "Structured JSON");
+    notice.after(field);
+    field.select();
+    let copied = false;
+    try {
+      copied = document.execCommand("copy");
+    } catch {
+      // Leave the selected JSON available for manual copying.
+    }
+    if (!copied) {
+      notice.textContent = "JSON selected. Use your browser’s copy command.";
+      field.addEventListener("blur", () => field.remove(), { once: true });
+      return;
+    }
+    field.remove();
+    copy.focus();
+  }
+  if (json === output) notice.textContent = "JSON copied.";
+});
+
+loadExample();
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/web-performance-budget/"><span class="ghub-tag">Tools</span><span>网页加载体积预算计算器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/rate-limit-window-simulator/"><span class="ghub-tag">Tools</span><span>Redis 固定窗口与滑动窗口限流模拟器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/hono-route-match-tester/"><span class="ghub-tag">Tools</span><span>Hono 路由匹配与注册顺序测试器</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>
