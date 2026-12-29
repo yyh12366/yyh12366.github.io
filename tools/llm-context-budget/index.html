@@ -1,0 +1,291 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LLM Context Window Calculator | Plan Your Token Budget</title>
+<meta name="description" content="Calculate your LLM context window budget. Compare token counts for system prompts, chat history, retrieval and tools, reserve output tokens, and see how much input fits.">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<style>
+:root{color-scheme:light;--paper:#f5f4ed;--ink:#182e29;--muted:#52655e;--line:#d7ded4;--green:#16483a;--lime:#d8ef99;--white:#fffefa}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.5 system-ui,sans-serif}
+.wrap{width:min(1100px,calc(100% - 48px));margin:auto}
+header{border-bottom:1px solid var(--line)}
+header .wrap{min-height:68px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:750;letter-spacing:-.025em}
+.mark{width:31px;height:31px;border-radius:8px;display:grid;place-items:center;background:var(--green);color:var(--lime);font:700 16px monospace}
+.offline,.eyebrow,legend,.unit,.metric-label{font:650 11px/1.4 ui-monospace,monospace;letter-spacing:.09em;text-transform:uppercase}
+.offline{color:var(--muted);display:flex;align-items:center;gap:8px}
+.offline:before{content:"";width:7px;height:7px;background:#478b63;border-radius:50%}
+.hero{padding:46px 0 33px}
+.eyebrow{color:var(--green);margin:0 0 11px}
+h1,h2,p{margin:0}
+h1{font:400 clamp(39px,6vw,76px)/.99 Georgia,serif;letter-spacing:-.055em}
+.hero p:last-child{margin-top:16px;color:var(--muted);max-width:590px}
+.workspace{display:grid;grid-template-columns:minmax(0,.94fr) minmax(0,1.06fr);gap:20px;align-items:start}
+.card{background:var(--white);border:1px solid var(--line);border-radius:19px;overflow:hidden}
+.panel{padding:24px}
+h2{font-size:22px;letter-spacing:-.045em;line-height:1.2}
+.sub{margin-top:5px;color:var(--muted);font-size:13px}
+fieldset{border:0;padding:0;margin:15px 0 0;min-width:0}
+legend{padding:0;color:var(--muted);margin-bottom:4px}
+.field{display:grid;grid-template-columns:minmax(0,1fr) minmax(118px,41%);gap:10px;align-items:center;min-height:43px}
+label{font-weight:600;font-size:13px}
+.control{position:relative}
+input{width:100%;height:35px;border:1px solid #cbd7ca;border-radius:7px;background:#f8f9f3;color:var(--ink);padding:0 39px 0 8px;text-align:right;font:650 14px ui-monospace,monospace}
+.unit{position:absolute;right:8px;top:11px;color:var(--muted);pointer-events:none;font-size:9px}
+input[aria-invalid="true"]{border-color:#aa432d;background:#fff1eb}
+:focus-visible{outline:2px solid #368568;outline-offset:3px}
+#error{color:#9a3528;font-size:13px;margin-top:8px}
+.summary{background:var(--green);color:#fffdf0;padding:24px}
+.summary .sub{color:#d0e3d6}
+.topline{display:flex;justify-content:space-between;gap:12px;align-items:start}
+#status{border:1px solid #86aa87;border-radius:99px;padding:5px 9px;color:var(--lime);font-size:11px;font-weight:700;text-align:center}
+#status[data-over="true"]{color:#ffcfbb;border-color:#f4af94}
+.metric-label{margin-top:24px;color:#d0e3d6}
+.big{display:block;color:var(--lime);font:400 clamp(36px,5vw,61px)/1.08 Georgia,serif;letter-spacing:-.045em;overflow-wrap:anywhere}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;border-top:1px solid #557b6d;margin-top:16px;padding-top:12px}
+.stats span{display:block;color:#d0e3d6;font-size:11px}
+.stats strong{display:block;font-size:16px;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.chart-head{display:flex;justify-content:space-between;gap:12px;align-items:center}
+.chart-head h3{font-size:14px;margin:0}
+#ratio{font:650 11px ui-monospace,monospace;text-align:right;overflow-wrap:anywhere}
+.bar{display:flex;gap:0;height:16px;background:#e8ece5;border-radius:5px;overflow:hidden;margin:13px 0}
+.bar span{height:100%;flex:none}
+.legend{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px 16px}
+.legend li{display:grid;grid-template-columns:8px minmax(0,1fr);gap:0 7px;align-items:baseline;font-size:12px;color:var(--muted)}
+.key{height:8px;width:8px;border-radius:2px}
+.legend strong{grid-column:2;color:var(--ink);font-size:12px;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.actions{margin-top:17px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+button{cursor:pointer;border:0;border-radius:8px;background:var(--lime);color:var(--ink);font:700 13px system-ui,sans-serif;padding:10px 14px}
+button:hover{background:#c9e589}
+button:disabled{opacity:.55;cursor:default}
+#feedback{font-size:12px;color:var(--muted)}
+textarea{width:100%;min-height:130px;margin-top:12px}
+footer{color:var(--muted);font-size:12px;padding:20px 0 32px}
+@media(max-width:720px){.wrap{width:calc(100% - 28px)}.workspace{grid-template-columns:minmax(0,1fr)}.hero{padding:32px 0 25px}.panel,.summary{padding:18px}.offline{letter-spacing:0}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/llm-context-budget/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="LLM Context Window Calculator | Plan Your Token Budget">
+<meta property="og:description" content="Calculate your LLM context window budget. Compare token counts for system prompts, chat history, retrieval and tools, reserve output tokens, and see how much…">
+<meta property="og:url" content="https://yyh12366.github.io/tools/llm-context-budget/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="LLM Context Window Calculator | Plan Your Token Budget">
+<meta name="twitter:description" content="Calculate your LLM context window budget. Compare token counts for system prompts, chat history, retrieval and tools, reserve output tokens, and see how much…">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<header><div class="wrap"><div class="brand"><span class="mark" aria-hidden="true">[ ]</span> Context Budget</div><span class="offline">Runs offline</span></div></header>
+<main class="wrap">
+<section class="hero" aria-labelledby="title">
+<p class="eyebrow">Token planning</p>
+<h1 id="title">LLM Context Window<br> Calculator</h1>
+<p>See how much room your prompts, history, retrieval and tools leave after you reserve tokens for the model’s reply.</p>
+</section>
+<div class="workspace">
+<section class="card panel" aria-labelledby="inputs-title">
+<h2 id="inputs-title">Configure your budget</h2>
+<p class="sub" id="input-help">Enter whole token counts from your model or tokenizer.</p>
+<fieldset><legend>Context limit</legend><div class="field"><label for="limit">Context window</label><div class="control"><input id="limit" inputmode="numeric" value="32768" aria-describedby="input-help error"><span class="unit" aria-hidden="true">tok</span></div></div></fieldset>
+<fieldset><legend>Input tokens</legend>
+<div class="field"><label for="system">System prompt</label><div class="control"><input id="system" inputmode="numeric" value="1200" aria-describedby="input-help error"><span class="unit" aria-hidden="true">tok</span></div></div>
+<div class="field"><label for="history">Message history</label><div class="control"><input id="history" inputmode="numeric" value="8400" aria-describedby="input-help error"><span class="unit" aria-hidden="true">tok</span></div></div>
+<div class="field"><label for="retrieval">Retrieved snippets</label><div class="control"><input id="retrieval" inputmode="numeric" value="6000" aria-describedby="input-help error"><span class="unit" aria-hidden="true">tok</span></div></div>
+<div class="field"><label for="tools">Tool definitions</label><div class="control"><input id="tools" inputmode="numeric" value="2000" aria-describedby="input-help error"><span class="unit" aria-hidden="true">tok</span></div></div>
+</fieldset>
+<fieldset><legend>Reserved tokens</legend>
+<div class="field"><label for="output">Output reserve</label><div class="control"><input id="output" inputmode="numeric" value="4000" aria-describedby="input-help error"><span class="unit" aria-hidden="true">tok</span></div></div>
+<div class="field"><label for="margin">Safety margin</label><div class="control"><input id="margin" inputmode="numeric" value="1000" aria-describedby="input-help error"><span class="unit" aria-hidden="true">tok</span></div></div>
+</fieldset>
+<p id="error" role="status" hidden></p>
+</section>
+<section class="card" aria-labelledby="results-title">
+<div class="summary">
+<div class="topline"><h2 id="results-title">Budget overview</h2><span id="status" role="status">Within limit</span></div>
+<p class="metric-label">Remaining input tokens</p>
+<strong class="big" id="remaining">10,168</strong>
+<p class="sub">Room for more input after your reserves and current input.</p>
+<div class="stats">
+<div><span>Input allowance</span><strong id="allowance"></strong></div>
+<div><span>Total allocated</span><strong id="allocated"></strong></div>
+<div><span>Over by</span><strong id="over"></strong></div>
+</div>
+</div>
+<div class="panel">
+<div class="chart-head"><h3>Token breakdown</h3><span id="ratio"></span></div>
+<div class="bar" id="bar" aria-hidden="true"></div>
+<ul class="legend" id="legend" aria-label="Token counts by category"></ul>
+<div class="actions"><button id="copy" type="button">Copy results <span aria-hidden="true">↗</span></button><span id="feedback" role="status"></span></div>
+<textarea id="manual" aria-label="Results to copy manually" readonly hidden></textarea>
+</div>
+</section>
+</div>
+</main>
+<footer class="wrap">Token counts vary by model. Include message formatting overhead in your counts or safety margin.</footer>
+<script>
+'use strict';
+const byId = id => document.getElementById(id);
+const categories = [
+  ['system', 'System prompt', '#6b9a86'],
+  ['history', 'Message history', '#246451'],
+  ['retrieval', 'Retrieved snippets', '#8ab256'],
+  ['tools', 'Tool definitions', '#e7bc68'],
+  ['output', 'Output reserve', '#a18bb4'],
+  ['margin', 'Safety margin', '#b87c64'],
+  ['remaining', 'Remaining input', '#e1e9dc']
+];
+const fields = ['limit', ...categories.slice(0, 6).map(([id]) => id)].map(byId);
+const format = value => value.toLocaleString('en-US');
+const nonnegative = value => value > 0n ? value : 0n;
+let report = '';
+let revision = 0;
+
+function update() {
+  revision++;
+  byId('feedback').textContent = '';
+  byId('manual').hidden = true;
+  const values = fields.map(field => {
+    const value = field.value.trim();
+    const valid = /^\d+$/.test(value) && (field.id !== 'limit' || /[1-9]/.test(value));
+    field.setAttribute('aria-invalid', String(!valid));
+    return valid ? BigInt(value) : null;
+  });
+  const invalid = values.includes(null);
+  byId('error').hidden = !invalid;
+  byId('error').textContent = invalid ? 'Use a positive whole number for the window and nonnegative whole numbers for token counts.' : '';
+  byId('copy').disabled = invalid;
+  const chart = byId('bar');
+  const legend = byId('legend');
+  chart.replaceChildren();
+  legend.replaceChildren();
+  const status = byId('status');
+  status.dataset.over = 'false';
+  if (invalid) {
+    for (const id of ['remaining', 'allowance', 'allocated', 'over', 'ratio']) byId(id).textContent = '—';
+    status.textContent = 'Check inputs';
+    report = '';
+    return;
+  }
+  const [limit, system, history, retrieval, tools, output, margin] = values;
+  const reserved = output + margin;
+  const allocated = system + history + retrieval + tools + reserved;
+  const allowance = nonnegative(limit - reserved);
+  const remaining = nonnegative(limit - allocated);
+  const over = nonnegative(allocated - limit);
+  status.dataset.over = String(over > 0n);
+  status.textContent = reserved > limit ? 'Reserves exceed limit' : over > 0n ? 'Over limit' : remaining === 0n ? 'Exactly full' : 'Within limit';
+  for (const [id, value] of Object.entries({ remaining, allowance, allocated, over })) byId(id).textContent = format(value);
+  const scale = allocated > limit ? allocated : limit;
+  byId('ratio').textContent = format(allocated * 1000n / limit / 10n) + '.' + (allocated * 1000n / limit % 10n) + '% of window';
+  const breakdown = [...values.slice(1), remaining];
+  let cumulative = 0n;
+  categories.forEach(([, label, color], index) => {
+    const count = breakdown[index];
+    const start = cumulative * 10000n / scale;
+    cumulative += count;
+    const end = cumulative * 10000n / scale;
+    const segment = document.createElement('span');
+    segment.style.width = Number(end - start) / 100 + '%';
+    segment.style.backgroundColor = color;
+    chart.append(segment);
+    const item = document.createElement('li');
+    const key = document.createElement('span');
+    key.className = 'key';
+    key.style.backgroundColor = color;
+    key.setAttribute('aria-hidden', 'true');
+    const number = document.createElement('strong');
+    number.textContent = format(count);
+    item.append(key, label, number);
+    legend.append(item);
+  });
+  report = [
+    'LLM Context Window Budget',
+    'Context window: ' + format(limit) + ' tokens',
+    ...categories.slice(0, 6).map(([, label], index) => label + ': ' + format(breakdown[index]) + ' tokens'),
+    'Input allowance: ' + format(allowance) + ' tokens',
+    'Total allocated: ' + format(allocated) + ' tokens',
+    'Remaining input: ' + format(remaining) + ' tokens',
+    'Over by: ' + format(over) + ' tokens',
+    'Status: ' + status.textContent
+  ].join('\n');
+}
+
+function copyLocally(text) {
+  const area = byId('manual');
+  area.value = text;
+  area.hidden = false;
+  area.select();
+  let copied = false;
+  try {
+    copied = document.execCommand('copy');
+  } catch {
+    copied = false;
+  }
+  area.hidden = copied;
+  if (copied) byId('copy').focus();
+  return copied;
+}
+
+byId('copy').addEventListener('click', async () => {
+  const text = report;
+  const version = revision;
+  let copied = false;
+  if (navigator.clipboard?.writeText) {
+    try {
+      await navigator.clipboard.writeText(text);
+      copied = true;
+    } catch {
+      copied = false;
+    }
+  }
+  if (version !== revision) return;
+  if (!copied) copied = copyLocally(text);
+  byId('feedback').textContent = copied ? 'Results copied.' : 'Select and copy the results below.';
+});
+
+fields.forEach(field => field.addEventListener('input', update));
+update();
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/title-length-preview/"><span class="ghub-tag">Tools</span><span>SEO标题长度检测器：字符计数与截断预览</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/c-struct-padding-calculator/"><span class="ghub-tag">Tools</span><span>C语言结构体大小计算器：对齐与填充</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/spring-boot-java-compatibility/"><span class="ghub-tag">Tools</span><span>Spring Boot与Java版本兼容性检查器</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>
