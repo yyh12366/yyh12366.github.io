@@ -1,0 +1,299 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="离线对照测试两种跨境远程桌面方案，比较连接成功率、操作延迟、断线恢复与总年成本，并复制脱敏摘要。">
+<title>跨境远程桌面体验与年成本对比工具</title>
+<style>
+:root{color-scheme:light;--ink:#162721;--muted:#52655b;--paper:#f3f4ed;--line:#d9e0d5;--green:#145641;--amber:#7c4516}*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.55 system-ui,sans-serif}
+main,.hero-inner{width:min(1120px,calc(100% - 32px));margin:auto}
+header{background:#102e25;color:#f4f7ee;border-bottom:5px solid #b8df93}
+.hero-inner{padding:34px 0 40px}.hero-top,.section-head,.actions,.round-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.hero-top{color:#d0e5cf;font-size:13px}.brand{font-weight:750;letter-spacing:.12em}.brand::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:#b8df93;margin-right:9px}
+h1{font-size:clamp(29px,5.2vw,56px);line-height:1.15;letter-spacing:-.055em;margin:22px 0 12px}h2,h3,p{margin:0}h2{font-size:22px}h3{font-size:17px}.hero-inner p{color:#d0e5cf}
+main{padding:20px 0 48px;display:grid;gap:16px}.panel,.plan{background:#fff;border:1px solid var(--line);border-radius:16px;padding:clamp(14px,2.4vw,24px)}.panel{box-shadow:0 6px 20px #18332108}.section-head{margin-bottom:12px}.note,.field-label{color:var(--muted);font-size:13px}.note{margin-top:6px}
+.checks,.fields,.plans{display:grid;gap:10px}.checks{grid-template-columns:repeat(4,minmax(0,1fr));margin:14px 0}.checks label{display:flex;align-items:center;gap:8px;background:#edf3ea;padding:9px;border-radius:8px}.checks input{accent-color:var(--green);width:17px;height:17px}
+.fields{grid-template-columns:repeat(auto-fit,minmax(min(100%,145px),1fr))}.fields label{display:grid;gap:4px;align-content:start;min-width:0}.plans{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}.plan{border-top:4px solid #4a8970}.plan:nth-child(2){border-top-color:#b87942}
+button,input,select,textarea{font:inherit}button{cursor:pointer;background:#ecf2e9;color:var(--green);border:1px solid #bdcfc2;border-radius:8px;padding:8px 12px;font-weight:650}button.primary{background:#b8df93;color:#142c1b;border-color:#b8df93}button.delete{padding:4px 8px;color:#774016;background:#fff6ec;border-color:#eedac7;font-size:13px}
+input[type=number],select,textarea{width:100%;min-width:0;border:1px solid #bfcac0;border-radius:8px;padding:7px;color:var(--ink);background:#fff}:focus-visible{outline:3px solid #568d43;outline-offset:2px}
+.plan-title{margin-bottom:12px}.metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:12px 0 18px}.metric{background:#f0f4ee;border-radius:8px;padding:9px;min-width:0}.metric strong{display:block;font-size:18px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}.state{font-size:12px;display:block}.pass{color:var(--green)}.fail{color:var(--amber)}.round{border-top:1px solid var(--line);padding:10px 0}.round-head{margin-bottom:8px}.round input:disabled{background:#eef0ed}.rounds:empty::before{content:"尚未录入轮次";color:var(--muted);font-size:13px;display:block;padding:8px 0}.status{color:var(--green);min-height:1.55em;margin-top:8px}.summary{margin-top:8px}textarea{min-height:140px;resize:vertical}
+@media(max-width:760px){.plans{grid-template-columns:1fr}}@media(max-width:460px){.checks{grid-template-columns:repeat(2,minmax(0,1fr))}.hero-inner{padding:24px 0}.hero-top{align-items:flex-start}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/remote-desktop-benchmark/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="跨境远程桌面体验与年成本对比工具">
+<meta property="og:description" content="离线对照测试两种跨境远程桌面方案，比较连接成功率、操作延迟、断线恢复与总年成本，并复制脱敏摘要。">
+<meta property="og:url" content="https://yyh12366.github.io/tools/remote-desktop-benchmark/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="跨境远程桌面体验与年成本对比工具">
+<meta name="twitter:description" content="离线对照测试两种跨境远程桌面方案，比较连接成功率、操作延迟、断线恢复与总年成本，并复制脱敏摘要。">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<header><div class="hero-inner">
+<div class="hero-top"><span class="brand">远程桌面测试台</span><div class="actions"><span>仅在页面内存处理</span><button type="button" id="example" class="primary">载入示例</button></div></div>
+<h1>跨境远程桌面体验与年成本对比</h1>
+<p>用同一套操作任务交替测试 A / B，再对照体验门槛和年度预算。</p>
+</div></header>
+<main>
+<section class="panel" aria-labelledby="setup-title">
+<h2 id="setup-title">测试条件</h2>
+<p class="note">每项确认两组条件一致后再勾选。按 A → B、B → A 交替测试，记录前核对实际连接方式与计划是否一致，例如直连或中继。</p>
+<div class="checks" id="checks">
+<label><input type="checkbox">相同设备</label><label><input type="checkbox">相同网络</label>
+<label><input type="checkbox">相同画质</label><label><input type="checkbox">相同操作任务</label>
+</div>
+<p id="check-status" class="note" role="status"></p>
+</section>
+<section class="panel" aria-labelledby="threshold-title">
+<div class="section-head"><h2 id="threshold-title">预算与体验门槛</h2></div>
+<div class="fields" id="thresholds"></div>
+<p class="note">金额统一使用同一币种。成功率至少达到门槛，各项耗时中位数和总年成本最多达到门槛。留空表示未设门槛。</p>
+</section>
+<section aria-labelledby="compare-title">
+<div class="section-head"><h2 id="compare-title">方案对照</h2></div>
+<p class="note">选了成功或失败才计入连接成功率。耗时只统计成功轮中对应项目的已填数值，空值表示缺测，0 是有效测量值。恢复耗时仅在测量断线恢复时填写。</p>
+<p class="note" style="margin-bottom:12px">总年成本 = 订阅年费 + 服务器年费 + 年维护工时 × 时薪。无费用的项目填 0。</p>
+<div class="plans" id="plans"></div>
+</section>
+<section class="panel" aria-labelledby="summary-title">
+<div class="section-head"><h2 id="summary-title">脱敏摘要</h2><button type="button" class="primary" id="copy">复制脱敏摘要</button></div>
+<p class="note">摘要包含条件确认、门槛和汇总指标。页面刷新后清空。</p>
+<p class="status" id="copy-status" role="status"></p>
+<div class="summary" id="copy-fallback" hidden><label for="summary-text">手动复制摘要</label><textarea id="summary-text" readonly></textarea></div>
+</section>
+</main>
+<script>
+'use strict';
+const find = id => document.getElementById(id);
+const checkboxes = [...find('checks').querySelectorAll('input')];
+const thresholdFields = [
+  ['budget', '年度预算', null],
+  ['rate', '最低成功率（%）', 100],
+  ['ready', '首次可操作上限（秒）', null],
+  ['lag', '输入反馈上限（毫秒）', null],
+  ['recovery', '断线恢复上限（秒）', null]
+];
+const timeFields = [
+  ['ready', '首次可操作（秒）'],
+  ['lag', '输入反馈（毫秒）'],
+  ['recovery', '断线恢复（秒）']
+];
+const costFields = [
+  ['subscription', '订阅年费'], ['server', '服务器年费'],
+  ['hours', '年度维护工时'], ['wage', '时薪']
+];
+const numberFields = (fields, prefix) => fields.map(([key, label, max]) =>
+  '<label><span class="field-label">' + label + '</span><input type="number" min="0" step="any" ' +
+  (max == null ? '' : 'max="' + max + '" ') + 'id="' + prefix + key + '" placeholder="—"></label>'
+).join('');
+find('thresholds').innerHTML = numberFields(thresholdFields, 'threshold-');
+
+const plans = ['A', 'B'].map(name => {
+  const card = document.createElement('article');
+  card.className = 'plan';
+  card.innerHTML = '<h3 class="plan-title">方案 ' + name + '</h3><div class="fields">' +
+    numberFields(costFields, name + '-') + '</div><div class="metrics"></div>' +
+    '<div class="section-head"><h3>逐轮记录</h3><button type="button" class="add">添加轮次</button></div>' +
+    '<div class="rounds"></div>';
+  find('plans').append(card);
+  const plan = {name, rows: [], nextId: 1, metrics: card.querySelector('.metrics'), list: card.querySelector('.rounds')};
+  card.querySelector('.add').addEventListener('click', () => {
+    const row = addRound(plan);
+    refresh();
+    row.result.focus();
+  });
+  return plan;
+});
+
+function addRound(plan, values = []) {
+  const id = plan.name + '-round-' + plan.nextId++ + '-';
+  const element = document.createElement('div');
+  element.className = 'round';
+  element.innerHTML = '<div class="round-head"><strong></strong><button type="button" class="delete">删除</button></div>' +
+    '<div class="fields"><label><span class="field-label">连接结果</span><select>' +
+    '<option value="">缺测</option><option value="success">成功</option><option value="failure">失败</option></select></label>' +
+    numberFields(timeFields, id) + '</div>';
+  plan.list.append(element);
+  const row = {element, result: element.querySelector('select'), times: timeFields.map(([key]) => find(id + key))};
+  row.result.value = values[0] ?? '';
+  row.times.forEach((input, index) => { input.value = values[index + 1] ?? ''; });
+  element.querySelector('.delete').addEventListener('click', () => {
+    plan.rows.splice(plan.rows.indexOf(row), 1);
+    element.remove();
+    labelRounds(plan);
+    refresh();
+  });
+  plan.rows.push(row);
+  labelRounds(plan);
+  return row;
+}
+
+function labelRounds(plan) {
+  plan.rows.forEach(({element}, index) => {
+    element.querySelector('strong').textContent = '第 ' + (index + 1) + ' 轮';
+    element.querySelector('button').setAttribute('aria-label', '删除方案 ' + plan.name + ' 第 ' + (index + 1) + ' 轮');
+  });
+}
+
+function read(input) {
+  return input.validity.valid && Number.isFinite(input.valueAsNumber) ? input.valueAsNumber : null;
+}
+
+function median(values) {
+  if (!values.length) return null;
+  values.sort((a, b) => a - b);
+  const middle = Math.floor(values.length / 2);
+  return values.length % 2 ? values[middle] : values[middle - 1] + (values[middle] - values[middle - 1]) / 2;
+}
+
+const format = new Intl.NumberFormat('zh-CN', {maximumFractionDigits: 6});
+function display(value, unit = '') {
+  if (value === null) return '—';
+  return (value !== 0 && value < 0.000001 ? value.toExponential(3) : format.format(value)) + unit;
+}
+function assess(value, limit, minimum = false) {
+  if (limit === null) return ['未设门槛', ''];
+  if (value === null) return ['待补数据', ''];
+  const passes = minimum ? value >= limit : value <= limit;
+  return passes ? ['达标', 'pass'] : ['未达标', 'fail'];
+}
+
+let summary = '';
+let demo = false;
+function refresh() {
+  find('copy-fallback').hidden = true;
+  find('copy-status').textContent = '';
+  const checked = checkboxes.filter(box => box.checked).length;
+  find('check-status').textContent = '已确认 ' + checked + ' / 4 项';
+  const limits = Object.fromEntries(thresholdFields.map(([key]) => [key, read(find('threshold-' + key))]));
+  const lines = ['跨境远程桌面 A/B 对照' + (demo ? '（示例模式）' : ''),
+    '条件确认：' + checkboxes.map(box => box.parentElement.textContent + ' ' + (box.checked ? '已确认' : '待确认')).join('｜'),
+    '门槛：' + thresholdFields.map(([key, label]) => label + ' ' + display(limits[key])).join('｜')];
+  for (const plan of plans) {
+    for (const row of plan.rows) {
+      row.times.forEach(input => { input.disabled = row.result.value !== 'success'; });
+    }
+    const successes = plan.rows.filter(row => row.result.value === 'success');
+    const failures = plan.rows.filter(row => row.result.value === 'failure').length;
+    const valid = successes.length + failures;
+    const costs = costFields.map(([key]) => read(find(plan.name + '-' + key)));
+    const total = costs.some(value => value === null) ? null : costs[0] + costs[1] + costs[2] * costs[3];
+    const metrics = [
+      ['有效连接样本', String(valid), '成功 ' + successes.length + ' · 失败 ' + failures + ' · 缺测 ' + (plan.rows.length - valid), ''],
+      scored('连接成功率', valid ? successes.length / valid * 100 : null, '%', limits.rate, true),
+      ...timeFields.map(([key, label], i) => {
+        const values = successes.map(row => read(row.times[i])).filter(value => value !== null);
+        return scored(label + '中位数', median(values), '', limits[key], false,
+          ' · 有效 ' + values.length + ' · 缺测 ' + (successes.length - values.length));
+      }),
+      scored('总年成本', Number.isFinite(total) ? total : null, '', limits.budget)
+    ];
+    plan.metrics.innerHTML = metrics.map(([label, value, state, style]) =>
+      '<div class="metric"><span class="field-label">' + label + '</span><strong>' + value +
+      '</strong><span class="state ' + style + '">' + state + '</span></div>').join('');
+    lines.push('', '方案 ' + plan.name, ...metrics.map(([label, value, state]) => label + ' ' + value + '（' + state + '）'));
+  }
+  summary = lines.join('\n');
+}
+
+function scored(label, value, unit, limit, minimum = false, detail = '') {
+  const [state, style] = assess(value, limit, minimum);
+  return [label, display(value, unit), state + detail, style];
+}
+
+const exampleRows = [
+  [['success', 2.6, 86, 4.1], ['success', 3.2, 102], ['success', 2.8, 94, 4.7], ['failure'], []],
+  [['success', 4.5, 132, 6.6], ['success', 5.1, 148, 8.2], ['success', 4.7, 140, 7.4], ['success', 4.9, 144], ['success', 4.3, 138]]
+];
+const exampleCosts = [[720, 0, 3, 80], [0, 960, 6, 80]];
+function setValues(fields, prefix, values) {
+  fields.forEach(([key], index) => { find(prefix + key).value = values[index] ?? ''; });
+}
+
+find('example').addEventListener('click', () => {
+  const populated = checkboxes.some(box => box.checked) ||
+    [...document.querySelectorAll('input[type=number]')].some(input => input.value || input.validity.badInput) ||
+    plans.some(plan => plan.rows.length);
+  const action = demo ? '清空示例及当前录入' : '用示例替换当前录入';
+  if (populated && !window.confirm(action + '？')) return;
+  demo = !demo;
+  find('example').textContent = demo ? '退出示例并清空' : '载入示例';
+  checkboxes.forEach(box => { box.checked = demo; });
+  setValues(thresholdFields, 'threshold-', demo ? [1200, 90, 4, 120, 7] : []);
+  plans.forEach((plan, index) => {
+    setValues(costFields, plan.name + '-', demo ? exampleCosts[index] : []);
+    plan.rows = [];
+    plan.nextId = 1;
+    plan.list.replaceChildren();
+    if (demo) exampleRows[index].forEach(values => addRound(plan, values));
+  });
+  refresh();
+});
+
+find('copy').addEventListener('click', async () => {
+  const snapshot = summary;
+  try {
+    await navigator.clipboard.writeText(snapshot);
+    find('copy-status').textContent = '已复制脱敏摘要';
+  } catch {
+    find('copy-fallback').hidden = false;
+    const field = find('summary-text');
+    field.value = summary;
+    field.focus();
+    field.select();
+    let copied = false;
+    try { copied = document.execCommand('copy'); } catch { /* 保留已选文本供手动复制 */ }
+    find('copy-status').textContent = copied ? '已复制脱敏摘要' : '浏览器限制自动复制，请复制已选文本。';
+    if (copied) {
+      find('copy-fallback').hidden = true;
+      find('copy').focus();
+    }
+  }
+});
+document.querySelector('main').addEventListener('input', refresh);
+refresh();
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/my-ai-wrote-674e99/"><span class="ghub-tag">Tools</span><span>实用工具：围绕「My AI Wrote a Tutorial. 」的交互工作台</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/a-transit-router-10b6a1/"><span class="ghub-tag">Tools</span><span>实用工具：围绕「A transit router in plai」的交互工作台</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/markdown-table-builder/"><span class="ghub-tag">Tools</span><span>Markdown 表格编辑与对齐器</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>
