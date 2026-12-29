@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Git Revision Range Visualizer — Git Two Dots vs Three Dots</title>
+<meta name="description" content="See how git log A..B and git log A...B select commits. Compare two dots vs three dots on interactive linear, diverged, and merged Git histories.">
+<style>
+:root{color-scheme:light;--ink:#20243a;--muted:#595a6e;--paper:#f5f3ee;--line:#dad8d3;--purple:#5637a7;--lavender:#eee7ff;--rust:#954322;--peach:#ffe8dc;--navy:#22233d}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.55 system-ui,sans-serif}button,select{font:inherit}button{cursor:pointer}button:focus-visible,select:focus-visible{outline:3px solid #926aef;outline-offset:3px}code,.mono{font-family:ui-monospace,monospace}
+.shell{width:min(1160px,calc(100% - 64px));margin:auto}.mast{border-bottom:1px solid #ffffff2b}.brand{display:flex;align-items:center;gap:11px;padding:14px 0;font-size:14px;font-weight:700;letter-spacing:.03em}.mark{display:grid;place-items:center;background:#d7c4ff;color:#282043;width:30px;height:30px;border-radius:8px;font-size:15px}
+header{color:#fff;background:radial-gradient(ellipse at 85% 80%,#3f305c,transparent 55%),var(--navy)}.hero{padding:35px 0 41px}.kicker{color:#dacbff;text-transform:uppercase;letter-spacing:.16em;font-size:11px;font-weight:800;margin:0 0 8px}h1{font:normal clamp(36px,5.1vw,64px)/1.05 Georgia,serif;letter-spacing:-.045em;margin:0 0 13px}header p:last-child{margin:0;color:#e6e0f1;font-size:16px}header code{color:#f0ccff}
+main{padding:24px 0 35px}.scenarios{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:17px}.label{font-size:11px;font-weight:800;letter-spacing:.11em;text-transform:uppercase;color:var(--muted)}.scenarios .label{margin-right:8px}.preset{border:1px solid var(--line);border-radius:7px;background:#fffdf9;padding:7px 12px;color:var(--ink);font-weight:650;font-size:13px}.preset[aria-pressed=true]{border-color:var(--purple);background:var(--lavender);color:var(--purple)}
+.workspace{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(0,1fr);gap:16px;align-items:start}.card{border:1px solid var(--line);background:#fffdf9;border-radius:13px;overflow:hidden;box-shadow:0 3px 9px #29213908}.card-head{padding:17px 19px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}h2{margin:0;font-size:17px;letter-spacing:-.02em}.direction{font-size:11px;color:var(--muted)}.graph{padding:10px 14px 0;background:radial-gradient(#dbd6e2 0.7px,transparent 0.7px) 0 0/15px 15px,#fbf9ff}.graph svg{width:100%;display:block}.edge{fill:none;stroke:#aaa5b8;stroke-width:2}.node{stroke-width:2.2}.node.left{fill:#d6bfff;stroke:var(--purple)}.node.right{fill:#ffc6a9;stroke:var(--rust)}.node.out{fill:#fffdf9;stroke:#8b879b}.node-id{fill:var(--ink);font:700 12px ui-monospace,monospace}.ref-text{fill:var(--ink);font:700 11px ui-monospace,monospace}.ref-bg{fill:#fffdf9;stroke:#d6d0e2}.legend{display:flex;flex-wrap:wrap;gap:7px 17px;padding:12px 19px;border-top:1px solid var(--line);font-size:12px;color:var(--muted)}.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;border:1px solid #8b879b;background:#fff}.dot.left{background:#d6bfff;border-color:var(--purple)}.dot.right{background:#ffc6a9;border-color:var(--rust)}
+.controls,.results{padding:14px 18px}.selectors{display:grid;grid-template-columns:1fr 1fr;gap:9px}label{display:grid;gap:5px}select{width:100%;min-width:0;border-radius:7px;border:1px solid var(--line);padding:7px;color:var(--ink);background:white;font-family:ui-monospace,monospace}.modes{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:#efedf1;border-radius:8px;padding:4px;margin-top:12px}.mode{border:0;border-radius:5px;background:transparent;color:var(--muted);font-size:12px;font-weight:700;padding:6px 3px}.mode[aria-pressed=true]{background:white;color:var(--purple);box-shadow:0 1px 3px #0002}.command{display:block;background:var(--navy);color:#f0e9ff;padding:9px 11px;border-radius:7px;margin-top:10px;overflow-wrap:anywhere;font-size:13px}.results{border-top:1px solid var(--line)}.results-head{display:flex;justify-content:space-between;gap:8px;align-items:center}.count{font-size:11px;color:var(--muted);background:#efedf1;border-radius:20px;padding:2px 8px;white-space:nowrap}.explanation{font-size:12px;color:var(--muted);margin:5px 0 9px}.results ul{list-style:none;margin:0;padding:0}.results li{display:flex;align-items:center;gap:8px;border-top:1px solid #ebe8e3;padding:6px 0;font-size:12px}.commit-id{font-weight:750}.side{margin-left:auto;white-space:nowrap;border-radius:4px;padding:1px 5px}.side.left{background:var(--lavender);color:var(--purple)}.side.right{background:var(--peach);color:var(--rust)}.empty{padding:11px;background:#f1eef5;border-radius:7px;margin:0;font-size:13px}
+.rules{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:16px}.rule{border-top:1px solid var(--line);padding:12px 0 0}.rule h2{font-size:14px}.rule p{font-size:13px;color:var(--muted);margin:4px 0 0}
+@media(max-width:760px){.shell{width:calc(100% - 32px)}.workspace{grid-template-columns:1fr}.hero{padding:27px 0 31px}}@media(max-width:390px){.rules{grid-template-columns:1fr;gap:10px}.graph{padding-inline:5px}.scenarios .label{width:100%}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/git-revision-range-visualizer/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="Git Revision Range Visualizer — Git Two Dots vs Three Dots">
+<meta property="og:description" content="See how git log A..B and git log A...B select commits. Compare two dots vs three dots on interactive linear, diverged, and merged Git histories.">
+<meta property="og:url" content="https://yyh12366.github.io/tools/git-revision-range-visualizer/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="Git Revision Range Visualizer — Git Two Dots vs Three Dots">
+<meta name="twitter:description" content="See how git log A..B and git log A...B select commits. Compare two dots vs three dots on interactive linear, diverged, and merged Git histories.">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<header>
+<div class="mast"><div class="shell brand"><span class="mark mono" aria-hidden="true">[…] </span> Git Range Lab</div></div>
+<div class="shell hero"><p class="kicker">Interactive Git reference</p><h1>Git revision range visualizer</h1><p>See which commits <code>git log</code> selects with two dots or three dots.</p></div>
+</header>
+<main class="shell">
+<nav class="scenarios" aria-label="Example histories"><span class="label">Example histories</span><button class="preset" data-example="linear" type="button">Linear</button><button class="preset" data-example="fork" type="button">Diverged</button><button class="preset" data-example="merge" type="button">Merge</button><button class="preset" data-example="same" type="button">Same ref</button></nav>
+<div class="workspace">
+<section class="card" aria-labelledby="graph-title">
+<div class="card-head"><h2 id="graph-title">Commit graph</h2><span class="direction">Older → Newer</span></div>
+<div class="graph" id="graph"></div>
+<div class="legend"><span><i class="dot left"></i>A only</span><span><i class="dot right"></i>B only</span><span><i class="dot"></i>Outside selected range</span></div>
+</section>
+<section class="card" aria-labelledby="range-title">
+<div class="card-head"><h2 id="range-title">Compare refs</h2></div>
+<div class="controls">
+<div class="selectors"><label><span class="label">A · Left ref</span><select id="left"></select></label><label><span class="label">B · Right ref</span><select id="right"></select></label></div>
+<div class="modes" role="group" aria-label="Range operator"><button type="button" class="mode" data-mode="two"><code>..</code> Two dots</button><button type="button" class="mode" data-mode="three"><code>...</code> Three dots</button></div>
+<code class="command" id="command"></code>
+</div>
+<div class="results" aria-live="polite">
+<div class="results-head"><h2>Included commits</h2><span id="count" class="count"></span></div>
+<p id="explanation" class="explanation"></p><div id="results"></div>
+</div>
+</section>
+</div>
+<div class="rules">
+<section class="rule"><h2><code>A..B</code> · Two dots</h2><p>Start at B and follow parent links. Remove every commit reachable from A.</p></section>
+<section class="rule"><h2><code>A...B</code> · Three dots</h2><p>Follow parent links from both refs. Keep commits reachable from exactly one side.</p></section>
+</div>
+</main>
+<script>
+const base = [
+  {id:'c1', title:'Start project', parents:[], x:48, y:111},
+  {id:'c2', title:'Add foundation', parents:['c1'], x:130, y:111}
+];
+const linear = {
+  commits:[...base,
+    {id:'c3', title:'Add parser', parents:['c2'], x:220, y:111},
+    {id:'c4', title:'Add formatter', parents:['c3'], x:313, y:111},
+    {id:'c5', title:'Prepare release', parents:['c4'], x:405, y:111}],
+  refs:{base:'c2', release:'c5'}
+};
+const fork = {
+  commits:[...base,
+    {id:'c3', title:'Add parser', parents:['c2'], x:220, y:62},
+    {id:'c4', title:'Validate input', parents:['c3'], x:333, y:62},
+    {id:'c5', title:'Add formatter', parents:['c2'], x:220, y:160},
+    {id:'c6', title:'Format output', parents:['c5'], x:333, y:160}],
+  refs:{base:'c2', main:'c4', feature:'c6'}
+};
+const merge = {
+  commits:[...fork.commits,
+    {id:'c7', title:'Merge feature into main', parents:['c4','c6'], x:426, y:62},
+    {id:'c8', title:'Prepare release', parents:['c7'], x:514, y:62}],
+  refs:{base:'c2', main:'c4', feature:'c6', release:'c8'}
+};
+const examples = {
+  linear:{history:linear, a:'base', b:'release', mode:'two'},
+  fork:{history:fork, a:'main', b:'feature', mode:'three'},
+  merge:{history:merge, a:'feature', b:'release', mode:'two'},
+  same:{history:fork, a:'main', b:'main', mode:'three'}
+};
+
+const byId = id => document.getElementById(id);
+const left = byId('left');
+const right = byId('right');
+const presets = document.querySelectorAll('.preset');
+const modes = document.querySelectorAll('.mode');
+let activeExample = 'fork';
+let mode;
+
+function reachable(start, commits) {
+  const found = new Set();
+  const pending = [start];
+  while (pending.length) {
+    const id = pending.pop();
+    if (found.has(id)) continue;
+    found.add(id);
+    pending.push(...commits.get(id).parents);
+  }
+  return found;
+}
+
+function activate(name) {
+  activeExample = name;
+  const {history, a, b, mode: defaultMode} = examples[name];
+  const options = Object.keys(history.refs).map(ref => '<option>' + ref + '</option>').join('');
+  left.innerHTML = right.innerHTML = options;
+  left.value = a;
+  right.value = b;
+  mode = defaultMode;
+  presets.forEach(button => button.setAttribute('aria-pressed', button.dataset.example === name));
+  render();
+}
+
+function drawGraph(history, commits, sides) {
+  const edges = history.commits.flatMap(node => node.parents.map(id => {
+    const parent = commits.get(id);
+    const middle = (parent.x + node.x) / 2;
+    return `<path class="edge" d="M ${parent.x} ${parent.y} C ${middle} ${parent.y}, ${middle} ${node.y}, ${node.x} ${node.y}"/>`;
+  })).join('');
+  const nodes = history.commits.map(({id,title,x,y}) => {
+    const ref = Object.keys(history.refs).find(name => history.refs[name] === id);
+    const picks = [left.value === ref ? 'A' : '', right.value === ref ? 'B' : ''].filter(Boolean).join('+');
+    const label = picks ? picks + ' ' + ref : ref;
+    const width = label ? label.length * 7 + 14 : 0;
+    const tag = label ? `<rect class="ref-bg" x="${-width/2}" y="34" width="${width}" height="20" rx="5"/><text class="ref-text" y="48">${label}</text>` : '';
+    return `<g transform="translate(${x} ${y})" text-anchor="middle"><title>${id}: ${title} · ${sides.get(id) || 'Outside selected range'}</title><circle class="node ${sides.get(id) || 'out'}" r="9"/><text class="node-id" y="26">${id}</text>${tag}</g>`;
+  }).join('');
+  const width = history === merge ? 580 : history === linear ? 470 : 430;
+  byId('graph').innerHTML = `<svg viewBox="0 0 ${width} 226" role="img" aria-label="Commit history from older to newer. Selected commits and their sides are listed in Included commits.">${edges}${nodes}</svg>`;
+}
+
+function render() {
+  const {history} = examples[activeExample];
+  const commits = new Map(history.commits.map(commit => [commit.id, commit]));
+  const a = reachable(history.refs[left.value], commits);
+  const b = reachable(history.refs[right.value], commits);
+  const sides = new Map();
+  const selected = history.commits.slice().reverse().filter(({id}) => {
+    if (b.has(id) && !a.has(id)) sides.set(id, 'right');
+    if (mode === 'three' && a.has(id) && !b.has(id)) sides.set(id, 'left');
+    return sides.has(id);
+  });
+  modes.forEach(button => button.setAttribute('aria-pressed', button.dataset.mode === mode));
+  byId('command').textContent = 'git log ' + left.value + (mode === 'two' ? '..' : '...') + right.value;
+  byId('explanation').textContent = mode === 'two' ? 'Reachable from B only.' : 'Reachable from A or B, excluding shared history.';
+  byId('count').textContent = selected.length + (selected.length === 1 ? ' commit' : ' commits');
+  byId('results').innerHTML = selected.length
+    ? '<ul>' + selected.map(({id,title}) => {
+      const side = sides.get(id);
+      return `<li><code class="commit-id">${id}</code><span>${title}</span><span class="side ${side}">${side === 'left' ? 'A only' : 'B only'}</span></li>`;
+    }).join('') + '</ul>'
+    : '<p class="empty"><strong>No matching commits.</strong> ' + (mode === 'two' ? 'A already reaches every commit reachable from B.' : 'Both refs reach the same commits.') + '</p>';
+  drawGraph(history, commits, sides);
+}
+
+presets.forEach(button => button.addEventListener('click', () => activate(button.dataset.example)));
+modes.forEach(button => button.addEventListener('click', () => { mode = button.dataset.mode; render(); }));
+left.addEventListener('change', render);
+right.addEventListener('change', render);
+activate(activeExample);
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/reward-verifier-calculator/"><span class="ghub-tag">Tools</span><span>验证器误放与正奖励污染计算器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/http-404-triage/"><span class="ghub-tag">Tools</span><span>网站404处置决策台</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/url-publish-preview/"><span class="ghub-tag">Tools</span><span>网址编码与发布预检工具</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>
