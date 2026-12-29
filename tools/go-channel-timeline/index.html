@@ -1,0 +1,297 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Go Channel 缓冲与阻塞模拟器</title>
+<meta name="description" content="在浏览器中逐步模拟两个 Go goroutine 的发送、接收和关闭操作，观察 Channel 缓冲队列、阻塞、唤醒与调度结果。">
+<style>
+:root{color-scheme:light;--ink:#182c28;--muted:#516762;--line:#d7e2dd;--paper:#fff;--green:#126448;--mint:#e2f5eb;--orange:#8e410c;--red:#9b302d}
+*{box-sizing:border-box}body{margin:0;background:#eef3ef;color:var(--ink);font:15px/1.6 system-ui,sans-serif}main,header>div{width:min(1120px,calc(100% - 32px));margin:auto}header{background:#122d26;color:white;padding:42px 0 50px;border-bottom:4px solid #83d9ab}header p{margin:8px 0 0;color:#cbe3d8}header code{color:#a5f1c6;font-size:14px}h1{font-size:clamp(27px,5vw,46px);margin:8px 0 0;line-height:1.18;letter-spacing:-.04em}h2{font-size:17px;margin:0 0 12px}h3{font-size:15px;margin:0}.panel{background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:18px;min-width:0}main{padding:20px 0 44px}.settings,.actions,.panel-title{display:flex;align-items:center;flex-wrap:wrap;gap:8px}.panel-title{justify-content:space-between;margin-bottom:12px}.panel-title h2{margin:0}.settings{gap:14px}.settings label{display:grid;gap:3px;color:var(--muted);font-size:13px}.layout{display:grid;grid-template-columns: 1.15fr 1fr;gap:14px;margin-top:14px;align-items:start}.stack{display:grid;gap:14px;min-width:0}.lanes{display:grid;grid-template-columns:1fr 1fr;gap:10px}.lane{border:1px solid var(--line);border-radius:12px;padding:10px;min-width:0}.lane ol{list-style:none;padding:0;margin:10px 0}.op{display:flex;align-items:center;gap:5px;padding:5px 0;border-bottom:1px solid var(--line)}.op code{flex:1;min-width:0;overflow-wrap:anywhere}.done{color:var(--muted)}.current{color:var(--green);font-weight:750}.blocked,.panic{color:var(--red)}.badge{display:inline-block;background:var(--mint);font-size:12px;border-radius:99px;padding:2px 8px}.blocked.badge,.panic.badge{background:#fceae8}button,select,input{font:inherit;color:inherit;border:1px solid #bdcfc7;border-radius:8px;background:white;padding:6px 9px;min-height:36px}button{cursor:pointer;font-weight:650}button:hover:enabled{background:var(--mint)}button:disabled{opacity:.5;cursor:default}.primary{background:var(--green);color:white;border-color:var(--green)}.primary:hover:enabled{background:#0c5039}button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #27885f;outline-offset:2px}.tiny{padding:2px 6px;min-width:30px}.slots{display:flex;flex-wrap:wrap;gap:7px;margin:12px 0}.slot{border:1px dashed #a6beb3;background:#f1f7f3;min-width:44px;text-align:center;border-radius:8px;padding:7px;font:700 15px/1.4 ui-monospace,monospace}.slot.full{background:var(--mint);border-style:solid;color:var(--green)}.muted{color:var(--muted);font-size:13px}.status{margin:12px 0 0;padding:8px 10px;border-radius:8px;background:#eef5f1}.status.alert{color:var(--orange);background:#fff2df}.log{margin:0;padding-left:28px;max-height:290px;overflow:auto;overflow-wrap:anywhere}.log li{padding:5px 0;border-bottom:1px solid var(--line)}.lane select{width:100%}.add{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:5px}footer{color:var(--muted);font-size:13px;margin-top:16px}input{width:76px}.hint{margin:10px 0 0}.log:empty{display:none}@media(max-width:780px){.layout{grid-template-columns:1fr}}@media(max-width:480px){main,header>div{width:calc(100% - 20px)}header{padding:28px 0}.panel{padding:12px}.lanes{grid-template-columns:1fr}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/go-channel-timeline/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="Go Channel 缓冲与阻塞模拟器">
+<meta property="og:description" content="在浏览器中逐步模拟两个 Go goroutine 的发送、接收和关闭操作，观察 Channel 缓冲队列、阻塞、唤醒与调度结果。">
+<meta property="og:url" content="https://yyh12366.github.io/tools/go-channel-timeline/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="Go Channel 缓冲与阻塞模拟器">
+<meta name="twitter:description" content="在浏览器中逐步模拟两个 Go goroutine 的发送、接收和关闭操作，观察 Channel 缓冲队列、阻塞、唤醒与调度结果。">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<header><div><code>Go / chan int</code><h1>Go Channel 缓冲与阻塞模拟器</h1><p>编排两个 goroutine，逐步观察发送、接收和关闭如何改变通道状态。</p></div></header>
+<main>
+<section class="panel" aria-label="通道配置">
+<div class="settings">
+<label>示例<select id="example"><option value="handoff">无缓冲交接</option><option value="drain">关闭后读完缓冲</option><option value="double">重复关闭</option><option value="deadlock">无可执行步骤</option><option value="full">缓冲满后唤醒</option></select></label>
+<button id="load">载入示例</button>
+<label>通道模式<select id="mode"><option value="sync">无缓冲</option><option value="buffer">有缓冲</option></select></label>
+<label>缓冲容量<input id="capacity" type="number" min="1" max="12" step="1" value="2"></label>
+</div>
+<p class="muted hint">修改配置或操作会重置模拟。调整调度顺序前可重置并保留当前编排。</p>
+</section>
+<div class="layout">
+<div class="stack">
+<section class="panel"><div class="panel-title"><h2>Goroutine 操作</h2><button id="reset">重置模拟</button></div><div class="lanes" id="lanes"></div></section>
+<section class="panel"><h2>选择下一步</h2><div class="actions"><button class="primary" id="step0">执行 G1</button><button class="primary" id="step1">执行 G2</button></div><p id="status" class="status" role="status"></p><p class="muted hint">发起操作可能使 goroutine 阻塞。匹配的发送、接收或关闭会在同一步解除相关等待。</p></section>
+</div>
+<div class="stack">
+<section class="panel"><div class="panel-title"><h2>Channel 状态</h2><span class="badge" id="channel"></span></div><div id="buffer"></div><div id="waiting" class="muted"></div></section>
+<section class="panel"><div class="panel-title"><h2>执行记录</h2><span class="muted" id="counter"></span></div><p class="muted" id="empty-log">选择一个 goroutine 开始模拟。</p><ol class="log" id="log" aria-label="按步骤排列的执行记录" tabindex="0"></ol></section>
+</div>
+</div>
+<footer>模型采用单个 chan int，等待队列按先到先服务处理。关闭后接收先取出缓冲值，缓冲读完后返回 (0, false)。未恢复的 panic 会终止模拟。</footer>
+</main>
+<script>
+'use strict';
+const examples = {
+  handoff: {capacity: 0, plans: [['s1', 's2'], ['r', 'r']]},
+  drain: {capacity: 2, plans: [['s1', 's2', 'c'], ['r', 'r', 'r']]},
+  double: {capacity: 0, plans: [['c'], ['c']]},
+  deadlock: {capacity: 0, plans: [['r'], ['r']]},
+  full: {capacity: 1, plans: [['s1', 's2'], ['r', 'r']]}
+};
+const labels = {s1: 'ch <- 1', s2: 'ch <- 2', s3: 'ch <- 3', r: '<-ch', c: 'close(ch)'};
+const byId = id => document.getElementById(id);
+const name = index => 'G' + (index + 1);
+let capacity, plans, state;
+
+function reset() {
+  state = {
+    buffer: [], senders: [], receivers: [], closed: false, panic: false,
+    lanes: plans.map(() => ({pc: 0, waiting: false, panic: false})),
+    log: []
+  };
+  render();
+}
+
+function loadExample() {
+  const example = examples[byId('example').value];
+  capacity = example.capacity;
+  plans = example.plans.map(plan => [...plan]);
+  byId('mode').value = capacity ? 'buffer' : 'sync';
+  byId('capacity').value = capacity || 2;
+  byId('capacity').disabled = !capacity;
+  reset();
+}
+
+function configure() {
+  const buffered = byId('mode').value === 'buffer';
+  const input = byId('capacity');
+  input.disabled = !buffered;
+  const size = Math.min(12, Math.max(1, Math.trunc(input.valueAsNumber || 1)));
+  input.value = size;
+  capacity = buffered ? size : 0;
+  reset();
+}
+
+function runnable(index) {
+  const lane = state.lanes[index];
+  return !state.panic && !lane.waiting && lane.pc < plans[index].length;
+}
+
+function step(index) {
+  if (!runnable(index)) return;
+  const lane = state.lanes[index];
+  const op = plans[index][lane.pc];
+  const notes = [name(index) + ' ' + labels[op]];
+
+  function wake(other, detail) {
+    const resumed = state.lanes[other];
+    resumed.waiting = false;
+    resumed.pc++;
+    notes.push('唤醒 ' + name(other) + '，' + detail);
+  }
+
+  function panic(other, reason) {
+    state.lanes[other].waiting = false;
+    state.lanes[other].panic = true;
+    state.panic = true;
+    notes.push(name(other) + ' panic（' + reason + '）');
+  }
+
+  if (op === 'c') {
+    if (state.closed) {
+      panic(index, '重复关闭');
+    } else {
+      state.closed = true;
+      lane.pc++;
+      notes.push('通道已关闭');
+      for (const receiver of state.receivers.splice(0)) wake(receiver, '收到 (0, false)');
+      for (const sender of state.senders.splice(0)) {
+        notes.push('唤醒 ' + name(sender.index));
+        panic(sender.index, '向已关闭的通道发送');
+      }
+    }
+  } else if (op === 'r') {
+    if (state.buffer.length) {
+      notes.push('收到 (' + state.buffer.shift() + ', true)');
+      lane.pc++;
+      if (state.senders.length) {
+        const sender = state.senders.shift();
+        state.buffer.push(sender.value);
+        wake(sender.index, sender.value + ' 进入缓冲尾部');
+      }
+    } else if (state.senders.length) {
+      const sender = state.senders.shift();
+      notes.push('直接收到 (' + sender.value + ', true)');
+      wake(sender.index, '发送完成');
+      lane.pc++;
+    } else if (state.closed) {
+      notes.push('收到 (0, false)');
+      lane.pc++;
+    } else {
+      lane.waiting = true;
+      state.receivers.push(index);
+      notes.push('无值可接收，阻塞');
+    }
+  } else {
+    const value = Number(op.slice(1));
+    if (state.closed) {
+      panic(index, '向已关闭的通道发送');
+    } else if (state.receivers.length) {
+      wake(state.receivers.shift(), '直接收到 (' + value + ', true)');
+      lane.pc++;
+    } else if (state.buffer.length < capacity) {
+      state.buffer.push(value);
+      notes.push(value + ' 进入缓冲尾部');
+      lane.pc++;
+    } else {
+      lane.waiting = true;
+      state.senders.push({index, value});
+      notes.push(capacity ? '缓冲已满，阻塞' : '无接收者，阻塞');
+    }
+  }
+  state.log.push(notes.join(' · '));
+  render();
+}
+
+function move(index, position, offset) {
+  const plan = plans[index];
+  const target = position + offset;
+  if (target < 0 || target >= plan.length) return;
+  [plan[position], plan[target]] = [plan[target], plan[position]];
+  reset();
+  byId('lanes').querySelector(`[data-lane="${index}"][data-pos="${target}"][data-edit="${offset}"]`)?.focus();
+}
+
+function render() {
+  byId('lanes').innerHTML = plans.map((plan, index) => {
+    const lane = state.lanes[index];
+    const done = lane.pc === plan.length;
+    const status = lane.panic ? 'panic' : lane.waiting ? '阻塞' : done ? '完成' : state.panic ? '已停止' : '就绪';
+    const badgeClass = lane.panic ? 'panic' : lane.waiting ? 'blocked' : '';
+    const rows = plan.map((op, i) => {
+      const current = i === lane.pc;
+      const style = i < lane.pc ? 'done' : current ? 'current' : '';
+      const marker = i < lane.pc ? '✓ ' : current ? '▶ ' : '';
+      const buttons = [[-1, '↑', '上移'], [1, '↓', '下移'], [0, '×', '删除']].map(([offset, icon, action]) =>
+        `<button class="tiny" aria-label="${name(index)} ${action}第 ${i + 1} 条" data-lane="${index}" data-pos="${i}" data-edit="${offset}" ${i + offset < 0 || i + offset >= plan.length ? 'disabled' : ''}>${icon}</button>`).join('');
+      const operation = op === 'r' ? '&lt;-ch' : labels[op].replace('<', '&lt;');
+      return `<li class="op ${style}" ${current ? 'aria-current="step"' : ''}><code>${marker}${operation}</code>${buttons}</li>`;
+    }).join('');
+    const options = Object.entries(labels).map(([key, label]) =>
+      `<option value="${key}">${label.replace('<', '&lt;')}</option>`).join('');
+    return `<section class="lane"><div class="panel-title"><h3>${name(index)}</h3><span class="badge ${badgeClass}">${status}</span></div><ol aria-label="${name(index)} 操作顺序">${rows}</ol><div class="add"><select id="operation${index}" aria-label="${name(index)} 要添加的操作">${options}</select><button data-add="${index}" ${plan.length >= 20 ? 'disabled' : ''} aria-label="添加操作到 ${name(index)}">添加</button></div></section>`;
+  }).join('');
+
+  byId('channel').textContent = state.closed ? '已关闭' : '开放';
+  byId('buffer').innerHTML = capacity
+    ? `<div class="muted">缓冲 ${state.buffer.length} / ${capacity} · 从左侧出队</div><div class="slots">${Array.from({length: capacity}, (_, i) => `<span class="slot ${i < state.buffer.length ? 'full' : ''}">${state.buffer[i] ?? '·'}</span>`).join('')}</div>`
+    : '<div class="muted">容量 0 · 发送与接收直接交接</div>';
+  const senders = state.senders.map(sender => name(sender.index) + '（' + sender.value + '）').join('、');
+  const receivers = state.receivers.map(name).join('、');
+  byId('waiting').textContent = '等待发送 ' + (senders || '无') + ' ｜ 等待接收 ' + (receivers || '无');
+
+  const ready = plans.map((_, index) => runnable(index));
+  ready.forEach((enabled, index) => { byId('step' + index).disabled = !enabled; });
+  const complete = state.lanes.every((lane, index) => lane.pc === plans[index].length);
+  const status = byId('status');
+  status.textContent = state.panic ? 'panic · 模拟已终止'
+    : complete ? '两组操作均已完成'
+    : ready.some(Boolean) ? '可执行 · ' + ready.flatMap((enabled, index) => enabled ? [name(index)] : []).join('、')
+    : '死锁 · 所有未完成的 goroutine 均已阻塞';
+  status.classList.toggle('alert', state.panic || (!complete && !ready.some(Boolean)));
+
+  byId('counter').textContent = state.log.length + ' 步';
+  byId('empty-log').hidden = state.log.length > 0;
+  const log = byId('log');
+  log.replaceChildren(...state.log.map(entry => {
+    const item = document.createElement('li');
+    item.textContent = entry;
+    return item;
+  }));
+  log.scrollTop = log.scrollHeight;
+}
+
+byId('load').onclick = loadExample;
+byId('mode').onchange = configure;
+byId('capacity').onchange = configure;
+byId('reset').onclick = reset;
+byId('step0').onclick = () => step(0);
+byId('step1').onclick = () => step(1);
+byId('lanes').onclick = event => {
+  const button = event.target.closest('button');
+  if (!button) return;
+  if (button.dataset.add !== undefined) {
+    const index = Number(button.dataset.add);
+    const selection = byId('operation' + index).value;
+    plans[index].push(selection);
+    reset();
+    byId('operation' + index).value = selection;
+    byId('operation' + index).focus();
+  } else {
+    const {lane, pos, edit} = button.dataset;
+    if (Number(edit)) {
+      move(Number(lane), Number(pos), Number(edit));
+    } else {
+      plans[Number(lane)].splice(Number(pos), 1);
+      reset();
+      byId('operation' + lane).focus();
+    }
+  }
+};
+loadExample();
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/linear-cut-list-calculator/"><span class="ghub-tag">Tools</span><span>板材与型材下料排版计算器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/cors-header-checker/"><span class="ghub-tag">Tools</span><span>CORS 响应头与预检检查器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/css-flexbox-playground/"><span class="ghub-tag">Tools</span><span>CSS Flexbox 布局实时生成器</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>

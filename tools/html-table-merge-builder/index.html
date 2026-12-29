@@ -1,0 +1,328 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HTML 表格合并单元格生成器 · 表格工坊</title>
+<meta name="description" content="离线生成 HTML 表格，框选合并或拆分单元格，实时预览 rowspan、colspan 和表头关联，一键复制 HTML。">
+<style>
+:root{color-scheme:light;--ink:#17243c;--muted:#52617a;--line:#dce5f1;--blue:#214cd6;--pale:#edf3ff}
+*{box-sizing:border-box}body{margin:0;background:#f4f7fc;color:var(--ink);font:15px/1.55 system-ui,sans-serif}button,input{font:inherit}button{cursor:pointer}button:focus-visible,input:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--blue);outline-offset:3px}
+.wrap{width:min(1180px,calc(100% - 40px));margin:auto}.top{background:white;border-bottom:1px solid var(--line)}.top .wrap{display:flex;align-items:center;justify-content:space-between;min-height:64px;gap:12px}.brand{display:flex;align-items:center;gap:10px;font-weight:750}.mark{display:grid;place-items:center;background:var(--blue);color:white;width:33px;height:33px;border-radius:9px;font-size:21px}.local{color:var(--muted);font-size:13px}
+.hero{padding:37px 0 29px}.hero h1{font-size:clamp(26px,4.4vw,43px);letter-spacing:-.045em;line-height:1.2;margin:0 0 11px}.hero p{margin:0;color:var(--muted)}
+.workspace{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(0,1fr);gap:18px;align-items:start}.card{background:white;border:1px solid var(--line);border-radius:15px;box-shadow:0 5px 18px #23396108;min-width:0;overflow:hidden}.pad{padding:20px}.head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}h2{margin:0;font-size:17px}.hint{color:var(--muted);font-size:13px;margin:0}.settings,.actions,.examples,.edit{display:flex;align-items:center;gap:9px;flex-wrap:wrap}.settings{margin:15px 0}.settings label{display:flex;align-items:center;gap:5px;font-size:13px}.settings input[type=number]{width:57px}.settings input[type=checkbox]{accent-color:var(--blue)}input{padding:6px 8px;border:1px solid #cbd7e8;border-radius:7px;color:var(--ink)}
+button{padding:7px 11px;border:1px solid #cbd7e8;border-radius:8px;background:white;color:var(--ink);font-size:13px;font-weight:650}button:hover{background:var(--pale)}button.primary{background:var(--blue);color:white;border-color:var(--blue)}button.primary:hover{background:#173bb4}button:disabled{cursor:default;opacity:.5}.scroll{overflow:auto;border:1px solid var(--line);border-radius:9px;margin:13px 0}.grid{border-collapse:collapse;width:100%;table-layout:fixed;user-select:none}.grid td,.grid th{border:1px solid var(--line);height:57px;padding:8px;position:relative;text-align:center;overflow-wrap:anywhere;cursor:crosshair}.grid th{background:#f1f5fd;font-weight:720}.grid .merged{background:#f0f5ff}.grid .selected{background:#dce8ff;box-shadow:inset 0 0 0 2px #4d73e6}.grid .conflict{background:#fff0e5;box-shadow:inset 0 0 0 2px #c05a20}.span{display:block;color:#3158bb;font:11px ui-monospace,monospace;margin-top:3px}.status{min-height:23px;margin:9px 0;color:var(--muted);font-size:13px}.status.error{color:#9b3712}.edit input{flex:1;min-width:110px}.examples{padding:13px 20px;background:#f9fbff;border-top:1px solid var(--line)}.examples span{font-size:13px;color:var(--muted);margin-right:4px}
+.output{background:#142039;color:#e0eaff;padding:15px;margin:13px 0 0;border-radius:9px;font:12px/1.65 ui-monospace,monospace;overflow:auto;height:330px;tab-size:2}.association{font-size:13px;color:var(--muted);margin:11px 0 0;overflow-wrap:anywhere}footer{padding:20px 0 25px;color:var(--muted);font-size:13px}
+@media(max-width:790px){.workspace{grid-template-columns:1fr}.hero{padding:25px 0 19px}.output{height:260px}}@media(max-width:420px){.wrap{width:calc(100% - 24px)}.pad,.examples{padding:13px}.local{font-size:11px}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/html-table-merge-builder/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="HTML 表格合并单元格生成器 · 表格工坊">
+<meta property="og:description" content="离线生成 HTML 表格，框选合并或拆分单元格，实时预览 rowspan、colspan 和表头关联，一键复制 HTML。">
+<meta property="og:url" content="https://yyh12366.github.io/tools/html-table-merge-builder/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="HTML 表格合并单元格生成器 · 表格工坊">
+<meta name="twitter:description" content="离线生成 HTML 表格，框选合并或拆分单元格，实时预览 rowspan、colspan 和表头关联，一键复制 HTML。">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<header class="top"><div class="wrap"><div class="brand"><span class="mark" aria-hidden="true">▦</span>表格工坊</div><span class="local">离线工具 · 页面内处理</span></div></header>
+<main class="wrap">
+<div class="hero"><h1>HTML 表格合并单元格生成器</h1><p>框选单元格，设置跨行与跨列，实时生成可复制的 HTML。</p></div>
+<div class="workspace">
+<section class="card" aria-labelledby="editor-title"><div class="pad">
+<div class="head"><h2 id="editor-title">表格编辑器</h2></div>
+<p class="hint" id="grid-help">拖动框选，或依次点选矩形的两个对角。键盘可用 Tab 定位、Enter 选取。</p>
+<div class="settings">
+<label>行数 <input id="rows" type="number" min="1" max="30" required></label>
+<label>列数 <input id="cols" type="number" min="1" max="20" required></label>
+<button id="resize" type="button">应用尺寸</button>
+<label><input id="row-head" type="checkbox">首行表头</label>
+<label><input id="col-head" type="checkbox">首列表头</label>
+</div>
+<div class="scroll"><table id="grid" class="grid" aria-label="可编辑表格预览" aria-describedby="grid-help"></table></div>
+<div class="actions"><button id="merge" class="primary" type="button">合并选区</button><button id="split" type="button">拆分单元格</button><button id="clear" type="button">清除选区</button></div>
+<p id="status" class="status" role="status"></p>
+<form id="edit" class="edit"><label for="value">单元格内容</label><input id="value" type="text" autocomplete="off"><button id="save" type="submit">更新</button></form>
+</div>
+<div class="examples"><span>载入示例</span><button id="both" type="button">跨行 + 跨列</button><button id="wide" type="button">季度分组标题</button></div>
+</section>
+<section class="card pad" aria-labelledby="output-title">
+<div class="head"><h2 id="output-title">HTML 输出</h2><button id="copy" class="primary" type="button">复制 HTML</button></div>
+<p class="hint" id="copy-status" role="status">选择单元格可查看关联表头。</p>
+<pre class="output" tabindex="0" aria-label="生成的 HTML 源码"><code id="source"></code></pre>
+<p id="association" class="association" aria-live="polite"></p>
+</section>
+</div>
+<footer>输入仅保存在当前页面内存中，刷新后恢复示例。</footer>
+</main>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+let cells, merges, rowCount, colCount, start, end, waiting, drag;
+const examples = {
+  both: {
+    cells: [['地区','上半年','','合计'],['华东','24','31','55'],['','28','36','64'],['华南','19','25','44']],
+    merges: [{r:0,c:1,h:1,w:2},{r:1,c:0,h:2,w:1}]
+  },
+  wide: {
+    cells: [['指标','第一季度','','','第二季度','',''],['月份','一月','二月','三月','四月','五月','六月'],['访问量','120','138','155','162','179','201']],
+    merges: [{r:0,c:1,h:1,w:3},{r:0,c:4,h:1,w:3}]
+  }
+};
+const escapeHtml = value => value.replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+const overlap = (a,b) => a.r < b.r+b.h && b.r < a.r+a.h && a.c < b.c+b.w && b.c < a.c+a.w;
+const contains = (a,b) => a.r<=b.r && a.c<=b.c && a.r+a.h>=b.r+b.h && a.c+a.w>=b.c+b.w;
+const idFor = cell => 'th-r'+(cell.r+1)+'-c'+(cell.c+1);
+const selection = () => start && ({
+  r:Math.min(start.r,end.r),c:Math.min(start.c,end.c),
+  h:Math.max(start.r+start.h,end.r+end.h)-Math.min(start.r,end.r),
+  w:Math.max(start.c+start.w,end.c+end.w)-Math.min(start.c,end.c)
+});
+function layout() {
+  const items = Array.from({length:rowCount},()=>[]);
+  for(let r=0;r<rowCount;r++) {
+    for(let c=0;c<colCount;c++) {
+      const unit={r,c,h:1,w:1};
+      const merged=merges.find(item=>contains(item,unit));
+      if(merged && (merged.r!==r || merged.c!==c)) continue;
+      items[r].push({...merged || unit,axis:$('row-head').checked && r===0 ? 'col' : $('col-head').checked && c===0 ? 'row' : ''});
+    }
+  }
+  return items;
+}
+function associations(cell, headers) {
+  if(cell.axis) return [];
+  return headers.filter(header => header.axis==='col'
+    ? header.c<cell.c+cell.w && cell.c<header.c+header.w
+    : header.r<cell.r+cell.h && cell.r<header.r+header.h);
+}
+function render() {
+  const items=layout(), headers=items.flat().filter(cell=>cell.axis);
+  const body=document.createElement('tbody'), lines=['<table>','  <tbody>'];
+  for(const row of items) {
+    const tr=body.insertRow();
+    lines.push('    <tr>');
+    for(const cell of row) {
+      const {r,c,h,w,axis}=cell, tag=axis?'th':'td';
+      const node=document.createElement(tag), value=cells[r][c];
+      const linked=associations(cell,headers);
+      let attrs='';
+      if(axis) {
+        node.id='preview-'+idFor(cell);
+        attrs+=' id="'+idFor(cell)+'"';
+        if(h===1 && w===1) {
+          attrs+=' scope="'+axis+'"';
+          node.scope=axis;
+        }
+      } else if(linked.length) {
+        attrs+=' headers="'+linked.map(idFor).join(' ')+'"';
+        node.setAttribute('headers',linked.map(header=>'preview-'+idFor(header)).join(' '));
+      }
+      if(h>1) {node.rowSpan=h; attrs+=' rowspan="'+h+'"';}
+      if(w>1) {node.colSpan=w; attrs+=' colspan="'+w+'"';}
+      node.textContent=value;
+      node.tabIndex=0;
+      node.setAttribute('aria-label','第 '+(r+1)+' 行第 '+(c+1)+' 列，'+(value || '空白'));
+      node.position=cell;
+      if(h*w>1) {
+        node.classList.add('merged');
+        const badge=document.createElement('span');
+        badge.className='span';
+        badge.textContent=[h>1?'rowspan='+h:'',w>1?'colspan='+w:''].filter(Boolean).join(' · ');
+        node.append(badge);
+      }
+      tr.append(node);
+      lines.push('      <'+tag+attrs+'>'+escapeHtml(value)+'</'+tag+'>');
+    }
+    lines.push('    </tr>');
+  }
+  lines.push('  </tbody>','</table>');
+  $('grid').style.minWidth=colCount*94+'px';
+  $('grid').replaceChildren(body);
+  $('source').textContent=lines.join('\n');
+  $('copy-status').textContent='选择单元格可查看关联表头。';
+  paint();
+}
+function paint(message='') {
+  const area=selection(), touched=area?merges.filter(cell=>overlap(cell,area)):[];
+  const conflict=touched.some(cell=>!contains(area,cell));
+  for(const node of $('grid').querySelectorAll('td, th')) {
+    const active=!!area && overlap(area,node.position);
+    node.classList.toggle('selected',active);
+    node.classList.toggle('conflict',active && conflict && !contains(area,node.position));
+  }
+  const single=area && start.r===end.r && start.c===end.c;
+  $('merge').disabled=!area || conflict || !!single;
+  $('split').disabled=conflict || !touched.length;
+  $('clear').disabled=!area;
+  $('value').disabled=$('save').disabled=!single;
+  $('value').value=single?cells[start.r][start.c]:'';
+  $('status').classList.toggle('error',conflict);
+  $('status').textContent=message || (conflict?'选区与已有合并区域冲突，请将该区域完整框入选区。':area?'已选择 '+area.h+' 行 × '+area.w+' 列':'尚未选择单元格');
+  const links=single?associations(start,layout().flat().filter(cell=>cell.axis)):[];
+  $('association').textContent=single
+    ? start.axis?'当前选中'+(start.axis==='col'?'列':'行')+'表头（'+idFor(start)+'）'
+      : links.length?'关联表头 · '+links.map(cell=>(cells[cell.r][cell.c] || '空白表头')+'（'+idFor(cell)+'）').join('、'):'当前单元格没有关联表头'
+    : '';
+}
+function resetSelection(){start=end=null;waiting=false;drag=null;}
+function load(key) {
+  cells=examples[key].cells.map(row=>row.slice());
+  merges=examples[key].merges.map(cell=>({...cell}));
+  rowCount=cells.length;
+  colCount=cells[0].length;
+  $('rows').value=rowCount;
+  $('cols').value=colCount;
+  $('row-head').checked=$('col-head').checked=true;
+  resetSelection();
+  render();
+}
+function pick(cell) {
+  if(waiting) {end=cell;waiting=false;}
+  else {start=end=cell;waiting=true;}
+  paint();
+}
+const grid=$('grid');
+const fromNode=node=>node?.closest('td, th')?.position;
+grid.addEventListener('pointerdown',event=>{
+  const cell=fromNode(event.target);
+  if(event.pointerType==='mouse' && event.button===0 && cell) drag={cell,id:event.pointerId,moved:false};
+});
+grid.addEventListener('pointermove',event=>{
+  if(!drag || drag.id!==event.pointerId || !(event.buttons&1)) return;
+  const cell=fromNode(event.target);
+  if(!cell || (!drag.moved && cell===drag.cell)) return;
+  drag.moved=true;
+  start=drag.cell;
+  end=cell;
+  waiting=false;
+  paint();
+});
+let suppressClick=false;
+window.addEventListener('pointerup',()=>{
+  suppressClick=!!drag?.moved;
+  drag=null;
+});
+window.addEventListener('pointercancel',()=>{drag=null;});
+grid.addEventListener('click',event=>{
+  if(suppressClick) {suppressClick=false;return;}
+  const cell=fromNode(event.target);
+  if(cell) pick(cell);
+});
+grid.addEventListener('keydown',event=>{
+  const cell=fromNode(event.target);
+  if(cell && (event.key==='Enter' || event.key===' ')) {
+    event.preventDefault();
+    pick(cell);
+  }
+});
+$('clear').onclick=()=>{resetSelection();paint();};
+$('merge').onclick=()=>{
+  const area=selection();
+  merges=merges.filter(cell=>!contains(area,cell));
+  merges.push(area);
+  start=end={...area,axis:$('row-head').checked && area.r===0?'col':$('col-head').checked && area.c===0?'row':''};
+  waiting=false;
+  render();
+  paint('已合并选区，以左上角内容作为显示值。');
+};
+$('split').onclick=()=>{
+  const area=selection();
+  merges=merges.filter(cell=>!contains(area,cell));
+  resetSelection();
+  render();
+  paint('已拆分选区中的合并单元格。');
+};
+$('resize').onclick=()=>{
+  const inputs=[$('rows'),$('cols')];
+  if(!inputs.every(input=>input.reportValidity())) return;
+  [rowCount,colCount]=inputs.map(input=>input.valueAsNumber);
+  cells=Array.from({length:rowCount},(_,r)=>Array.from({length:colCount},(_,c)=>cells[r]?.[c]??''));
+  const bounds={r:0,c:0,h:rowCount,w:colCount};
+  const previous=merges.length;
+  merges=merges.filter(cell=>contains(bounds,cell));
+  resetSelection();
+  render();
+  paint(previous===merges.length?'已应用表格尺寸。':'已应用尺寸并拆分超出边界的合并区域。');
+};
+$('edit').addEventListener('submit',event=>{
+  event.preventDefault();
+  if($('save').disabled) return;
+  cells[start.r][start.c]=$('value').value;
+  render();
+  paint('已更新单元格内容。');
+});
+for(const id of ['row-head','col-head']) $(id).onchange=()=>{
+  resetSelection();
+  render();
+};
+for(const key of Object.keys(examples)) $(key).onclick=()=>load(key);
+$('copy').onclick=async ()=>{
+  const source=$('source'), html=source.textContent;
+  try {
+    await navigator.clipboard.writeText(html);
+    $('copy-status').textContent='已复制 HTML。';
+    return;
+  } catch {}
+  const field=document.createElement('textarea');
+  field.value=html;
+  Object.assign(field.style,{position:'fixed',top:'0',left:'0',opacity:'0'});
+  document.body.append(field);
+  field.select();
+  let copied=false;
+  try {copied=document.execCommand('copy');} catch {}
+  field.remove();
+  $('copy').focus();
+  if(!copied) {
+    const range=document.createRange();
+    range.selectNodeContents(source);
+    const selected=window.getSelection();
+    selected.removeAllRanges();
+    selected.addRange(range);
+  }
+  $('copy-status').textContent=copied?'已复制 HTML。':'已选中源码，请使用系统复制命令。';
+};
+load('both');
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/two-product-mix-calculator/"><span class="ghub-tag">Tools</span><span>两种产品怎么排产？产量组合计算器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/utc-timezone-converter/"><span class="ghub-tag">Tools</span><span>UTC 与时区会议时间转换器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/docker-run-compose/"><span class="ghub-tag">Tools</span><span>Docker Run 转 Compose 配置工具</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>
