@@ -1,0 +1,266 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sprite Forge 工作台 · 2D Sprite Sheet Calculator</title>
+<meta name="description" content="离线计算 2D 精灵图排布、纹理尺寸和 RGBA8 显存，复制双语制作模板并导出 Markdown。Offline sprite sheet calculator with copyable briefs and Markdown export.">
+<style>
+:root{color-scheme:light;--ink:#201c1b;--muted:#655952;--paper:#f8f3e9;--line:#d8cbbd;--hot:#ffb995;--white:#fffaf2}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.5 system-ui,sans-serif}button,input,select{font:inherit}button{cursor:pointer}button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #a94d2a;outline-offset:3px}
+header{border-bottom:1px solid var(--line)}.wrap{width:min(1140px,calc(100% - 44px));margin:auto}.bar{display:flex;align-items:center;justify-content:space-between;min-height:65px;gap:12px}.brand{font-weight:850;letter-spacing:.04em}.brand b{display:inline-grid;place-items:center;width:30px;height:30px;background:var(--ink);color:var(--hot);margin-right:8px}.lang{border:1px solid var(--line);background:transparent;padding:6px 10px;border-radius:5px}.hero{padding:36px 0 28px}.eyebrow,.mono{font-family:ui-monospace,monospace}.eyebrow{color:#883a22;font-weight:800;font-size:12px;letter-spacing:.12em}h1{font-size:clamp(2.6rem,7vw,5rem);line-height:1.04;letter-spacing:-.065em;margin:8px 0 12px}p{margin:0}.hero p,.note,footer{color:var(--muted)}
+.layout{display:grid;grid-template-columns:minmax(0, .9fr) minmax(0, 1.1fr);gap:16px}.card{border:1px solid var(--line);background:var(--white);border-radius:10px;padding:20px;min-width:0}h2{font-size:20px;margin:0 0 14px}.fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}label{display:block;font-weight:700;font-size:13px}input,select{display:block;width:100%;padding:8px 9px;margin-top:4px;border:1px solid var(--line);border-radius:5px;background:#fffdf8;color:var(--ink)}.check{display:flex;align-items:center;gap:8px;margin-top:14px}.check input{width:auto;margin:0;accent-color:#883a22}.note{font-size:13px;margin-top:12px}.preview{background:#241e20;color:#fff8ef;border-color:#241e20}.preview h2{margin-bottom:10px}.stage{height:214px;display:grid;place-items:center;border:1px solid #655556;border-radius:5px;background-color:#2d2528;background-image:linear-gradient(#ffffff09 1px,transparent 1px),linear-gradient(90deg,#ffffff09 1px,transparent 1px);background-size:16px 16px}canvas{width:100%;height:100%;min-height:0}.metrics{display:grid;grid-template-columns:1.2fr 1fr 1fr;gap:8px;margin:12px 0 0}.metrics div{border-top:1px solid #655556;padding-top:8px;min-width:0}.metrics dt{color:#e2c7c0;font-size:12px}.metrics dd{margin:2px 0 0;font-size:clamp(12px,2vw,20px);font-weight:750;overflow-wrap:anywhere}.preview .note{color:#e2c7c0}.preview .warn{color:#ffb995}.export{margin-top:16px}.exportHead{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}.exportHead h2{margin:0}.actions{display:flex;flex-wrap:wrap;gap:8px}.actions button{border:1px solid var(--ink);border-radius:5px;padding:8px 12px;color:var(--ink);background:transparent;font-weight:750}.actions button:first-child{background:var(--hot)}.actions button:disabled{opacity:.45;cursor:default}pre{margin:14px 0 0;padding:12px;background:#f4ecdf;border-radius:5px;white-space:pre-wrap;overflow-wrap:anywhere;font:13px/1.55 ui-monospace,monospace}.feedback:empty{display:none}footer{padding:20px 0;font-size:13px}@media(max-width:700px){.wrap{width:calc(100% - 24px)}.layout{grid-template-columns:1fr}.hero{padding:25px 0 21px}.card{padding:15px}.stage{height:190px}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/0x0funky-agent-sprite-ceb388/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="Sprite Forge 工作台 · 2D Sprite Sheet Calculator">
+<meta property="og:description" content="离线计算 2D 精灵图排布、纹理尺寸和 RGBA8 显存，复制双语制作模板并导出 Markdown。Offline sprite sheet calculator with copyable briefs and Markdown export.">
+<meta property="og:url" content="https://yyh12366.github.io/tools/0x0funky-agent-sprite-ceb388/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="Sprite Forge 工作台 · 2D Sprite Sheet Calculator">
+<meta name="twitter:description" content="离线计算 2D 精灵图排布、纹理尺寸和 RGBA8 显存，复制双语制作模板并导出 Markdown。Offline sprite sheet calculator with copyable briefs and Markdown export.">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<header><div class="wrap bar"><span class="brand"><b aria-hidden="true">✦</b> SPRITE FORGE</span><button class="lang" id="language" type="button" lang="en">English</button></div></header>
+<main class="wrap">
+<section class="hero"><div class="eyebrow">2D GAME ART / ATLAS PLANNER</div><h1>Sprite Forge<span style="color:#9a482e">.</span></h1><p data-i="intro">为角色、动作和地图素材规划精灵图，核对纹理预算，再生成制作简报。</p></section>
+<div class="layout">
+<section class="card"><h2 data-i="parameters">图集参数</h2>
+<form id="settings">
+<div class="fields">
+<label><span data-i="width">帧宽（px）</span><input id="w" type="number" min="1" max="8192" step="1" value="48" required></label>
+<label><span data-i="height">帧高（px）</span><input id="h" type="number" min="1" max="8192" step="1" value="48" required></label>
+<label><span data-i="frames">总帧数</span><input id="n" type="number" min="1" max="65536" step="1" value="24" required></label>
+<label><span data-i="columns">最大列数</span><input id="c" type="number" min="1" max="65536" step="1" value="8" required></label>
+<label><span data-i="gap">帧间隔（px）</span><input id="g" type="number" min="0" max="1024" step="1" value="2" required></label>
+<label><span data-i="padding">四周留边（px）</span><input id="p" type="number" min="0" max="1024" step="1" value="4" required></label>
+<label><span data-i="limit">纹理单边上限</span><select id="l"><option>1024</option><option>2048</option><option selected>4096</option><option>8192</option><option>16384</option></select></label>
+<label><span data-i="kind">素材类型</span><select id="kind"><option value="character" data-i="character">角色</option><option value="move" data-i="move">动作</option><option value="map" data-i="map">地图图块</option></select></label>
+</div>
+<label class="check"><input id="pot" type="checkbox"><span data-i="pot">纹理宽高各向上取整到 2 的幂</span></label>
+</form>
+</section>
+<section class="card preview"><h2 data-i="preview">图集预览</h2><div class="stage"><canvas id="atlas" width="600" height="240" role="img" aria-label="图集排布示意"></canvas></div>
+<dl class="metrics"><div><dt data-i="size">纹理尺寸</dt><dd class="mono" id="size"></dd></div><div><dt data-i="grid">列 × 行</dt><dd class="mono" id="grid"></dd></div><div><dt data-i="memory">RGBA8 显存</dt><dd class="mono" id="memory"></dd></div></dl>
+<p class="note" id="textureStatus" role="status"></p><p class="note" data-i="estimate">显存按宽 × 高 × 4 字节估算，未计入 mipmap。</p></section>
+</div>
+<section class="card export"><div class="exportHead"><h2 data-i="brief">制作模板</h2><div class="actions"><button id="copy" type="button" data-i="copy">复制模板</button><button id="download" type="button" data-i="download">导出 Markdown</button></div></div><p id="feedback" class="note feedback" role="status"></p><pre id="template"></pre></section>
+<footer>0x0funky/agent-sprite-forge <span aria-hidden="true">·</span> <span data-i="footer">灵感来源 · 独立离线工具</span></footer>
+</main>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const words = {
+  intro:['为角色、动作和地图素材规划精灵图，核对纹理预算，再生成制作简报。','Plan sprite sheets for characters, moves, and map tiles. Check texture budgets and generate a production brief.'],
+  parameters:['图集参数','Atlas settings'],width:['帧宽（px）','Frame width (px)'],height:['帧高（px）','Frame height (px)'],
+  frames:['总帧数','Total frames'],columns:['最大列数','Maximum columns'],gap:['帧间隔（px）','Frame gap (px)'],
+  padding:['四周留边（px）','Outer padding (px)'],limit:['纹理单边上限','Max texture edge'],
+  kind:['素材类型','Asset type'],character:['角色','Character'],move:['动作','Move'],map:['地图图块','Map tiles'],
+  pot:['纹理宽高各向上取整到 2 的幂','Round each texture edge up to a power of two'],
+  preview:['图集预览','Atlas preview'],size:['纹理尺寸','Texture size'],grid:['列 × 行','Cols × rows'],
+  memory:['RGBA8 显存','RGBA8 memory'],estimate:['显存按宽 × 高 × 4 字节估算，未计入 mipmap。','Memory is width × height × 4 bytes, excluding mipmaps.'],
+  brief:['制作模板','Production brief'],copy:['复制模板','Copy brief'],download:['导出 Markdown','Export Markdown'],
+  footer:['灵感来源 · 独立离线工具','Inspiration · independent offline tool'],
+  invalid:['请输入各字段允许范围内的整数。','Enter whole numbers within the allowed ranges.'],
+  fits:['符合单边上限','Within edge limit'],over:['超过单边上限','Exceeds edge limit'],
+  dense:['帧数较多，预览用色块表示已填充的区域。','Filled regions are shown as blocks at this frame count.'],
+  copied:['模板已复制。','Brief copied.'],manual:['已选中模板，请使用系统复制快捷键。','Brief selected. Use your system copy shortcut.'],
+  objective:['目标：补充风格、配色和使用场景。','Goal: specify the style, palette, and intended use.'],
+  characterDetail:['验收：各帧角色比例与脚底锚点一致。','Review: keep character proportions and foot anchors consistent.'],
+  moveDetail:['验收：补充动作名称、播放帧率及循环设置。','Review: specify the move name, playback FPS, and loop behavior.'],
+  mapDetail:['验收：补充瓦片连接规则与边缘拼接要求。','Review: specify tile adjacency and seamless edges.'],
+  output:['交付：透明 PNG，按从左到右、从上到下的顺序排列。','Deliver a transparent PNG in left-to-right, top-to-bottom frame order.'],
+  yes:['是','Yes'],no:['否','No']
+};
+let language = 0;
+let brief = '';
+let report = '';
+const t = key => words[key][language];
+const fields = ['w','h','n','c','g','p','l'].map($);
+const canvas = $('atlas');
+const context = canvas.getContext('2d');
+
+function draw(spec) {
+  const bounds = canvas.getBoundingClientRect();
+  const ratio = window.devicePixelRatio || 1;
+  canvas.width = Math.max(1, Math.round(bounds.width * ratio));
+  canvas.height = Math.max(1, Math.round(bounds.height * ratio));
+  const width = canvas.width;
+  const height = canvas.height;
+  if (!spec) return;
+
+  const {w,h,n,g,p,cols,rows,tw,th} = spec;
+  const scale = Math.min(width * .90 / tw, height * .86 / th);
+  const left = (width - tw * scale) / 2;
+  const top = (height - th * scale) / 2;
+  context.fillStyle = '#49383c';
+  context.fillRect(left, top, tw * scale, th * scale);
+  context.strokeStyle = '#ffb995';
+  context.strokeRect(left, top, tw * scale, th * scale);
+  context.translate(left, top);
+  context.scale(scale, scale);
+  context.fillStyle = '#b97667';
+  if (n > 400) {
+    const fullRows = Math.floor(n / cols);
+    const remainder = n % cols;
+    if (fullRows) context.fillRect(p,p,cols * (w + g) - g,fullRows * (h + g) - g);
+    if (remainder) context.fillRect(p,p + fullRows * (h + g),remainder * (w + g) - g,h);
+    return;
+  }
+  const sprite = ['0011100','0111110','0110110','0111110','0011100','0111110','0111110','0100010'];
+  const colors = ['#a86358','#875a72','#627a6e'];
+  for (let i = 0; i < n; i++) {
+    const x = p + (i % cols) * (w + g);
+    const y = p + Math.floor(i / cols) * (h + g);
+    context.fillStyle = colors[Math.floor(i / cols) % colors.length];
+    context.fillRect(x,y,w,h);
+    if (w * scale < 14 * ratio || h * scale < 14 * ratio) continue;
+    const unit = Math.min(w,h) / 11;
+    context.fillStyle = '#ffd1a9';
+    sprite.forEach((line,row) => Array.from(line).forEach((pixel,col) => {
+      if (pixel === '1') context.fillRect(x + (w - 7 * unit) / 2 + col * unit,y + (h - 8 * unit) / 2 + row * unit,unit,unit);
+    }));
+  }
+}
+
+function update() {
+  $('feedback').textContent = '';
+  const valid = fields.every(field => field.validity.valid && field.value !== '');
+  $('copy').disabled = $('download').disabled = !valid;
+  if (!valid) {
+    for (const id of ['size','grid','memory']) $(id).textContent = '—';
+    $('textureStatus').textContent = $('template').textContent = t('invalid');
+    $('textureStatus').classList.add('warn');
+    canvas.setAttribute('aria-label',t('invalid'));
+    brief = report = '';
+    draw();
+    return;
+  }
+
+  const [w,h,n,c,g,p,limit] = fields.map(field => Number(field.value));
+  const cols = Math.min(n,c);
+  const rows = Math.ceil(n / cols);
+  const pot = $('pot').checked;
+  const edge = (count, size) => {
+    const raw = 2 * p + count * size + (count - 1) * g;
+    return pot ? 2 ** Math.ceil(Math.log2(raw)) : raw;
+  };
+  const tw = edge(cols,w);
+  const th = edge(rows,h);
+  const bytes = tw * th * 4;
+  const format = new Intl.NumberFormat(language ? 'en' : 'zh-CN',{maximumFractionDigits:2});
+  const memory = bytes >= 1048576 ? format.format(bytes / 1048576) + ' MiB' : bytes >= 1024 ? format.format(bytes / 1024) + ' KiB' : format.format(bytes) + ' B';
+  const size = tw + ' × ' + th + ' px';
+  const grid = cols + ' × ' + rows;
+  const fits = tw <= limit && th <= limit;
+  const status = t(fits ? 'fits' : 'over') + ' (' + limit + ' px)';
+  $('size').textContent = size;
+  $('grid').textContent = grid;
+  $('memory').textContent = memory;
+  $('textureStatus').textContent = status + (n > 400 ? ' · ' + t('dense') : '');
+  $('textureStatus').classList.toggle('warn',!fits);
+  canvas.setAttribute('aria-label',t('preview') + ' · ' + grid + ' · ' + size);
+  draw({w,h,n,g,p,cols,rows,tw,th});
+
+  const kind = $('kind').value;
+  const line = (key,value) => '- ' + t(key) + ' · ' + value;
+  brief = [
+    '## ' + t('brief'), '', line('kind',t(kind)), '- ' + t('objective'),
+    line('width',w), line('height',h), line('frames',n), line('grid',grid),
+    line('gap',g), line('padding',p), line('pot',t(pot ? 'yes' : 'no')),
+    '- ' + t(kind + 'Detail'), '- ' + t('output')
+  ].join('\n');
+  $('template').textContent = brief;
+  report = ['# Sprite Forge','',brief,'','## ' + t('preview'),'',line('size',size),
+    line('limit',limit + ' px'),line('memory',memory + ' (' + format.format(bytes) + ' B)'),
+    '- ' + status,'',t('estimate'),''].join('\n');
+}
+
+$('settings').addEventListener('submit', event => event.preventDefault());
+$('settings').addEventListener('input',update);
+window.addEventListener('resize',update);
+$('language').addEventListener('click',() => {
+  language = 1 - language;
+  document.documentElement.lang = language ? 'en' : 'zh-CN';
+  $('language').textContent = language ? '中文' : 'English';
+  $('language').lang = language ? 'zh-CN' : 'en';
+  document.querySelectorAll('[data-i]').forEach(element => { element.textContent = t(element.dataset.i); });
+  update();
+});
+$('copy').addEventListener('click',async () => {
+  const selectedBrief = brief;
+  try {
+    await navigator.clipboard.writeText(selectedBrief);
+    $('feedback').textContent = t('copied');
+  } catch {
+    const temporary = document.createElement('textarea');
+    temporary.value = selectedBrief;
+    temporary.style.cssText = 'position:fixed;left:-9999px';
+    document.body.append(temporary);
+    temporary.select();
+    let copied = false;
+    try { copied = document.execCommand('copy'); } catch {}
+    temporary.remove();
+    $('copy').focus();
+    if (!copied) {
+      const range = document.createRange();
+      range.selectNodeContents($('template'));
+      const selection = window.getSelection();
+      selection.removeAllRanges();
+      selection.addRange(range);
+    }
+    $('feedback').textContent = t(copied ? 'copied' : 'manual');
+  }
+});
+$('download').addEventListener('click',() => {
+  const url = URL.createObjectURL(new Blob([report],{type:'text/markdown;charset=utf-8'}));
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = 'sprite-forge-report.md';
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url),1000);
+});
+update();
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/readme-template-builder/"><span class="ghub-tag">Tools</span><span>GitHub README 生成器：按项目类型组装模板</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/data-lineage-impact-checker/"><span class="ghub-tag">Tools</span><span>数据血缘影响分析器：改一张表会影响哪些报表</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/browser-storage-compare/"><span class="ghub-tag">Tools</span><span>浏览器存储方案对比页</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>
