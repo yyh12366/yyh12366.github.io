@@ -1,0 +1,332 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>电动车充电时间计算器｜交流慢充与直流快充估算</title>
+<meta name="description" content="根据可用电池容量、起止电量、充电桩功率和车辆受电上限估算电动车充电时间。支持交流慢充、可编辑直流快充分段功率，以及充到 80% 和 100% 的用时对比。">
+<style>
+:root{color-scheme:dark;--bg:#101816;--panel:#17221e;--field:#111b17;--line:#34453d;--ink:#f0f5ee;--muted:#adbbb2;--accent:#daff83;--deep:#263d2e}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(ellipse at 85% 0%,#233c2e,transparent 42rem),var(--bg);color:var(--ink);font:15px/1.55 system-ui,sans-serif}
+main{width:min(1120px,calc(100% - 40px));margin:auto;padding-bottom:36px}
+header{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:24px 0;border-bottom:1px solid var(--line);font-size:.85rem;color:var(--muted)}
+.brand{font-weight:750;color:var(--ink)}
+.brand span{display:inline-grid;place-items:center;width:27px;height:27px;border-radius:8px;background:var(--accent);color:#17221e;margin-right:8px}
+.hero{padding:39px 0 31px}
+h1,h2,h3,p{margin:0}
+h1{font-size:clamp(2rem,5.6vw,4rem);letter-spacing:-.055em;line-height:1.12}
+.hero p{color:var(--muted);margin-top:14px}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.02fr);gap:20px;align-items:start}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:23px}
+h2{font-size:1.25rem}
+h3{font-size:1rem}
+.card-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px}
+button,input{font:inherit}
+button{cursor:pointer;border:1px solid var(--line);background:var(--field);color:var(--ink);border-radius:9px;padding:7px 11px}
+button:hover{border-color:var(--accent)}
+button:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.mode{display:grid;grid-template-columns:1fr 1fr;gap:5px;background:var(--field);border:1px solid var(--line);border-radius:12px;padding:5px;margin-bottom:16px}
+.mode label{position:relative;text-align:center;cursor:pointer}
+.mode input{position:absolute;opacity:0;inset:0;width:100%;height:100%;margin:0;cursor:pointer}
+.mode span{display:block;border-radius:7px;padding:8px 3px;color:var(--muted)}
+.mode input:checked+span{background:var(--deep);color:var(--accent);font-weight:700}
+.mode input:focus-visible+span{outline:2px solid var(--accent)}
+.fields{display:grid;grid-template-columns:1fr 1fr;gap:13px}
+.fields label{display:grid;gap:5px;font-size:.86rem}
+.unit{color:var(--muted);font-size:.75rem}
+input[type=number]{width:100%;min-width:0;background:var(--field);color:var(--ink);border:1px solid var(--line);border-radius:9px;padding:8px 10px;font-variant-numeric:tabular-nums}
+.fields label:first-child{grid-column:1/-1}
+.section{margin-top:18px;padding-top:15px;border-top:1px solid var(--line)}
+.note{color:var(--muted);font-size:.83rem}
+.section .note{margin:6px 0 9px}
+.segment{display:grid;grid-template-columns:1fr 1fr auto;gap:8px;align-items:end;margin-top:8px}
+.segment label{display:grid;gap:4px;font-size:.75rem;color:var(--muted)}
+.segment button{padding:7px 8px}
+#add{margin-top:9px}
+.result{background:linear-gradient(130deg,#2c4633,#1b2e23);border:1px solid #48614e;border-radius:14px;padding:16px 18px}
+.result .note{color:#d1ddcb}
+#total{font-size:clamp(2rem,5vw,3.45rem);color:var(--accent);font-weight:780;letter-spacing:-.055em;line-height:1.25;overflow-wrap:anywhere}
+.compare{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:10px}
+.compare div{border:1px solid var(--line);border-radius:11px;padding:10px 12px;min-width:0}
+.compare strong{display:block;font-size:1.12rem;overflow-wrap:anywhere}
+#extra{margin-top:8px;color:var(--accent);font-size:.85rem}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:.87rem}
+th,td{text-align:right;padding:8px 2px;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
+th:first-child,td:first-child{text-align:left}
+th{color:var(--muted);font-weight:500}
+.track{display:flex;gap:3px;height:6px;margin:11px 0 4px;overflow:hidden;border-radius:5px}
+.track span{background:var(--accent);height:100%}
+.track span:nth-child(even){background:#7dcc9c}
+#error{color:#ffbcb1;margin-top:9px}
+footer{margin-top:20px;padding:18px 0;border-top:1px solid var(--line);color:var(--muted);font-size:.83rem}
+footer p+p{margin-top:5px}
+[hidden]{display:none!important}
+@media(max-width:760px){.layout{grid-template-columns:1fr}.hero{padding-top:29px}.card{padding:17px}header{padding:16px 0}}
+@media(max-width:360px){main{width:calc(100% - 24px)}.card{padding:13px}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/ev-charging-time-calculator/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="电动车充电时间计算器｜交流慢充与直流快充估算">
+<meta property="og:description" content="根据可用电池容量、起止电量、充电桩功率和车辆受电上限估算电动车充电时间。支持交流慢充、可编辑直流快充分段功率，以及充到 80% 和 100% 的用时对比。">
+<meta property="og:url" content="https://yyh12366.github.io/tools/ev-charging-time-calculator/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="电动车充电时间计算器｜交流慢充与直流快充估算">
+<meta name="twitter:description" content="根据可用电池容量、起止电量、充电桩功率和车辆受电上限估算电动车充电时间。支持交流慢充、可编辑直流快充分段功率，以及充到 80% 和 100% 的用时对比。">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<main>
+<header><div class="brand"><span aria-hidden="true">↯</span>充电工具</div><div>离线可用 · 无数据收集</div></header>
+<div class="hero"><h1>电动车充电时间计算器</h1><p>估算这次充电要多久，对比充到 80% 和充满所需的时间。</p></div>
+<div class="layout">
+<form class="card" id="calculator" novalidate>
+<div class="card-head"><h2>充电参数</h2><button type="button" id="example">载入匿名算例</button></div>
+<div class="mode" role="group" aria-label="充电方式">
+<label><input type="radio" name="mode" value="ac"><span>交流慢充</span></label>
+<label><input type="radio" name="mode" value="dc" checked><span>直流快充</span></label>
+</div>
+<div class="fields">
+<label>可用电池容量 <span class="unit">kWh</span><input id="capacity" type="number" min="0" step="any" required value="60"></label>
+<label>起始电量 <span class="unit">%</span><input id="start" type="number" min="0" max="100" step="any" required value="20"></label>
+<label>目标电量 <span class="unit">%</span><input id="end" type="number" min="0" max="100" step="any" required value="80"></label>
+<label>充电桩功率 <span class="unit">kW</span><input id="station" type="number" min="0" step="any" required value="120"></label>
+<label>车辆受电上限 <span class="unit">kW</span><input id="vehicle" type="number" min="0" step="any" required value="100"></label>
+</div>
+<div class="section" id="curve">
+<h3>快充分段功率</h3>
+<p class="note">从 0% 开始，逐段设置结束电量与平均功率。最后一段延续至 100%。</p>
+<div id="segments"></div>
+<button type="button" id="add">＋ 添加分段</button>
+</div>
+<p id="error" role="status" hidden></p>
+</form>
+<section class="card" aria-labelledby="result-title">
+<div class="card-head"><h2 id="result-title">用时预估</h2><span class="note" id="mode-label"></span></div>
+<div class="result" aria-live="polite"><p class="note" id="range">所选区间</p><p id="total">—</p><p class="note" id="energy"></p></div>
+<div class="compare">
+<div><span class="note">充到 80%</span><strong id="to80">—</strong></div>
+<div><span class="note">充到 100%</span><strong id="to100">—</strong></div>
+</div>
+<p id="extra"></p>
+<div class="section">
+<h3>分段明细</h3>
+<div class="track" id="track" aria-hidden="true"></div>
+<table aria-label="所选充电区间的耗时"><thead><tr><th scope="col">电量区间</th><th scope="col">入电量</th><th scope="col">有效功率</th><th scope="col">耗时</th></tr></thead><tbody id="details"></tbody></table>
+</div>
+</section>
+</div>
+<footer>
+<p><strong>估算假设</strong>　有效功率取充电桩功率、车辆受电上限及当前分段平均功率（仅直流）的最低值，再乘固定入电效率（交流 90%，直流 95%）。假定电量百分比与可用容量线性对应。</p>
+<p>实际速度随温度、电池状态和功率分配变化，估算未计入排队、握手及结束均衡时间。算例采用虚构参数。</p>
+</footer>
+</main>
+<script>
+'use strict';
+const byId = id => document.getElementById(id);
+const form = byId('calculator');
+const segments = byId('segments');
+const exampleCurve = [[50, 100], [80, 65], [90, 35], [100, 18]];
+const presets = {ac: [7, 6.6], dc: [120, 100]};
+const limits = {ac: [...presets.ac], dc: [...presets.dc]};
+let currentMode = 'dc';
+const mode = () => form.elements.mode.value;
+const number = id => byId(id).valueAsNumber;
+const format = value => new Intl.NumberFormat('zh-CN', {maximumFractionDigits: 2}).format(value);
+const percent = value => format(value) + '%';
+
+function duration(hours) {
+  const minutes = Math.round(hours * 60);
+  if (hours > 0 && minutes === 0) return '不到 1 分钟';
+  const wholeHours = Math.floor(minutes / 60);
+  return (wholeHours ? format(wholeHours) + ' 小时 ' : '') + minutes % 60 + ' 分钟';
+}
+
+function readCurve() {
+  return Array.from(segments.children, row =>
+    Array.from(row.querySelectorAll('input'), input => input.valueAsNumber));
+}
+
+function renderCurve(curve, focusIndex) {
+  segments.replaceChildren();
+  curve.forEach(([end, power], index) => {
+    const row = document.createElement('div');
+    row.className = 'segment';
+    const last = index === curve.length - 1;
+    row.innerHTML = '<label>结束电量 (%)<input type="number" min="0" max="100" step="any" required></label>' +
+      '<label>平均功率 (kW)<input type="number" min="0" step="any" required></label>' +
+      '<button type="button">删除</button>';
+    const [boundary, watts] = row.querySelectorAll('input');
+    boundary.value = Number.isFinite(end) ? end : '';
+    boundary.readOnly = last;
+    watts.value = Number.isFinite(power) ? power : '';
+    boundary.setAttribute('aria-label', '第 ' + (index + 1) + ' 段结束电量 (%)');
+    watts.setAttribute('aria-label', '第 ' + (index + 1) + ' 段平均功率 (kW)');
+    const remove = row.querySelector('button');
+    remove.disabled = curve.length === 1;
+    remove.setAttribute('aria-label', '删除第 ' + (index + 1) + ' 段');
+    remove.addEventListener('click', () => {
+      const next = readCurve();
+      next.splice(index, 1);
+      next[next.length - 1][0] = 100;
+      renderCurve(next, Math.min(index, next.length - 1));
+      update();
+    });
+    segments.append(row);
+    if (index === focusIndex) (last ? watts : boundary).focus();
+  });
+}
+
+function calculate(capacity, from, to, limit, efficiency, curve) {
+  let lower = 0;
+  const rows = [];
+  for (const [upper, average] of curve) {
+    const start = Math.max(from, lower);
+    const end = Math.min(to, upper);
+    lower = upper;
+    if (end <= start) continue;
+    const energy = capacity * ((end - start) / 100);
+    const power = Math.min(limit, average) * efficiency;
+    rows.push({start, end, energy, power, hours: energy / power});
+  }
+  return {rows, hours: rows.reduce((sum, row) => sum + row.hours, 0)};
+}
+
+function update() {
+  const ac = mode() === 'ac';
+  const [capacity, start, end, station, vehicle] =
+    ['capacity', 'start', 'end', 'station', 'vehicle'].map(number);
+  const curve = ac ? [[100, Infinity]] : readCurve();
+  const efficiency = ac ? .90 : .95;
+  const error = byId('error');
+  const details = byId('details');
+  const track = byId('track');
+  byId('curve').hidden = ac;
+  byId('mode-label').textContent = ac ? '交流慢充' : '直流快充';
+  details.replaceChildren();
+  track.replaceChildren();
+  const show = (id, value) => { byId(id).textContent = value; };
+  let message = '';
+  if (![capacity, station, vehicle].every(value => Number.isFinite(value) && value > 0)) {
+    message = '请输入大于 0 的电池容量、充电桩功率和车辆受电上限。';
+  } else if (!(start >= 0 && end <= 100 && start <= end)) {
+    message = '请输入 0% 至 100% 的电量，目标电量需大于或等于起始电量。';
+  } else if (!ac && !curve.every(([upper, power], index) =>
+    upper > (index ? curve[index - 1][0] : 0) && upper <= 100 && Number.isFinite(power) && power > 0)) {
+    message = '分段结束电量须逐段递增，且各段平均功率须大于 0。';
+  }
+  const limit = Math.min(station, vehicle);
+  const estimate = target => calculate(capacity, start, target, limit, efficiency, curve);
+  const selected = message ? null : estimate(end);
+  const eighty = message ? null : estimate(80);
+  const full = message ? null : estimate(100);
+  if (full && (!Number.isFinite(full.hours * 60) || full.rows.some(row => row.power <= 0))) {
+    message = '当前参数超出可计算范围，请调整容量或功率。';
+  }
+  error.hidden = !message;
+  error.textContent = message;
+  if (message) {
+    show('range', '所选区间');
+    for (const id of ['total', 'to80', 'to100']) show(id, '—');
+    for (const id of ['extra', 'energy']) show(id, '');
+    return;
+  }
+  show('range', percent(start) + ' → ' + percent(end) + ' · 预计用时');
+  show('total', duration(selected.hours));
+  show('energy', '预计入电量 ' + format(capacity * ((end - start) / 100)) + ' kWh');
+  show('to80', start > 80 ? '当前已超过' : duration(eighty.hours));
+  show('to100', duration(full.hours));
+  show('extra', start > 80 ? '起始电量已超过 80%，仅估算从当前电量充满的时间。' :
+    '从 80% 充到 100% 额外需要 ' + duration(calculate(capacity, 80, 100, limit, efficiency, curve).hours));
+  if (!selected.rows.length) {
+    const cell = details.insertRow().insertCell();
+    cell.colSpan = 4;
+    cell.textContent = '起止电量相同，无需充电。';
+  }
+  for (const row of selected.rows) {
+    const tr = details.insertRow();
+    for (const value of [percent(row.start) + '–' + percent(row.end),
+      format(row.energy) + ' kWh', format(row.power) + ' kW', duration(row.hours)]) {
+      tr.insertCell().textContent = value;
+    }
+    const bar = document.createElement('span');
+    bar.style.flexGrow = selected.hours ? row.hours / selected.hours : 0;
+    track.append(bar);
+  }
+}
+
+function setLimits() {
+  [byId('station').value, byId('vehicle').value] = limits[currentMode];
+}
+
+form.addEventListener('submit', event => event.preventDefault());
+form.addEventListener('input', event => {
+  if (event.target.name === 'mode') {
+    limits[currentMode] = [byId('station').value, byId('vehicle').value];
+    currentMode = mode();
+    setLimits();
+  }
+  update();
+});
+byId('example').addEventListener('click', () => {
+  [byId('capacity').value, byId('start').value, byId('end').value] = [60, 20, 80];
+  limits[currentMode] = [...presets[currentMode]];
+  setLimits();
+  if (currentMode === 'dc') renderCurve(exampleCurve);
+  update();
+});
+byId('add').addEventListener('click', () => {
+  const curve = readCurve();
+  const index = curve.length - 1;
+  const lower = index ? curve[index - 1][0] : 0;
+  const midpoint = lower + (100 - lower) / 2;
+  curve.splice(index, 0, [midpoint > lower && midpoint < 100 ? midpoint : NaN, curve[index][1]]);
+  renderCurve(curve, index);
+  update();
+});
+renderCurve(exampleCurve);
+update();
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/oee-downtime-calculator/"><span class="ghub-tag">Tools</span><span>设备综合效率 OEE 与停机损失计算器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/css-animation-timeline/"><span class="ghub-tag">Tools</span><span>CSS 动画时长与延迟计算器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/json-string-escaper/"><span class="ghub-tag">Tools</span><span>JSON 字符串转义与还原工具</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>

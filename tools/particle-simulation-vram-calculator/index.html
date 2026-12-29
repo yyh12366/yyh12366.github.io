@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>GPU 粒子仿真显存计算器 | 粒子容量与缓冲区估算</title>
+<meta name="description" content="离线估算 GPU 粒子仿真的位置、速度、其他属性和临时工作区显存，支持 Warp 风格三维算例、对齐、预留空间和最大粒子数反推。">
+<style>
+:root{font-family:system-ui,sans-serif;color:#e9f4fa;background:#0a1018;color-scheme:dark;--muted:#a3b6c5;--line:#283a48;--mint:#70efcb;--panel:#111d29}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 88% 0%,#14362f 0%,transparent 43%);min-height:100vh}main{width:min(1160px,calc(100% - 36px));margin:auto;padding:42px 0 30px}header{position:relative;padding:20px 0 35px;overflow:hidden}.eyebrow{color:var(--mint);font:700 .78rem ui-monospace,monospace;letter-spacing:.16em;display:flex;align-items:center;gap:10px}.eyebrow::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--mint);box-shadow:0 0 20px var(--mint)}h1{font-size:clamp(2rem,5vw,3.5rem);letter-spacing:-.045em;margin:12px 0;line-height:1.14}p{line-height:1.65;margin:0;color:var(--muted)}header p{max-width:600px}.pattern{position:absolute;right:0;top:0;width:29%;height:100%;background-image:radial-gradient(#7ce5c1 1px,transparent 1.5px);background-size:13px 13px;mask-image:radial-gradient(ellipse at 70% 40%,#000 5%,transparent 72%);opacity:.36;pointer-events:none}.layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:18px;align-items:start}.panel{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:22px;min-width:0}.panel-header{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:18px}h2{font-size:1.12rem;margin:0}button,input,select{font:inherit}button{cursor:pointer;color:var(--mint);background:#15352f;border:1px solid #2c6254;border-radius:8px;padding:8px 11px;font-size:.82rem;font-weight:700}button:hover{background:#20493e}:focus-visible{outline:2px solid var(--mint);outline-offset:3px}.fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.field{display:grid;gap:6px;font-size:.84rem;color:#c4d4df}input,select{background:#0b151f;border:1px solid #304557;border-radius:8px;color:#f1f8ff;padding:9px 10px;min-width:0;width:100%;font-variant-numeric:tabular-nums}input[aria-invalid=true]{border-color:#ffaaa0}.hint{font-size:.81rem;margin-top:14px}.metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.metric{min-width:0;border:1px solid var(--line);border-radius:12px;padding:13px;background:#0c1721}.metric:first-child{background:#102b29;border-color:#28554d}.metric span{font-size:.82rem;color:#bed2df}.metric strong{display:block;margin-top:6px;color:var(--mint);font:700 clamp(1rem,2.8vw,1.72rem) ui-monospace,monospace;overflow-wrap:anywhere}.bar{display:flex;height:10px;border-radius:99px;overflow:hidden;background:#293947;margin:16px 0 8px}.bar span{min-width:0}.status{font-size:.84rem;color:var(--mint);min-height:1.5em;overflow-wrap:anywhere}.status.warn{color:#ffbd9c}.error{color:#ffbd9c;margin-bottom:10px;font-size:.9rem}table{border-collapse:collapse;width:100%;font-size:.85rem;margin-top:12px}th,td{padding:8px 0;border-bottom:1px solid var(--line);text-align:left;overflow-wrap:anywhere}th:last-child,td:last-child{text-align:right}th{color:var(--muted);font-weight:500}td:last-child{font-variant-numeric:tabular-nums}.dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:9px}.limits{margin-top:18px}.limits h2{margin-bottom:8px}.limits p{font-size:.86rem}.limits p+p{margin-top:8px}footer{color:var(--muted);font-size:.79rem;margin-top:18px}@media(max-width:790px){.layout{grid-template-columns:1fr}main{padding-top:20px}.pattern{width:60%;opacity:.19}}@media(max-width:390px){main{width:calc(100% - 24px)}.panel{padding:15px}.fields{gap:10px}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/particle-simulation-vram-calculator/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="GPU 粒子仿真显存计算器 | 粒子容量与缓冲区估算">
+<meta property="og:description" content="离线估算 GPU 粒子仿真的位置、速度、其他属性和临时工作区显存，支持 Warp 风格三维算例、对齐、预留空间和最大粒子数反推。">
+<meta property="og:url" content="https://yyh12366.github.io/tools/particle-simulation-vram-calculator/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="GPU 粒子仿真显存计算器 | 粒子容量与缓冲区估算">
+<meta name="twitter:description" content="离线估算 GPU 粒子仿真的位置、速度、其他属性和临时工作区显存，支持 Warp 风格三维算例、对齐、预留空间和最大粒子数反推。">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<main>
+<header>
+<div class="pattern" aria-hidden="true"></div>
+<div class="eyebrow">GPU / VRAM</div>
+<h1>GPU 粒子仿真显存计算器</h1>
+<p>逐项估算位置、速度和其他属性的显存，按 GPU 预算反推可容纳的粒子数。</p>
+</header>
+<div class="layout">
+<section class="panel" aria-labelledby="config-title">
+<div class="panel-header"><h2 id="config-title">仿真参数</h2><button id="preset" type="button">载入 Warp 三维算例</button></div>
+<form id="config">
+<div class="fields">
+<label class="field">粒子数<input id="count" type="text" inputmode="numeric" value="1000000" maxlength="12" required></label>
+<label class="field">可用显存（MiB）<input id="budget" type="text" inputmode="decimal" value="8192" maxlength="17" required></label>
+<label class="field">位置分量 / 粒子<input id="position" type="text" inputmode="numeric" value="3" maxlength="6" required></label>
+<label class="field">速度分量 / 粒子<input id="velocity" type="text" inputmode="numeric" value="3" maxlength="6" required></label>
+<label class="field">其他标量 / 粒子<input id="other" type="text" inputmode="numeric" value="1" maxlength="6" required></label>
+<label class="field">数据精度<select id="precision"><option value="2">FP16 · 2 B</option><option value="4" selected>FP32 · 4 B</option><option value="8">FP64 · 8 B</option></select></label>
+<label class="field">缓冲份数<input id="copies" type="text" inputmode="numeric" value="2" maxlength="6" required></label>
+<label class="field">记录对齐（B）<select id="alignment"><option value="1" selected>1 B · 紧凑</option><option>4</option><option>8</option><option>16</option><option>32</option><option>64</option><option>128</option><option>256</option></select></label>
+<label class="field">临时工作区（MiB）<input id="workspace" type="text" inputmode="decimal" value="64" maxlength="17" required></label>
+<label class="field">预留空间（MiB）<input id="reserve" type="text" inputmode="decimal" value="512" maxlength="17" required></label>
+</div>
+</form>
+<p class="hint">Warp 风格样例采用位置和速度各一个三维向量，另加一个质量标量。示例使用 FP32、双缓冲和紧凑记录。</p>
+</section>
+<section class="panel" aria-labelledby="result-title">
+<div class="panel-header"><h2 id="result-title">显存估算</h2></div>
+<p id="error" class="error" role="alert" hidden></p>
+<div id="results">
+<div class="metrics">
+<div class="metric"><span>总预算占用</span><strong id="total"></strong></div>
+<div class="metric"><span>最大粒子数</span><strong id="maximum"></strong></div>
+</div>
+<div id="bar" class="bar" aria-hidden="true"></div>
+<p id="status" class="status" role="status"></p>
+<table aria-label="显存占用拆分"><thead><tr><th scope="col">项目</th><th scope="col">占用</th></tr></thead><tbody id="breakdown"></tbody></table>
+</div>
+</section>
+</div>
+<section class="panel limits" aria-labelledby="limits-title">
+<h2 id="limits-title">计算口径与估算边界</h2>
+<p>位置、速度和其他标量各按一个独立数组建模。每个数组的单粒子记录分别向上对齐，所有属性使用同一精度，其他标量合并为一条记录。缓冲份数乘以全部属性，工作区与预留各计一次。1 MiB = 1,048,576 B。</p>
+<p>最大粒子数 = ⌊（可用显存 − 工作区 − 预留）÷ 多缓冲下每粒子字节数⌋。预算向下取整到字节，固定开销分别向上取整。如果固定开销超过预算，即使零粒子也超出预算。</p>
+<p>实际峰值还取决于分配器、碎片、运行时、其他 GPU 进程，以及排序和邻居搜索等随粒子数增长的开销。请将可估计的额外峰值纳入工作区或预留，并以实际运行测量为准。</p>
+</section>
+<footer>离线工具 · 数值仅在当前页面计算</footer>
+</main>
+<script>
+'use strict';
+const element = id => document.getElementById(id);
+const form = element('config');
+const mib = 1048576n;
+const integerFormat = new Intl.NumberFormat('zh-CN');
+const roundUp = (value, unit) => ((value + unit - 1n) / unit) * unit;
+const formatMiB = bytes => {
+  if (bytes > 0n && bytes * 100n < mib) return '< 0.01 MiB';
+  const hundredths = (bytes * 100n + mib / 2n) / mib;
+  return integerFormat.format(hundredths / 100n) + '.' + String(hundredths % 100n).padStart(2, '0') + ' MiB';
+};
+const decimalBytes = (value, ceil) => {
+  const [whole, fraction = ''] = value.split('.');
+  const scale = 10n ** BigInt(fraction.length);
+  const numerator = BigInt(whole + fraction) * mib;
+  return (ceil ? roundUp(numerator, scale) : numerator) / scale;
+};
+const fields = [
+  ['count', '粒子数', /^\d{1,12}$/],
+  ['budget', '可用显存', /^\d{1,10}(?:\.\d{1,6})?$/],
+  ['position', '位置分量', /^\d{1,6}$/],
+  ['velocity', '速度分量', /^\d{1,6}$/],
+  ['other', '其他标量', /^\d{1,6}$/],
+  ['copies', '缓冲份数', /^(?=\d*[1-9])\d{1,6}$/],
+  ['workspace', '临时工作区', /^\d{1,10}(?:\.\d{1,6})?$/],
+  ['reserve', '预留空间', /^\d{1,10}(?:\.\d{1,6})?$/]
+];
+const attributes = [
+  ['position', '位置', '#70efcb'],
+  ['velocity', '速度', '#76baff'],
+  ['other', '其他属性', '#c6a7ff']
+];
+function render() {
+  const values = {};
+  const invalid = [];
+  for (const [id, name, pattern] of fields) {
+    const input = element(id);
+    const value = input.value.trim();
+    const valid = pattern.test(value);
+    input.setAttribute('aria-invalid', String(!valid));
+    if (!valid) invalid.push(name);
+    values[id] = value;
+  }
+  element('error').hidden = invalid.length === 0;
+  element('results').hidden = invalid.length > 0;
+  if (invalid.length) {
+    element('error').textContent = '请检查 ' + invalid.join('、') + '。粒子数最多 12 位整数，分量与份数最多 6 位且份数至少为 1，MiB 值最多 10 位整数与 6 位小数。';
+    return;
+  }
+  const count = BigInt(values.count);
+  const precision = BigInt(element('precision').value);
+  const alignment = BigInt(element('alignment').value);
+  const copies = BigInt(values.copies);
+  const budget = decimalBytes(values.budget, false);
+  const workspace = decimalBytes(values.workspace, true);
+  const reserve = decimalBytes(values.reserve, true);
+  let stride = 0n;
+  const rows = attributes.map(([id, name, color]) => {
+    const bytes = roundUp(BigInt(values[id]) * precision, alignment) * copies;
+    stride += bytes;
+    return [name, color, bytes * count];
+  });
+  rows.push(['临时工作区', '#ffbe86', workspace], ['预留空间', '#8394a6', reserve]);
+  const fixed = workspace + reserve;
+  const total = count * stride + fixed;
+  const remaining = budget - total;
+  const capacity = budget - fixed;
+  element('total').textContent = formatMiB(total);
+  element('maximum').textContent = capacity < 0n ? '0' : stride === 0n ? '无属性限制' : integerFormat.format(capacity / stride);
+  const status = element('status');
+  status.classList.toggle('warn', remaining < 0n);
+  status.textContent = (remaining < 0n ? '超出预算 ' + formatMiB(-remaining) : '剩余预算 ' + formatMiB(remaining)) +
+    ' · 每粒子 ' + integerFormat.format(stride) + ' B（含全部缓冲）';
+  const bar = element('bar');
+  const breakdown = element('breakdown');
+  const barScale = total > budget ? total : budget;
+  bar.replaceChildren();
+  breakdown.replaceChildren();
+  for (const [name, color, bytes] of rows) {
+    const segment = document.createElement('span');
+    segment.style.backgroundColor = color;
+    segment.style.width = (barScale === 0n ? 0 : Number(bytes * 10000n / barScale) / 100) + '%';
+    bar.append(segment);
+
+    const row = breakdown.insertRow();
+    const label = row.insertCell();
+    const dot = document.createElement('span');
+    dot.className = 'dot';
+    dot.style.backgroundColor = color;
+    dot.setAttribute('aria-hidden', 'true');
+    label.append(dot, name);
+    row.insertCell().textContent = formatMiB(bytes);
+  }
+}
+form.addEventListener('submit', event => event.preventDefault());
+form.addEventListener('input', render);
+element('preset').addEventListener('click', () => {
+  form.reset();
+  render();
+});
+render();
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/property-test-case-generator/"><span class="ghub-tag">Tools</span><span>属性测试用例生成器：边界值、随机种子与复现</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/ai-5b75e4/"><span class="ghub-tag">Tools</span><span>实用工具：围绕「最前线丨AI烹饪品牌虎一科技收购纽交所上市公司旗」的交互工作台</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/ai-dev-specs-b8f4c5/"><span class="ghub-tag">Tools</span><span>实用工具：围绕「AI Dev: Specs Don&#x27;t Work」的交互工作台</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>
