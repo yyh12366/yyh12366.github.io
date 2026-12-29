@@ -1,0 +1,316 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="离线模拟 RAG 混合检索的 RRF 排名融合。编辑关键词与向量检索名次，调整融合常数和候选深度，查看逐项贡献、并列与名次变化，并复制结果。">
+<title>RRF 排名模拟器｜RAG 混合检索工具</title>
+<style>
+:root{color-scheme:light;--paper:#f5f3ec;--white:#fffefa;--ink:#192c27;--muted:#52635b;--line:#dbdfd4;--green:#204b3a;--lime:#e3f39b;--kw:#376951;--vec:#645098;--mono:ui-monospace,Consolas,monospace}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.55 system-ui,sans-serif}button,select,input{font:inherit}button,select{color:inherit}button{cursor:pointer}button:disabled{cursor:default;opacity:.35}button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visible,[tabindex]:focus-visible{outline:2px solid #7950a4;outline-offset:3px}.wrap{width:min(1180px,calc(100% - 48px));margin:auto}.mast{background:#142820;color:#f8faee}.mast .wrap{display:flex;align-items:center;justify-content:space-between;min-height:56px;gap:12px}.brand{display:flex;gap:11px;align-items:center;font-weight:700}.mark{width:28px;height:28px;border-radius:7px;background:var(--lime);color:#142820;display:grid;place-items:center;font-size:20px}.offline{font-size:12px;color:#dce8d1}.offline::before{content:"";display:inline-block;width:7px;height:7px;background:#c9e679;border-radius:50%;margin-right:7px}
+.hero{background:#1b372b;color:#fffdf3;overflow:hidden}.intro{display:grid;grid-template-columns:1fr 340px;align-items:center;gap:35px;padding:43px 0 48px}.eyebrow{color:#d5ea9c;letter-spacing:.15em;font:13px var(--mono)}h1{font-size:clamp(34px,5vw,60px);line-height:1.12;letter-spacing:-.055em;margin:14px 0}p{margin:0}.intro p{color:#e0e8dc}.formula{background:#244436;border:1px solid #54705e;border-radius:14px;padding:20px 22px}.formula small{display:block;color:#dce8d9;margin-bottom:7px}.formula code{color:var(--lime);font-size:clamp(14px,2.1vw,20px);white-space:nowrap}
+main{padding:24px 0 40px}.settings,.card,.results{background:var(--white);border:1px solid var(--line);border-radius:14px}.settings{display:grid;grid-template-columns:1fr 1fr auto;gap:20px;align-items:center;padding:16px 20px;margin-bottom:22px}.field{display:grid;grid-template-columns:1fr 64px;gap:4px 10px;align-items:center}.field label{font-weight:700}.field input[type=range]{width:100%;margin:0;accent-color:var(--green)}.field input[type=number]{grid-column:2;grid-row:1/3;width:100%;padding:7px;border:1px solid var(--line);border-radius:7px;background:#fff;font-family:var(--mono)}.action{border:1px solid var(--line);border-radius:8px;background:#fffefa;padding:7px 12px;font-weight:650}.action:hover{background:#edf2e8}.primary{background:var(--lime);border-color:#c9db79}.primary:hover{background:#d4e789}
+.layout{display:grid;grid-template-columns:minmax(330px, .82fr) minmax(0,1.18fr);gap:20px;align-items:start}h2{margin:0;font-size:21px;letter-spacing:-.025em}.edit-head{margin:2px 0 12px}.hint,.sub{font-size:13px;color:var(--muted);margin-top:4px}.lists{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.card{padding:10px;min-width:0}.card h3{margin:0 0 9px;padding:8px 5px;border-bottom:2px solid;font-size:14px;color:var(--kw)}.card.vector h3{color:var(--vec)}.rows{padding:0;margin:0;list-style:none;display:grid;gap:5px}.row{display:grid;grid-template-columns:28px minmax(0,1fr);align-items:center;gap:5px;background:#f5f6f0;border:1px solid transparent;border-radius:7px;padding:3px}.row.duplicate{background:#fff0d9;border-color:#e8c58e}.row.out select,.row.out .handle{color:#627167}.row.target{border-color:#648148;box-shadow:inset 0 0 0 1px #648148}.handle{touch-action:none;cursor:grab;background:transparent;border:0;padding:0;min-height:34px;font:12px var(--mono);color:var(--green)}.handle:active{cursor:grabbing}.row select{width:100%;min-height:34px;border:1px solid var(--line);border-radius:5px;background:#fff;padding:0 1px;font:12px var(--mono)}.flag{grid-column:2;font-size:11px;color:#744600}.row-tools{display:flex;gap:4px;margin-top:8px}.row-tools .action{flex:1;padding:4px;font-size:13px}
+.results{min-width:0;overflow:hidden}.result-head{padding:16px;display:flex;gap:12px;align-items:start;justify-content:space-between}.table-wrap{overflow:auto}table{width:100%;border-collapse:collapse;text-align:left;font-variant-numeric:tabular-nums;font-size:13px}th,td{padding:10px 9px;border-top:1px solid #e6e8df;white-space:nowrap}th{background:#f0f2e9;color:#42554a;font-size:12px}th:first-child,td:first-child{padding-left:16px}th:last-child,td:last-child{padding-right:16px}.doc,.score,.rank{font-family:var(--mono)}.score{font-weight:700}.contribution{display:block;font:11px var(--mono);margin-top:2px}.keyword-text{color:var(--kw)}.vector-text{color:var(--vec)}.bar{display:flex;width:100%;max-width:94px;height:4px;border-radius:3px;background:#eaede4;margin-top:5px;overflow:hidden}.bar span:first-child{background:var(--kw)}.bar span:last-child{background:var(--vec)}.tie{display:block;color:#684589;font-size:10px}.change{font-family:var(--mono)}.up{color:#276443}.down{color:#8d4a24}.foot{padding:12px 16px;border-top:1px solid var(--line);font-size:12px;color:var(--muted)}.status{min-height:1.55em;margin-top:8px;color:var(--green);font-size:13px}details{margin-top:17px;font-size:13px;color:var(--muted)}summary{cursor:pointer;font-weight:700;color:var(--ink)}details p{margin-top:6px}.manual{padding:12px 16px}.manual textarea{width:100%;min-height:105px;font:12px var(--mono)}
+@media(max-width:960px){.layout{grid-template-columns:1fr}.intro{grid-template-columns:1fr auto}.card{padding:11px}.row{grid-template-columns:40px minmax(0,1fr)}}
+@media(max-width:580px){.wrap{width:calc(100% - 24px)}.intro{grid-template-columns:1fr;gap:17px;padding:25px 0}.formula{padding:10px 13px}.formula small{display:inline;margin-right:9px}.settings{grid-template-columns:1fr 1fr;gap:8px;padding:10px}.settings>button{grid-column:1/-1;justify-self:end}.field{grid-template-columns:minmax(0,1fr) 49px;gap:2px 4px}.field label{font-size:12px}.field input[type=number]{padding:4px}.row{grid-template-columns:31px minmax(0,1fr)}.card{padding:6px}.result-head{padding:12px}table{min-width:410px}main{padding-top:15px}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/rag-rrf-ranking-simulator/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="RRF 排名模拟器｜RAG 混合检索工具">
+<meta property="og:description" content="离线模拟 RAG 混合检索的 RRF 排名融合。编辑关键词与向量检索名次，调整融合常数和候选深度，查看逐项贡献、并列与名次变化，并复制结果。">
+<meta property="og:url" content="https://yyh12366.github.io/tools/rag-rrf-ranking-simulator/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="RRF 排名模拟器｜RAG 混合检索工具">
+<meta name="twitter:description" content="离线模拟 RAG 混合检索的 RRF 排名融合。编辑关键词与向量检索名次，调整融合常数和候选深度，查看逐项贡献、并列与名次变化，并复制结果。">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<header class="mast"><div class="wrap"><div class="brand"><span class="mark" aria-hidden="true">≋</span>检索工具 / RRF</div><span class="offline">离线运行</span></div></header>
+<section class="hero"><div class="wrap intro">
+<div><div class="eyebrow">RAG / HYBRID RETRIEVAL</div><h1>RRF 排名模拟器</h1><p>编辑关键词与向量检索名次，观察两路结果如何合成一张榜单。</p></div>
+<div class="formula"><small>倒数排名融合</small><code>RRF(d) = Σ 1 / (k + rank)</code></div>
+</div></section>
+<main class="wrap">
+<section class="settings" aria-label="融合参数">
+<div class="field"><label for="k">RRF 常数 k</label><input id="k-slider" aria-label="RRF 常数滑块" type="range" min="0" max="200" value="60"><input id="k" type="number" min="0" max="200" step="1" value="60"></div>
+<div class="field"><label for="depth">每路截断深度</label><input id="depth-slider" aria-label="候选截断深度滑块" type="range" min="1" max="12" value="6"><input id="depth" type="number" min="1" max="12" step="1" value="6"></div>
+<button type="button" class="action" id="reset">恢复示例</button>
+</section>
+<div class="layout">
+<section aria-labelledby="edit-title">
+<div class="edit-head"><h2 id="edit-title">检索榜单</h2><p class="hint">拖动行首手柄排序，或聚焦手柄后按 ↑ / ↓。下拉菜单可更换编号。</p></div>
+<div class="lists" id="lists"></div>
+<p id="edit-status" class="status" role="status"></p>
+</section>
+<section class="results" aria-labelledby="result-title">
+<div class="result-head"><div><h2 id="result-title">融合结果</h2><p class="sub" id="stats" aria-live="polite"></p></div><button type="button" class="action primary" id="copy">复制结果表</button></div>
+<div class="table-wrap" tabindex="0" role="region" aria-label="融合结果表，可横向滚动">
+<table><thead><tr><th scope="col">融合名次</th><th scope="col">文档</th><th scope="col">关键词</th><th scope="col">向量</th><th scope="col">融合得分</th><th scope="col">变化<br>关键词 / 向量</th></tr></thead><tbody id="results"></tbody></table>
+</div>
+<div class="foot">变化为各路名次减去融合名次。— 表示未进入该路候选；贡献为 0。</div>
+<div class="manual" id="manual" hidden><label for="manual-text">手动复制结果表（已选中）</label><textarea id="manual-text" readonly></textarea></div>
+<p id="copy-status" class="foot" role="status" hidden></p>
+</section>
+</div>
+<details><summary>计算规则</summary><p>从第 1 名开始计数，每路只取前 N 行。同一路内重复编号仅以首次出现的名次计分，后续重复仍占原位置。两路贡献直接相加，绿条为关键词贡献，紫条为向量贡献。等分使用竞赛排名（如 1、1、3），并列行按编号排列。表中分数保留六位小数，排名使用精确分数。</p></details>
+</main>
+<script>
+'use strict';
+const ids = Array.from({length: 12}, (_, i) => 'D' + String(i + 1).padStart(2, '0'));
+const examples = [
+  ['D03', 'D01', 'D04', 'D06', 'D02', 'D07'],
+  ['D01', 'D03', 'D05', 'D02', 'D08', 'D04']
+];
+const names = ['关键词检索', '向量检索'];
+const $ = id => document.getElementById(id);
+let lists = examples.map(list => [...list]);
+let parameters = {k: 60, depth: 6};
+let report = '';
+let drag = null;
+const panels = names.map((name, channel) => {
+  const panel = document.createElement('section');
+  panel.className = channel ? 'card vector' : 'card';
+  panel.innerHTML = `<h3>${name}</h3><ol class="rows" aria-label="${name}"></ol>
+    <div class="row-tools"><button class="action" type="button" aria-label="${name}添加一行">＋ 添加</button>
+    <button class="action" type="button" aria-label="${name}删除末行">− 末行</button></div>`;
+  const [add, remove] = panel.querySelectorAll('button');
+  add.addEventListener('click', () => {
+    const list = lists[channel];
+    list.push(ids.find(id => !list.includes(id)));
+    render();
+    panel.querySelector('li:last-child select').focus();
+  });
+  remove.addEventListener('click', () => {
+    lists[channel].pop();
+    render();
+    if (remove.disabled) add.focus();
+  });
+  $('lists').append(panel);
+  return {rows: panel.querySelector('ol'), add, remove};
+});
+function renderList(channel) {
+  const list = lists[channel];
+  const {rows, add, remove} = panels[channel];
+  rows.innerHTML = list.map((id, index) => {
+    const repeated = list.indexOf(id) !== list.lastIndexOf(id);
+    const outside = index >= parameters.depth;
+    const state = [repeated ? (list.indexOf(id) === index ? '重复·首见' : '重复·忽略') : '', outside ? '已截断' : ''].filter(Boolean);
+    return `<li class="row${repeated ? ' duplicate' : ''}${outside ? ' out' : ''}" data-channel="${channel}" data-index="${index}">
+      <button class="handle" type="button" aria-label="${names[channel]}第 ${index + 1} 名 ${id}，用上下方向键移动">⠿${index + 1}</button>
+      <select aria-label="${names[channel]}第 ${index + 1} 名文档${state.length ? '，' + state.join('，') : ''}">${ids.map(option => `<option${option === id ? ' selected' : ''}>${option}</option>`).join('')}</select>
+      ${state.length ? `<span class="flag">${state.join(' / ')}</span>` : ''}</li>`;
+  }).join('');
+  add.disabled = list.length === ids.length;
+  remove.disabled = list.length === 0;
+}
+function candidateRanks(list) {
+  const ranks = new Map();
+  list.slice(0, parameters.depth).forEach((id, index) => {
+    if (!ranks.has(id)) ranks.set(id, index + 1);
+  });
+  return ranks;
+}
+function compareScores(a, b) {
+  // Integer cross products remain exact at the supported parameter limits.
+  return b.numerator * a.denominator - a.numerator * b.denominator;
+}
+function rankResults() {
+  const [keyword, vector] = lists.map(candidateRanks);
+  const docs = new Set([...keyword.keys(), ...vector.keys()]);
+  const ranked = [...docs].map(id => {
+    const ranks = [keyword.get(id), vector.get(id)];
+    const [left, right] = ranks.map(rank => rank ? parameters.k + rank : 1);
+    const numerator = (ranks[0] ? right : 0) + (ranks[1] ? left : 0);
+    return {id, ranks, numerator, denominator: left * right};
+  }).sort((a, b) => compareScores(a, b) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+  ranked.forEach((entry, index) => {
+    const previous = ranked[index - 1];
+    const next = ranked[index + 1];
+    const tiesPrevious = previous && compareScores(entry, previous) === 0;
+    entry.rank = tiesPrevious ? previous.rank : index + 1;
+    entry.tied = tiesPrevious || (next && compareScores(entry, next) === 0);
+  });
+  return ranked;
+}
+function renderResults() {
+  const ranked = rankResults();
+  const best = ranked.length ? ranked[0].numerator / ranked[0].denominator : 1;
+  const overlap = ranked.filter(entry => entry.ranks.every(Boolean)).length;
+  const ties = new Set(ranked.filter(entry => entry.tied).map(entry => entry.rank)).size;
+  $('stats').textContent = `${ranked.length} 个候选 · ${overlap} 个两路命中 · ${ties} 组并列`;
+  const exportRows = [['融合名次', '并列', '文档', '关键词名次', '关键词贡献', '向量名次', '向量贡献', '融合得分', '较关键词变化', '较向量变化']];
+  $('results').innerHTML = ranked.map(entry => {
+    const contributions = entry.ranks.map(rank => rank ? 1 / (parameters.k + rank) : 0);
+    const score = (entry.numerator / entry.denominator).toFixed(6);
+    const changes = entry.ranks.map(rank => rank ? rank - entry.rank : null);
+    const formatChange = delta => delta === null ? '—' : delta > 0 ? '+' + delta : String(delta);
+    exportRows.push([entry.rank, entry.tied ? '是' : '否', entry.id,
+      entry.ranks[0] ?? '—', contributions[0].toFixed(6),
+      entry.ranks[1] ?? '—', contributions[1].toFixed(6), score, ...changes.map(formatChange)]);
+    const sourceCells = entry.ranks.map((rank, i) => `<td class="${i ? 'vector-text' : 'keyword-text'}"><span class="rank">${rank ?? '—'}</span><span class="contribution">${contributions[i].toFixed(6)}</span></td>`).join('');
+    const indicators = changes.map(delta => `<span class="${delta > 0 ? 'up' : delta < 0 ? 'down' : ''}">${formatChange(delta)}</span>`).join(' / ');
+    return `<tr><td class="rank">${entry.rank}${entry.tied ? '<span class="tie">并列</span>' : ''}</td><th scope="row" class="doc">${entry.id}</th>${sourceCells}
+      <td class="score">${score}<span class="bar" aria-hidden="true">${contributions.map(value => `<span style="width:${100 * value / best}%"></span>`).join('')}</span></td>
+      <td class="change">${indicators}</td></tr>`;
+  }).join('') || '<tr><td colspan="6">请添加至少一个候选文档。</td></tr>';
+  report = exportRows.map(row => row.join('\t')).join('\n');
+  $('copy').disabled = ranked.length === 0;
+  $('manual').hidden = true;
+  $('copy-status').hidden = true;
+}
+function render() {
+  lists.forEach((_, channel) => renderList(channel));
+  renderResults();
+}
+function move(channel, from, to) {
+  const list = lists[channel];
+  if (from === to || to < 0 || to >= list.length) return;
+  const [id] = list.splice(from, 1);
+  list.splice(to, 0, id);
+  render();
+  panels[channel].rows.children[to].querySelector('.handle').focus();
+  $('edit-status').textContent = `${names[channel]} ${id} 已移至第 ${to + 1} 名。`;
+}
+function getPosition(row) {
+  return {channel: Number(row.dataset.channel), index: Number(row.dataset.index)};
+}
+$('lists').addEventListener('change', event => {
+  if (!event.target.matches('select')) return;
+  const {channel, index} = getPosition(event.target.closest('.row'));
+  if (!ids.includes(event.target.value)) return;
+  lists[channel][index] = event.target.value;
+  render();
+  panels[channel].rows.children[index].querySelector('select').focus();
+  $('edit-status').textContent = '';
+});
+$('lists').addEventListener('keydown', event => {
+  if (!event.target.matches('.handle') || !['ArrowUp', 'ArrowDown'].includes(event.key)) return;
+  event.preventDefault();
+  const {channel, index} = getPosition(event.target.closest('.row'));
+  move(channel, index, index + (event.key === 'ArrowUp' ? -1 : 1));
+});
+$('lists').addEventListener('pointerdown', event => {
+  if (!event.isPrimary || event.button !== 0 || !event.target.matches('.handle')) return;
+  const row = event.target.closest('.row');
+  drag = {...getPosition(row), pointer: event.pointerId, target: row};
+  event.target.setPointerCapture(event.pointerId);
+});
+function rowAtPointer(event) {
+  const row = document.elementFromPoint(event.clientX, event.clientY)?.closest('.row');
+  return row && getPosition(row).channel === drag.channel ? row : null;
+}
+$('lists').addEventListener('pointermove', event => {
+  if (!drag || drag.pointer !== event.pointerId) return;
+  drag.target?.classList.remove('target');
+  drag.target = rowAtPointer(event);
+  drag.target?.classList.add('target');
+});
+function finishDrag(event) {
+  if (!drag || drag.pointer !== event.pointerId) return;
+  const target = event.type === 'pointerup' ? rowAtPointer(event) : null;
+  const {channel, index} = drag;
+  drag.target?.classList.remove('target');
+  drag = null;
+  if (target) move(channel, index, getPosition(target).index);
+}
+for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) {
+  $('lists').addEventListener(type, finishDrag);
+}
+for (const key of ['k', 'depth']) {
+  const number = $(key);
+  const slider = $(key + '-slider');
+  const update = value => {
+    parameters[key] = value;
+    slider.value = value;
+    render();
+    $('edit-status').textContent = '';
+  };
+  slider.addEventListener('input', () => {
+    number.value = slider.value;
+    update(slider.valueAsNumber);
+  });
+  number.addEventListener('input', () => {
+    if (number.value !== '' && number.validity.valid) update(number.valueAsNumber);
+  });
+  number.addEventListener('change', () => {
+    const value = Number.isFinite(number.valueAsNumber)
+      ? Math.min(Number(number.max), Math.max(Number(number.min), Math.round(number.valueAsNumber)))
+      : parameters[key];
+    number.value = value;
+    update(value);
+  });
+}
+$('reset').addEventListener('click', () => {
+  lists = examples.map(list => [...list]);
+  parameters = {k: 60, depth: 6};
+  for (const key of ['k', 'depth']) $(key).value = $(key + '-slider').value = parameters[key];
+  render();
+  $('edit-status').textContent = '已恢复示例榜单和参数。';
+});
+$('copy').addEventListener('click', async () => {
+  const snapshot = report;
+  const input = $('manual-text');
+  let copied = false;
+  try {
+    await navigator.clipboard.writeText(snapshot);
+    copied = true;
+  } catch {
+    if (report !== snapshot) return;
+    $('manual').hidden = false;
+    input.value = snapshot;
+    input.focus();
+    input.select();
+    try { copied = document.execCommand('copy'); } catch { /* Keep the selected table available. */ }
+    if (copied) {
+      $('manual').hidden = true;
+      $('copy').focus();
+    }
+  }
+  if (report !== snapshot) return;
+  $('copy-status').hidden = false;
+  $('copy-status').textContent = copied ? '已复制制表符分隔表，可粘贴到电子表格。' : '请使用系统复制命令复制选中的表格。';
+});
+render();
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/wav-format-checker/"><span class="ghub-tag">Tools</span><span>WAV 采样率与位深检查器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/ci-review-timing-compare/"><span class="ghub-tag">Tools</span><span>CI 与只读代码审查并行耗时计算器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/token-speed-calculator/"><span class="ghub-tag">Tools</span><span>大模型每秒 Token 速度计算器</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>
