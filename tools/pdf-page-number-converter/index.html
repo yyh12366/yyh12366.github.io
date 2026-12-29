@@ -1,0 +1,296 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="在 PDF 阅读器页序与文档印刷页码之间双向换算，支持罗马数字前言、阿拉伯数字正文和不连续范围。合并重叠区间，一键复制打印范围，离线使用。">
+<title>PDF 页码换算与打印范围生成器</title>
+<style>
+:root{color-scheme:light;--paper:#f7f4ed;--white:#fffdf8;--ink:#252319;--muted:#655e50;--line:#ded7c8;--accent:#a63820;--tint:#f8e8dc;--gold:#ffbc82}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:system-ui,"PingFang SC",sans-serif;font-size:15px;line-height:1.6}
+.wrap{max-width:1120px;margin:auto;padding:0 32px}
+header{border-bottom:1px solid var(--line)}
+.bar{display:flex;justify-content:space-between;align-items:center;min-height:68px;gap:12px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:750}
+.mark{display:grid;place-items:center;width:32px;height:32px;border-radius:8px;background:var(--accent);color:white;font:700 19px Georgia,serif}
+.privacy{font-size:13px;color:var(--muted)}
+.hero{padding:51px 0 32px}
+h1,h2,p{margin:0}
+h1{font-size:clamp(29px,5vw,53px);line-height:1.22;letter-spacing:-.045em;font-weight:850}
+.hero p{margin-top:13px;color:var(--muted)}
+.grid{display:grid;grid-template-columns:1.12fr 1fr;gap:18px;align-items:start}
+.panel{border:1px solid var(--line);border-radius:20px;background:var(--white);padding:26px;min-width:0}
+.heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:19px}
+h2{font-size:22px;line-height:1.25}
+button,input{font:inherit}
+button{cursor:pointer}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.sample{color:var(--accent);background:var(--tint);border:0;border-radius:8px;padding:6px 10px;font-weight:650;font-size:13px}
+fieldset{border:0;padding:0;margin:0;min-width:0}
+legend,label{font-weight:700}
+.switch{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:var(--paper);border:1px solid var(--line);padding:4px;border-radius:10px;margin:7px 0 17px}
+.switch label{position:relative;text-align:center;padding:7px 3px;border-radius:7px;font-size:13px;cursor:pointer;color:var(--muted)}
+.switch label:has(:checked){background:var(--white);color:var(--accent);box-shadow:0 1px 4px #25231920}
+.switch label:focus-within{outline:2px solid var(--accent)}
+.switch input{position:absolute;opacity:0;width:1px;height:1px}
+.fields{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:13px}
+.fields label,.target{display:block;font-size:14px}
+.fields input,.target input{display:block;width:100%;min-width:0;margin-top:5px;border:1px solid var(--line);border-radius:8px;padding:9px 11px;background:white;color:var(--ink)}
+.hint{font-size:13px;color:var(--muted);margin-top:6px}
+.action{width:100%;border:0;border-radius:9px;background:var(--accent);color:white;font-weight:750;padding:10px 14px;margin-top:14px}
+.action:hover,.sample:hover{filter:brightness(.92)}
+.error{color:var(--accent);font-size:14px;margin-top:8px;overflow-wrap:anywhere}
+.error:empty{display:none}
+.result{background:#28261e;color:#fff8ec;border-color:#28261e}
+.result .heading{margin-bottom:16px}
+.stats{padding:12px 0 17px;border-bottom:1px solid #595345;margin-bottom:16px;color:#e8dccb}
+.stats strong{font:700 54px/1 Georgia,serif;color:var(--gold);margin-right:7px;font-variant-numeric:tabular-nums}
+.output{display:block;font-size:13px;color:#e8dccb}
+textarea{display:block;width:100%;resize:vertical;min-height:53px;border:1px solid #645c4d;border-radius:8px;background:#363229;color:white;padding:10px 11px;font:16px/1.45 ui-monospace,monospace;margin-top:5px}
+.copy{background:var(--gold);color:#302015;margin-top:8px}
+.copy:disabled{opacity:.45;cursor:default}
+.range+.range{margin-top:12px}
+.status{color:#ebdecc;font-size:13px;margin-top:8px}
+.status:empty{display:none}
+.guide{margin:19px 0 28px;padding:16px 0;border-top:1px solid var(--line);color:var(--muted);font-size:13px}
+.guide strong{color:var(--ink);margin-right:10px}
+@media(max-width:730px){.wrap{padding:0 17px}.grid{grid-template-columns:1fr}.hero{padding:29px 0 21px}.panel{padding:19px}.bar{min-height:55px}.privacy{font-size:12px}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/pdf-page-number-converter/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="PDF 页码换算与打印范围生成器">
+<meta property="og:description" content="在 PDF 阅读器页序与文档印刷页码之间双向换算，支持罗马数字前言、阿拉伯数字正文和不连续范围。合并重叠区间，一键复制打印范围，离线使用。">
+<meta property="og:url" content="https://yyh12366.github.io/tools/pdf-page-number-converter/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="PDF 页码换算与打印范围生成器">
+<meta name="twitter:description" content="在 PDF 阅读器页序与文档印刷页码之间双向换算，支持罗马数字前言、阿拉伯数字正文和不连续范围。合并重叠区间，一键复制打印范围，离线使用。">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<header><div class="wrap bar"><span class="brand"><span class="mark" aria-hidden="true">№</span> PDF 页码工具</span><span class="privacy">离线可用 · 无需上传</span></div></header>
+<main class="wrap">
+<section class="hero"><h1>PDF 页码换算与打印范围生成器</h1><p>输入论文、手册或报告的页码，生成可以粘贴到打印对话框的范围。</p></section>
+<div class="grid">
+<section class="panel" aria-labelledby="settings">
+<div class="heading"><h2 id="settings">换算设置</h2><button class="sample" type="button" id="sample">载入虚构样例</button></div>
+<form id="converter" autocomplete="off" novalidate>
+<fieldset><legend>换算方向</legend><div class="switch">
+<label><input type="radio" name="direction" value="printed" checked>印刷页码 → 阅读器页序</label>
+<label><input type="radio" name="direction" value="reader">阅读器页序 → 印刷页码</label>
+</div></fieldset>
+<div class="fields">
+<label>PDF 总页数<input id="total" inputmode="numeric" placeholder="如 86"></label>
+<label>正文第 1 页的阅读器页序<input id="start" inputmode="numeric" placeholder="如 9"></label>
+</div>
+<label class="target"><span id="target-label">目标印刷页码</span><input id="target" spellcheck="false" aria-describedby="format error" placeholder="如 ii–iv, 3–7, 6–10"></label>
+<p class="hint" id="format"></p>
+<p class="error" id="error" role="alert"></p>
+<button class="action" type="submit">换算页码</button>
+</form>
+</section>
+<section class="panel result" aria-labelledby="results">
+<div class="heading"><h2 id="results">换算结果</h2></div>
+<div class="stats" aria-live="polite"><strong id="count">—</strong>页</div>
+<div class="range"><label class="output">印刷页码<textarea id="printed-output" rows="1" readonly placeholder="等待换算"></textarea></label></div>
+<div class="range"><label class="output">打印范围（阅读器页序）<textarea id="reader-output" rows="1" readonly placeholder="等待换算"></textarea></label></div>
+<button class="action copy" id="copy" type="button" disabled>复制打印范围</button>
+<p class="status" id="status" role="status"></p>
+</section>
+</div>
+<p class="guide"><strong>页码对应规则</strong>阅读器从第 1 页计数。正文前的所有页面依次对应 i、ii、iii…，正文从 1 连续编号；本工具只接收页码与范围，不读取 PDF。</p>
+</main>
+<script>
+"use strict";
+const $ = (id) => document.getElementById(id);
+const form = $("converter");
+const romanDigits = [
+  [1000, "m"], [900, "cm"], [500, "d"], [400, "cd"],
+  [100, "c"], [90, "xc"], [50, "l"], [40, "xl"],
+  [10, "x"], [9, "ix"], [5, "v"], [4, "iv"], [1, "i"]
+];
+
+function toRoman(number) {
+  let label = "";
+  for (const [value, symbol] of romanDigits) {
+    label += symbol.repeat(Math.floor(number / value));
+    number %= value;
+  }
+  return label;
+}
+
+function positiveInteger(label, field) {
+  const value = Number(label);
+  if (!/^[0-9]+$/.test(label) || !Number.isSafeInteger(value) || value < 1) {
+    throw new Error(field + "须为正整数。");
+  }
+  return value;
+}
+
+function toReader(raw, direction, total, start) {
+  const label = raw.toLowerCase();
+  if (direction === "printed" && /^[ivxlcdm]+$/.test(label)) {
+    const values = { i: 1, v: 5, x: 10, l: 50, c: 100, d: 500, m: 1000 };
+    let number = 0;
+    for (let index = 0; index < label.length; index++) {
+      const value = values[label[index]];
+      number += value < values[label[index + 1]] ? -value : value;
+    }
+    if (number < 1 || toRoman(number) !== label) {
+      throw new Error("罗马数字写法无效：" + raw + "。");
+    }
+    if (number >= start) throw new Error("前言页码越界：" + raw + "。");
+    return number;
+  }
+  const number = positiveInteger(label, direction === "printed" ? "正文页码" : "阅读器页序");
+  const limit = direction === "printed" ? total - start + 1 : total;
+  if (number > limit) throw new Error("页码越界：" + raw + "（最大为 " + limit + "）。");
+  return direction === "printed" ? start + (number - 1) : number;
+}
+
+function convert(total, start, target, direction) {
+  if (start > total) throw new Error("正文首页越界，阅读器页序不能超过 PDF 总页数。");
+  if (!target.trim()) throw new Error("请输入目标页码。");
+  const intervals = target.trim().replace(/[，、；;\n\r]+/g, ",").split(",").map((part) => {
+    const ends = part.trim().split(/\s*[-‐‑‒–—−－~～至]\s*/);
+    if (ends.length > 2 || ends.some((end) => !end)) {
+      throw new Error("范围格式有误，请用逗号分隔，区间写作 3-7。");
+    }
+    const first = toReader(ends[0], direction, total, start);
+    const last = ends.length === 2 ? toReader(ends[1], direction, total, start) : first;
+    if (first > last) throw new Error("发现倒序区间：" + part.trim() + "。");
+    return [first, last];
+  }).sort((left, right) => left[0] - right[0]);
+
+  const merged = [];
+  for (const [first, last] of intervals) {
+    const previous = merged.at(-1);
+    if (previous && first - previous[1] <= 1) {
+      previous[1] = Math.max(previous[1], last);
+    } else {
+      merged.push([first, last]);
+    }
+  }
+
+  const range = (first, last) => first === last ? String(first) : first + "-" + last;
+  const printedPage = (page) => page < start ? toRoman(page) : page - start + 1;
+  const printed = merged.flatMap(([first, last]) => {
+    if (first < start && last >= start) {
+      return [range(printedPage(first), printedPage(start - 1)), range(1, printedPage(last))];
+    }
+    return [range(printedPage(first), printedPage(last))];
+  });
+  return {
+    reader: merged.map(([first, last]) => range(first, last)).join(","),
+    printed: printed.join(", "),
+    count: merged.reduce((sum, [first, last]) => sum + (last - first + 1), 0)
+  };
+}
+
+function direction() {
+  return form.elements.direction.value;
+}
+
+function updateHint() {
+  const printed = direction() === "printed";
+  $("target-label").textContent = printed ? "目标印刷页码" : "目标阅读器页序";
+  $("target").placeholder = printed ? "如 ii–iv, 3–7, 6–10" : "如 2–4, 11–18";
+  $("format").textContent = printed
+    ? "支持罗马数字和正文数字，多个页码或区间用逗号分隔。"
+    : "使用从 1 开始的阅读器页序，多个页码或区间用逗号分隔。";
+}
+
+function clearResult() {
+  $("count").textContent = "—";
+  $("reader-output").value = "";
+  $("printed-output").value = "";
+  $("copy").disabled = true;
+  $("error").textContent = "";
+  $("status").textContent = "";
+}
+
+form.addEventListener("input", clearResult);
+form.addEventListener("change", updateHint);
+form.addEventListener("submit", (event) => {
+  event.preventDefault();
+  clearResult();
+  try {
+    const total = positiveInteger($("total").value.trim(), "PDF 总页数");
+    const start = positiveInteger($("start").value.trim(), "正文首页的阅读器页序");
+    const result = convert(total, start, $("target").value, direction());
+    $("count").textContent = String(result.count);
+    $("reader-output").value = result.reader;
+    $("printed-output").value = result.printed;
+    $("copy").disabled = false;
+  } catch (error) {
+    $("error").textContent = error.message;
+  }
+});
+
+$("sample").addEventListener("click", () => {
+  $("total").value = "86";
+  $("start").value = "9";
+  $("target").value = direction() === "printed" ? "ii–iv, 3–7, 6–10" : "2–4, 11–15, 14–18";
+  form.requestSubmit();
+});
+
+$("copy").addEventListener("click", async () => {
+  const output = $("reader-output");
+  const value = output.value;
+  try {
+    await navigator.clipboard.writeText(value);
+    if (output.value === value) $("status").textContent = "已复制打印范围。";
+  } catch {
+    if (output.value !== value) return;
+    output.focus();
+    output.select();
+    output.setSelectionRange(0, value.length);
+    let copied = false;
+    try { copied = document.execCommand("copy"); } catch {}
+    $("status").textContent = copied ? "已复制打印范围。" : "已选中范围，请使用浏览器的复制操作。";
+  }
+});
+
+updateHint();
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/annual-bonus-tax-compare/"><span class="ghub-tag">Tools</span><span>年终奖个税计算器：单独计税与并入综合所得</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/order-timeout-race-simulator/"><span class="ghub-tag">Tools</span><span>订单超时关闭模拟器：支付竞态与幂等自检</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/srt-webvtt-converter/"><span class="ghub-tag">Tools</span><span>SRT 与 WebVTT 离线字幕转换器</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>
