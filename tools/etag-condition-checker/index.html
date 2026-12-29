@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>If-None-Match ETag Checker | HTTP Conditional Request Simulator</title>
+<meta name="description" content="Check If-None-Match and If-Match against a current HTTP ETag. Follow strong and weak comparisons, wildcard matching, and when GET, HEAD, or other methods lead to 304, 412, or continued processing.">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<style>
+:root{color-scheme:dark;--bg:#101511;--panel:#171e18;--line:#303b31;--text:#eff4ed;--muted:#a8b6a8;--green:#c6fc8b;--mono:ui-monospace,SFMono-Regular,Consolas,monospace}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 80% 0%,#203021 0%,transparent 48%),var(--bg);color:var(--text);font:16px/1.55 system-ui,sans-serif}main,header,footer{width:min(1120px,calc(100% - 40px));margin-inline:auto}header{height:70px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;font:600 13px var(--mono)}.brand{display:flex;align-items:center;gap:10px}.mark{background:var(--green);color:#172311;border-radius:7px;padding:6px 8px}.offline{color:var(--muted)}.offline::before{content:'●';color:var(--green);margin-right:8px}.hero{padding:48px 0 28px}h1,h2,p{margin:0}h1{font-size:clamp(36px,6vw,66px);line-height:1.05;letter-spacing:-.065em}h1 span{color:var(--green)}.hero p{color:var(--muted);margin-top:15px;max-width:670px}.examples{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 18px}.examples span,.hint{color:var(--muted);font-size:13px}.examples span{margin-right:5px}button,input,select{font:inherit}button{cursor:pointer}.examples button{border:1px solid var(--line);background:var(--panel);border-radius:30px;padding:6px 13px;color:var(--text);font-size:13px}.examples button:hover{border-color:var(--green)}.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:start}.card{padding:23px;background:var(--panel);border:1px solid var(--line);border-radius:17px}h2{font-size:20px;letter-spacing:-.025em}.intro{color:var(--muted);font-size:14px;margin:3px 0 16px}.pair{display:grid;grid-template-columns:1fr 1fr;gap:12px}label{display:block;font-size:13px;font-weight:650;margin-bottom:12px}input,select{display:block;width:100%;min-width:0;margin-top:5px;border:1px solid #39483c;background:#101612;color:var(--text);border-radius:8px;padding:9px 11px;font-family:var(--mono);font-size:16px}input:disabled{opacity:.45}input::placeholder{color:#8b9a8d}button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--green);outline-offset:3px}.primary{margin-top:14px;width:100%;background:var(--green);color:#172311;border:0;border-radius:8px;padding:10px;font-weight:750}.primary:hover{background:#ddffb7}.result{background:#223323;border:1px solid #3c553b;border-radius:10px;padding:14px 16px}.result[data-kind=error]{background:#37251f;border-color:#744c3b}.result[data-kind=error] strong{color:#ffbf9f}.result strong{display:block;color:var(--green);font-size:26px;letter-spacing:-.035em}.result p,.steps p{font-size:14px;color:var(--muted);overflow-wrap:anywhere}.steps{padding:0;list-style:none;counter-reset:step;margin:10px 0 0}.steps li{counter-increment:step;position:relative;padding:9px 0 9px 32px}.steps li+li{border-top:1px solid var(--line)}.steps li::before{content:counter(step,decimal-leading-zero);position:absolute;left:0;top:13px;font:12px var(--mono);color:var(--green)}.steps strong{font-size:14px}.rules{margin-top:16px;display:grid;grid-template-columns:1fr 1fr;gap:16px}.rules h2{font:600 14px var(--mono);color:var(--green)}.rules p{color:var(--muted);font-size:14px;margin-top:6px}footer{color:var(--muted);font-size:13px;padding:21px 0 32px}
+@media(max-width:700px){.grid,.rules{grid-template-columns:1fr}.hero{padding-top:32px}.card{padding:17px}header{height:58px}}@media(max-width:360px){main,header,footer{width:calc(100% - 24px)}.pair{grid-template-columns:1fr}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/etag-condition-checker/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="If-None-Match ETag Checker | HTTP Conditional Request Simulator">
+<meta property="og:description" content="Check If-None-Match and If-Match against a current HTTP ETag. Follow strong and weak comparisons, wildcard matching, and when GET, HEAD, or other methods lea…">
+<meta property="og:url" content="https://yyh12366.github.io/tools/etag-condition-checker/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="If-None-Match ETag Checker | HTTP Conditional Request Simulator">
+<meta name="twitter:description" content="Check If-None-Match and If-Match against a current HTTP ETag. Follow strong and weak comparisons, wildcard matching, and when GET, HEAD, or other methods lea…">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<header><div class="brand"><span class="mark" aria-hidden="true">{ }</span> HTTP / ETag</div><div class="offline">Offline tool</div></header>
+<main>
+<section class="hero"><h1>If-None-Match<br><span>ETag Checker</span></h1><p>Simulate HTTP conditional requests and see how If-Match and If-None-Match lead to 304, 412, or continued processing.</p></section>
+<div class="examples"><span>Try an example</span><button type="button" data-example="weak">Weak match</button><button type="button" data-example="write">Write conflict</button><button type="button" data-example="wildcard">Wildcard</button></div>
+<div class="grid">
+<section class="card" aria-labelledby="request-title">
+<h2 id="request-title">Request setup</h2><p class="intro">Enter the selected resource state and request headers.</p>
+<form id="checker">
+<div class="pair"><label>Request method<input id="method" value="GET" list="methods" required spellcheck="false" autocomplete="off"></label><datalist id="methods"><option value="GET"><option value="HEAD"><option value="POST"><option value="PUT"><option value="PATCH"><option value="DELETE"><option value="OPTIONS"></datalist>
+<label>Resource exists<select id="exists"><option value="yes">Yes</option><option value="no">No</option></select></label></div>
+<label>Current ETag<input id="current" value='"rev-7"' placeholder='"rev-7"' spellcheck="false" autocomplete="off"></label>
+<label>If-Match<input id="if-match" placeholder='"rev-7" or *' spellcheck="false" autocomplete="off"></label>
+<label>If-None-Match<input id="if-none-match" value='W/"rev-7"' placeholder='W/"rev-7", "build,8" or *' spellcheck="false" autocomplete="off"></label>
+<p class="hint">Blank fields mean no current tag or no header. Keep the quotes around tags.</p><button class="primary" type="submit">Evaluate conditions <span aria-hidden="true">→</span></button>
+</form>
+</section>
+<section class="card" aria-labelledby="trace-title">
+<h2 id="trace-title">Evaluation trace</h2><p class="intro">Conditions appear in the order the server evaluates them.</p>
+<div id="evaluation" aria-live="polite"><div class="result" id="result"><strong id="status"></strong><p id="detail"></p></div><ol class="steps" id="steps"></ol></div>
+</section>
+</div>
+<section class="rules" aria-label="ETag comparison rules">
+<div class="card"><h2>If-Match · strong comparison</h2><p>Runs first. Both tags must be strong and their quoted values must match exactly. A failed condition yields 412.</p></div>
+<div class="card"><h2>If-None-Match · weak comparison</h2><p>Compares quoted values regardless of the weak prefix. A match yields 304 for GET or HEAD and 412 for other methods.</p></div>
+</section>
+</main>
+<footer>ETag conditions only. Authentication, date headers, ranges, and the final response are outside this simulation.</footer>
+<script>
+'use strict';
+const byId = id => document.getElementById(id);
+const trimOWS = value => value.replace(/^[ \t]+|[ \t]+$/g, '');
+const tagPattern = /^(W\/)?"([\x21\x23-\x7e\x80-\xff]*)"/;
+const methodPattern = /^[!#$%&'*+.^_`|~0-9A-Za-z-]+$/;
+
+function readTag(value, field) {
+  const match = tagPattern.exec(value);
+  if (!match) throw new Error(field + ' expects a quoted entity tag, optionally prefixed with W/.');
+  return { raw: match[0], weak: Boolean(match[1]), value: match[2] };
+}
+
+function readHeader(value, field) {
+  if (value === '*') return { wildcard: true, tags: [] };
+  const tags = [];
+  let rest = value;
+  while (rest) {
+    if (rest.startsWith(',')) {
+      rest = trimOWS(rest.slice(1));
+      continue;
+    }
+    const tag = readTag(rest, field);
+    tags.push(tag);
+    rest = trimOWS(rest.slice(tag.raw.length));
+    if (rest && !rest.startsWith(',')) throw new Error(field + ' requires a comma between entity tags.');
+  }
+  if (!tags.length) throw new Error(field + ' requires an entity tag list or a standalone *.');
+  return { wildcard: false, tags };
+}
+
+function compare(header, exists, current, strong) {
+  if (header.wildcard) return { matched: exists, notes: ['The wildcard tests whether the selected resource exists.'] };
+  if (!current) return { matched: false, notes: ['There is no current ETag to compare.'] };
+  let matched = false;
+  const notes = header.tags.map(candidate => {
+    const weakness = strong && (current.weak || candidate.weak);
+    const equal = !weakness && current.value === candidate.value;
+    matched = matched || equal;
+    const reason = weakness ? 'no match (a tag is weak)' : equal ? 'match' : 'no match (quoted values differ)';
+    return candidate.raw + ' vs ' + current.raw + ' → ' + reason + '.';
+  });
+  return { matched, notes };
+}
+
+function evaluate(state) {
+  const steps = [];
+  const result = (status, detail, kind = 'normal') => ({ status, detail, kind, steps });
+  try {
+    if (!methodPattern.test(state.method)) throw new Error('Enter a valid HTTP method token.');
+    let current = null;
+    if (state.exists && state.current) {
+      current = readTag(state.current, 'Current ETag');
+      if (current.raw !== state.current) throw new Error('Current ETag must contain exactly one entity tag.');
+    }
+    for (const [field, value, strong] of [['If-Match', state.ifMatch, true], ['If-None-Match', state.ifNoneMatch, false]]) {
+      if (!value) {
+        steps.push({ title: field + ' · Absent', notes: ['No condition to evaluate.'] });
+        continue;
+      }
+      const header = readHeader(value, field);
+      const { matched, notes } = compare(header, state.exists, current, strong);
+      const passed = strong ? matched : !matched;
+      const comparison = header.wildcard ? 'Wildcard' : strong ? 'Strong comparison' : 'Weak comparison';
+      steps.push({ title: field + ' · ' + comparison + ' · ' + (passed ? 'Pass' : 'Fail'), notes });
+      if (!passed) {
+        if (strong) {
+          steps.push({ title: 'If-None-Match · Skipped', notes: ['If-Match failed first.'] });
+        }
+        if (!strong && (state.method === 'GET' || state.method === 'HEAD')) {
+          return result('304 Not Modified', 'If-None-Match matched on ' + state.method + '.');
+        }
+        return result('412 Precondition Failed', field + ' evaluated to false.', 'error');
+      }
+    }
+    return result('Continue processing', 'The ETag conditions allow the server to proceed.');
+  } catch (error) {
+    return result('Check your input', error.message, 'error');
+  }
+}
+
+function render() {
+  const verdict = evaluate({
+    method: trimOWS(byId('method').value),
+    exists: byId('exists').value === 'yes',
+    current: trimOWS(byId('current').value),
+    ifMatch: trimOWS(byId('if-match').value),
+    ifNoneMatch: trimOWS(byId('if-none-match').value)
+  });
+  byId('status').textContent = verdict.status;
+  byId('detail').textContent = verdict.detail;
+  byId('result').dataset.kind = verdict.kind;
+  const items = verdict.steps.map(({ title, notes }) => {
+    const item = document.createElement('li');
+    const heading = document.createElement('strong');
+    heading.textContent = title;
+    item.append(heading);
+    for (const note of notes) {
+      const paragraph = document.createElement('p');
+      paragraph.textContent = note;
+      item.append(paragraph);
+    }
+    return item;
+  });
+  byId('steps').replaceChildren(...items);
+}
+
+function syncResource() {
+  byId('current').disabled = byId('exists').value === 'no';
+}
+
+const examples = {
+  weak: ['GET', 'yes', '"rev-7"', '', 'W/"rev-7"'],
+  write: ['PUT', 'yes', '"rev-7"', '', '"rev-7"'],
+  wildcard: ['PUT', 'no', '', '', '*']
+};
+byId('checker').addEventListener('submit', event => {
+  event.preventDefault();
+  render();
+});
+byId('exists').addEventListener('change', syncResource);
+for (const button of document.querySelectorAll('[data-example]')) {
+  button.addEventListener('click', () => {
+    const fields = ['method', 'exists', 'current', 'if-match', 'if-none-match'];
+    fields.forEach((id, index) => { byId(id).value = examples[button.dataset.example][index]; });
+    syncResource();
+    render();
+  });
+}
+syncResource();
+render();
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/css-box-model/"><span class="ghub-tag">Tools</span><span>CSS 盒模型尺寸计算器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/sql-transaction-isolation/"><span class="ghub-tag">Tools</span><span>SQL 事务隔离交互演练器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/confusion-matrix-calculator/"><span class="ghub-tag">Tools</span><span>二分类混淆矩阵计算器</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>

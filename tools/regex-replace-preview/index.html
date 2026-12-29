@@ -1,0 +1,320 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; worker-src blob:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<link rel="icon" href="data:,">
+<title>JavaScript Regex Replace Preview – Test Patterns &amp; Replacements</title>
+<meta name="description" content="Preview JavaScript regex replacements with a side-by-side diff and match count. Test flags, capture groups, and replacement templates, then copy the result offline.">
+<style>
+:root{color-scheme:dark;--bg:#141719;--panel:#1b1f21;--field:#121617;--border:#343c3d;--text:#f4f4ea;--muted:#abb7b5;--accent:#d9fa88;--mono:ui-monospace,SFMono-Regular,Consolas,monospace}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 system-ui,sans-serif}button,input,textarea{font:inherit}button{cursor:pointer}button:disabled{opacity:.45;cursor:default}button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+header,main,footer{width:min(1184px,calc(100% - 64px));margin:auto}header{display:flex;justify-content:space-between;align-items:center;min-height:69px;border-bottom:1px solid var(--border)}.brand{font-weight:750;letter-spacing:.13em;font-size:12px;display:flex;align-items:center;gap:11px}.mark{display:grid;place-items:center;width:35px;height:35px;background:var(--accent);color:#1c2710;border-radius:8px;font:700 19px var(--mono)}.offline{font:12px var(--mono);color:var(--muted)}.offline::before{content:'';display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--accent);margin-right:8px}
+.hero{padding:39px 0 25px}h1{font-size:clamp(35px,5.65vw,73px);line-height:1.04;letter-spacing:-.065em;margin:0 0 14px;font-weight:760}h1 span{color:var(--accent)}.hero p{margin:0;color:var(--muted);font-size:16px}
+.examples{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 21px}.examples strong{color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.13em;margin-right:6px}.quiet{color:var(--text);background:transparent;border:1px solid var(--border);border-radius:7px;padding:7px 11px;font-size:12px}.quiet:hover:not(:disabled){background:#303739}.quiet[aria-pressed=true]{border-color:#71834c;color:var(--accent);background:#293023}
+.work{display:grid;grid-template-columns:minmax(0, .95fr) minmax(0, 1.3fr);gap:16px;align-items:stretch}.panel{min-width:0;background:var(--panel);border:1px solid var(--border);border-radius:14px;padding:19px}.panel-head{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:35px;margin-bottom:15px}h2{font-size:18px;margin:0;letter-spacing:-.025em}.label-row{display:grid;grid-template-columns:minmax(0,1fr) 82px;gap:9px}label{display:block;font-size:13px;font-weight:640;margin-bottom:13px}.field{display:block;margin-top:5px;width:100%;border:1px solid var(--border);border-radius:7px;background:var(--field);color:var(--text);font:14px/1.55 var(--mono);padding:9px 10px}textarea{resize:vertical;min-height:126px}#replacement{min-height:42px}.primary{background:var(--accent);border:0;border-radius:8px;color:#1b250f;font-weight:750;padding:10px 15px;width:100%;min-height:42px}.primary:hover{background:#e7ffad}.hint{color:var(--muted);font-size:11px;margin:0 0 12px}kbd{font:inherit}
+.preview{display:flex;flex-direction:column}.actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.count{font:11px var(--mono);color:var(--accent);background:#2b3425;border-radius:6px;padding:7px 8px;white-space:nowrap}.diff{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;flex:1}.pane{min-width:0;display:flex;flex-direction:column;background:var(--field);border:1px solid var(--border);border-radius:8px;overflow:hidden}.pane h3{border-bottom:1px solid var(--border);margin:0;padding:9px 11px;font-size:12px;font-weight:650}.before h3{color:#ffb5ad}.after h3{color:var(--accent)}pre{margin:0;padding:12px;white-space:pre-wrap;overflow-wrap:anywhere;overflow:auto;min-height:135px;max-height:390px;font:13px/1.7 var(--mono);tab-size:4}mark{color:inherit;border-radius:2px}.before mark{background:#542e2b;color:#ffd2cd}.after mark{background:#334822;color:#e1ffb6}.zero{display:inline-block;width:0;height:1em;border-left:2px solid #ffb5ad;vertical-align:-.15em}.status{min-height:22px;color:var(--muted);font-size:12px;margin:11px 0 0;overflow-wrap:anywhere}.error{color:#ffb5ad}.legend{font-size:12px;color:var(--muted);margin:11px 0 0}footer{border-top:1px solid var(--border);margin-top:25px;padding:15px 0 23px;color:var(--muted);font-size:12px}footer code{color:var(--accent)}
+@media(max-width:800px){header,main,footer{width:calc(100% - 32px)}.work{grid-template-columns:1fr}.hero{padding-top:29px}}
+@media(max-width:480px){.panel{padding:13px}.diff{grid-template-columns:1fr}.hero p{font-size:14px}pre{min-height:91px}.examples strong{width:100%}.actions{justify-content:flex-end}.panel-head{align-items:flex-start}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/regex-replace-preview/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="JavaScript Regex Replace Preview – Test Patterns &amp; Replacements">
+<meta property="og:description" content="Preview JavaScript regex replacements with a side-by-side diff and match count. Test flags, capture groups, and replacement templates, then copy the result o…">
+<meta property="og:url" content="https://yyh12366.github.io/tools/regex-replace-preview/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="JavaScript Regex Replace Preview – Test Patterns &amp; Replacements">
+<meta name="twitter:description" content="Preview JavaScript regex replacements with a side-by-side diff and match count. Test flags, capture groups, and replacement templates, then copy the result o…">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<header><div class="brand"><span class="mark" aria-hidden="true">.*</span> REGEX WORKBENCH</div><div class="offline">Runs offline</div></header>
+<main>
+<section class="hero"><h1>Regex Replace <span>Preview</span></h1><p>Test a JavaScript regex and see exactly what your replacement changes.</p></section>
+<div class="examples" aria-label="Examples"><strong>Examples</strong><button class="quiet" data-example="0" aria-pressed="true">Capture groups</button><button class="quiet" data-example="1" aria-pressed="false">Named groups</button><button class="quiet" data-example="2" aria-pressed="false">Literal dollar</button><button class="quiet" data-example="3" aria-pressed="false">Zero-width match</button></div>
+<div class="work">
+<form class="panel" id="editor">
+<div class="panel-head"><h2>Replacement setup</h2></div>
+<div class="label-row"><label>Pattern<input class="field" id="pattern" maxlength="2000" spellcheck="false" autocomplete="off" autocapitalize="off" aria-describedby="pattern-hint"></label><label>Flags<input class="field" id="flags" maxlength="16" spellcheck="false" autocomplete="off" autocapitalize="off"></label></div>
+<p class="hint" id="pattern-hint">Enter the pattern without slash delimiters. Use <code>g</code> to replace all matches.</p>
+<label>Replacement template<textarea class="field" id="replacement" rows="1" maxlength="2000" spellcheck="false" autocapitalize="off"></textarea></label>
+<label>Sample text<textarea class="field" id="sample" rows="5" maxlength="50000" spellcheck="false"></textarea></label>
+<button class="primary" type="submit">Run preview <span aria-hidden="true">→</span></button>
+</form>
+<section class="panel preview" aria-labelledby="preview-title">
+<div class="panel-head"><h2 id="preview-title">Result preview</h2><div class="actions"><span class="count" id="count">— replacements</span><button class="quiet" id="copy" disabled>Copy result</button></div></div>
+<div class="diff">
+<div class="pane before"><h3>Before</h3><pre id="before" tabindex="0" aria-label="Original text"></pre></div>
+<div class="pane after"><h3>After</h3><pre id="after" tabindex="0" aria-label="Replacement result"></pre></div>
+</div>
+<p class="legend">Highlighted spans show matched text and its replacement. A vertical bar marks an empty match.</p>
+<p class="status" id="status" role="status"></p>
+</section>
+</div>
+</main>
+<footer>JavaScript replacement tokens <code>$&amp;</code> · <code>$1</code> · <code>$&lt;name&gt;</code> · <code>$$</code> · <code>$`</code> · <code>$'</code></footer>
+<script id="worker-code" type="text/plain">
+'use strict';
+
+function substitution(template, match, input, remaining) {
+  const start = match.index;
+  const end = start + match[0].length;
+  const tokens = match.groups === undefined
+    ? /\$(\$|&|`|'|[0-9]{1,2})/g
+    : /\$(\$|&|`|'|<[^>]*>|[0-9]{1,2})/g;
+  return template.replace(tokens, (token, key) => {
+    let value;
+    switch (key) {
+      case '$': value = '$'; break;
+      case '&': value = match[0]; break;
+      case '`': value = input.slice(0, start); break;
+      case "'": value = input.slice(end); break;
+      default:
+        if (key[0] === '<') {
+          value = match.groups[key.slice(1, -1)] ?? '';
+        } else {
+          const index = Number(key);
+          const first = Number(key[0]);
+          if (index > 0 && index < match.length) value = match[index] ?? '';
+          else if (key.length === 2 && first > 0 && first < match.length) value = (match[first] ?? '') + key[1];
+          else value = token;
+        }
+    }
+    remaining -= value.length;
+    if (remaining < 0) throw new Error('Result exceeds the 250,000-character output limit.');
+    return value;
+  });
+}
+
+self.onmessage = ({data: {pattern, flags, template, input}}) => {
+  try {
+    if (new Set(flags).size !== flags.length) throw new Error('Duplicate flags. Use each flag only once.');
+    if (/[^dgimsuvy]/.test(flags)) throw new Error('Invalid flag. JavaScript flags are d, g, i, m, s, u, v and y.');
+    const regex = new RegExp(pattern, flags);
+    const unicode = regex.unicode || regex.unicodeSets;
+    const chunks = [];
+    const changes = [];
+    let count = 0;
+    let cursor = 0;
+    let size = 0;
+    let match;
+    while ((match = regex.exec(input)) !== null) {
+      const start = match.index;
+      const unchanged = input.slice(cursor, start);
+      const outputStart = size + unchanged.length;
+      const replacement = substitution(template, match, input, 250000 - outputStart);
+      size = outputStart + replacement.length;
+      if (size > 250000) throw new Error('Result exceeds the 250,000-character output limit.');
+      chunks.push(unchanged, replacement);
+      cursor = start + match[0].length;
+      count++;
+      if (count <= 2000) changes.push([start, cursor, outputStart, size]);
+      if (!regex.global) break;
+      if (match[0] === '') {
+        regex.lastIndex += unicode && input.codePointAt(regex.lastIndex) > 0xffff ? 2 : 1;
+      }
+    }
+    const tail = input.slice(cursor);
+    if (size + tail.length > 250000) throw new Error('Result exceeds the 250,000-character output limit.');
+    chunks.push(tail);
+    self.postMessage({ result: chunks.join(''), changes, count });
+  } catch (error) {
+    self.postMessage({ error: error instanceof SyntaxError ? 'Invalid expression or flags. ' + error.message : error.message });
+  }
+};
+</script>
+<script>
+'use strict';
+const byId = id => document.getElementById(id);
+const fields = ['pattern', 'flags', 'replacement', 'sample'].map(byId);
+const examples = [
+  [String.raw`(\w+), (\w+)`, 'g', '$2 $1', 'Green, Avery\nReed, Jordan\nStone, Casey'],
+  [String.raw`(?<year>\d{4})-(?<month>\d{2})-(?<day>\d{2})`, 'g', '$<day>/$<month>/$<year>', 'Release: 2030-04-17\nReview: 2030-05-02'],
+  [String.raw`\b(\d+) credits\b`, 'g', '$$$1', 'Basic: 12 credits\nPlus: 45 credits'],
+  ['^', 'gm', '→ ', 'First line\nSecond line\nThird line']
+];
+const buttons = [...document.querySelectorAll('[data-example]')];
+const before = byId('before');
+const after = byId('after');
+const countLabel = byId('count');
+const copy = byId('copy');
+const status = byId('status');
+let active = null;
+let result = null;
+let revision = 0;
+
+function notify(message, isError = false) {
+  status.textContent = message;
+  status.classList.toggle('error', isError);
+}
+function stop() {
+  if (!active) return;
+  clearTimeout(active.timer);
+  active.worker.terminate();
+  URL.revokeObjectURL(active.url);
+  active = null;
+}
+function reset(input, message) {
+  revision++;
+  result = null;
+  copy.disabled = true;
+  before.textContent = input;
+  after.textContent = '';
+  countLabel.textContent = '— replacements';
+  notify(message);
+}
+function draw(pane, value, changes, offset, showEmpty) {
+  const fragment = document.createDocumentFragment();
+  let cursor = 0;
+  for (const change of changes) {
+    const start = change[offset];
+    const end = change[offset + 1];
+    fragment.append(value.slice(cursor, start));
+    if (start !== end) {
+      const mark = document.createElement('mark');
+      mark.textContent = value.slice(start, end);
+      fragment.append(mark);
+    } else if (showEmpty) {
+      const marker = document.createElement('span');
+      marker.className = 'zero';
+      marker.title = 'Zero-width match';
+      marker.setAttribute('aria-label', 'Zero-width match');
+      fragment.append(marker);
+    }
+    cursor = end;
+  }
+  fragment.append(value.slice(cursor));
+  pane.replaceChildren(fragment);
+}
+function run() {
+  stop();
+  const [pattern, flags, template, input] = fields.map(field => field.value);
+  reset(input, 'Running preview…');
+  if (fields.some(field => field.value.length > field.maxLength)) {
+    notify('An input exceeds its length limit.', true);
+    return;
+  }
+  const url = URL.createObjectURL(new Blob([byId('worker-code').textContent], {type:'text/javascript'}));
+  let worker;
+  try {
+    worker = new Worker(url);
+  } catch {
+    URL.revokeObjectURL(url);
+    notify('This browser could not start the offline preview Worker.', true);
+    return;
+  }
+  const timer = setTimeout(() => {
+    if (active?.worker !== worker) return;
+    stop();
+    notify('Preview timed out after 700 ms. Edit the pattern or sample and run it again.', true);
+  }, 700);
+  active = {worker, timer, url};
+  worker.onmessage = ({data}) => {
+    if (active?.worker !== worker) return;
+    stop();
+    if (data.error) {
+      notify(data.error, true);
+      return;
+    }
+    result = data.result;
+    draw(before, input, data.changes, 0, true);
+    draw(after, result, data.changes, 2, false);
+    countLabel.textContent = data.count.toLocaleString('en-US') + (data.count === 1 ? ' replacement' : ' replacements');
+    copy.disabled = false;
+    notify(data.count > 2000 ? 'Highlighting the first 2,000 replacements.' :
+      data.count === 0 ? 'No matches found.' : result === '' ? 'The result is empty.' : 'Preview ready.');
+  };
+  worker.onerror = () => {
+    if (active?.worker !== worker) return;
+    stop();
+    notify('The offline preview Worker stopped unexpectedly.', true);
+  };
+  worker.postMessage({pattern, flags, template, input});
+}
+function loadExample(index) {
+  fields.forEach((field, position) => { field.value = examples[index][position]; });
+  buttons.forEach((button, position) => button.setAttribute('aria-pressed', String(position === index)));
+  run();
+}
+buttons.forEach((button, index) => button.addEventListener('click', () => loadExample(index)));
+fields.forEach(field => field.addEventListener('input', () => {
+  stop();
+  buttons.forEach(button => button.setAttribute('aria-pressed', 'false'));
+  reset(fields[3].value, 'Run the preview to see your changes.');
+}));
+byId('editor').addEventListener('submit', event => {
+  event.preventDefault();
+  run();
+});
+copy.addEventListener('click', async () => {
+  const current = revision;
+  const value = result;
+  if (value === null) return;
+  try {
+    await navigator.clipboard.writeText(value);
+  } catch {
+    if (revision !== current) return;
+    const temporary = document.createElement('textarea');
+    temporary.value = value;
+    temporary.setAttribute('readonly', '');
+    temporary.style.cssText = 'position:fixed;inset:0 auto auto 0;opacity:0';
+    document.body.append(temporary);
+    temporary.select();
+    let copied = false;
+    try { copied = document.execCommand('copy'); } catch {}
+    temporary.remove();
+    copy.focus();
+    if (!copied) {
+      const selection = window.getSelection();
+      selection.selectAllChildren(after);
+      after.focus();
+      notify('Clipboard unavailable. Press Ctrl+C or Command+C to copy the selected result.', true);
+      return;
+    }
+  }
+  if (revision === current) notify('Result copied.');
+});
+loadExample(0);
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/hono-route-match-tester/"><span class="ghub-tag">Tools</span><span>Hono 路由匹配与注册顺序测试器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/oee-downtime-calculator/"><span class="ghub-tag">Tools</span><span>设备综合效率 OEE 与停机损失计算器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/css-animation-timeline/"><span class="ghub-tag">Tools</span><span>CSS 动画时长与延迟计算器</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>
