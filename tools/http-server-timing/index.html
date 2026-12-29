@@ -1,0 +1,276 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Server-Timing Header Parser | Visualize HTTP Timing Metrics</title>
+<meta name="description" content="Parse an HTTP Server-Timing response header into an ordered table, compare durations in milliseconds, and copy the metrics as TSV. Free and fully offline.">
+<style>
+:root{color-scheme:light;--ink:#211c30;--muted:#625c70;--paper:#f7f5f0;--line:#e5e0da;--purple:#5636ad;--white:#fffefa;--mono:ui-monospace,SFMono-Regular,Consolas,monospace}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.5 system-ui,sans-serif}button,textarea{font:inherit}button{cursor:pointer}button:focus-visible,textarea:focus-visible{outline:3px solid #8c71dc;outline-offset:3px}
+.wrap{width:min(1100px,calc(100% - 64px));margin:auto}.mast{border-bottom:1px solid var(--line)}.mast .wrap{min-height:65px;display:flex;align-items:center;justify-content:space-between;gap:12px}.brand{font-weight:750;display:flex;align-items:center;gap:10px}.mark{width:30px;height:30px;border-radius:8px;background:var(--purple);display:inline-flex;align-items:center;justify-content:center;gap:3px}.mark i{width:3px;background:white;border-radius:2px;height:9px}.mark i:nth-child(2){height:16px}.mark i:nth-child(3){height:12px}.local{font:12px var(--mono);color:var(--muted)}.local::before{content:"";display:inline-block;width:7px;height:7px;margin-right:8px;border-radius:50%;background:#39745d}
+.hero{padding:44px 0 31px}.eyebrow,.column-label{font:700 11px/1.4 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--purple)}h1{font:normal clamp(38px,6vw,68px)/1.03 Georgia,serif;letter-spacing:-.055em;margin:8px 0 12px}.hero p,.hint{color:var(--muted);margin:0}
+.card{background:var(--white);border:1px solid var(--line);border-radius:16px;overflow:hidden;box-shadow:0 3px 10px #211c3006}.input-card{padding:21px 23px}.heading{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}h2{font-size:17px;letter-spacing:-.02em;margin:0}.hint{font-size:13px;margin-top:3px}.actions{display:flex;gap:8px;flex-wrap:wrap}button{font-size:13px;font-weight:650;min-height:36px;padding:6px 12px;border:1px solid var(--line);background:var(--white);border-radius:8px;color:var(--ink)}button:hover{background:#f1ecfb}.primary{color:white;background:var(--purple);border-color:var(--purple)}.primary:hover{background:#432688}button:disabled{opacity:.5;cursor:default}
+textarea{display:block;width:100%;min-height:94px;resize:vertical;margin-top:13px;padding:11px 13px;background:#f8f6fc;color:#342553;border:1px solid #e5dcef;border-radius:9px;font:13px/1.65 var(--mono);overflow-wrap:anywhere}.input-foot{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:8px;font-size:12px;color:var(--muted)}code{font-family:var(--mono);overflow-wrap:anywhere}.output{display:grid;grid-template-columns:1.22fr 1fr;gap:16px;margin-top:16px;align-items:start}.panel-head{padding:15px 18px;min-height:72px;border-bottom:1px solid var(--line)}table{width:100%;border-collapse:collapse;table-layout:fixed}th,td{text-align:left;padding:10px 12px;overflow-wrap:anywhere;vertical-align:top}th:first-child,td:first-child{padding-left:18px;width:32%}th:nth-child(2){width:28%}th{background:#f5f1fa}td{border-top:1px solid var(--line);font-size:13px}td:first-child{font-family:var(--mono);font-weight:650}td:nth-child(2){font-variant-numeric:tabular-nums}.missing{color:var(--muted)}.invalid{color:#934026}.chart{padding:13px 18px 16px}.chart-item+.chart-item{margin-top:13px}.chart-label,.scale{display:flex;justify-content:space-between;gap:10px;font:12px/1.45 var(--mono);overflow-wrap:anywhere}.chart-label span:last-child{text-align:right}.track{height:8px;background:#eee9f6;border-radius:10px;margin-top:5px}.bar{height:100%;background:var(--purple);border-radius:inherit}.scale{border-top:1px solid var(--line);margin-top:15px;padding-top:6px;color:var(--muted)}.empty{padding:14px 18px;color:var(--muted);margin:0}.chart .empty{padding:0}.chart .hint{margin-top:10px}.footer{border-top:1px solid var(--line);margin:22px 0 0;padding:13px 0 24px;color:var(--muted);font-size:12px}[hidden]{display:none!important}
+@media(max-width:760px){.wrap{width:calc(100% - 32px)}.hero{padding:30px 0 23px}.output{grid-template-columns:minmax(0,1fr)}.input-card{padding:15px}.mast .wrap{min-height:55px}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/http-server-timing/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="Server-Timing Header Parser | Visualize HTTP Timing Metrics">
+<meta property="og:description" content="Parse an HTTP Server-Timing response header into an ordered table, compare durations in milliseconds, and copy the metrics as TSV. Free and fully offline.">
+<meta property="og:url" content="https://yyh12366.github.io/tools/http-server-timing/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="Server-Timing Header Parser | Visualize HTTP Timing Metrics">
+<meta name="twitter:description" content="Parse an HTTP Server-Timing response header into an ordered table, compare durations in milliseconds, and copy the metrics as TSV. Free and fully offline.">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<header class="mast"><div class="wrap"><div class="brand"><span class="mark" aria-hidden="true"><i></i><i></i><i></i></span> Server Timing</div><span class="local">Runs offline</span></div></header>
+<main class="wrap">
+<section class="hero"><div class="eyebrow">HTTP response headers</div><h1>Server-Timing Header Parser</h1><p>Read timing metrics in header order, compare durations, and copy the results as TSV.</p></section>
+<section class="card input-card" aria-labelledby="input-title">
+<div class="heading"><h2 id="input-title"><label for="header-value">Response header</label></h2><div class="actions"><button type="button" id="example">Load example</button><button type="button" id="clear">Clear</button></div></div>
+<textarea id="header-value" spellcheck="false" autocapitalize="off" autocomplete="off" aria-describedby="input-hint" placeholder="db;dur=24.5;desc=&quot;Read query&quot;, app;dur=58"></textarea>
+<div class="input-foot"><span id="input-hint">Paste a header value or include the <code>Server-Timing:</code> prefix.</span><span id="status" role="status"></span></div>
+</section>
+<div class="output">
+<section class="card" aria-labelledby="metrics-title">
+<div class="panel-head heading"><div><h2 id="metrics-title">Parsed metrics</h2><p class="hint" id="count"></p></div><button type="button" class="primary" id="copy">Copy TSV</button></div>
+<table id="metrics-table" aria-labelledby="metrics-title"><thead><tr><th scope="col" class="column-label">Metric</th><th scope="col" class="column-label">Duration (ms)</th><th scope="col" class="column-label">Description</th></tr></thead><tbody id="metrics"></tbody></table>
+<p class="empty" id="empty-metrics" hidden></p>
+</section>
+<section class="card" aria-labelledby="chart-title">
+<div class="panel-head"><h2 id="chart-title">Duration comparison</h2><p class="hint">Milliseconds · Valid durations</p></div>
+<div class="chart" id="chart"></div>
+</section>
+</div>
+<p class="footer">Parsing happens in this browser.</p>
+</main>
+<script>
+'use strict';
+
+const example = 'Server-Timing: edge;dur=12.4;desc="Cache, warm", app;dur=86.2;desc="Render page",\ndb;dur=42.7;desc="Read query", db;dur=18;desc="Write query", cache;desc="Hit", queue;dur=soon';
+const token = /^[!#$%&'*+.^_`|~0-9A-Za-z-]+$/;
+const decimal = /^-?(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)$/;
+
+function splitOutsideQuotes(value, separator) {
+  const parts = [];
+  let start = 0;
+  let quoted = false;
+  for (let index = 0; index < value.length; index++) {
+    const character = value[index];
+    if (quoted && character === '\\') {
+      index++;
+    } else if (character === '"') {
+      quoted = !quoted;
+    } else if (!quoted && character === separator) {
+      parts.push(value.slice(start, index));
+      start = index + 1;
+    }
+  }
+  parts.push(value.slice(start));
+  return parts;
+}
+
+function parameterValue(raw) {
+  if (token.test(raw)) return raw;
+  if (!/^"(?:[^"\\\r\n]|\\[^\r\n])*"$/.test(raw)) return null;
+  return raw.slice(1, -1).replace(/\\([^\r\n])/g, '$1');
+}
+
+function parseHeader(input) {
+  const value = input.split(/\r\n|\n|\r/).reduce((header, line) => {
+    const prefix = /^\s*Server-Timing\s*:/i.exec(line);
+    return prefix ? header + ',' + line.slice(prefix[0].length) : header + ' ' + line.trim();
+  }, '');
+  const metrics = [];
+  let skipped = 0;
+  for (const entry of splitOutsideQuotes(value, ',')) {
+    if (!entry.trim()) continue;
+    const [rawName, ...parameters] = splitOutsideQuotes(entry, ';');
+    const name = rawName.trim();
+    if (!token.test(name)) {
+      skipped++;
+      continue;
+    }
+
+    const metric = {name, duration: null, durationText: 'Not provided', description: null};
+    const seen = new Set();
+    for (const parameter of parameters) {
+      const equals = parameter.indexOf('=');
+      const key = (equals === -1 ? parameter : parameter.slice(0, equals)).trim().toLowerCase();
+      if ((key !== 'dur' && key !== 'desc') || seen.has(key)) continue;
+      seen.add(key);
+      const content = equals === -1 ? null : parameterValue(parameter.slice(equals + 1).trim());
+      if (key === 'desc') {
+        metric.description = content;
+      } else {
+        const numeric = Number(content);
+        if (content !== null && decimal.test(content) && Number.isFinite(numeric) && numeric >= 0) {
+          metric.duration = numeric;
+          metric.durationText = numeric === 0 ? '0' : content;
+        } else {
+          metric.durationText = 'Invalid';
+        }
+      }
+    }
+    metrics.push(metric);
+  }
+  return {metrics, skipped};
+}
+
+const input = document.getElementById('header-value');
+const status = document.getElementById('status');
+const copy = document.getElementById('copy');
+const table = document.getElementById('metrics-table');
+const metricsBody = document.getElementById('metrics');
+const empty = document.getElementById('empty-metrics');
+const chart = document.getElementById('chart');
+let metrics = [];
+
+function element(tag, value, className) {
+  const node = document.createElement(tag);
+  if (value !== undefined) node.textContent = value;
+  if (className) node.className = className;
+  return node;
+}
+
+function renderChart(timed) {
+  chart.replaceChildren();
+  if (!timed.length) {
+    chart.append(element('p', 'No valid durations to compare.', 'empty'));
+    return;
+  }
+  const max = timed.reduce((largest, metric) => Math.max(largest, metric.duration), 0);
+  for (const metric of timed) {
+    const item = element('div', undefined, 'chart-item');
+    const label = element('div', undefined, 'chart-label');
+    label.append(element('span', metric.name), element('span', metric.durationText + ' ms'));
+    const track = element('div', undefined, 'track');
+    track.setAttribute('aria-hidden', 'true');
+    const bar = element('div', undefined, 'bar');
+    bar.style.width = (max ? metric.duration / max * 100 : 0) + '%';
+    track.append(bar);
+    item.append(label, track);
+    chart.append(item);
+  }
+  if (max > 0) {
+    const scale = element('div', undefined, 'scale');
+    scale.setAttribute('aria-hidden', 'true');
+    scale.append(element('span', '0 ms'), element('span', max + ' ms'));
+    chart.append(scale);
+  } else {
+    chart.append(element('p', 'All supplied durations are 0 ms.', 'hint'));
+  }
+}
+
+function render() {
+  const parsed = parseHeader(input.value);
+  metrics = parsed.metrics;
+  const timed = metrics.filter(metric => metric.duration !== null);
+  metricsBody.replaceChildren();
+  for (const metric of metrics) {
+    const row = element('tr');
+    const durationClass = metric.durationText === 'Invalid' ? 'invalid' : metric.duration === null ? 'missing' : '';
+    row.append(element('td', metric.name), element('td', metric.durationText, durationClass),
+      element('td', metric.description ?? '—', metric.description === null ? 'missing' : ''));
+    metricsBody.append(row);
+  }
+  table.hidden = !metrics.length;
+  empty.hidden = !!metrics.length;
+  empty.textContent = input.value.trim() ? 'No metrics found. Check the header syntax.' : 'Paste a header or load the example to see metrics.';
+  copy.disabled = !metrics.length;
+  document.getElementById('count').textContent = metrics.length + (metrics.length === 1 ? ' metric' : ' metrics') + ' · ' + timed.length + ' timed';
+  status.textContent = parsed.skipped ? 'Skipped invalid metric entries: ' + parsed.skipped : '';
+  renderChart(timed);
+}
+
+function makeTsv() {
+  const rows = [['Metric', 'Duration (ms)', 'Description']];
+  for (const metric of metrics) {
+    rows.push([metric.name, metric.durationText, metric.description ?? '']);
+  }
+  return rows.map(row => row.map(field => field.replace(/[\t\r\n]/g, ' ')).join('\t')).join('\n');
+}
+
+copy.addEventListener('click', async () => {
+  const tsv = makeTsv();
+  try {
+    await navigator.clipboard.writeText(tsv);
+    status.textContent = 'TSV copied.';
+  } catch {
+    const buffer = element('textarea', tsv);
+    buffer.setAttribute('aria-label', 'TSV output');
+    buffer.readOnly = true;
+    document.querySelector('.input-card').append(buffer);
+    buffer.select();
+    let copied = false;
+    try {
+      copied = document.execCommand('copy');
+    } catch {
+      // Leave the selected text available for manual copying.
+    }
+    if (copied) {
+      buffer.remove();
+      copy.focus();
+      status.textContent = 'TSV copied.';
+    } else {
+      status.textContent = 'TSV selected. Use your device’s copy command.';
+      buffer.addEventListener('blur', () => buffer.remove(), {once: true});
+    }
+  }
+});
+input.addEventListener('input', render);
+document.getElementById('example').addEventListener('click', () => {
+  input.value = example;
+  render();
+});
+document.getElementById('clear').addEventListener('click', () => {
+  input.value = '';
+  render();
+  input.focus();
+});
+input.value = example;
+render();
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/go-channel-playground/"><span class="ghub-tag">Tools</span><span>Go Channel 可视化：缓冲、阻塞与关闭</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/svg-viewbox-calculator/"><span class="ghub-tag">Tools</span><span>SVG ViewBox 缩放预览器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/docker-size-converter/"><span class="ghub-tag">Tools</span><span>Docker 容量单位换算器</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>
