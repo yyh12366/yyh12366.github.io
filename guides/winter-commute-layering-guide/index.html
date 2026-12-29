@@ -1,0 +1,274 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="按气温、风雨、步行或骑行时长及室内供暖生成冬季通勤三层穿衣清单，勾选已有衣物，查看室内脱穿顺序与雨雪备用物品，并可离线打印。">
+<title>降温通勤怎么穿？分层穿衣清单与图卡</title>
+<style>
+:root{color-scheme:light;--paper:#f4f3ee;--ink:#19271f;--muted:#516158;--line:#dce1d7;--green:#184c37;--lime:#e3f49e;--white:#fff; font-family:system-ui,"PingFang SC",sans-serif;background:var(--paper);color:var(--ink);line-height:1.55}
+button,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid #836126;outline-offset:3px}
+.wrap{max-width:1184px;margin:auto;padding:0 32px}
+header{display:flex;justify-content:space-between;align-items:center;min-height:78px;gap:12px}
+.brand{display:flex;gap:11px;align-items:center;font-weight:750}
+.brand i{font-style:normal;display:grid;place-items:center;width:34px;height:34px;background:var(--green);color:var(--lime);border-radius:10px;font-size:21px}
+.print{border:1px solid #c8d1c6;border-radius:8px;background:transparent;padding:8px 14px;font-size:14px;font-weight:650}
+.print:hover{background:#e6ebe2}
+.hero{position:relative;isolation:isolate;overflow:hidden;background:#143a2c;color:white;border-radius:22px;min-height:304px;display:flex;align-items:center;padding:37px 46px}
+.hero-copy{position:relative;z-index:1}
+.kicker{margin:0 0 16px;color:var(--lime);font-size:13px;font-weight:750;letter-spacing:.18em}
+h1{margin:0;font-size:clamp(36px,5vw,66px);letter-spacing:-.065em;line-height:1.13}
+h1 span{color:var(--lime)}
+.hero-copy>p:last-child{color:#e1eadf;margin:20px 0 0;font-size:15px}
+.art{position:absolute;right:0;inset-block:0;width:48%;overflow:hidden;background:repeating-linear-gradient(0deg,transparent 0 30px,#b4dfb11c 31px 32px),repeating-linear-gradient(90deg,transparent 0 30px,#b4dfb11c 31px 32px);mask-image:linear-gradient(90deg,transparent,#000 23%)}
+.ring{position:absolute;width:255px;aspect-ratio:1;border:1px solid #a8cd9c78;border-radius:50%;top:50%;left:54%;translate:-50% -50%;box-shadow:0 0 0 20px #a8cd9c15,0 0 0 42px #a8cd9c12}
+.coat{position:absolute;width:183px;height:199px;top:50%;left:54%;translate:-50% -50%;rotate:-9deg;filter:drop-shadow(8px 15px 2px #102b22)}
+.coat::before,.coat::after,.hood{content:"";position:absolute}
+.hood{width:67px;height:65px;border:11px solid #c5dd80;background:#466e4b;border-radius:55% 55% 36% 36%;top:0;left:58px}
+.coat::before{inset:51px 0 0;background:#a8c86c;clip-path:polygon(31% 0,69% 0,87% 13%,100% 88%,83% 94%,74% 51%,74% 100%,26% 100%,26% 51%,17% 94%,0 88%,13% 13%)}
+.coat::after{inset:51px 47px 0;border-radius:8px 8px 5px 5px;background:linear-gradient(90deg,transparent 48%,#426042 49% 51%,transparent 52%),repeating-linear-gradient(#e5f5a2 0 24px,#c1d77c 26px,#e5f5a2 29px)}
+.spark{position:absolute;color:var(--lime);font-size:28px;left:22%;top:27%}
+.spark:last-child{left:82%;top:67%;font-size:21px}
+.workspace{display:grid;grid-template-columns:minmax(265px,310px) minmax(0,1fr);align-items:start;gap:24px;margin-top:25px}
+.panel{background:var(--white);border:1px solid var(--line);border-radius:17px;padding:23px}
+h2,h3,p{margin:0}
+h2{font-size:23px;letter-spacing:-.035em}
+.sub,.hint{color:var(--muted);font-size:13px}
+.sub{margin:4px 0 17px}
+.field{display:grid;gap:6px;margin:0 0 13px;font-weight:700;font-size:14px}
+select{width:100%;min-height:42px;padding:7px 10px;border:1px solid #cbd4c8;border-radius:8px;background:#f8faf7}
+fieldset{border:0;margin:0;padding:0;min-width:0}
+legend{padding:0;margin-bottom:6px;font-size:14px;font-weight:700}
+.segment{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:13px}
+.segment label{display:flex;align-items:center;justify-content:center;gap:6px;min-height:42px;background:#f8faf7;border:1px solid #cbd4c8;border-radius:8px;font-size:14px;cursor:pointer}
+.segment label:has(:checked){background:#e8f2e4;border-color:#689478;font-weight:700}
+input{accent-color:var(--green)}
+.tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;padding:4px;border-radius:12px;background:#e8ede4;margin-bottom:18px}
+.tabs button{border:0;border-radius:8px;background:transparent;padding:9px 4px;font-size:14px;font-weight:700;min-height:42px}
+.tabs button[aria-pressed=true]{background:var(--green);color:#fff}
+.result-head{display:flex;justify-content:space-between;align-items:start;flex-wrap:wrap;gap:8px}
+.count{border-radius:20px;padding:4px 10px;background:#ebf3d5;color:#2d4c26;font-size:12px;font-weight:750}
+.context{font-size:13px;color:var(--muted);margin:6px 0 14px}
+.cards{display:grid;gap:10px}
+.layer,.tile{border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:#fbfcf9}
+.layer{display:grid;grid-template-columns:42px 1fr;gap:12px}
+.icon{display:grid;place-items:center;width:40px;height:40px;border-radius:11px;background:#e8f2df;color:#28563f;font-weight:800;font-size:20px}
+.layer:nth-child(2) .icon,.tile:nth-child(2) .icon{background:#f1edcf;color:#624e22}
+.layer:nth-child(3) .icon,.tile:nth-child(3) .icon{background:#dcebe6;color:#26544d}
+h3{font-size:16px}
+.layer p,.tile p{font-size:13px;color:var(--muted);margin:2px 0 5px}
+.item{display:flex;align-items:center;gap:8px;min-height:34px;font-size:14px;cursor:pointer}
+.item input{width:17px;height:17px;margin:0;flex:none}
+.item:has(:checked) span{text-decoration:line-through;color:var(--muted)}
+.note{margin-top:13px;padding:10px 12px;background:#edf4e9;border-radius:9px;color:#314539;font-size:13px}
+.tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.tile .icon{margin-bottom:9px}
+footer{padding:20px 0 26px;color:var(--muted);font-size:12px}
+.print-only{display:none}
+@media(max-width:790px){.wrap{padding-inline:20px}.workspace{grid-template-columns:minmax(225px,260px) minmax(0,1fr);gap:14px}.panel{padding:16px}.tiles{grid-template-columns:1fr}}
+@media(max-width:620px){header{min-height:64px}.wrap{padding-inline:14px}.hero{padding:24px;min-height:244px}.hero-copy>p:last-child{max-width:15em;font-size:13px}.art{width:43%;opacity:.57}.coat{scale:.58;left:61%}.ring{width:130px;left:61%}.workspace{grid-template-columns:1fr;margin-top:14px}.tiles{grid-template-columns:1fr}.tabs button{font-size:13px}}
+@media(max-width:365px){.art{opacity:.34}.hero{padding:20px}h1{font-size:32px}}
+@page{margin:13mm}
+@media print{body,.hero,.layer,.tile,.note{background:white!important;color:black!important}.wrap{max-width:none;padding:0}header,.art,.hero-copy p,.controls,.tabs,footer,.count{display:none!important}.hero{padding:0;min-height:0;border-radius:0}.hero h1{font-size:25px;letter-spacing:0}.hero h1 span{color:black}.hero h1 br{display:none}.workspace{display:block;margin-top:10px}.panel{padding:0;border:0}.result [hidden]{display:block!important}.result section{margin-bottom:12px}.result h2{font-size:16px}.print-only{display:inline}.cards,.tiles{gap:5px}.tiles{grid-template-columns:repeat(3,minmax(0,1fr))}.tile,.layer{padding:6px 8px;break-inside:avoid}.tile .icon{display:none}.layer .icon{height:30px}.note{padding:4px 0;margin:3px 0}.item{min-height:21px}.context,.sub{margin:3px 0 5px}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/guides/winter-commute-layering-guide/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="降温通勤怎么穿？分层穿衣清单与图卡">
+<meta property="og:description" content="按气温、风雨、步行或骑行时长及室内供暖生成冬季通勤三层穿衣清单，勾选已有衣物，查看室内脱穿顺序与雨雪备用物品，并可离线打印。">
+<meta property="og:url" content="https://yyh12366.github.io/guides/winter-commute-layering-guide/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="降温通勤怎么穿？分层穿衣清单与图卡">
+<meta name="twitter:description" content="按气温、风雨、步行或骑行时长及室内供暖生成冬季通勤三层穿衣清单，勾选已有衣物，查看室内脱穿顺序与雨雪备用物品，并可离线打印。">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<div class="wrap">
+<header><div class="brand"><i aria-hidden="true">✳</i> 通勤穿衣指南</div><button class="print" id="print" type="button">打印指南</button></header>
+<main>
+<section class="hero" aria-labelledby="title">
+<div class="hero-copy"><p class="kicker">冬季通勤 · 分层穿衣</p><h1 id="title">降温通勤<br><span>怎么穿？</span></h1><p>按路上的天气和时长，搭好三层再出门。</p></div>
+<div class="art" aria-hidden="true"><div class="ring"></div><span class="spark">✧</span><div class="coat"><div class="hood"></div></div><span class="spark">✧</span></div>
+</section>
+<noscript><p class="note">请启用浏览器的 JavaScript，以生成搭配清单和图卡。</p></noscript>
+<div class="workspace">
+<section class="panel controls" aria-labelledby="conditions">
+<h2 id="conditions">设定通勤条件</h2>
+<p class="sub">选择路上较冷时段的气温。</p>
+<form id="conditions-form" autocomplete="off">
+<label class="field">室外气温
+<select name="temp"><option value="3">低于 −5 °C</option><option value="2">−5 至低于 0 °C</option><option value="1" selected>0 至低于 8 °C</option><option value="0">8 °C 及以上</option></select></label>
+<label class="field">风雨情况
+<select name="weather"><option value="dry">干燥、风小</option><option value="wind">有明显风</option><option value="wet">有雨或雪</option><option value="both">有风且有雨雪</option></select></label>
+<fieldset><legend>通勤方式</legend><div class="segment"><label><input type="radio" name="mode" value="walk" checked>步行</label><label><input type="radio" name="mode" value="cycle">骑行</label></div></fieldset>
+<label class="field">单程户外时长
+<select name="duration"><option value="short">少于 15 分钟</option><option value="medium" selected>15 至 30 分钟</option><option value="long">超过 30 分钟</option></select></label>
+<label class="field">目的地室内供暖
+<select name="heat"><option value="warm">暖气足</option><option value="mild" selected>供暖一般</option><option value="cold">无供暖或偏冷</option></select></label>
+</form>
+<p class="hint">手动填写，选择仅在当前页面有效。</p>
+</section>
+<div class="panel result">
+<nav class="tabs" aria-label="指南视图">
+<button type="button" aria-pressed="true" aria-controls="outfit">搭配清单</button>
+<button type="button" aria-pressed="false" aria-controls="indoors">室内脱穿</button>
+<button type="button" aria-pressed="false" aria-controls="backup">雨雪备用</button>
+</nav>
+<p class="print-only">通勤条件</p><p class="context" id="context" aria-live="polite"></p>
+<section id="outfit" aria-labelledby="outfit-title">
+<div class="result-head"><h2 id="outfit-title">三层搭配清单</h2><span class="count" id="count" aria-live="polite"></span></div>
+<p class="sub">勾选已有衣物，同类衣物可替换。</p>
+<div id="layers" class="cards"></div><p class="note" id="tip"></p>
+</section>
+<section id="indoors" aria-labelledby="indoors-title" hidden>
+<h2 id="indoors-title">室内脱穿顺序</h2><p class="sub">从进门到再次出门。</p><div class="tiles" id="sequence"></div>
+</section>
+<section id="backup" aria-labelledby="backup-title" hidden>
+<h2 id="backup-title">雨雪备用物品</h2><p class="sub" id="backup-summary"></p><div class="tiles" id="spares"></div>
+</section>
+</div>
+</div>
+</main>
+<footer>建议从这套搭配开始，再按自己的冷热感受增减。</footer>
+</div>
+<script>
+'use strict';
+
+const form = document.querySelector('#conditions-form');
+const owned = new Set();
+const layerList = document.querySelector('#layers');
+const tabs = [...document.querySelectorAll('.tabs button')];
+
+function updateCount() {
+  const boxes = [...layerList.querySelectorAll('input')];
+  const checked = boxes.filter(box => box.checked).length;
+  document.querySelector('#count').textContent = `已有 ${checked} / ${boxes.length} 件`;
+}
+
+function renderTiles(target, cards) {
+  target.innerHTML = cards.map(([symbol, title, description]) => `
+    <article class="tile">
+      <div class="icon" aria-hidden="true">${symbol}</div>
+      <h3>${title}</h3><p>${description}</p>
+    </article>`).join('');
+}
+
+function render() {
+  const { temp, weather, mode, duration, heat } = Object.fromEntries(new FormData(form));
+  const cycle = mode === 'cycle';
+  const wet = weather === 'wet' || weather === 'both';
+  const windy = weather === 'wind' || weather === 'both';
+  const long = duration === 'long';
+  const cold = Number(temp);
+  const insulation = Math.min(3, cold + Number(long && (cold >= 2 || windy)));
+  const base = ['轻薄排汗长袖', '排汗长袖或薄羊毛内搭', '保暖排汗长袖', '厚款保暖排汗内搭'][cold];
+  const midlayers = heat === 'warm'
+    ? ['薄开衫', '薄款拉链抓绒', '中厚拉链抓绒', '轻羽绒内胆']
+    : ['薄开衫', '轻抓绒或羊毛开衫', '中厚抓绒或可压缩棉服', '厚抓绒或轻羽绒内胆'];
+  const middle = midlayers[insulation];
+  const outer = wet ? '带帽防水外套' : windy || cycle ? '防风外套' : cold >= 2 ? '挡风保暖外套' : '轻便夹克';
+  const layers = [
+    ['内', '贴身层', '贴肤排汗，走热后也能保持干爽。', [base, ...(cold >= 2 ? ['保暖打底裤'] : [])]],
+    ['中', '保暖层', heat === 'warm' ? '挑前开襟款，进暖气房便于脱下。' : heat === 'cold' ? '选室内也方便活动的款式。' : '用可单独脱穿的一层留住热量。', [middle]],
+    ['外', '外层', wet ? '挡住雨雪，袖口和领口可收紧。' : '挡风御寒，留出内层叠穿空间。', [outer, ...(cycle ? [wet ? '防水骑行手套' : '防风骑行手套'] : cold >= 1 || wet || windy ? ['保暖手套'] : []), ...(wet ? ['防泼水防滑鞋'] : []), ...(long && (cold >= 2 || windy) ? ['保暖脖套'] : [])]]
+  ];
+
+  const labels = ['temp', 'weather', 'duration', 'heat'].map(name => form.elements[name].selectedOptions[0].textContent);
+  labels.splice(2, 0, cycle ? '骑行' : '步行');
+  document.querySelector('#context').textContent = labels.join(' · ');
+
+  // All markup below uses fixed recommendations defined in this file.
+  layerList.innerHTML = layers.map(([icon, title, detail, items]) => `
+    <article class="layer">
+      <div class="icon" aria-hidden="true">${icon}</div>
+      <div><h3>${title}</h3><p>${detail}</p>
+      ${items.map(item => `<label class="item"><input type="checkbox" autocomplete="off" value="${item}" ${owned.has(item) ? 'checked' : ''}><span>${item}</span></label>`).join('')}
+      </div>
+    </article>`).join('');
+  updateCount();
+
+  const activity = cycle
+    ? '骑行会迎风，起步前收好领口和袖口。出汗时可在安全停靠后调节拉链。'
+    : duration === 'short' ? '短程也可在出门前拉好拉链，进屋后及时松开。' : '步行热起来后可先松衣领散热，停下来前再拉好。';
+  document.querySelector('#tip').textContent = long ? activity + ' 长时间在户外可备一件干爽内搭。' : activity;
+
+  renderTiles(document.querySelector('#sequence'), [
+    ['↓', '进门先脱外层', wet ? '把湿外套和手套挂起晾干，鞋底的水雪先擦掉。' : '先脱外套、手套，再根据室温松开中层。'],
+    ['≈', '坐下后调保暖层', heat === 'warm' ? '脱下中层，保留干爽内搭。' : heat === 'cold' ? '先留着中层，觉得闷热时再解开衣襟。' : '先解开中层拉链，仍觉得热再脱下。'],
+    ['↑', '再出门从里到外', '贴身衣潮湿时先换干衣，接着穿好保暖层和外层，最后戴手套。']
+  ]);
+  document.querySelector('#backup-summary').textContent = wet ? '当前有雨雪，出门前把备用品装好。' : '遇到雨雪时，可按下列图卡补充随身物品。';
+  renderTiles(document.querySelector('#spares'), [
+    ['☂', cycle ? '轻便雨裤' : windy ? '带帽雨衣' : '折叠伞或雨衣', cycle ? '选裤脚可收紧的款式，避免布料靠近车轮和链条。' : windy ? '风大时把帽口和袖口收紧。' : '随身带轻便雨具，风大时优先用带帽雨衣。'],
+    ['◇', '干袜与密封袋', long ? '多带一件干内搭，湿衣与干衣分袋收纳。' : '袜子湿了及时换，用密封袋隔开湿物。'],
+    ['✦', cycle ? '车灯与反光配件' : '防滑鞋与擦拭布', cycle ? '雨雪天出门前确认前后车灯可用，积雪结冰时改用其他交通方式。' : '穿有抓地纹路的鞋，到室内擦掉鞋底的水雪。']
+  ]);
+}
+
+function reset() {
+  form.reset();
+  owned.clear();
+  tabs[0].click();
+  render();
+}
+
+form.addEventListener('change', render);
+layerList.addEventListener('change', event => {
+  const box = event.target;
+  if (box.checked) owned.add(box.value);
+  else owned.delete(box.value);
+  updateCount();
+});
+tabs.forEach(button => button.addEventListener('click', () => {
+  tabs.forEach(tab => {
+    const active = tab === button;
+    tab.setAttribute('aria-pressed', String(active));
+    document.getElementById(tab.getAttribute('aria-controls')).hidden = !active;
+  });
+}));
+document.querySelector('#print').addEventListener('click', () => window.print());
+window.addEventListener('pageshow', reset);
+reset();
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/guides/broadband-renewal-checklist/"><span class="ghub-tag">Guides</span><span>家庭宽带续约与销户避坑清单</span></a><a class="ghub-chip" href="https://yyh12366.github.io/guides/ai-glasses-try-on-checklist/"><span class="ghub-tag">Guides</span><span>AI眼镜选购指南：试戴与配镜清单</span></a><a class="ghub-chip" href="https://yyh12366.github.io/guides/petite-trouser-hemming-guide/"><span class="ghub-tag">Guides</span><span>小个子裤脚改短指南：量裤长与留边</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>
