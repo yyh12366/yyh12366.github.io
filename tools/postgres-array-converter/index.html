@@ -1,0 +1,385 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#11161e">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<link rel="icon" href="data:,">
+<title>PostgreSQL Array Literal Converter | Postgres Array to JSON &amp; Back</title>
+<meta name="description" content="Convert one-dimensional PostgreSQL text array literals to JSON arrays of strings and null, or convert JSON back to PostgreSQL. Copy results and locate syntax errors offline.">
+<style>
+:root{color-scheme:dark;--bg:#11161e;--panel:#1a212b;--well:#131922;--line:#344150;--text:#f2f5f7;--muted:#aab8c7;--mint:#9af3cf;--ink:#14271f;--mono:ui-monospace,SFMono-Regular,Consolas,monospace}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(ellipse at 75% 0%,#1c302f 0%,transparent 47rem),var(--bg);color:var(--text);font:1rem/1.55 system-ui,sans-serif}
+.shell{width:min(1120px,calc(100% - 48px));margin-inline:auto}
+header{border-bottom:1px solid #ffffff18}
+header .shell{min-height:65px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.brand,.offline,.tag,.mode{font-family:var(--mono)}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700}
+.mark{display:grid;place-items:center;width:36px;height:36px;border:1px solid #4c7566;border-radius:9px;background:#253c35;color:var(--mint)}
+.offline{font-size:.76rem;color:var(--mint)}
+.offline::before{content:"";display:inline-block;width:7px;height:7px;background:currentColor;border-radius:50%;margin-right:8px;vertical-align:2px}
+main{padding-block:48px 52px}
+h1{font-size:clamp(2.05rem,5.4vw,4.4rem);line-height:1.02;letter-spacing:-.06em;margin:0;max-width:880px}
+h1 span{color:var(--mint)}
+.intro{max-width:640px;margin:18px 0 29px;color:var(--muted);font-size:clamp(1rem,2vw,1.13rem)}
+.workbench{background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:19px;box-shadow:0 18px 45px #0003}
+.toolbar,.pane-head,.actions{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.toolbar{margin-bottom:15px}
+.modes{display:flex;flex-wrap:wrap;gap:4px;padding:4px;border:1px solid var(--line);border-radius:11px;background:var(--well)}
+button{font:inherit;font-size:.875rem;font-weight:650;color:var(--text);border:1px solid #465565;border-radius:8px;background:#25303c;min-height:42px;padding:7px 13px;cursor:pointer}
+button:hover{background:#334353}
+button:disabled{opacity:.5;cursor:default}
+button:focus-visible,textarea:focus-visible{outline:2px solid var(--mint);outline-offset:2px}
+.mode{min-height:38px;border-color:transparent;background:transparent;color:var(--muted)}
+.mode[aria-pressed="true"],.primary{background:var(--mint);color:var(--ink);border-color:var(--mint)}
+.primary:hover{background:#c2ffe6}
+.editors{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.pane{min-width:0;border:1px solid var(--line);border-radius:12px;background:var(--well)}
+.pane-head{background:#222c37;padding:9px 12px;min-height:52px;border-radius:11px 11px 0 0;border-bottom:1px solid var(--line)}
+.pane-head label{font-weight:650;font-size:.9rem}
+.tag{font-size:.73rem;color:var(--mint)}
+textarea{display:block;width:100%;min-height:184px;resize:vertical;padding:14px;border:0;border-radius:0 0 11px 11px;background:transparent;color:var(--text);font:1rem/1.65 var(--mono);tab-size:2}
+textarea[readonly]{color:var(--mint)}
+textarea[aria-invalid="true"]{box-shadow:inset 0 0 0 1px #ffad9f}
+.actions{margin-top:14px;justify-content:flex-start}
+#status{margin:0;flex:1 1 220px;color:var(--muted);font-size:.875rem;overflow-wrap:anywhere}
+#status.error{color:#ffb7aa}
+.notes{display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-top:28px;padding-top:20px;border-top:1px solid var(--line)}
+.notes h2{font-size:1rem;margin:0 0 5px}
+.notes p{margin:0;color:var(--muted);font-size:.9rem}
+code{font-family:var(--mono);color:var(--mint)}
+@media(max-width:660px){.shell{width:calc(100% - 28px)}main{padding-block:32px}.workbench{padding:12px;border-radius:15px}.editors,.notes{grid-template-columns:1fr}.notes{gap:15px}textarea{min-height:132px}.mode{padding-inline:8px}.brand{font-size:.875rem}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/postgres-array-converter/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="PostgreSQL Array Literal Converter | Postgres Array to JSON &amp; Back">
+<meta property="og:description" content="Convert one-dimensional PostgreSQL text array literals to JSON arrays of strings and null, or convert JSON back to PostgreSQL. Copy results and locate syntax…">
+<meta property="og:url" content="https://yyh12366.github.io/tools/postgres-array-converter/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="PostgreSQL Array Literal Converter | Postgres Array to JSON &amp; Back">
+<meta name="twitter:description" content="Convert one-dimensional PostgreSQL text array literals to JSON arrays of strings and null, or convert JSON back to PostgreSQL. Copy results and locate syntax…">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<header><div class="shell"><div class="brand"><span class="mark" aria-hidden="true">{ }</span> Array Converter</div><span class="offline">Works offline</span></div></header>
+<main class="shell">
+  <h1>PostgreSQL Array<br><span>Literal Converter</span></h1>
+  <p class="intro">Convert PostgreSQL text array literals to JSON arrays and back. Preserve empty strings, escaped characters, and null values.</p>
+  <section class="workbench" aria-label="Array converter">
+    <div class="toolbar">
+      <div class="modes" role="group" aria-label="Conversion direction">
+        <button type="button" class="mode" id="pg-mode" aria-pressed="true">PostgreSQL → JSON</button>
+        <button type="button" class="mode" id="json-mode" aria-pressed="false">JSON → PostgreSQL</button>
+      </div>
+      <button type="button" id="example">Load example</button>
+    </div>
+    <div class="editors">
+      <div class="pane">
+        <div class="pane-head"><label for="source">Input</label><span class="tag" id="source-format">PostgreSQL</span></div>
+        <textarea id="source" aria-describedby="source-format status" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea>
+      </div>
+      <div class="pane">
+        <div class="pane-head"><label for="result">Result</label><span class="tag" id="result-format">JSON</span></div>
+        <textarea id="result" aria-describedby="result-format" readonly spellcheck="false"></textarea>
+      </div>
+    </div>
+    <div class="actions">
+      <button type="button" class="primary" id="convert">Convert</button>
+      <button type="button" id="copy" disabled>Copy result</button>
+      <p id="status" role="status"></p>
+    </div>
+  </section>
+  <section class="notes" aria-label="Supported array format">
+    <div><h2>Array format</h2><p>One-dimensional <code>text[]</code> literals and JSON arrays containing strings or <code>null</code>. An empty array converts between <code>{}</code> and <code>[]</code>.</p></div>
+    <div><h2>Nulls and escaping</h2><p>Unquoted <code>NULL</code> becomes JSON <code>null</code>. Quoted <code>"NULL"</code> stays a string. In PostgreSQL, quote strings containing commas and escape quotes or backslashes with a backslash.</p></div>
+  </section>
+</main>
+<script>
+"use strict";
+
+function syntax(message, offset) {
+  throw Object.assign(new Error(message), { offset });
+}
+
+function parsePostgres(source) {
+  const space = /[ \t\r\n\v\f]/;
+  let i = 0;
+  const skipSpace = () => {
+    while (i < source.length && space.test(source[i])) i++;
+  };
+  const finish = (values) => {
+    i++;
+    skipSpace();
+    if (i !== source.length) syntax("Unexpected text after the array.", i);
+    return values;
+  };
+  skipSpace();
+  if (source[i] !== "{") syntax('Expected "{" to start a PostgreSQL array.', i);
+  i++;
+  skipSpace();
+  const values = [];
+  if (source[i] === "}") return finish(values);
+
+  while (true) {
+    const start = i;
+    const quoted = source[i] === '"';
+    if (quoted) i++;
+    let escaped = false;
+    let value = "";
+    let significantLength = 0;
+    while (i < source.length) {
+      const char = source[i];
+      if (char === "\\") {
+        if (i + 1 === source.length) syntax("Incomplete backslash escape.", i);
+        if (source[i + 1] === "\0") syntax("PostgreSQL text cannot contain NUL.", i + 1);
+        value += source[i + 1];
+        significantLength = value.length;
+        escaped = true;
+        i += 2;
+        continue;
+      }
+      if (quoted && char === '"') break;
+      if (!quoted) {
+        if (char === "," || char === "}") break;
+        if (char === "{") syntax("Nested arrays are unsupported.", i);
+        if (char === '"') syntax("Unexpected quote inside an unquoted element.", i);
+      }
+      if (char === "\0") syntax("PostgreSQL text cannot contain NUL.", i);
+      value += char;
+      if (!space.test(char)) significantLength = value.length;
+      i++;
+    }
+    if (quoted) {
+      if (source[i] !== '"') syntax("Unterminated quoted element.", i);
+      i++;
+      skipSpace();
+    } else {
+      if (i === start) syntax("Expected an array element.", i);
+      value = value.slice(0, significantLength);
+    }
+    values.push(!quoted && !escaped && /^null$/i.test(value) ? null : value);
+    if (source[i] === "}") return finish(values);
+    if (source[i] !== ",") syntax('Expected "," or "}" after the element.', i);
+    i++;
+    skipSpace();
+  }
+}
+
+function parseJson(source) {
+  let i = 0;
+  const skipSpace = () => {
+    while (i < source.length && /[ \t\r\n]/.test(source[i])) i++;
+  };
+  const finish = (values) => {
+    i++;
+    skipSpace();
+    if (i !== source.length) syntax("Unexpected text after the array.", i);
+    return values;
+  };
+  skipSpace();
+  if (source[i] !== "[") syntax('Expected "[" to start a JSON array.', i);
+  i++;
+  skipSpace();
+  const values = [];
+  if (source[i] === "]") return finish(values);
+
+  while (true) {
+    if (source.startsWith("null", i)) {
+      values.push(null);
+      i += 4;
+    } else {
+      const start = i;
+      if (source[i] !== '"') syntax("Expected a JSON string or null.", i);
+      i++;
+      while (i < source.length && source[i] !== '"') {
+        if (source[i] === "\\") {
+          i++;
+          if (source[i] === "u") {
+            const escapeStart = i - 1;
+            for (let digit = 0; digit < 4; digit++) {
+              i++;
+              if (i >= source.length || !/[0-9a-f]/i.test(source[i])) syntax("Expected a hexadecimal digit.", i);
+            }
+            if (source.slice(i - 3, i + 1) === "0000") syntax("PostgreSQL text cannot contain NUL.", escapeStart);
+          } else if (i >= source.length || !'"\\/bfnrt'.includes(source[i])) {
+            syntax("Invalid JSON escape.", i);
+          }
+        } else if (source.charCodeAt(i) < 32) {
+          syntax("Unescaped control character in JSON string.", i);
+        }
+        i++;
+      }
+      if (source[i] !== '"') syntax("Unterminated JSON string.", i);
+      const value = JSON.parse(source.slice(start, ++i));
+      if (/[\uD800-\uDFFF]/u.test(value)) syntax("Invalid Unicode surrogate in JSON string.", start);
+      values.push(value);
+    }
+    skipSpace();
+    if (source[i] === "]") return finish(values);
+    if (source[i] !== ",") syntax('Expected "," or "]" after the element.', i);
+    i++;
+    skipSpace();
+  }
+}
+
+function toPostgres(values) {
+  return "{" + values.map((value) => value === null
+    ? "NULL"
+    : '"' + value.replace(/["\\]/g, "\\$&") + '"').join(",") + "}";
+}
+
+const source = document.getElementById("source");
+const result = document.getElementById("result");
+const status = document.getElementById("status");
+const copy = document.getElementById("copy");
+const pgMode = document.getElementById("pg-mode");
+const jsonMode = document.getElementById("json-mode");
+const example = ["", "a,b", 'a"b', "a\\b", null, "NULL"];
+let fromPostgres = true;
+let rawInput;
+let rawResult = "";
+
+function clearResult() {
+  rawResult = "";
+  result.value = "";
+  copy.disabled = true;
+  status.textContent = "";
+  status.classList.remove("error");
+  source.removeAttribute("aria-invalid");
+}
+
+function convert(focusError = false) {
+  clearResult();
+  try {
+    const input = rawInput ?? source.value;
+    const values = fromPostgres ? parsePostgres(input) : parseJson(input);
+    rawResult = fromPostgres ? JSON.stringify(values, null, 2) : toPostgres(values);
+    result.value = rawResult;
+    copy.disabled = false;
+    status.textContent = "Converted " + values.length + (values.length === 1 ? " element." : " elements.");
+  } catch (error) {
+    if (!Number.isInteger(error.offset)) throw error;
+    const errorOffset = error.offset;
+    const lines = source.value.slice(0, errorOffset).split("\n");
+    const column = Array.from(lines[lines.length - 1]).length + 1;
+    source.setAttribute("aria-invalid", "true");
+    status.classList.add("error");
+    status.textContent = "Line " + lines.length + ", column " + column + " — " + error.message;
+    if (focusError) {
+      source.focus();
+      source.setSelectionRange(errorOffset, errorOffset);
+    }
+  }
+}
+
+function loadExample() {
+  rawInput = undefined;
+  source.value = fromPostgres ? toPostgres(example) : JSON.stringify(example, null, 2);
+  convert();
+}
+
+function setDirection(next) {
+  if (next === fromPostgres) return;
+  const converted = rawResult;
+  rawInput = undefined;
+  fromPostgres = next;
+  pgMode.setAttribute("aria-pressed", String(next));
+  jsonMode.setAttribute("aria-pressed", String(!next));
+  document.getElementById("source-format").textContent = next ? "PostgreSQL" : "JSON";
+  document.getElementById("result-format").textContent = next ? "JSON" : "PostgreSQL";
+  if (converted) {
+    rawInput = converted;
+    source.value = converted;
+    convert();
+  } else {
+    clearResult();
+  }
+}
+
+pgMode.addEventListener("click", () => setDirection(true));
+jsonMode.addEventListener("click", () => setDirection(false));
+document.getElementById("example").addEventListener("click", loadExample);
+document.getElementById("convert").addEventListener("click", () => convert(true));
+source.addEventListener("input", () => {
+  rawInput = undefined;
+  clearResult();
+});
+source.addEventListener("keydown", (event) => {
+  if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) {
+    event.preventDefault();
+    convert(true);
+  }
+});
+
+result.addEventListener("copy", (event) => {
+  if (event.clipboardData && result.selectionStart === 0 && result.selectionEnd === result.value.length) {
+    event.clipboardData.setData("text/plain", rawResult);
+    event.preventDefault();
+  }
+});
+
+copy.addEventListener("click", async () => {
+  const value = rawResult;
+  try {
+    await navigator.clipboard.writeText(value);
+  } catch {
+    if (rawResult !== value) return;
+    result.focus();
+    result.select();
+    try {
+      if (!document.execCommand("copy")) throw new Error();
+    } catch {
+      status.textContent = "Result selected. Use your device’s copy command.";
+      return;
+    }
+  }
+  if (rawResult === value) status.textContent = "Result copied.";
+});
+
+loadExample();
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/cli-edge-case-checklist/"><span class="ghub-tag">Tools</span><span>命令行工具边界测试清单生成器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/shift-coverage-calculator/"><span class="ghub-tag">Tools</span><span>排班人手缺口与交接覆盖计算器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/docker-healthcheck-builder/"><span class="ghub-tag">Tools</span><span>Docker 健康检查配置生成器</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>
