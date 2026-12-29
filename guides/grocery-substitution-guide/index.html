@@ -1,0 +1,265 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<link rel="icon" href="data:,">
+<title>买菜配送缺货替换核对清单｜同价减量、重量换算与退款差额计算</title>
+<meta name="description" content="买菜配送遇到缺货换货？按下单前、收到替换通知、收货后三步核对替换授权、商品规格、实收重量、优惠券重分摊和退款差额。支持克、千克、斤、两离线换算，一键复制客服核对文案。">
+<style>
+:root{color-scheme:light;--ink:#182b24;--muted:#4d6158;--paper:#f6f5ed;--green:#174c3a;--line:#d7ded1;--lime:#dff096}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.65 system-ui,sans-serif}
+a{color:inherit}button,input,select,textarea{font:inherit}button{cursor:pointer}
+:focus-visible{outline:3px solid #ad5415;outline-offset:3px}
+.wrap{width:min(1120px,calc(100% - 48px));margin:auto}
+.hero{background:#143d30;color:#fff;padding:22px 0 38px}
+nav{display:flex;justify-content:space-between;align-items:center;gap:12px;font-weight:700;font-size:.88rem}
+nav a{color:var(--lime);text-underline-offset:.3em}
+.intro{display:grid;grid-template-columns:1.5fr 1fr;align-items:center;gap:32px;padding-top:40px}
+h1,h2,h3,p{margin:0}h1{font-size:clamp(2.15rem,6vw,4.1rem);line-height:1.14;letter-spacing:-.04em}
+.hero p{margin-top:14px;color:#e2ede5}
+.route{margin:0;padding:0;list-style:none;display:grid;gap:8px;counter-reset:route}
+.route li{counter-increment:route;background:#21513f;border:1px solid #467462;border-radius:12px;display:flex;align-items:center;gap:12px;padding:9px 12px}
+.route li::before{content:counter(route,decimal-leading-zero);color:#173c2d;background:var(--lime);border-radius:50%;display:grid;place-items:center;width:34px;height:34px;font-weight:800;font-size:.8rem}
+main{padding:34px 0 52px}
+.section-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:15px}
+h2{font-size:clamp(1.4rem,3vw,1.95rem);line-height:1.25}
+.badge{border-radius:30px;background:#e6edd8;padding:4px 11px;white-space:nowrap;font-size:.82rem;font-weight:700}
+.cards,.workbench{display:grid;gap:14px}
+.cards{grid-template-columns:repeat(3,minmax(0,1fr))}
+.card,.panel{border:1px solid var(--line);background:#fffefa;border-radius:16px;padding:18px}
+.card{border-top:4px solid #5a8b70}
+.card:nth-child(2){border-top-color:#ad713c}
+.card:nth-child(3){border-top-color:#718139}
+h3{font-size:1.15rem;margin-bottom:10px}
+.check{display:flex;gap:9px;align-items:flex-start;padding:8px 0;font-size:.92rem;cursor:pointer}
+.check+.check{border-top:1px solid #edf0e8}
+.check input{accent-color:var(--green);width:18px;height:18px;flex:none;margin:4px 0 0}
+.check strong{display:block}
+.tip{color:var(--muted);font-size:.88rem}
+.tool{margin-top:34px;scroll-margin-top:12px}
+.workbench{grid-template-columns:1.25fr 1fr;align-items:start;margin-top:14px}
+.fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+label,.field{min-width:0}
+.field>span,label>span.caption{display:block;font-size:.88rem;font-weight:750;margin-bottom:4px}
+.wide{grid-column:1/-1}
+.measure{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px}
+input:not([type=checkbox]),select,textarea{width:100%;min-width:0;background:white;border:1px solid #a9b9af;border-radius:8px;color:var(--ink);padding:8px}
+select{min-height:44px}
+.measure select{width:auto}
+.result{background:#eaf1df;border-radius:12px;padding:12px;margin-bottom:14px;overflow-wrap:anywhere}
+.result strong{display:block;color:var(--green);font-size:1.15rem}
+textarea{resize:vertical;line-height:1.55}
+button{background:var(--green);color:white;border:0;border-radius:9px;padding:9px 15px;font-weight:750}
+#copy-status{min-height:1.55em;margin-top:4px}
+details{margin-top:14px;font-size:.88rem;color:var(--muted)}
+summary{cursor:pointer;font-weight:700}
+@media(max-width:760px){.wrap{width:calc(100% - 28px)}.intro,.cards,.workbench{grid-template-columns:1fr}.intro{padding-top:27px;gap:20px}.hero{padding-bottom:24px}main{padding-top:25px}.card,.panel{padding:14px}}
+@media(max-width:380px){.fields{grid-template-columns:1fr}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/guides/grocery-substitution-guide/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="买菜配送缺货替换核对清单｜同价减量、重量换算与退款差额计算">
+<meta property="og:description" content="买菜配送遇到缺货换货？按下单前、收到替换通知、收货后三步核对替换授权、商品规格、实收重量、优惠券重分摊和退款差额。支持克、千克、斤、两离线换算，一键复制客服核对文案。">
+<meta property="og:url" content="https://yyh12366.github.io/guides/grocery-substitution-guide/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="买菜配送缺货替换核对清单｜同价减量、重量换算与退款差额计算">
+<meta name="twitter:description" content="买菜配送遇到缺货换货？按下单前、收到替换通知、收货后三步核对替换授权、商品规格、实收重量、优惠券重分摊和退款差额。支持克、千克、斤、两离线换算，一键复制客服核对文案。">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<header class="hero">
+<div class="wrap">
+<nav><span>即时零售 · 收货核对</span><a href="#calculator">算差价 ↓</a></nav>
+<div class="intro">
+<div><h1>买菜配送缺货<br>替换核对清单</h1><p>先确认是否同意换，再对规格和实收重量，最后核对优惠与退款。</p></div>
+<ol class="route"><li>下单前 · 确认授权</li><li>收到通知 · 比较规格</li><li>收货后 · 称重对账</li></ol>
+</div>
+</div>
+</header>
+<main class="wrap">
+<section aria-labelledby="check-title">
+<div class="section-head"><h2 id="check-title">三步互动清单</h2><span class="badge" id="progress" aria-live="polite">已核对 0 / 9</span></div>
+<div class="cards" id="checklist">
+<article class="card"><h3>下单前</h3>
+<label class="check"><input type="checkbox"><span><strong>确认是否授权替换</strong>检查缺货选项。希望先确认就选联系确认，不能接受就选不替换（以页面选项为准）。</span></label>
+<label class="check"><input type="checkbox"><span><strong>记下原商品规格</strong>保存品名、净含量、每份重量、件数和标价。</span></label>
+<label class="check"><input type="checkbox"><span><strong>保存优惠与订单明细</strong>截图记录券门槛、优惠分摊和商品支付明细。</span></label></article>
+<article class="card"><h3>收到替换通知</h3>
+<label class="check"><input type="checkbox"><span><strong>明确同意或拒绝</strong>确认品名、品质或过敏原是否合适。拒绝时留存回复和平台确认记录。</span></label>
+<label class="check"><input type="checkbox"><span><strong>把规格换成同一单位</strong>用每份净重乘件数。同价也可能减量，例如 1 斤换成 400 克，少 100 克。</span></label>
+<label class="check"><input type="checkbox"><span><strong>问清替换后的金额</strong>确认是否补差、退差，以及优惠券是否重分摊或受门槛影响。</span></label></article>
+<article class="card"><h3>收货后</h3>
+<label class="check"><input type="checkbox"><span><strong>按可比口径称重</strong>称净重并扣掉包装，拍下商品、标签和秤读数。</span></label>
+<label class="check"><input type="checkbox"><span><strong>核对实付和已退</strong>对照替换前后的商品优惠分摊、退款明细和到账状态。</span></label>
+<label class="check"><input type="checkbox"><span><strong>留存证据再联系售后</strong>保存订单、替换确认、称重照片和退款记录，在平台客服内提交。</span></label></article>
+</div>
+</section>
+<section class="tool" id="calculator" aria-labelledby="calc-title">
+<h2 id="calc-title">差价计算与客服文案</h2>
+<p class="tip">仅计算同一替换商品行。重量填全部件数合计，金额填该商品行的券后金额。</p>
+<div class="workbench">
+<div class="panel">
+<div class="fields" id="calculator-fields">
+<label class="wide"><span class="caption">替换处理</span><select id="decision"><option value="unknown">授权状态待确认</option><option value="agree">已同意替换</option><option value="refuse">不同意替换</option></select></label>
+<div class="field"><span>原订单净重合计</span><div class="measure"><input id="original-weight" type="number" inputmode="decimal" min="0" step="any" aria-label="原订单净重合计" placeholder="如 1"><select id="original-unit" aria-label="原订单重量单位"><option value="1">克</option><option value="1000">千克</option><option value="500">斤</option><option value="50">两</option></select></div></div>
+<div class="field"><span>替换商品实收净重</span><div class="measure"><input id="actual-weight" type="number" inputmode="decimal" min="0" step="any" aria-label="替换商品实收净重" placeholder="如 400"><select id="actual-unit" aria-label="实收重量单位"><option value="1">克</option><option value="1000">千克</option><option value="500">斤</option><option value="50">两</option></select></div></div>
+<label><span class="caption">原商品券后金额（元）</span><input id="original-price" type="number" inputmode="decimal" min="0" step="0.01" placeholder="如 10.00"></label>
+<label><span class="caption">替换后券后金额（元）</span><input id="actual-price" type="number" inputmode="decimal" min="0" step="0.01" placeholder="优惠待核时可留空" aria-describedby="refund-note"></label>
+<label class="wide"><span class="caption">优惠分摊状态</span><select id="promo"><option value="known">两笔商品券后金额已确认</option><option value="pending">优惠券重分摊，金额待核</option></select></label>
+<label class="wide"><span class="caption">已退商品金额（元）</span><input id="refund" type="number" inputmode="decimal" min="0" step="0.01" value="0"></label>
+<p class="tip wide" id="refund-note">替换后券后金额填退款扣减前的金额。退款只计已到账且对应本商品行的部分。</p>
+</div>
+<details><summary>查看计算口径</summary><p>1 千克＝1000 克，1 斤＝500 克，1 两＝50 克。参考金额＝原商品券后金额 × 实收净重 ÷ 原订单净重。待核对差额＝替换后券后金额 − 已退商品金额 − 参考金额。该估算适用于可按重量比较的商品，平台结算以明细为准。</p></details>
+</div>
+<div class="panel">
+<h3>核对结果</h3>
+<div class="result" aria-live="polite"><strong id="result-title"></strong><span id="result-detail"></span></div>
+<label><span class="caption">客服总结</span><textarea id="message" rows="9" readonly></textarea></label>
+<button type="button" id="copy">一键复制客服文案</button>
+<p class="tip" id="copy-status" role="status"></p>
+</div>
+</div>
+<noscript><p>启用浏览器 JavaScript 后可使用本地计算与复制。</p></noscript>
+</section>
+</main>
+<script>
+"use strict";
+const byId = id => document.getElementById(id);
+const format = new Intl.NumberFormat("zh-CN", { maximumFractionDigits: 6 });
+const yuan = value => (value / 100).toFixed(2) + " 元";
+const round = number => Math.round(number);
+function readNumber(id, scale = 1) {
+  const field = byId(id);
+  const value = field.valueAsNumber * scale;
+  return field.validity.valid && Number.isFinite(value) && Number.isSafeInteger(round(value)) ? value : null;
+}
+
+function update() {
+  const originalWeight = readNumber("original-weight", Number(byId("original-unit").value));
+  const actualWeight = readNumber("actual-weight", Number(byId("actual-unit").value));
+  const originalPrice = readNumber("original-price", 100);
+  const actualPrice = readNumber("actual-price", 100);
+  const refund = readNumber("refund", 100);
+  const decision = byId("decision").value;
+  const promo = byId("promo").value;
+  const weightKnown = originalWeight > 0 && actualWeight !== null;
+  const weightChange = weightKnown ? actualWeight - originalWeight : 0;
+  const weightSummary = weightKnown
+    ? "原订单净重 " + format.format(originalWeight) + " 克，替换实收净重 " + format.format(actualWeight) + " 克" +
+      (weightChange === 0 ? "，净重相同。" : "，实收" + (weightChange < 0 ? "少" : "多") + " " + format.format(Math.abs(weightChange)) + " 克。")
+    : "";
+  let title = "待核对差额：待核";
+  let detail = "请填写有效的原重、实收净重、两笔券后金额和已退金额。原重需大于 0。";
+  let request = "请提供该商品替换前后的券后金额与退款明细，核对是否应补退及到账时间。";
+  const reference = weightKnown && originalPrice !== null
+    ? round(round(originalPrice) * (actualWeight / originalWeight))
+    : null;
+  if (decision === "refuse") {
+    detail = "已选择不同意替换，请核对原商品取消情况、实际扣款和应退金额。";
+    request = "我不同意缺货替换。请核实授权与配送记录，按平台流程取消原缺货商品或处理已送替换品，并告知应退金额、已退金额及到账时间。";
+    if (promo === "pending") request += "请同时提供优惠券重新分摊明细和退券结果。";
+  } else if (promo === "pending") {
+    detail = "优惠券重新分摊后金额待核，请以平台提供的商品行明细核算。";
+    request = "请提供优惠券重分摊前后的商品券后金额、券门槛变化和退款明细，核对差额及退券结果。";
+  } else if (Number.isSafeInteger(reference) && actualPrice !== null && refund !== null) {
+    const difference = round(actualPrice) - round(refund) - reference;
+    if (Number.isSafeInteger(difference)) {
+      const sign = difference > 0 ? "+" : difference < 0 ? "−" : "";
+      title = "待核对差额：" + sign + yuan(Math.abs(difference));
+      detail = "按原券后单位重量折算为 " + yuan(reference) + "。" +
+        (difference > 0 ? "存在待核对的正差额。" : difference < 0 ? "当前扣减后金额低于折算参考额。" : "当前扣减后金额与折算参考额一致。");
+      if (difference > 0) request = "请核对该差额是否应补退，并告知计算明细及到账时间。";
+    }
+  }
+  if (decision === "unknown") request = "请先核对是否有替换授权记录。" + request;
+  const amounts = [
+    originalPrice === null ? "" : "原商品券后 " + yuan(round(originalPrice)),
+    actualPrice === null || promo === "pending" ? "" : "替换后券后 " + yuan(round(actualPrice)),
+    refund === null ? "" : "该商品已退 " + yuan(round(refund))
+  ].filter(Boolean).join("，");
+  byId("result-title").textContent = title;
+  byId("result-detail").textContent = [weightSummary, detail].filter(Boolean).join(" ");
+  byId("message").value = [
+    "您好，我想核对这笔买菜订单的缺货替换。",
+    weightSummary,
+    amounts ? amounts + "。" : "",
+    title + (title.endsWith("待核") ? "。" : "（按原券后单位重量估算）。"),
+    request
+  ].filter(Boolean).join("\n");
+  byId("copy-status").textContent = "";
+}
+
+byId("calculator-fields").addEventListener("input", update);
+byId("checklist").addEventListener("change", () => {
+  const checked = byId("checklist").querySelectorAll("input:checked").length;
+  byId("progress").textContent = "已核对 " + checked + " / 9";
+});
+byId("copy").addEventListener("click", async () => {
+  const message = byId("message");
+  const copiedStatus = byId("copy-status");
+  if (navigator.clipboard) {
+    try {
+      await navigator.clipboard.writeText(message.value);
+      copiedStatus.textContent = "已复制客服文案。";
+      return;
+    } catch {
+      // Use the selection-based copy path when clipboard access is unavailable.
+    }
+  }
+  message.focus();
+  message.select();
+  let copied = false;
+  try {
+    copied = document.execCommand("copy");
+  } catch {
+    // Keep the selected text available for manual copying.
+  }
+  copiedStatus.textContent = copied ? "已复制客服文案。" : "已选中文案，请使用系统复制。";
+});
+update();
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/guides/fireworks-viewing-trip-checklist/"><span class="ghub-tag">Guides</span><span>跨年烟花观赏与返程避坑清单</span></a><a class="ghub-chip" href="https://yyh12366.github.io/guides/upstairs-noise-resolution-guide/"><span class="ghub-tag">Guides</span><span>楼上噪音怎么处理与沟通清单</span></a><a class="ghub-chip" href="https://yyh12366.github.io/guides/holiday-dinner-booking-guide/"><span class="ghub-tag">Guides</span><span>跨年聚餐订位与订金避坑清单</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>

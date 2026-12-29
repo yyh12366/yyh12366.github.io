@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prompt Caching Savings Calculator | LLM Input Cost &amp; Break-Even</title>
+<meta name="description" content="Calculate LLM prompt caching savings from prefix tokens, request volume, cache hit rate, and token prices. Compare input costs and find your break-even hit rate offline.">
+<style>
+:root{color-scheme:light;--ink:#172722;--muted:#50645a;--line:#d5dfd6;--green:#13563e;--paper:#f3f5ef;--card:#fff;--dark:#122a23}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(ellipse at 88% 0,#e2ecdf,transparent 50%),var(--paper);color:var(--ink);font:15px/1.5 system-ui,sans-serif}
+main{max-width:1180px;margin:auto;padding:38px 30px 44px}
+header{margin-bottom:30px}
+.kicker{display:flex;align-items:center;gap:9px;color:var(--green);font:700 12px/1.2 ui-monospace,monospace;letter-spacing:.13em;text-transform:uppercase}
+.kicker::before{content:"";width:9px;height:9px;background:#388460;border-radius:50%;box-shadow:0 0 0 4px #d7e8d9}
+h1,h2,p{margin:0}
+h1{font-family:Georgia,serif;font-size:clamp(2.45rem,6vw,5.2rem);font-weight:400;letter-spacing:-.055em;line-height:1.02;margin:16px 0 13px}
+header p{color:var(--muted);max-width:62ch}
+.layout{display:grid;grid-template-columns:1.04fr 1fr;gap:18px;align-items:start}
+.panel{border:1px solid var(--line);border-radius:19px;padding:24px;background:var(--card);min-width:0}
+h2{font-size:1.15rem;letter-spacing:-.025em}
+.sub{font-size:.85rem;color:var(--muted);margin-top:3px}
+fieldset{border:0;padding:0;margin:19px 0 0;min-width:0}
+legend{width:100%;padding:0 0 8px;border-bottom:1px solid var(--line);font-weight:700;font-size:.79rem}
+.fields{display:grid;grid-template-columns:1fr 1fr;gap:10px 12px;margin-top:10px}
+label{display:block;font-size:.82rem;font-weight:600}
+input{display:block;width:100%;border:1px solid #cbd7ce;background:#f8faf7;border-radius:8px;padding:8px 10px;margin-top:4px;color:inherit;font:inherit;font-size:16px;min-height:41px}
+input:user-invalid{border-color:#a53b30}
+button:focus-visible,input:focus-visible{outline:2px solid #21885a;outline-offset:2px}
+.examples{display:flex;flex-wrap:wrap;gap:7px;margin-top:9px}
+button{border:1px solid #c3d7c8;border-radius:7px;background:#edf5ed;color:#154932;padding:7px 10px;font:600 .77rem system-ui,sans-serif;cursor:pointer;min-height:34px}
+button:hover{background:#dceee0}
+.results{background:var(--dark);color:#eef8ef;border-color:var(--dark)}
+.results .sub,.results dt,.detail{color:#b9d2c5}
+dl{margin:17px 0 0}
+.hero{padding:15px 16px;background:#203d31;border:1px solid #3d594b;border-radius:12px}
+dt{font-size:.83rem}
+dd{margin:0;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.hero dd{font-size:clamp(2rem,5vw,3.55rem);line-height:1.14;letter-spacing:-.055em;color:#bdf3ce}
+.hero dd.loss{color:#ffbda9}
+.detail{font-size:.79rem;margin-top:5px}
+.costs{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}
+.costs div,.threshold{border:1px solid #3d594b;border-radius:11px;padding:12px 13px;min-width:0}
+.costs dd,.threshold dd{font-size:1.36rem;font-weight:650}
+#status:empty{display:none}
+#status{color:#ffcfbd;margin-top:10px;font-size:.84rem}
+footer{color:var(--muted);margin-top:16px;font-size:.82rem}
+@media(max-width:740px){main{padding:25px 15px 28px}.layout{grid-template-columns:1fr}header{margin-bottom:22px}.panel{padding:18px}}
+@media(max-width:350px){.fields,.costs{grid-template-columns:1fr}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/llm-prefix-cache-savings/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="Prompt Caching Savings Calculator | LLM Input Cost &amp; Break-Even">
+<meta property="og:description" content="Calculate LLM prompt caching savings from prefix tokens, request volume, cache hit rate, and token prices. Compare input costs and find your break-even hit r…">
+<meta property="og:url" content="https://yyh12366.github.io/tools/llm-prefix-cache-savings/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="Prompt Caching Savings Calculator | LLM Input Cost &amp; Break-Even">
+<meta name="twitter:description" content="Calculate LLM prompt caching savings from prefix tokens, request volume, cache hit rate, and token prices. Compare input costs and find your break-even hit r…">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<main>
+<header>
+<div class="kicker">LLM cost calculator</div>
+<h1>Prompt Caching Savings Calculator</h1>
+<p>Estimate how much prompt caching changes your input bill, and find the hit rate where caching pays for itself.</p>
+</header>
+<div class="layout">
+<form class="panel" id="calculator">
+<h2>Request and pricing inputs</h2>
+<p class="sub">Enter token counts per request and prices in USD per 1 million tokens.</p>
+<fieldset><legend>Traffic</legend>
+<div class="fields">
+<label>Cacheable prefix tokens<input id="prefix" type="number" min="0" step="1" value="8000" required></label>
+<label>Remaining input tokens<input id="remaining" type="number" min="0" step="1" value="2000" required></label>
+<label>Total requests<input id="requests" type="number" min="0" step="1" value="10000" required></label>
+<label>Cache hit rate (%)<input id="hit" type="number" min="0" max="100" step="any" value="75" required></label>
+</div></fieldset>
+<fieldset><legend>Input prices · USD per 1M tokens</legend>
+<div class="fields">
+<label>Standard input price<input id="standard" type="number" min="0" step="any" value="3" required></label>
+<label>Cache miss / write price<input id="miss" type="number" min="0" step="any" value="3.75" required></label>
+<label>Cache hit / read price<input id="read" type="number" min="0" step="any" value="0.30" required></label>
+</div></fieldset>
+<fieldset><legend>Try an example</legend>
+<div class="examples">
+<button type="button" data-example="typical">Typical traffic</button>
+<button type="button" data-example="zeroRequests">Zero requests</button>
+<button type="button" data-example="zeroHits">Zero hits</button>
+<button type="button" data-example="highWrite">High write price</button>
+</div></fieldset>
+</form>
+<section class="panel results" aria-labelledby="results-title">
+<h2 id="results-title">Estimated input costs</h2>
+<p class="sub">USD across the request volume entered above.</p>
+<p id="status" role="status"></p>
+<dl aria-live="polite" aria-atomic="true">
+<div class="hero"><dt>Net savings</dt><dd id="savings">$147.00</dd><dd class="detail" id="savings-note">49.00% lower than the baseline.</dd></div>
+<div class="costs">
+<div><dt>Without caching</dt><dd id="baseline">$300.00</dd></div>
+<div><dt>With caching</dt><dd id="cached">$153.00</dd></div>
+</div>
+<div class="threshold"><dt>Break-even hit rate</dt><dd id="threshold">21.74%</dd><dd class="detail" id="threshold-note">Higher hit rates save money.</dd></div>
+</dl>
+</section>
+</div>
+<footer>Estimates cover input tokens only. Each cache miss incurs the full miss price on the prefix. Remaining tokens always use the standard price.</footer>
+</main>
+<script>
+'use strict';
+const form = document.getElementById('calculator');
+const fields = [...form.querySelectorAll('input')];
+const byId = id => document.getElementById(id);
+const usd = new Intl.NumberFormat('en-US', {style:'currency',currency:'USD'});
+const percent = new Intl.NumberFormat('en-US', {style:'percent',maximumFractionDigits:2});
+const tiny = new Intl.NumberFormat('en-US', {maximumSignificantDigits:3,notation:'scientific'});
+const money = value => value !== 0 && Math.abs(value) < 0.005
+  ? (value < 0 ? '−' : '') + '$' + tiny.format(Math.abs(value))
+  : usd.format(value);
+const rate = value => value > 0 && value < 0.00005 ? tiny.format(value * 100) + '%' : percent.format(value);
+const examples = {
+  typical:[8000,2000,10000,75,3,3.75,0.30],
+  zeroRequests:[8000,2000,0,75,3,3.75,0.30],
+  zeroHits:[8000,2000,10000,0,3,3.75,0.30],
+  highWrite:[8000,2000,10000,40,3,8,0.30]
+};
+
+function breakEven(prefix, requests, standard, miss, read) {
+  if (!prefix || !requests) return ['Any hit rate','Both costs are equal for this workload.'];
+  if (miss === read) {
+    if (standard === miss) return ['Any hit rate','Both costs are equal at every hit rate.'];
+    return [standard > miss ? 'Always cheaper' : 'Unreachable','The hit rate does not affect caching cost.'];
+  }
+  if (standard > Math.max(miss, read)) return ['Always cheaper','Caching costs less at every hit rate.'];
+  if (standard < Math.min(miss, read)) return ['Unreachable','Caching costs more at every hit rate.'];
+  const hit = (standard - miss) / (read - miss);
+  if ((hit === 1 && miss > read) || (hit === 0 && miss < read)) {
+    return [rate(hit),'Costs match here. All other hit rates cost more.'];
+  }
+  return [rate(hit),miss > read ? 'Higher hit rates save money.' : 'Lower hit rates save money.'];
+}
+
+function clearResults(message) {
+  byId('status').textContent = message;
+  for (const id of ['savings','baseline','cached','threshold']) byId(id).textContent = '—';
+  byId('savings').classList.remove('loss');
+  byId('savings-note').textContent = '';
+  byId('threshold-note').textContent = '';
+}
+
+function update() {
+  if (fields.some(field => !field.validity.valid || !Number.isFinite(field.valueAsNumber))) {
+    clearResults('Check the inputs. Use whole token and request counts, nonnegative prices, and a hit rate from 0 to 100%.');
+    return;
+  }
+  const [prefix, remaining, requests, hitPercent, standard, miss, read] = fields.map(field => field.valueAsNumber);
+  const hit = hitPercent / 100;
+  const prefixMillions = requests * (prefix / 1e6);
+  const remainderCost = requests * (remaining / 1e6) * standard;
+  const baseline = remainderCost + prefixMillions * standard;
+  const cached = remainderCost + prefixMillions * ((1 - hit) * miss + hit * read);
+  const delta = prefixMillions * ((1 - hit) * (standard - miss) + hit * (standard - read));
+  const savings = Math.abs(delta) <= Number.EPSILON * Math.max(baseline, cached) ? 0 : delta;
+  if (![baseline,cached,delta].every(Number.isFinite)) {
+    clearResults('These values are too large to calculate. Enter smaller inputs.');
+    return;
+  }
+  const [threshold, thresholdNote] = breakEven(prefix, requests, standard, miss, read);
+  byId('status').textContent = '';
+  byId('baseline').textContent = money(baseline);
+  byId('cached').textContent = money(cached);
+  byId('savings').textContent = money(savings);
+  byId('savings').classList.toggle('loss',savings < 0);
+  const relative = Math.abs(savings) / baseline;
+  byId('savings-note').textContent = savings === 0 ? 'Same cost as the baseline.'
+    : baseline && Number.isFinite(relative) ? rate(relative) + (savings > 0 ? ' lower than the baseline.' : ' higher than the baseline.')
+    : 'Caching costs more than the baseline.';
+  byId('threshold').textContent = threshold;
+  byId('threshold-note').textContent = thresholdNote;
+}
+form.addEventListener('input',update);
+form.addEventListener('submit',event => event.preventDefault());
+for (const button of form.querySelectorAll('[data-example]')) {
+  button.addEventListener('click',() => {
+    examples[button.dataset.example].forEach((value,index) => { fields[index].value = value; });
+    update();
+  });
+}
+update();
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/classification-threshold-sweep/"><span class="ghub-tag">Tools</span><span>AI 分类阈值与误判成本计算器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/container-probe-timeline/"><span class="ghub-tag">Tools</span><span>Kubernetes 探针时序模拟器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/annual-review-impact-calculator/"><span class="ghub-tag">Tools</span><span>年终总结成果量化计算器</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>
