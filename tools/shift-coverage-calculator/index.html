@@ -1,0 +1,275 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="离线计算排班人手缺口、富余与交接重叠，支持跨午夜与休息扣减，即时比较补位效果并复制匿名汇总。">
+<title>排班人手缺口与交接覆盖计算器</title>
+<style>
+:root{color-scheme:dark;--bg:#101421;--panel:#181e2e;--line:#2d3549;--text:#f2f3f8;--muted:#aeb8ce;--mint:#82e6c0;--red:#ff9b8e;--amber:#f3c675}*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 90% 0%,#222945,transparent 45%),var(--bg);color:var(--text);font:15px/1.55 system-ui,sans-serif}main,header>div,footer{width:min(1180px,calc(100% - 40px));margin:auto}header{border-bottom:1px solid var(--line);background:#101421aa}header>div{min-height:64px;display:flex;align-items:center;justify-content:space-between;gap:12px}.brand{font-weight:750;letter-spacing:.09em}.brand span{color:var(--mint);margin-right:9px}.privacy,.muted,small{color:var(--muted)}.privacy{font-size:12px}.hero{padding:36px 0 27px}.hero h1{font-size:clamp(26px,4.2vw,46px);letter-spacing:-.045em;margin:0 0 6px;line-height:1.2}.hero p{margin:0;color:var(--muted)}.metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:14px}.card{background:var(--panel);border:1px solid var(--line);border-radius:15px;padding:18px;min-width:0}.metric{display:block;font-size:clamp(23px,4vw,34px);font-weight:750;line-height:1.2;margin-top:7px;font-variant-numeric:tabular-nums}.red{color:var(--red)}.mint{color:var(--mint)}.amber{color:var(--amber)}.top{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}h2{font-size:19px;margin:0}p.note{margin:7px 0 12px;font-size:13px;color:var(--muted)}button,input,select{font:inherit}button{cursor:pointer;border:1px solid var(--line);border-radius:8px;background:#222a3e;color:var(--text);padding:7px 11px;font-size:13px}button.primary{background:var(--mint);color:#13251f;border-color:transparent;font-weight:750}button:hover{filter:brightness(1.18)}button:disabled{opacity:.45;cursor:default}:focus-visible{outline:2px solid var(--mint);outline-offset:2px}.actions,.legend{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.legend{font-size:12px;color:var(--muted);gap:14px;margin:17px 0 9px}.legend span:before{content:'';display:inline-block;width:9px;height:9px;border-radius:3px;background:var(--swatch);margin-right:5px}.chart{overflow-x:auto;padding-bottom:4px}.chart-inner{min-width:470px}.track{display:grid;grid-template-columns:68px 1fr;align-items:center;gap:8px;margin:6px 0;font-size:12px;color:var(--muted)}.bars{display:flex;min-width:0;height:28px;background:#222a3b;border-radius:5px;overflow:hidden}.seg{padding:0;border-radius:0;border:0;border-right:1px solid #161c2b55;min-width:0;overflow:hidden;white-space:nowrap;font-size:11px;font-weight:750;color:#151a25}.gap{background:var(--red)}.extra{background:var(--mint)}.equal{background:#9baaca}.off{background:#303951;color:white}.overlap{background:var(--amber)}.axis{display:flex;justify-content:space-between;gap:3px;font-variant-numeric:tabular-nums}.detail{margin:8px 0 0;min-height:1.55em;font-size:13px;color:var(--muted)}.inputs{display:grid;grid-template-columns:1fr 1.35fr;gap:14px;margin-top:14px}.row{padding:11px;background:#131929;border:1px solid var(--line);border-radius:9px;margin-top:9px}.row.invalid{border-color:var(--red)}.row-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:7px;font-size:13px}.row-head button{padding:2px 7px}.fields{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(55px,.65fr);gap:7px}.breaks{margin-top:8px}label{display:grid;gap:3px;color:var(--muted);font-size:12px}input,select,textarea{min-width:0;width:100%;color:var(--text);background:#1c2437;border:1px solid #38435b;border-radius:6px;padding:5px;font-size:13px}select{padding:3px}.error{font-size:12px;color:var(--red);margin:5px 0 0}.baseline{font-size:13px;color:var(--muted);margin:0 0 7px}footer{padding:22px 0;color:var(--muted);font-size:12px}details{font-size:13px;color:var(--muted);margin-top:8px}summary{cursor:pointer}table{width:100%;border-collapse:collapse;text-align:left;margin-top:6px}td,th{padding:5px;border-bottom:1px solid var(--line)}textarea{margin-top:8px} [hidden]{display:none!important}@media(max-width:790px){.inputs{grid-template-columns:1fr}}@media(max-width:520px){main,header>div,footer{width:calc(100% - 24px)}.hero{padding:25px 0 20px}.card{padding:12px}.metrics{gap:6px}.metrics small{font-size:11px}.chart-inner{min-width:390px}.track{grid-template-columns:53px 1fr;gap:5px}.axis{font-size:10px}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/shift-coverage-calculator/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="排班人手缺口与交接覆盖计算器">
+<meta property="og:description" content="离线计算排班人手缺口、富余与交接重叠，支持跨午夜与休息扣减，即时比较补位效果并复制匿名汇总。">
+<meta property="og:url" content="https://yyh12366.github.io/tools/shift-coverage-calculator/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="排班人手缺口与交接覆盖计算器">
+<meta name="twitter:description" content="离线计算排班人手缺口、富余与交接重叠，支持跨午夜与休息扣减，即时比较补位效果并复制匿名汇总。">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<header><div><div class="brand"><span aria-hidden="true">▥</span>排班工具</div><div class="privacy">本机计算 · 输入不留存</div></div></header>
+<main>
+<section class="hero"><h1>排班人手缺口与交接覆盖计算器</h1><p>录入最低在岗人数、班次与休息时间，查看缺岗、富余和交接重叠。</p></section>
+<section class="metrics" aria-label="排班指标" aria-live="polite">
+<div class="card"><small>缺岗人时</small><strong id="missing" class="metric red">—</strong></div>
+<div class="card"><small>富余人时</small><strong id="surplus" class="metric mint">—</strong></div>
+<div class="card"><small>交接重叠</small><strong id="handoff" class="metric amber">—</strong></div>
+</section>
+<section class="card" aria-labelledby="timeline-title">
+<div class="top"><h2 id="timeline-title">覆盖时间轴</h2><div class="actions"><button id="example">恢复示例</button><button id="snapshot">设为对比基准</button><button id="copy" class="primary">复制匿名汇总</button></div></div>
+<div class="legend"><span style="--swatch:var(--red)">缺岗</span><span style="--swatch:var(--mint)">富余</span><span style="--swatch:#9baaca">达标</span><span style="--swatch:#303951">未设需求</span><span style="--swatch:var(--amber)">交接重叠</span></div>
+<p id="baseline" class="baseline" aria-live="polite"></p>
+<div class="chart" tabindex="0" aria-label="可横向滚动的覆盖时间轴"><div class="chart-inner"><div class="track"><span>时间</span><div id="axis" class="axis"></div></div><div class="track"><span>在岗覆盖</span><div id="coverage" class="bars"></div></div><div class="track"><span>交接重叠</span><div id="overlap" class="bars"></div></div></div></div>
+<p id="detail" class="detail" aria-live="polite"></p>
+<details id="segments"><summary>查看分段明细</summary><table><thead><tr><th scope="col">时间</th><th scope="col">最低</th><th scope="col">在岗</th><th scope="col">差额</th><th scope="col">在岗班次</th></tr></thead><tbody id="segmentRows"></tbody></table></details>
+<p id="status" class="detail" role="status" hidden></p><textarea id="copyText" aria-label="匿名汇总，可手动复制" readonly hidden></textarea>
+</section>
+<div class="inputs">
+<section class="card" aria-labelledby="need-title"><div class="top"><h2 id="need-title">最低在岗需求</h2><button id="addNeed">＋ 添加时段</button></div><p class="note">重叠时取较高的最低人数。未设需求时段不计入缺岗或富余。</p><div id="needs"></div></section>
+<section class="card" aria-labelledby="shift-title"><div class="top"><h2 id="shift-title">班次与休息</h2><button id="addShift">＋ 添加班次</button></div><p class="note">跨午夜请将结束设为次日。休息人数可小于班次人数，休息时间须落在班次内。</p><div id="shifts"></div></section>
+</div>
+</main>
+<footer>两班及以上同时有人在岗即计为交接重叠。时间精确到分钟，汇总人时显示至多两位小数。</footer>
+<script>
+'use strict';
+const byId = id => document.getElementById(id);
+const needs = byId('needs'), shifts = byId('shifts');
+const formatNumber = new Intl.NumberFormat('zh-CN', { maximumFractionDigits: 2 });
+const hours = minutes => formatNumber.format(minutes / 60);
+let baseline, report;
+function clock(minute) {
+  const hh = String(Math.floor(minute % 1440 / 60)).padStart(2, '0');
+  const mm = String(minute % 60).padStart(2, '0');
+  return (minute >= 1440 ? '次日 ' : '当日 ') + hh + ':' + mm;
+}
+function timeField(label, key) {
+  return '<label>' + label + '<input type="time" aria-label="' + label + '" data-key="' + key + '"><select aria-label="' + label + '日期" data-key="' + key + 'Day"><option value="0">当日</option><option value="1">次日</option></select></label>';
+}
+function countField(label, key) {
+  return '<label>' + label + '<input type="number" min="0" step="1" max="999999" inputmode="numeric" data-key="' + key + '"></label>';
+}
+function addRow(container, values) {
+  const shift = container === shifts;
+  const row = document.createElement('div');
+  row.className = 'row';
+  row.innerHTML = '<div class="row-head"><strong></strong><button type="button">移除</button></div><div class="fields">' +
+    timeField('开始', 'start') + timeField('结束', 'end') + countField(shift ? '班次人数' : '最低人数', 'count') + '</div>' +
+    (shift ? '<div class="fields breaks">' + timeField('休息开始', 'breakStart') + timeField('休息结束', 'breakEnd') + countField('休息人数', 'breakCount') + '</div>' : '') +
+    '<p class="error" hidden></p>';
+  for (const input of row.querySelectorAll('[data-key]')) {
+    if (Object.hasOwn(values, input.dataset.key)) input.value = values[input.dataset.key];
+  }
+  row.querySelector('button').addEventListener('click', () => {
+    row.remove();
+    renumber(container);
+    update();
+  });
+  container.append(row);
+  renumber(container);
+  return row;
+}
+function renumber(container) {
+  Array.from(container.children).forEach((row, index) => {
+    const name = (container === shifts ? '班次 ' : '需求 ') + (index + 1);
+    row.querySelector('strong').textContent = name;
+    row.querySelector('button').setAttribute('aria-label', '移除' + name);
+    row.setAttribute('role', 'group');
+    row.setAttribute('aria-label', name);
+  });
+}
+function loadExample() {
+  needs.replaceChildren();
+  shifts.replaceChildren();
+  addRow(needs, {start:'18:00', end:'22:00', count:5});
+  addRow(needs, {start:'22:00', end:'02:00', endDay:1, count:6});
+  addRow(needs, {start:'02:00', startDay:1, end:'06:00', endDay:1, count:4});
+  addRow(shifts, {start:'18:00', end:'23:30', count:5, breakStart:'20:00', breakEnd:'20:30', breakCount:1});
+  addRow(shifts, {start:'22:30', end:'06:00', endDay:1, count:4, breakStart:'01:00', breakStartDay:1, breakEnd:'01:30', breakEndDay:1, breakCount:1});
+  baseline = undefined;
+  update();
+  baseline = report.missing;
+  update();
+}
+function readRows(container) {
+  return Array.from(container.children, row => {
+    const fields = Object.fromEntries(Array.from(row.querySelectorAll('[data-key]'), el => [el.dataset.key, el.value]));
+    const minute = key => {
+      if (!fields[key]) return NaN;
+      const [h, m] = fields[key].split(':').map(Number);
+      return Number(fields[key + 'Day']) * 1440 + h * 60 + m;
+    };
+    const validCount = key => fields[key] !== '' && Number.isInteger(Number(fields[key])) && Number(fields[key]) >= 0 && Number(fields[key]) <= 999999;
+    const start = minute('start'), end = minute('end'), count = Number(fields.count);
+    const breakStart = minute('breakStart'), breakEnd = minute('breakEnd'), breakCount = Number(fields.breakCount);
+    let error = '';
+    if (!(end > start)) error = '请填写有效时间，结束须晚于开始。';
+    else if (!validCount('count')) error = '人数须为 0 至 999999 的整数。';
+    else if (container === shifts && (fields.breakStart || fields.breakEnd || fields.breakCount !== '')) {
+      if (!(start <= breakStart && breakStart < breakEnd && breakEnd <= end)) error = '请填写班次内的有效休息时间。';
+      else if (!validCount('breakCount') || breakCount > count) error = '休息人数须为整数，且介于 0 与班次人数之间。';
+    }
+    const message = row.querySelector('.error');
+    message.textContent = error;
+    message.hidden = !error;
+    row.classList.toggle('invalid', Boolean(error));
+    return error ? null : {start, end, count, breakStart, breakEnd, breakCount};
+  });
+}
+function calculate(demand, staff) {
+  const points = [...new Set([...demand, ...staff].flatMap(row =>
+    [row.start, row.end, row.breakStart, row.breakEnd].filter(Number.isFinite)))].sort((a,b) => a-b);
+  const parts = [];
+  let missing = 0, surplus = 0, handoff = 0;
+  for (let i = 0; i < points.length - 1; i++) {
+    const start = points[i], end = points[i + 1], duration = end - start;
+    const applies = row => row.start <= start && start < row.end;
+    const targets = demand.filter(applies);
+    const minimum = targets.length ? targets.reduce((max, row) => Math.max(max, row.count), 0) : null;
+    const active = staff.filter(applies).map(row => row.count -
+      (row.breakStart <= start && start < row.breakEnd ? row.breakCount : 0)).filter(count => count > 0);
+    const working = active.reduce((total, count) => total + count, 0);
+    const delta = minimum === null ? null : working - minimum;
+    if (delta < 0) missing -= delta * duration;
+    if (delta > 0) surplus += delta * duration;
+    if (active.length >= 2) handoff += duration;
+    parts.push({start,end,minimum,working,delta,active:active.length});
+  }
+  return {parts,missing,surplus,handoff};
+}
+function signed(value) {
+  return (value > 0 ? '+' : value < 0 ? '−' : '') + formatNumber.format(Math.abs(value));
+}
+function renderChart(parts) {
+  const axis = byId('axis'), coverage = byId('coverage'), overlap = byId('overlap');
+  const detail = byId('detail'), rows = byId('segmentRows');
+  for (const el of [axis,coverage,overlap,rows]) el.replaceChildren();
+  if (!parts.length) return;
+  const start = parts[0].start, end = parts.at(-1).end;
+  for (let i = 0; i < 5; i++) {
+    const tick = document.createElement('span');
+    tick.textContent = clock(Math.round(start + (end - start) * i / 4));
+    axis.append(tick);
+  }
+  for (const part of parts) {
+    const {start:a,end:b,minimum,working,delta,active} = part;
+    const interval = clock(a) + '–' + clock(b);
+    const description = interval + ' · 最低 ' + (minimum ?? '未设') + ' · 在岗 ' + working +
+      (delta === null ? '' : ' · 差额 ' + signed(delta)) + ' · 在岗班次 ' + active;
+    const width = (b - a) / (end - start) * 100;
+    const state = delta === null ? 'off' : delta < 0 ? 'gap' : delta > 0 ? 'extra' : 'equal';
+    for (const [track, style, label] of [[coverage,state,delta === null ? '' : signed(delta)],
+      [overlap,active >= 2 ? 'overlap' : 'off',active >= 2 ? active + ' 班' : '']]) {
+      const segment = document.createElement('button');
+      segment.className = 'seg ' + style;
+      segment.style.flex = '0 0 ' + width + '%';
+      segment.title = description;
+      segment.setAttribute('aria-label', description);
+      if (width >= 8) segment.textContent = label;
+      segment.addEventListener('click', () => { detail.textContent = description; });
+      track.append(segment);
+    }
+    const row = rows.insertRow();
+    for (const value of [interval,minimum ?? '—',working,delta === null ? '—' : signed(delta),active]) {
+      row.insertCell().textContent = value;
+    }
+  }
+}
+function update() {
+  byId('copyText').hidden = true;
+  byId('status').hidden = true;
+  const demand = readRows(needs), staff = readRows(shifts);
+  report = [...demand,...staff].includes(null) ? null : calculate(demand, staff);
+  const ready = Boolean(report?.parts.length);
+  for (const [id, key, unit] of [['missing','missing',' 人时'],['surplus','surplus',' 人时'],['handoff','handoff',' 分钟']]) {
+    byId(id).textContent = ready ? (key === 'handoff' ? formatNumber.format(report[key]) : hours(report[key])) + unit : '—';
+  }
+  byId('snapshot').disabled = byId('copy').disabled = !ready;
+  byId('segments').hidden = !ready;
+  byId('baseline').textContent = ready && baseline !== undefined ?
+    '基准缺岗 ' + hours(baseline) + ' 人时 · 当前变化 ' + signed((report.missing - baseline) / 60) + ' 人时' : '';
+  byId('detail').textContent = !report ? '请修正标出的输入后查看结果。' : ready ?
+    '选择时间轴分段可查看该段人数。' : '添加需求时段或班次后显示时间轴。';
+  renderChart(report?.parts ?? []);
+}
+for (const container of [needs,shifts]) container.addEventListener('input', update);
+byId('addNeed').onclick = () => { addRow(needs, {start:'18:00',end:'22:00',count:1}).querySelector('input').focus(); update(); };
+byId('addShift').onclick = () => { addRow(shifts, {start:'18:00',end:'22:00',count:1}).querySelector('input').focus(); update(); };
+byId('example').onclick = loadExample;
+byId('snapshot').onclick = () => { if (report) { baseline = report.missing; update(); } };
+byId('copy').onclick = async () => {
+  if (!report?.parts.length) return;
+  const summary = ['排班覆盖匿名汇总','缺岗：' + hours(report.missing) + ' 人时','富余：' + hours(report.surplus) + ' 人时',
+    '交接重叠：' + report.handoff + ' 分钟'];
+  if (baseline !== undefined) summary.push('基准缺岗：' + hours(baseline) + ' 人时，当前变化 ' + signed((report.missing - baseline) / 60) + ' 人时');
+  const value = summary.join('\n');
+  const status = byId('status'), box = byId('copyText');
+  try {
+    await navigator.clipboard.writeText(value);
+    status.textContent = '已复制匿名汇总。';
+  } catch {
+    box.value = value;
+    box.hidden = false;
+    box.focus();
+    box.select();
+    let copied = false;
+    try { copied = document.execCommand('copy'); } catch {}
+    box.hidden = copied;
+    status.textContent = copied ? '已复制匿名汇总。' : '请手动复制下方已选中的匿名汇总。';
+  }
+  status.hidden = false;
+};
+loadExample();
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/layoff-severance-calculator/"><span class="ghub-tag">Tools</span><span>裁员经济补偿怎么算？N与代通知金核算器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/obsidian-wikilink-checker/"><span class="ghub-tag">Tools</span><span>Obsidian 双链断链与重名笔记检查器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/portable-solar-charge-estimator/"><span class="ghub-tag">Tools</span><span>折叠太阳能板给充电宝充电要多久</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>
