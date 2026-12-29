@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CAS 并发演练器｜双线程计数器实验</title>
+<meta name="description" content="用双线程时间轴逐步演练普通读改写与 CAS 比较并交换，观察丢失更新、比较失败与重试。支持调整调度、回退和重置，可离线使用。">
+<style>
+:root{color-scheme:dark;--bg:#0d1117;--panel:#141a23;--line:#2a3442;--text:#eef2f8;--muted:#a2afc1;--green:#87f6c6;--blue:#a6bcff;--orange:#ffbd96;--mono:ui-monospace,SFMono-Regular,Consolas,monospace}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:14px/1.6 system-ui,sans-serif}button,select{font:inherit}button,select{border:1px solid var(--line);border-radius:8px;background:#1b2430;color:var(--text);padding:9px 13px}button:not(:disabled),select{cursor:pointer}button:hover:not(:disabled){border-color:var(--green)}button:disabled{opacity:.45}button:focus-visible,select:focus-visible{outline:2px solid var(--green);outline-offset:3px}
+.wrap{width:min(1220px,calc(100% - 48px));margin:auto}.top{border-bottom:1px solid var(--line)}.top .wrap{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:63px}.brand{display:flex;gap:12px;align-items:center;font-weight:700}.mark{display:grid;place-items:center;width:32px;height:32px;border-radius:8px;background:#23483f;color:var(--green);font:700 18px var(--mono)}.online{color:var(--muted);font-size:12px}.online::before{content:"";display:inline-block;width:7px;height:7px;background:var(--green);border-radius:50%;margin-right:8px}
+.hero{padding:38px 0 31px;background:radial-gradient(ellipse at 78% 0%,#17312e 0%,transparent 60%);border-bottom:1px solid var(--line)}.eyebrow,.micro{font:12px/1.5 var(--mono);letter-spacing:.08em;color:var(--green)}h1{font-size:clamp(32px,5vw,52px);line-height:1.13;letter-spacing:-.04em;margin:10px 0 12px}.hero p{margin:0;color:var(--muted);max-width:670px}.controls{margin:24px 0 18px;padding:14px 16px;display:flex;flex-wrap:wrap;align-items:center;gap:9px}.controls label{color:var(--muted);font-size:12px}.spacer{flex:1}.primary{background:var(--green);color:#10251e;font-weight:800;border-color:var(--green)}.panel{border:1px solid var(--line);border-radius:13px;background:var(--panel);overflow:hidden}.grid{display:grid;grid-template-columns:minmax(0,1.36fr) minmax(0,1fr);gap:18px;align-items:start}.heading{padding:15px 17px;border-bottom:1px solid var(--line);display:flex;gap:10px;align-items:center;justify-content:space-between}.heading h2{font-size:16px;margin:0}.tag{font:11px var(--mono);color:var(--muted);background:#1c2633;border:1px solid var(--line);border-radius:20px;padding:5px 8px;white-space:nowrap}.sub{color:var(--muted);font-size:12px}.lanes{padding:13px 16px 16px}.row{display:grid;grid-template-columns:32px repeat(2,minmax(0,1fr));gap:8px;align-items:stretch;margin-bottom:7px}.row:last-child{margin-bottom:0}.lane{font-weight:750;padding:5px 8px}.a{color:var(--blue)}.b{color:var(--orange)}.num{font:12px var(--mono);color:var(--muted);align-self:center}.slot{min-height:36px;border:1px dashed var(--line);border-radius:7px;padding:6px 8px;color:var(--muted);font-size:12px}.slot.active{border-style:solid;background:#1b2330}.slot.active.a{color:var(--blue);border-color:#394d7a}.slot.active.b{color:var(--orange);border-color:#61483b}.row.next .active{outline:1px solid var(--green);outline-offset:1px}.row.done .slot.active::before{content:"✓ ";color:var(--green)}.dispatch{padding:12px 16px;border-top:1px solid var(--line);display:flex;flex-wrap:wrap;align-items:center;gap:8px}.dispatch .sub{margin-right:auto}
+.cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;padding:13px}.card{border:1px solid var(--line);background:#101720;border-radius:9px;padding:11px}.card h3{margin:0;font-size:13px}.card strong{display:block;font:700 40px/1.2 var(--mono);margin:6px 0 3px}.card:first-child strong{color:var(--orange)}.card:last-child strong{color:var(--green)}.detail{padding:0 13px 13px}.detail h3{margin:0 0 7px;font-size:13px}.log{overflow:auto;max-height:235px;border:1px solid var(--line);border-radius:8px}table{width:100%;border-collapse:collapse;font-size:12px;text-align:left}th,td{padding:7px 8px;border-bottom:1px solid var(--line);white-space:nowrap}th{color:var(--muted);font-weight:600;background:#19222e}tr:last-child td{border-bottom:0}.ok{color:var(--green)}.fail{color:var(--orange)}.foot{margin:18px 0 30px;padding:12px 16px;color:var(--muted);font-size:12px}.foot b{color:var(--text)}@media(max-width:850px){.grid{grid-template-columns:1fr}}@media(max-width:480px){.wrap{width:calc(100% - 24px)}.hero{padding:27px 0}.controls .spacer{display:none}.controls button{flex:1}.controls label{width:100%}.controls select{width:100%}.heading,.lanes{padding-inline:12px}.online{font-size:11px}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/lockfree-cas-visualizer/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="CAS 并发演练器｜双线程计数器实验">
+<meta property="og:description" content="用双线程时间轴逐步演练普通读改写与 CAS 比较并交换，观察丢失更新、比较失败与重试。支持调整调度、回退和重置，可离线使用。">
+<meta property="og:url" content="https://yyh12366.github.io/tools/lockfree-cas-visualizer/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="CAS 并发演练器｜双线程计数器实验">
+<meta name="twitter:description" content="用双线程时间轴逐步演练普通读改写与 CAS 比较并交换，观察丢失更新、比较失败与重试。支持调整调度、回退和重置，可离线使用。">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<header class="top"><div class="wrap"><div class="brand"><span class="mark" aria-hidden="true">⇄</span> 并发实验室</div><span class="online">离线模拟</span></div></header>
+<section class="hero"><div class="wrap"><div class="eyebrow">COMPARE AND SWAP</div><h1>CAS 并发演练器</h1><p>让两个线程各为同一计数器加 1。调整执行顺序，观察普通读改写何时丢失更新，以及 CAS 如何发现冲突并重试。</p></div></section>
+<main class="wrap">
+<div class="controls panel"><label for="preset">调度预设</label><select id="preset"><option value="race">交错执行 · A 先提交</option><option value="reverse">交错执行 · B 先提交</option><option value="serial">串行执行 · A 后 B</option></select><span class="spacer"></span><button id="reset">重置</button><button id="back">上一步</button><button class="primary" id="forward">下一步 →</button></div>
+<div class="grid">
+<section class="panel"><div class="heading"><h2>双线程时间轴</h2><span class="tag" id="progress"></span></div><div class="lanes"><div class="row"><span></span><span class="lane a">线程 A</span><span class="lane b">线程 B</span></div><div id="timeline"></div></div><div class="dispatch"><span class="sub">指定下一步执行的线程</span><button id="runA" class="a">推进 A</button><button id="runB" class="b">推进 B</button></div></section>
+<section class="panel"><div class="heading"><h2>计数器对照</h2><span class="tag">初始 0 · 目标 2</span></div><div class="cards" aria-live="polite"><article class="card"><h3>普通读改写</h3><strong id="plain"></strong><div id="plainState" class="sub"></div></article><article class="card"><h3>CAS</h3><strong id="cas"></strong><div id="casState" class="sub"></div></article></div><div class="detail"><h3>CAS 比较记录</h3><div class="log"><table aria-label="CAS 比较记录"><thead><tr><th scope="col">步 / 线程</th><th scope="col">期望</th><th scope="col">实际</th><th scope="col">结果</th><th scope="col">累计重试</th></tr></thead><tbody id="comparisons"></tbody></table></div></div></section>
+</div>
+<div class="foot panel"><b>每次提交</b>　普通读改写直接写入本地计算值。CAS 在一次原子操作内比较读取值与当前值，相等才写入，失败后从读取开始重试。</div>
+</main>
+<script>
+const byId = id => document.getElementById(id);
+const presets = {
+  race: ['A','B','A','B','A','B','B','B','B'],
+  reverse: ['A','B','A','B','B','A','A','A','A'],
+  serial: ['A','A','A','B','B','B']
+};
+const phases = ['读取', '修改', '提交'];
+const threads = ['A', 'B'];
+let plan;
+let cursor;
+
+function initialState() {
+  return {
+    plain: 0, cas: 0, retries: 0, comparisons: [],
+    workers: Object.fromEntries(threads.map(thread => [
+      thread, { plain: { phase: 0 }, cas: { phase: 0 } }
+    ]))
+  };
+}
+
+function advance(state, thread, step) {
+  const descriptions = [];
+  for (const mode of ['plain', 'cas']) {
+    const local = state.workers[thread][mode];
+    const label = mode === 'plain' ? '普通' : 'CAS';
+    switch (local.phase) {
+      case 0:
+        local.expected = state[mode];
+        descriptions.push(`${label} ${local.retry ? '重读' : '读取'} ${local.expected}`);
+        local.phase = 1;
+        break;
+      case 1:
+        local.next = local.expected + 1;
+        descriptions.push(`${label} 修改为 ${local.next}`);
+        local.phase = 2;
+        break;
+      case 2: {
+        const actual = state[mode];
+        const ok = mode === 'plain' || local.expected === actual;
+        if (ok) {
+          state[mode] = local.next;
+          local.phase = 3;
+        } else {
+          state.retries++;
+          local.phase = 0;
+          local.retry = true;
+        }
+        if (mode === 'cas') {
+          state.comparisons.push({ step, thread, expected: local.expected, actual, ok, retries: state.retries });
+        }
+        descriptions.push(ok ? `${label} 写入 ${local.next}` : 'CAS 失败，待重试');
+        break;
+      }
+    }
+  }
+  return descriptions;
+}
+
+function replay(schedule) {
+  const state = initialState();
+  const rows = schedule.map((thread, index) => ({
+    thread, descriptions: advance(state, thread, index + 1)
+  }));
+  return { state, rows };
+}
+
+function render() {
+  const { state } = replay(plan.slice(0, cursor));
+  const { rows } = replay(plan);
+  byId('timeline').innerHTML = rows.map(({ thread, descriptions }, index) => {
+    const status = index < cursor ? 'done' : index === cursor ? 'next' : '';
+    const slots = threads.map(lane => lane === thread
+      ? `<div class="slot active ${lane.toLowerCase()}">${index < cursor ? descriptions.join(' · ') : previewLabel(index, lane)}</div>`
+      : '<div class="slot" aria-hidden="true">—</div>');
+    return `<div class="row ${status}" ${status === 'next' ? 'aria-current="step"' : ''}><span class="num">${String(index + 1).padStart(2, '0')}</span>${slots.join('')}</div>`;
+  }).join('');
+  byId('progress').textContent = `第 ${cursor} / ${plan.length} 步`;
+  byId('plain').textContent = state.plain;
+  byId('cas').textContent = state.cas;
+  const plainDone = threads.every(thread => state.workers[thread].plain.phase === 3);
+  byId('plainState').textContent = plainDone ? (state.plain === 2 ? '两次更新均保留' : '丢失 1 次更新') : '等待线程完成';
+  const casDone = threads.every(thread => state.workers[thread].cas.phase === 3);
+  byId('casState').textContent = `累计重试 ${state.retries} 次${casDone ? ' · 已完成' : ''}`;
+  byId('comparisons').innerHTML = state.comparisons.map(({ step, thread, expected, actual, ok, retries }) =>
+    `<tr><td>${step} / ${thread}</td><td>${expected}</td><td>${actual}</td><td class="${ok ? 'ok' : 'fail'}">${ok ? '成功' : '失败'}</td><td>${retries}</td></tr>`
+  ).join('') || '<tr><td colspan="5">推进到 CAS 提交后显示比较值</td></tr>';
+  byId('back').disabled = cursor === 0;
+  byId('forward').disabled = cursor === plan.length;
+  for (const thread of threads) byId('run' + thread).disabled = state.workers[thread].cas.phase === 3;
+}
+
+function previewLabel(index, thread) {
+  const { state } = replay(plan.slice(0, index));
+  const local = state.workers[thread].cas;
+  return local.retry ? (local.phase === 0 ? '重读' : '重试' + phases[local.phase]) : phases[local.phase];
+}
+
+function step(thread) {
+  const remaining = plan.slice(cursor);
+  const scheduled = remaining.indexOf(thread);
+  if (scheduled !== -1) remaining.splice(scheduled, 1);
+  const prefix = [...plan.slice(0, cursor), thread];
+  const { state } = replay(prefix);
+  plan = prefix;
+  for (const next of remaining) {
+    if (state.workers[next].cas.phase === 3) continue;
+    plan.push(next);
+    advance(state, next, plan.length);
+  }
+  for (const next of threads) {
+    while (state.workers[next].cas.phase !== 3) {
+      plan.push(next);
+      advance(state, next, plan.length);
+    }
+  }
+  cursor++;
+  render();
+}
+
+function reset() {
+  plan = [...presets[byId('preset').value]];
+  cursor = 0;
+  render();
+}
+
+byId('preset').addEventListener('change', reset);
+byId('reset').addEventListener('click', reset);
+byId('back').addEventListener('click', () => { cursor--; render(); });
+byId('forward').addEventListener('click', () => step(plan[cursor]));
+for (const thread of threads) byId('run' + thread).addEventListener('click', () => step(thread));
+reset();
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/json-pointer-playground/"><span class="ghub-tag">Tools</span><span>JSON Pointer 路径试验台</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/calendar-year-match/"><span class="ghub-tag">Tools</span><span>同款日历查询器：哪些年份的公历完全一样</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/readme-template-builder/"><span class="ghub-tag">Tools</span><span>GitHub README 生成器：按项目类型组装模板</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>
