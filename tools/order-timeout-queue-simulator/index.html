@@ -1,0 +1,331 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>订单超时关单与延迟消息模拟器</title>
+<meta name="description" content="拖动模拟订单的事件时间轴，逐步观察支付确认、延迟消息与超时关单，比较临界支付、重复投递和晚到确认的处理结果。">
+<style>
+:root{color-scheme:dark;--bg:#101312;--card:#191e1b;--line:#354039;--ink:#eef4ed;--muted:#a8b7ad;--green:#d5fb78;--blue:#9bcaff;--orange:#ffbc93}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top right,#273521 0,transparent 48%),var(--bg);color:var(--ink);font:15px/1.5 system-ui,sans-serif}
+main{max-width:1200px;margin:auto;padding:30px clamp(16px,4vw,52px)}header{border-bottom:1px solid var(--line);padding-bottom:28px;margin-bottom:24px}.brand{color:var(--green);font-size:13px;font-weight:750;letter-spacing:.12em}.brand span{display:inline-grid;place-items:center;background:var(--green);color:#172014;width:28px;height:28px;border-radius:8px;margin-right:9px;font-size:19px}h1{font-size:clamp(27px,4.6vw,55px);letter-spacing:-.05em;line-height:1.12;margin:24px 0 10px}p{margin:0;color:var(--muted)}h2{font-size:19px;margin:0 0 15px}h3{font-size:14px;margin:0 0 8px}.examples,.actions,.orders{display:flex;gap:8px;flex-wrap:wrap}.examples{margin:19px 0 9px}button,input,select{font:inherit}button,select,input{color:var(--ink);background:#131714;border:1px solid var(--line);border-radius:9px;padding:8px 11px}button{cursor:pointer}button:hover{border-color:var(--green)}button[aria-pressed=true],.primary{background:var(--green);border-color:var(--green);color:#172014;font-weight:750}button:disabled{opacity:.45;cursor:default}button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--blue);outline-offset:3px}.layout{display:grid;grid-template-columns:minmax(245px, .8fr) minmax(0,2fr);gap:16px}.box{background:var(--card);border:1px solid var(--line);border-radius:17px;padding:clamp(15px,2.3vw,25px);min-width:0}.fields{display:grid;gap:13px}label{display:grid;gap:5px;color:var(--muted);font-size:13px}input,select{width:100%;min-width:0}input[aria-invalid=true]{border-color:var(--orange)}#error{color:var(--orange);margin-top:10px}.hint{font-size:13px}.rule{border-top:1px solid var(--line);padding-top:13px;margin-top:17px}.head{display:flex;justify-content:space-between;gap:8px;align-items:start;flex-wrap:wrap}.badge{color:var(--green);background:#2c3824;border-radius:20px;padding:4px 10px;font-size:13px}.badge[data-state="已支付"]{color:var(--blue);background:#233347}.badge[data-state="已关闭"]{color:var(--orange);background:#3e2e28}.timeline{margin:17px 0 13px}.lane{display:grid;grid-template-columns:92px minmax(0,1fr);align-items:center;gap:10px;min-height:38px}.lane>span{color:var(--muted);font-size:12px}.track{position:relative;height:32px;margin:0 13px;background:linear-gradient(var(--line),var(--line)) center/100% 1px no-repeat}.point{position:absolute;top:50%;transform:translate(-50%,-50%);width:26px;height:26px;display:grid;place-items:center;padding:0;border-radius:100%;color:#121613;background:var(--green);border-color:transparent;font-size:12px;font-weight:800;cursor:grab;touch-action:none;user-select:none}.point:active{cursor:grabbing}.point.fixed{cursor:default;pointer-events:none}.point.pay{background:var(--blue)}.point.deliver,.point.repeat{background:var(--orange)}.axis{display:flex;justify-content:space-between;margin:3px 13px 0 115px;color:var(--muted);font-size:11px;font-variant-numeric:tabular-nums}.actions{margin:12px 0}.actions button{font-size:13px}.log{list-style:none;padding:0;margin:0;border-top:1px solid var(--line)}.log li{display:grid;grid-template-columns:66px 1fr auto;gap:7px;padding:8px 5px;border-bottom:1px solid var(--line);font-size:13px;align-items:start}.log li.future{color:var(--muted)}.log li.current{background:#293422}.log time,.state{font-variant-numeric:tabular-nums;font-size:12px}.state{white-space:nowrap}.comparison{margin-top:16px}.orders>div{flex:1 1 205px;background:#131714;border:1px solid var(--line);padding:10px 12px;border-radius:10px}.orders strong{color:var(--green)}.orders p{font-size:13px}.visually-hidden{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+@media(max-width:740px){.layout{grid-template-columns:1fr}.fields{grid-template-columns:repeat(2,minmax(0,1fr))}main{padding-top:18px}}@media(max-width:380px){.fields{grid-template-columns:1fr}.log li{grid-template-columns:58px 1fr auto}.lane{grid-template-columns:76px minmax(0,1fr);gap:4px}.axis{margin-left:93px}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/order-timeout-queue-simulator/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="订单超时关单与延迟消息模拟器">
+<meta property="og:description" content="拖动模拟订单的事件时间轴，逐步观察支付确认、延迟消息与超时关单，比较临界支付、重复投递和晚到确认的处理结果。">
+<meta property="og:url" content="https://yyh12366.github.io/tools/order-timeout-queue-simulator/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="订单超时关单与延迟消息模拟器">
+<meta name="twitter:description" content="拖动模拟订单的事件时间轴，逐步观察支付确认、延迟消息与超时关单，比较临界支付、重复投递和晚到确认的处理结果。">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<main>
+<header>
+<div class="brand"><span aria-hidden="true">↦</span>订单事件实验室</div>
+<h1>订单超时关单与延迟消息模拟器</h1>
+<p>拖动事件，逐步查看订单如何在支付确认与超时关单之间流转。</p>
+<div class="examples" aria-label="模拟示例">
+<button type="button" data-example="edge" aria-pressed="true">临界点支付</button>
+<button type="button" data-example="duplicate" aria-pressed="false">重复投递</button>
+<button type="button" data-example="late" aria-pressed="false">支付确认晚到</button>
+</div>
+<p class="hint" id="example-note"></p>
+</header>
+<div class="layout">
+<section class="box" aria-labelledby="settings-title">
+<h2 id="settings-title">模拟参数</h2>
+<div class="fields">
+<label>下单时间<input id="start" type="datetime-local" step="60" required></label>
+<label>支付截止（下单后分钟）<input id="deadline" type="number" min="1" max="1440" step="1" required></label>
+<label>投递延迟（截止后分钟）<input id="delay" type="number" min="0" max="1440" step="1" required></label>
+<label>支付确认时刻<input id="pay" type="datetime-local" step="60" required></label>
+<label>重复投递（首次后分钟，可空）<input id="repeat" type="number" min="0" max="1440" step="1" placeholder="不重复"></label>
+<label>同刻处理顺序<select id="order"><option value="pay">支付确认优先</option><option value="deliver">关单消息优先</option></select></label>
+</div>
+<p id="error" role="alert" hidden></p>
+<p class="hint rule">截止事件仅标记时间。关单消息送达时只关闭待支付订单；已支付或已关闭时跳过。已关闭订单收到确认后保持关闭。</p>
+</section>
+<section class="box" aria-labelledby="timeline-title">
+<div class="head"><h2 id="timeline-title">交互时间轴</h2><span class="badge" id="status" role="status"></span></div>
+<p class="hint" id="drag-help">拖动圆点调整时间，也可用方向键每次移动 1 分钟。按“下一步”处理一个事件。</p>
+<div class="timeline" id="timeline" aria-describedby="drag-help"></div>
+<div class="axis" aria-hidden="true"><span>+0 分钟</span><span id="axis-end"></span></div>
+<div class="actions">
+<button type="button" id="reset">回到下单</button>
+<button type="button" id="prev">上一步</button>
+<button type="button" id="next" class="primary">下一步 →</button>
+<button type="button" id="end">查看最终状态</button>
+</div>
+<h3>处理记录</h3>
+<ol class="log" id="log"></ol>
+</section>
+</div>
+<section class="box comparison" aria-labelledby="compare-title">
+<h2 id="compare-title">同刻顺序对比</h2>
+<div class="orders" id="compare"></div>
+</section>
+</main>
+<script>
+'use strict';
+const byId = id => document.getElementById(id);
+const fields = ['start','deadline','delay','pay','repeat'].map(byId);
+const [start, deadline, delay, pay, repeat] = fields;
+const order = byId('order');
+const minute = 60000;
+const examples = {
+  edge: [30, 0, 30, '', '支付确认与首次关单消息均在第 30 分钟到达，切换优先顺序可看到不同结局。'],
+  duplicate: [30, 2, 40, 3, '首次消息在第 32 分钟关闭订单，第 35 分钟重复投递仅检查状态。'],
+  late: [30, 5, 36, '', '关单消息在第 35 分钟到达，支付确认晚到 1 分钟。']
+};
+const labels = {start:'下单', deadline:'支付截止', pay:'支付确认', deliver:'首次投递', repeat:'重复投递'};
+const marks = {start:'始', deadline:'限', pay:'付', deliver:'投', repeat:'重'};
+const ids = Object.keys(labels);
+const parse = value => Date.parse(value + 'Z');
+const format = value => new Date(value).toISOString().slice(0, 16);
+let model, step = 0, scale, drag, scenario;
+const timeline = byId('timeline');
+const points = {};
+for (const id of ids) {
+  const lane = document.createElement('div');
+  lane.className = 'lane';
+  const label = document.createElement('span');
+  label.textContent = labels[id];
+  const track = document.createElement('div');
+  track.className = 'track';
+  const point = document.createElement(id === 'start' ? 'span' : 'button');
+  point.className = 'point ' + id;
+  if (id === 'start') {
+    point.classList.add('fixed');
+    point.setAttribute('aria-hidden', 'true');
+  } else {
+    point.type = 'button';
+    point.setAttribute('role', 'slider');
+    point.setAttribute('aria-label', labels[id]);
+  }
+  point.textContent = marks[id];
+  track.append(point);
+  lane.append(label, track);
+  timeline.append(lane);
+  points[id] = {point, lane, track};
+}
+function readModel() {
+  let invalid = fields.find(field => !field.validity.valid);
+  const base = parse(start.value);
+  const payment = (parse(pay.value) - base) / minute;
+  if (!invalid && (!Number.isFinite(payment) || payment < 0 || payment > 4320)) invalid = pay;
+  for (const field of fields) field.setAttribute('aria-invalid', String(invalid === field));
+  const error = byId('error');
+  error.hidden = !invalid;
+  if (invalid) {
+    error.textContent = invalid === pay ? '支付确认须在下单后 0 至 4320 分钟内。' : '请输入有效时间或范围内的整数分钟。';
+    return null;
+  }
+  const cutoff = deadline.valueAsNumber;
+  const delivery = cutoff + delay.valueAsNumber;
+  return {base, times:{start:0, deadline:cutoff, pay:payment, deliver:delivery,
+    repeat:repeat.value === '' ? null : delivery + repeat.valueAsNumber}};
+}
+function simulate(times, priority) {
+  const tie = ['start','deadline', ...(priority === 'pay' ? ['pay','deliver','repeat'] : ['deliver','repeat','pay'])];
+  const events = ids.filter(id => times[id] !== null).sort((a,b) => times[a] - times[b] || tie.indexOf(a) - tie.indexOf(b));
+  let state = '待支付';
+  return events.map(id => {
+    let detail = labels[id];
+    if (id === 'deadline') detail += ' · 等待关单消息';
+    if (id === 'pay') {
+      if (state === '待支付') {
+        state = '已支付';
+        detail += ' · 确认成功';
+      } else detail += ' · 订单已关闭';
+    }
+    if (id === 'deliver' || id === 'repeat') {
+      if (state === '待支付') {
+        state = '已关闭';
+        detail += ' · 执行关单';
+      } else detail += ' · 跳过关单';
+    }
+    return {id, time:times[id], state, detail};
+  });
+}
+function limits(id) {
+  const t = model.times;
+  return id === 'deadline' ? [1,1440] : id === 'pay' ? [0,4320] :
+    id === 'deliver' ? [t.deadline,t.deadline+1440] : [t.deliver,t.deliver+1440];
+}
+function render() {
+  model = readModel();
+  const controls = ['reset','prev','next','end'].map(byId);
+  if (!model) {
+    timeline.hidden = true;
+    byId('axis-end').textContent = '';
+    byId('status').textContent = '参数待修正';
+    delete byId('status').dataset.state;
+    byId('log').replaceChildren();
+    byId('compare').replaceChildren();
+    controls.forEach(button => button.disabled = true);
+    return;
+  }
+  timeline.hidden = false;
+  const {base, times} = model;
+  const events = simulate(times, order.value);
+  step = Math.min(step, events.length - 1);
+  scale = drag ? drag.scale : Math.max(10, Math.ceil((Math.max(...Object.values(times)) + 2) / 10) * 10);
+  byId('axis-end').textContent = '+' + scale + ' 分钟';
+  for (const id of ids) {
+    const {lane, point} = points[id];
+    lane.hidden = times[id] === null;
+    lane.style.display = lane.hidden ? 'none' : '';
+    if (lane.hidden) continue;
+    point.style.left = Math.min(100, times[id] / scale * 100) + '%';
+    point.title = labels[id] + ' · ' + format(base + times[id] * minute).replace('T',' ');
+    if (id === 'start') continue;
+    const [min,max] = limits(id);
+    point.setAttribute('aria-valuemin', min);
+    point.setAttribute('aria-valuemax', max);
+    point.setAttribute('aria-valuenow', times[id]);
+    point.setAttribute('aria-valuetext', '下单后 ' + times[id] + ' 分钟');
+  }
+  const status = byId('status');
+  status.textContent = events[step].state;
+  status.dataset.state = events[step].state;
+  controls.forEach((button,i) => button.disabled = i < 2 ? step === 0 : step === events.length - 1);
+  byId('log').replaceChildren(...events.map(({time,detail,state}, i) => {
+    const li = document.createElement('li');
+    li.className = i === step ? 'current' : i > step ? 'future' : '';
+    if (i === step) li.setAttribute('aria-current', 'step');
+    const stamp = document.createElement('time');
+    stamp.dateTime = 'PT' + time + 'M';
+    stamp.textContent = '+' + time + ' 分钟';
+    const action = document.createElement('span');
+    action.textContent = i > step ? labels[events[i].id] : detail;
+    const result = document.createElement('span');
+    result.className = 'state';
+    result.textContent = i > step ? '待处理' : state;
+    li.append(stamp, action, result);
+    return li;
+  }));
+  byId('compare').replaceChildren(...['pay','deliver'].map(priority => {
+    const result = simulate(times, priority).at(-1);
+    const card = document.createElement('div');
+    const title = document.createElement('h3');
+    title.textContent = priority === 'pay' ? '支付确认优先' : '关单消息优先';
+    const state = document.createElement('strong');
+    state.textContent = result.state;
+    const note = document.createElement('p');
+    note.textContent = times.pay === times.deliver || times.pay === times.repeat ? '支付确认与关单消息同刻到达' : '支付确认与关单消息分别到达';
+    card.append(title,state,note);
+    return card;
+  }));
+}
+function selectExample(key) {
+  const [cutoff,lag,payment,duplicate,note] = examples[key];
+  start.value = '2030-01-01T10:00';
+  deadline.value = cutoff;
+  delay.value = lag;
+  pay.value = format(parse(start.value) + payment * minute);
+  repeat.value = duplicate;
+  order.value = 'pay';
+  scenario = key;
+  step = 0;
+  document.querySelectorAll('[data-example]').forEach(button => button.setAttribute('aria-pressed',String(button.dataset.example === key)));
+  byId('example-note').textContent = note;
+  render();
+}
+function custom() {
+  if (!scenario) return;
+  scenario = null;
+  document.querySelectorAll('[data-example]').forEach(button => button.setAttribute('aria-pressed','false'));
+  byId('example-note').textContent = '自定义模拟订单';
+}
+function move(id, value) {
+  const [min,max] = limits(id);
+  const time = Math.max(min,Math.min(max,value));
+  if (time === model.times[id]) return;
+  if (id === 'deadline') deadline.value = time;
+  if (id === 'pay') pay.value = format(model.base + time * minute);
+  if (id === 'deliver') delay.value = time - model.times.deadline;
+  if (id === 'repeat') repeat.value = time - model.times.deliver;
+  custom();
+  step = 0;
+  render();
+}
+for (const id of ids.slice(1)) {
+  const {point,track} = points[id];
+  point.addEventListener('pointerdown', event => {
+    if (drag || event.button !== 0) return;
+    drag = {pointer:event.pointerId, x:event.clientX, time:model.times[id], scale, width:track.clientWidth};
+    point.setPointerCapture(event.pointerId);
+  });
+  point.addEventListener('pointermove', event => {
+    if (!drag || drag.pointer !== event.pointerId) return;
+    move(id, Math.round(drag.time + (event.clientX - drag.x) / drag.width * drag.scale));
+  });
+  point.addEventListener('lostpointercapture', event => {
+    if (drag?.pointer !== event.pointerId) return;
+    drag = null;
+    render();
+  });
+  point.addEventListener('keydown', event => {
+    const increments = {ArrowLeft:-1,ArrowDown:-1,ArrowRight:1,ArrowUp:1};
+    if (Object.hasOwn(increments,event.key)) {
+      event.preventDefault();
+      move(id,model.times[id] + increments[event.key]);
+    } else if (event.key === 'Home' || event.key === 'End') {
+      event.preventDefault();
+      move(id,limits(id)[event.key === 'Home' ? 0 : 1]);
+    }
+  });
+}
+fields.forEach(field => field.addEventListener('input', () => {custom(); step = 0; render();}));
+order.addEventListener('change', () => {step = 0; render();});
+document.querySelectorAll('[data-example]').forEach(button => button.addEventListener('click', () => selectExample(button.dataset.example)));
+byId('reset').onclick = () => {step = 0; render();};
+byId('prev').onclick = () => {step--; render();};
+byId('next').onclick = () => {step++; render();};
+byId('end').onclick = () => {step = Infinity; render();};
+selectExample('edge');
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/search-topic-opportunity-planner/"><span class="ghub-tag">Tools</span><span>搜索选题机会计算器：从曝光和点击找方向</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/order-expiry-timeline/"><span class="ghub-tag">Tools</span><span>订单超时关闭模拟器：倒计时与延迟消息</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/payslip-deduction-check/"><span class="ghub-tag">Tools</span><span>工资实发差额计算器：应发与扣款核对</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>
