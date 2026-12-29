@@ -1,0 +1,243 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SVG 虚线描边生成器与实时预览</title>
+<meta name="description" content="在线或离线调整 SVG 虚线描边的线宽、段长、间隔、偏移和端帽，实时预览直线、圆形和圆角矩形，均分闭合接缝并一键复制 SVG 或 CSS。">
+<style>
+:root{color-scheme:light;--ink:#193832;--muted:#526960;--green:#086c55;--paper:#f5f4ee;--line:#dce5dc;--white:#fffefa;font-family:system-ui,-apple-system,sans-serif;color:var(--ink);background:var(--paper)}
+*{box-sizing:border-box}body{margin:0}button,input{font:inherit}button{cursor:pointer}button:focus-visible,input:focus-visible{outline:3px solid #16876c;outline-offset:3px}
+main{width:min(1184px,calc(100% - 48px));margin:auto}
+header{display:flex;align-items:center;gap:11px;padding:24px 0;border-bottom:1px solid #dce1d8;font-weight:750;font-size:.88rem;letter-spacing:.04em}
+.mark{width:32px;height:32px;display:grid;place-items:center;border-radius:9px;background:#dbeee2;color:var(--green)}
+.hero{padding:36px 0 25px}.hero h1{font-size:clamp(2rem,5.1vw,3.65rem);letter-spacing:-.065em;line-height:1.16;margin:0 0 12px;font-weight:820}.hero p{margin:0;color:var(--muted);line-height:1.65}
+.workspace{display:grid;grid-template-columns:minmax(0,1fr) minmax(295px,340px);gap:18px;align-items:stretch}
+.card{background:var(--white);border:1px solid var(--line);border-radius:18px;box-shadow:0 5px 18px #254c3610;min-width:0}
+.preview{display:flex;flex-direction:column;padding:21px}
+.preview-head,.settings-head,.field label,.switch-row{display:flex;justify-content:space-between;align-items:center;gap:10px}
+h2{font-size:1.08rem;margin:0;font-weight:770}.live{font-size:.77rem;color:#08634e;display:flex;align-items:center;gap:7px}.live::before{content:"";width:7px;height:7px;border-radius:50%;background:#2b9d73;box-shadow:0 0 0 3px #dff0e5}
+.canvas{position:relative;display:grid;place-items:center;flex:1;min-height:260px;margin:16px 0 0;border:1px solid #d9e7dd;border-radius:12px;overflow:hidden;background-color:#edf5ed;background-image:radial-gradient(#acbeb0 1px,transparent 1px);background-size:18px 18px;background-position:center}
+.canvas svg{width:100%;height:auto;max-height:340px;display:block}.canvas-tag{position:absolute;bottom:10px;left:12px;padding:3px 8px;border-radius:5px;background:#f7fbf6;color:#48665a;font: .72rem ui-monospace,monospace}
+.stats{display:grid;grid-template-columns:1fr 1fr;margin:15px 0 0;border:1px solid var(--line);border-radius:11px;background:#fbfcf8}
+.stats div{padding:10px 13px;min-width:0}.stats div+div{border-left:1px solid var(--line)}dt{color:var(--muted);font-size:.78rem}dd{margin:3px 0 0;font:700 1.22rem ui-monospace,monospace}dd small{font-size:.67rem;color:var(--muted);font-weight:500}
+.actions{display:flex;gap:9px;margin-top:14px}.actions button{flex:1;min-height:42px;border:1px solid #c8dacf;border-radius:8px;font-weight:700;font-size:.87rem;color:#205046;background:#f4faf5}.actions button:first-child{color:white;background:#09634e;border-color:#09634e}.actions button:hover{filter:brightness(.94)}
+.settings{padding:18px 19px}.reset{border:0;border-radius:6px;color:var(--green);background:#ebf4ed;padding:5px 9px;font-size:.77rem}
+fieldset{margin:13px 0 0;padding:0;border:0;min-inline-size:0}legend,.field label,.switch-row label{font-size:.84rem;font-weight:700}
+.choices{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin-top:6px;background:#eff3ed;border-radius:9px;padding:4px}
+.choices label{position:relative;min-width:0;cursor:pointer}.choices input{position:absolute;opacity:0;width:100%;height:100%;margin:0;cursor:pointer}.choices span{display:flex;align-items:center;justify-content:center;gap:5px;min-height:31px;border:1px solid transparent;border-radius:6px;text-align:center;font-size:.76rem;color:#405b50;white-space:nowrap}.choices input:checked+span{background:#fffefa;border-color:#d8e5da;color:#075a47;font-weight:750;box-shadow:0 1px 3px #1c51371a}.choices input:focus-visible+span{outline:2px solid #16876c}
+.field{margin-top:10px}.field output{color:#075d49;background:#eaf4eb;border-radius:5px;padding:2px 6px;font: .74rem ui-monospace,monospace}.field input{width:100%;display:block;margin:3px 0 0;accent-color:#11795f;cursor:ew-resize;height:18px}
+.seam{margin-top:13px;padding:9px 10px;background:#edf5ee;border-radius:9px}.switch-row input{appearance:none;position:relative;width:34px;height:19px;margin:0;background:#647970;border-radius:20px;cursor:pointer;flex:none}.switch-row input::before{content:"";position:absolute;left:3px;top:3px;width:13px;height:13px;border-radius:50%;background:white}.switch-row input:checked{background:#11795f}.switch-row input:checked::before{transform:translateX(15px)}input:disabled{opacity:.52;cursor:default}.seam p{font-size:.72rem;line-height:1.5;color:#456358;margin:4px 0 0;min-height:1.5em}
+footer{padding:13px 0 20px;color:var(--muted);font-size:.76rem;display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px 16px}#status{color:var(--green)}
+dialog{max-width:min(520px,calc(100% - 30px));width:100%;border:1px solid var(--line);border-radius:12px;padding:18px;color:var(--ink)}dialog::backdrop{background:#19383285}dialog textarea{display:block;width:100%;min-height:140px;margin:12px 0;padding:8px}dialog button{padding:6px 12px}
+@media(max-width:760px){main{width:calc(100% - 28px)}header{padding:15px 0}.hero{padding:23px 0 16px}.hero p{font-size:.88rem}.workspace{grid-template-columns:1fr;gap:12px}.preview{padding:13px}.canvas{min-height:155px;margin-top:10px}.settings{padding:15px}.stats{margin-top:10px}.actions{margin-top:9px}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/svg-stroke-dash-generator/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="SVG 虚线描边生成器与实时预览">
+<meta property="og:description" content="在线或离线调整 SVG 虚线描边的线宽、段长、间隔、偏移和端帽，实时预览直线、圆形和圆角矩形，均分闭合接缝并一键复制 SVG 或 CSS。">
+<meta property="og:url" content="https://yyh12366.github.io/tools/svg-stroke-dash-generator/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="SVG 虚线描边生成器与实时预览">
+<meta name="twitter:description" content="在线或离线调整 SVG 虚线描边的线宽、段长、间隔、偏移和端帽，实时预览直线、圆形和圆角矩形，均分闭合接缝并一键复制 SVG 或 CSS。">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<main>
+<header><span class="mark" aria-hidden="true"><svg width="21" height="21" viewBox="0 0 24 24" fill="none"><rect x="4" y="4" width="16" height="16" rx="5" stroke="currentColor" stroke-width="2" stroke-dasharray="4 2"/></svg></span> SVG 描边工作台</header>
+<section class="hero">
+<h1>SVG 虚线描边生成器</h1>
+<p>实时观察虚线端帽、转角和闭合接缝，复制 SVG 或 CSS 即可使用。</p>
+</section>
+<div class="workspace">
+<section class="card preview" aria-labelledby="preview-title">
+<div class="preview-head"><h2 id="preview-title">描边预览</h2><span class="live">实时预览</span></div>
+<div class="canvas">
+<svg id="preview" viewBox="0 0 640 280" role="img" aria-label="SVG 虚线描边预览"></svg>
+<span class="canvas-tag">640 × 280</span>
+</div>
+<dl class="stats">
+<div><dt id="length-label">路径周长</dt><dd><span id="length">—</span> <small>SVG 单位</small></dd></div>
+<div><dt title="沿路径完整保留的虚线段，按中心线长度计算">完整虚线段数</dt><dd><span id="count">—</span> <small>段</small></dd></div>
+</dl>
+<div class="actions"><button id="copy-svg" type="button">复制 SVG</button><button id="copy-css" type="button">复制 CSS</button></div>
+</section>
+<form class="card settings" aria-labelledby="settings-title">
+<div class="settings-head"><h2 id="settings-title">描边设置</h2><button class="reset" type="reset">恢复默认</button></div>
+<fieldset><legend>图形</legend><div class="choices">
+<label><input type="radio" name="shape" value="line"><span>直线</span></label>
+<label><input type="radio" name="shape" value="circle"><span>圆形</span></label>
+<label><input type="radio" name="shape" value="rect" checked><span>圆角矩形</span></label>
+</div></fieldset>
+<div class="field"><label for="width">线宽 <output for="width" id="width-value"></output></label><input id="width" type="range" min="1" max="36" value="10"></div>
+<div class="field"><label for="dash">线段长度 <output for="dash" id="dash-value"></output></label><input id="dash" type="range" min="1" max="140" value="33"></div>
+<div class="field"><label for="gap">间隔 <output for="gap" id="gap-value"></output></label><input id="gap" type="range" min="0" max="100" value="15"></div>
+<div class="field"><label for="offset">偏移 <output for="offset" id="offset-value"></output></label><input id="offset" type="range" min="-160" max="160" value="0" aria-describedby="seam-note"></div>
+<fieldset><legend>端帽</legend><div class="choices">
+<label><input type="radio" name="cap" value="butt"><span>平头</span></label>
+<label><input type="radio" name="cap" value="round" checked><span>圆头</span></label>
+<label><input type="radio" name="cap" value="square"><span>方头</span></label>
+</div></fieldset>
+<div class="seam">
+<div class="switch-row"><label for="balance">闭合接缝均分</label><input id="balance" type="checkbox" aria-describedby="seam-note"></div>
+<p id="seam-note">开启后，按比例调整段长和间隔。</p>
+</div>
+</form>
+</div>
+<footer><span>所有计算均在本机完成，可离线使用。</span><span id="status" role="status"></span></footer>
+</main>
+<dialog id="manual"><form method="dialog"><strong id="manual-title">手动复制</strong><textarea aria-labelledby="manual-title" readonly></textarea><button>关闭</button></form></dialog>
+<script>
+'use strict';
+const byId = id => document.getElementById(id);
+const settings = document.querySelector('.settings');
+const preview = byId('preview');
+const svgNamespace = 'http://www.w3.org/2000/svg';
+const stroke = '#086c55';
+const shapes = {
+  line: {tag: 'line', length: 440, attrs: {x1: 100, y1: 140, x2: 540, y2: 140}},
+  circle: {tag: 'circle', length: 2 * Math.PI * 91, attrs: {cx: 320, cy: 140, r: 91}},
+  rect: {tag: 'rect', length: 2 * (360 + 164 - 4 * 38) + 2 * Math.PI * 38,
+    attrs: {x: 140, y: 58, width: 360, height: 164, rx: 38}}
+};
+const format = value => String(Number(value.toFixed(3)));
+const modulo = (value, period) => ((value % period) + period) % period;
+const epsilon = 1e-8;
+let snippets = {};
+
+function fullDashCount(length, dash, gap, offset, closed) {
+  const period = dash + gap;
+  const phase = modulo(offset, period);
+  const first = Math.ceil((phase - epsilon) / period);
+  const last = Math.floor((length + phase - dash + epsilon) / period);
+  const internal = Math.max(0, last - first + 1);
+  const endPhase = modulo(length + phase, period);
+  const joinsFullDash = closed && phase > epsilon && phase < dash - epsilon
+    && Math.abs(phase - endPhase) < epsilon;
+  return internal + Number(joinsFullDash);
+}
+
+function render() {
+  const {tag, length, attrs} = shapes[settings.elements.shape.value];
+  const closed = tag !== 'line';
+  const balanced = closed && byId('balance').checked;
+  const width = byId('width').valueAsNumber;
+  const dash = byId('dash').valueAsNumber;
+  const gap = byId('gap').valueAsNumber;
+  const repeats = Math.max(1, Math.round(length / (dash + gap)));
+  const scale = balanced ? length / (repeats * (dash + gap)) : 1;
+  const actualDash = dash * scale;
+  const actualGap = gap * scale;
+  const offset = balanced ? -actualGap / 2 : byId('offset').valueAsNumber;
+  byId('balance').disabled = !closed;
+  byId('offset').disabled = balanced;
+  byId('seam-note').textContent = balanced
+    ? '实际段长 ' + format(actualDash) + '，间隔 ' + format(actualGap) + '，接缝位于间隔中央。'
+    : closed ? '开启后，按比例调整段长和间隔。' : '仅适用于闭合图形。';
+  for (const [id, value] of Object.entries({width, dash, gap, offset})) {
+    byId(id + '-value').value = format(value);
+  }
+  byId('length-label').textContent = closed ? '路径周长' : '路径长度';
+  byId('length').textContent = format(length);
+  byId('count').textContent = balanced ? repeats : fullDashCount(length, dash, gap, offset, closed);
+
+  const shape = document.createElementNS(svgNamespace, tag);
+  for (const [key, value] of Object.entries(attrs)) shape.setAttribute(key, value);
+  const styles = {
+    fill: 'none', stroke, 'stroke-width': width,
+    'stroke-dasharray': actualDash + ' ' + actualGap,
+    'stroke-dashoffset': offset, 'stroke-linecap': settings.elements.cap.value
+  };
+  // Calibrate the closed pattern to the browser’s own geometric length estimate.
+  if (balanced) shape.setAttribute('pathLength', length);
+  for (const [key, value] of Object.entries(styles)) shape.setAttribute(key, value);
+  preview.replaceChildren(shape);
+  const svg = document.createElementNS(svgNamespace, 'svg');
+  svg.setAttribute('viewBox', '0 0 640 280');
+  svg.append(shape.cloneNode());
+  snippets.svg = new XMLSerializer().serializeToString(svg);
+  const selector = balanced ? tag + '[pathLength="' + length + '"]' : tag;
+  snippets.css = (balanced ? '/* 在目标 SVG 图形上设置 pathLength="' + length + '"。 */\n' : '')
+    + selector + ' {\n' + Object.entries(styles).map(([key, value]) => '  ' + key + ': ' + value + ';').join('\n') + '\n}';
+}
+
+async function copy(kind) {
+  const value = snippets[kind];
+  const status = byId('status');
+  try {
+    await navigator.clipboard.writeText(value);
+  } catch {
+    const input = document.createElement('textarea');
+    input.value = value;
+    input.style.cssText = 'position:fixed;left:-9999px;top:0';
+    input.readOnly = true;
+    document.body.append(input);
+    input.select();
+    let success;
+    try { success = document.execCommand('copy'); } catch { success = false; }
+    input.remove();
+    byId('copy-' + kind).focus();
+    if (!success) {
+      const dialog = byId('manual');
+      const field = dialog.querySelector('textarea');
+      field.value = value;
+      dialog.showModal();
+      field.select();
+      status.textContent = '请手动复制已选中的内容。';
+      return;
+    }
+  }
+  status.textContent = '已复制 ' + kind.toUpperCase() + '。';
+}
+
+settings.addEventListener('submit', event => event.preventDefault());
+settings.addEventListener('input', () => { byId('status').textContent = ''; render(); });
+settings.addEventListener('reset', () => requestAnimationFrame(() => {
+  byId('status').textContent = '';
+  render();
+}));
+byId('copy-svg').addEventListener('click', () => copy('svg'));
+byId('copy-css').addEventListener('click', () => copy('css'));
+render();
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/data-lineage-impact-checker/"><span class="ghub-tag">Tools</span><span>数据血缘影响分析器：改一张表会影响哪些报表</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/browser-storage-compare/"><span class="ghub-tag">Tools</span><span>浏览器存储方案对比页</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/dialog-focus-demo/"><span class="ghub-tag">Tools</span><span>原生弹窗键盘交互案例</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>
