@@ -1,0 +1,281 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fluid Typography Scale Generator | CSS clamp() Calculator</title>
+<meta name="description" content="Generate a fluid typography scale for body text and H1–H4. Set viewport widths, base sizes and ratios, preview the scale, and copy CSS clamp() variables offline.">
+<style>
+:root{color-scheme:light;--paper:#f7f6f2;--ink:#211b30;--muted:#625a70;--line:#e6e1eb;--accent:#5732a4;--tint:#f0e9ff;--white:#fff;--mono:ui-monospace,SFMono-Regular,Consolas,monospace}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.5 system-ui,sans-serif}
+button,input,textarea{font:inherit}
+button{cursor:pointer}
+button:disabled{cursor:default;opacity:.55}
+:focus-visible{outline:3px solid #8b5fe0;outline-offset:3px}
+.wrap{width:min(1160px,calc(100% - 48px));margin:auto}
+header{border-bottom:1px solid var(--line)}
+header .wrap{height:65px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:750;letter-spacing:-.02em}
+.mark{display:grid;place-items:center;background:var(--ink);color:#fff;width:34px;height:34px;border-radius:9px;font:italic bold 18px Georgia,serif}
+a{color:var(--accent);font-weight:650;text-underline-offset:4px}
+.hero{padding:49px 0 32px}
+.hero h1{margin:0;font:normal clamp(2.65rem,6vw,5rem)/.99 Georgia,serif;letter-spacing:-.055em}
+.hero em{color:var(--accent);font-weight:normal}
+.hero p{margin:17px 0 0;color:var(--muted);font-size:1rem;max-width:60ch}
+.grid{display:grid;grid-template-columns:minmax(290px, .82fr) minmax(0,1.5fr);gap:20px;align-items:start}
+.card{background:var(--white);border:1px solid var(--line);border-radius:18px;overflow:hidden;min-width:0;box-shadow:0 3px 9px #211b3005}
+.card-head{padding:19px 22px;display:flex;align-items:center;justify-content:space-between;gap:12px;border-bottom:1px solid var(--line)}
+h2{margin:0;font-size:1rem;letter-spacing:-.01em}
+.reset{border:0;background:var(--tint);color:var(--accent);border-radius:7px;padding:5px 9px;font-size:.78rem;font-weight:700}
+form{padding:6px 22px 17px}
+.field-head,.field-row{display:grid;grid-template-columns:minmax(0,1.3fr) repeat(2,minmax(0,1fr));align-items:center;gap:9px}
+.field-head{color:var(--muted);font-size:.74rem;font-weight:700;padding:13px 0 6px}
+.field-row{padding:6px 0}
+.field-row strong{font-size:.82rem}
+.field-row small{display:block;color:var(--muted);font-size:.7rem}
+input[type=number]{width:100%;min-width:0;border:1px solid #dcd3e5;border-radius:8px;background:#fbfafc;padding:8px 5px 8px 8px;color:var(--ink);font: .8rem var(--mono)}
+input[aria-invalid=true]{border-color:#b43552}
+.error{margin:8px 0 0;color:#a02342;font-size:.82rem}
+.code-top{background:#fdfcff}
+.copy{border:0;background:var(--accent);color:white;border-radius:8px;padding:8px 12px;font-size:.79rem;font-weight:720;white-space:nowrap}
+textarea{display:block;width:100%;resize:vertical;min-height:10.8rem;border:0;border-radius:0;background:#251b36;color:#f4ebff;padding:15px 16px;font:.73rem/1.7 var(--mono);white-space:pre}
+.copy-status{margin:0;padding:8px 16px;min-height:35px;color:var(--muted);font-size:.75rem}
+.preview .card-head{background:#fbf8ff}
+.width{font:700 .84rem var(--mono);color:var(--accent);background:var(--tint);padding:6px 10px;border-radius:7px;white-space:nowrap}
+.controls{padding:14px 22px 12px;background:#fbf8ff;border-bottom:1px solid var(--line)}
+input[type=range]{display:block;width:100%;margin:0;accent-color:var(--accent)}
+.bounds{display:flex;justify-content:space-between;color:var(--muted);font:.72rem var(--mono);margin-top:6px}
+.stage{padding:17px;background:repeating-linear-gradient(135deg,#f5f0fa,#f5f0fa 5px,#f8f4fc 5px,#f8f4fc 10px)}
+.specimen{width:min(100%,var(--preview-width,880px));margin:auto;background:#fff;border:1px solid #e7ddee;border-radius:10px;padding:clamp(12px,2vw,24px)}
+.sample{display:grid;grid-template-columns:61px minmax(0,1fr);align-items:baseline;gap:8px;padding:9px 0;border-bottom:1px solid var(--line)}
+.sample:last-child{border:0}
+.sample small{color:var(--muted);font:.62rem/1.5 var(--mono);white-space:nowrap}
+.sample small span{display:block;color:var(--accent)}
+.sample p{margin:0;line-height:1.1;letter-spacing:-.035em;overflow-wrap:anywhere}
+.sample:nth-child(-n+4) p{font-family:Georgia,serif}
+.sample:last-child p{line-height:1.5;letter-spacing:normal;max-width:48ch}
+.preview:has(.paused:not([hidden])) .stage{display:none}
+.paused{padding:8px 22px}
+footer{padding:24px 0 30px;color:var(--muted);font-size:.8rem}
+@media(max-width:760px){.grid{grid-template-columns:1fr}.setup{display:contents}.inputs{grid-row:1}.preview{grid-row:2}.code{grid-row:3}.hero{padding-top:36px}}
+@media(min-width:761px){.setup{display:grid;gap:20px}}
+@media(max-width:420px){.wrap{width:calc(100% - 28px)}.card-head,.controls{padding-inline:14px}form{padding-inline:14px}.stage{padding:9px}.sample{grid-template-columns:49px minmax(0,1fr)}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/css-fluid-type-scale/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="Fluid Typography Scale Generator | CSS clamp() Calculator">
+<meta property="og:description" content="Generate a fluid typography scale for body text and H1–H4. Set viewport widths, base sizes and ratios, preview the scale, and copy CSS clamp() variables offl…">
+<meta property="og:url" content="https://yyh12366.github.io/tools/css-fluid-type-scale/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="Fluid Typography Scale Generator | CSS clamp() Calculator">
+<meta name="twitter:description" content="Generate a fluid typography scale for body text and H1–H4. Set viewport widths, base sizes and ratios, preview the scale, and copy CSS clamp() variables offl…">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<header><div class="wrap"><div class="brand"><span class="mark" aria-hidden="true">Aa</span> Typefoundry</div><a href="#css">Jump to CSS ↓</a></div></header>
+<main class="wrap">
+<section class="hero">
+<h1>Fluid typography <em>scale</em></h1>
+<p>Set your viewport widths, body sizes and ratios. Preview the scale as it grows, then copy the CSS <code>clamp()</code> variables.</p>
+</section>
+<div class="grid">
+<div class="setup">
+<section class="card inputs">
+<div class="card-head"><h2>Scale settings</h2><button class="reset" type="reset" form="settings">Reset</button></div>
+<form id="settings">
+<div class="field-head" aria-hidden="true"><span></span><span>Narrow</span><span>Wide</span></div>
+<div class="field-row">
+<div><strong>Viewport</strong><small>px</small></div>
+<input aria-label="Minimum viewport width in pixels" id="min-width" type="number" min="1" max="10000" step="1" value="320" required>
+<input aria-label="Maximum viewport width in pixels" id="max-width" type="number" min="1" max="10000" step="1" value="1440" required>
+</div>
+<div class="field-row">
+<div><strong>Body size</strong><small>px</small></div>
+<input aria-label="Narrow body size in pixels" id="min-body" type="number" min="1" max="100" step="any" value="16" required>
+<input aria-label="Wide body size in pixels" id="max-body" type="number" min="1" max="100" step="any" value="20" required>
+</div>
+<div class="field-row">
+<div><strong>Scale ratio</strong><small>unitless</small></div>
+<input aria-label="Narrow scale ratio" id="min-ratio" type="number" min="1" max="3" step="any" value="1.2" required>
+<input aria-label="Wide scale ratio" id="max-ratio" type="number" min="1" max="3" step="any" value="1.333" required>
+</div>
+<p class="error" id="settings-error" role="alert" hidden></p>
+</form>
+</section>
+<section class="card code" id="css">
+<div class="card-head code-top"><h2>CSS variables</h2><button class="copy" id="copy" type="button" disabled>Copy CSS</button></div>
+<textarea id="output" aria-label="Generated CSS variables" readonly wrap="off" spellcheck="false"></textarea>
+<p class="copy-status" id="copy-status" role="status">Uses rem and vw · 16 px reference root</p>
+</section>
+</div>
+<section class="card preview" aria-labelledby="preview-heading">
+<div class="card-head"><h2 id="preview-heading">Live type preview</h2><output class="width" id="width-label" for="viewport">880 px</output></div>
+<div class="controls">
+<input id="viewport" type="range" min="320" max="1440" value="880" aria-label="Preview viewport width">
+<div class="bounds"><span id="lower">320 px</span><span id="upper">1440 px</span></div>
+</div>
+<p class="paused" id="paused" hidden>Fix the scale settings to resume the preview.</p>
+<div class="stage">
+<div class="specimen" id="specimen">
+<div class="sample" data-level="h1"><small>H1<span></span></small><p>Room to grow.</p></div>
+<div class="sample" data-level="h2"><small>H2<span></span></small><p>Notes on type</p></div>
+<div class="sample" data-level="h3"><small>H3<span></span></small><p>Rhythm and proportion</p></div>
+<div class="sample" data-level="h4"><small>H4<span></span></small><p>A closer look</p></div>
+<div class="sample" data-level="body"><small>BODY<span></span></small><p>A good type scale gives the reader a clear place to begin and a natural path through the page.</p></div>
+</div>
+</div>
+</section>
+</div>
+<footer>The preview uses a 16 px root and fits the specimen within the available panel width.</footer>
+</main>
+<script>
+const byId = id => document.getElementById(id);
+const form = byId('settings');
+const fields = [...form.querySelectorAll('input')];
+const [minWidth, maxWidth] = fields;
+const error = byId('settings-error');
+const slider = byId('viewport');
+const specimen = byId('specimen');
+const output = byId('output');
+const copy = byId('copy');
+const status = byId('copy-status');
+const defaultStatus = status.textContent;
+const rootSize = 16;
+const levels = ['body', 'h4', 'h3', 'h2', 'h1'].map((name, power) => ({
+  name, power, sample: specimen.querySelector('[data-level="' + name + '"]')
+}));
+let scale = [];
+const decimal = number => number.toFixed(10).replace(/\.?0+$/, '') || '0';
+
+function renderPreview() {
+  const width = slider.valueAsNumber;
+  byId('width-label').textContent = width + ' px';
+  slider.setAttribute('aria-valuetext', width + ' pixels');
+  specimen.style.setProperty('--preview-width', width + 'px');
+  for (const {sample, low, high, slope, intercept} of scale) {
+    const size = Math.max(low, Math.min(high, intercept + slope * width));
+    sample.querySelector('p').style.fontSize = size + 'px';
+    sample.querySelector('small span').textContent = Number(size.toFixed(2)) + ' px';
+  }
+}
+
+function update() {
+  const [start, end, baseStart, baseEnd, ratioStart, ratioEnd] = fields.map(field => field.valueAsNumber);
+  const badField = fields.find(field => !field.validity.valid);
+  const badInterval = !badField && end <= start;
+  const message = badField
+    ? 'Check ' + badField.getAttribute('aria-label').toLowerCase() + ' (' + badField.min + '–' + badField.max + ').'
+    : badInterval ? 'Maximum viewport width must be greater than minimum viewport width.' : '';
+  for (const field of fields) {
+    const invalid = field === badField || (badInterval && (field === minWidth || field === maxWidth));
+    if (invalid) {
+      field.setAttribute('aria-invalid', 'true');
+      field.setAttribute('aria-describedby', error.id);
+    } else {
+      field.removeAttribute('aria-invalid');
+      field.removeAttribute('aria-describedby');
+    }
+  }
+  error.hidden = !message;
+  error.textContent = message;
+  byId('paused').hidden = !message;
+  slider.disabled = copy.disabled = Boolean(message);
+  status.textContent = defaultStatus;
+  if (message) {
+    output.value = '';
+    return;
+  }
+  scale = levels.map(level => {
+    const first = baseStart * ratioStart ** level.power;
+    const last = baseEnd * ratioEnd ** level.power;
+    const slope = (last - first) / (end - start);
+    return {...level, low: Math.min(first, last), high: Math.max(first, last), slope, intercept: first - slope * start};
+  });
+  const rules = scale.map(({name, low, high, slope, intercept}) => {
+    const operator = slope < 0 ? ' - ' : ' + ';
+    return '  --font-' + name + ': clamp(' + decimal(low / rootSize) + 'rem, ' +
+      decimal(intercept / rootSize) + 'rem' + operator + decimal(Math.abs(slope) * 100) +
+      'vw, ' + decimal(high / rootSize) + 'rem);';
+  });
+  output.value = [':root {', ...rules, '}'].join('\n');
+  const current = slider.valueAsNumber;
+  slider.min = start;
+  slider.max = end;
+  slider.value = Math.max(start, Math.min(end, current));
+  byId('lower').textContent = start + ' px';
+  byId('upper').textContent = end + ' px';
+  renderPreview();
+}
+
+form.addEventListener('submit', event => event.preventDefault());
+form.addEventListener('input', update);
+form.addEventListener('reset', () => setTimeout(() => {
+  slider.min = 320;
+  slider.max = 1440;
+  slider.value = 880;
+  update();
+}, 0));
+slider.addEventListener('input', renderPreview);
+copy.addEventListener('click', async () => {
+  const value = output.value;
+  try {
+    await navigator.clipboard.writeText(value);
+  } catch {
+    output.focus();
+    output.select();
+    let copied = false;
+    try {
+      copied = document.execCommand('copy');
+    } catch {}
+    if (!copied) {
+      status.textContent = 'CSS selected. Press Ctrl+C or ⌘C to copy.';
+      return;
+    }
+    copy.focus();
+  }
+  status.textContent = 'Copied all five CSS variables.';
+});
+update();
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/image-print-size/"><span class="ghub-tag">Tools</span><span>图片像素与打印尺寸计算器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/sql-placeholder-converter/"><span class="ghub-tag">Tools</span><span>SQL 参数占位符转换器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/sprite-animation-timing-calculator/"><span class="ghub-tag">Tools</span><span>Sprite帧动画时长计算器</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>
