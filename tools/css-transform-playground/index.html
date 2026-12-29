@@ -1,0 +1,361 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<link rel="icon" href="data:,">
+<title>CSS Transform Playground | Visualize Transform Order and Origin</title>
+<meta name="description" content="Experiment with CSS translate, rotate, scale, and skew. Reorder transforms, set transform-origin, compare the original and transformed shapes live, and copy the CSS.">
+<style>
+:root{font-family:system-ui,sans-serif;color:#182b25;background:#f6f7f2;--line:#dce3da;--green:#196449;--muted:#53665d;--mono:ui-monospace,SFMono-Regular,Consolas,monospace}
+*{box-sizing:border-box}
+body{margin:0}
+button,input,select{font:inherit}
+button{cursor:pointer}
+button:disabled{opacity:.38;cursor:default}
+:focus-visible{outline:3px solid #288b68;outline-offset:3px}
+.shell{width:min(1240px,calc(100% - 64px));margin:auto}
+header{border-bottom:1px solid var(--line);background:#fcfdf9}
+.brand{display:flex;align-items:center;gap:11px;min-height:65px;font-weight:750;letter-spacing:-.025em}
+.mark{display:grid;place-items:center;width:33px;height:33px;border-radius:9px;background:#174d3c;color:#d9f4df;font:700 19px var(--mono)}
+.hero{padding:46px 0 31px}
+h1,h2,p{margin:0}
+h1{font-size:clamp(2.2rem,5.5vw,4.15rem);font-weight:760;line-height:1.04;letter-spacing:-.075em}
+.hero p{margin-top:15px;color:var(--muted);font-size:1.04rem;line-height:1.55}
+.workspace{display:grid;grid-template-columns:minmax(0,1.58fr) minmax(0,1fr);gap:20px;align-items:stretch}
+.panel{background:#fff;border:1px solid var(--line);border-radius:17px;overflow:hidden;box-shadow:0 3px 9px #21342808}
+.bar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:17px 20px;border-bottom:1px solid var(--line)}
+h2{font-size:1rem;letter-spacing:-.025em}
+.legend{display:flex;gap:12px;flex-wrap:wrap;color:var(--muted);font-size:.75rem}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.dot{width:10px;height:10px;border-radius:3px;display:inline-block;background:#a5ddba;border:1px solid #287c59}
+.dot.original{background:transparent;border:1px dashed #697d72}
+.stage{height:355px;position:relative;overflow:hidden;background-color:#f2f8f1;background-image:linear-gradient(#dce9df 1px,transparent 1px),linear-gradient(90deg,#dce9df 1px,transparent 1px);background-size:24px 24px;background-position:center}
+.axis{position:absolute;background:#b9cfc0;pointer-events:none}
+.axis-x{height:1px;left:0;right:0;top:50%}
+.axis-y{width:1px;top:0;bottom:0;left:50%}
+.axis-label{position:absolute;color:#456455;font:11px var(--mono)}
+.x{right:9px;top:calc(50% + 7px)}
+.y{bottom:8px;left:calc(50% + 7px)}
+.shape{position:absolute;width:120px;height:84px;left:calc(50% - 60px);top:calc(50% - 42px);border-radius:10px}
+.outline{border:2px dashed #687e73;z-index:2;pointer-events:none}
+.result{display:grid;place-items:center;border:2px solid #216a4e;background:#92d6abbb;color:#154f3b;font:700 25px var(--mono)}
+.result::before{content:"";position:absolute;left:8px;top:8px;width:6px;height:6px;border-radius:50%;background:currentColor}
+.pivot{position:absolute;z-index:3;width:11px;height:11px;border:2px solid white;border-radius:50%;background:#1c5542;box-shadow:0 0 0 1px #1c5542;transform:translate(-50%,-50%);pointer-events:none}
+.presets{padding:15px 20px 17px}
+.caption,.hint{color:var(--muted);font-size:.8rem;line-height:1.45}
+.presets .caption{margin-bottom:9px}
+.actions{display:flex;flex-wrap:wrap;gap:7px}
+.btn,select{border:1px solid #d4dfd6;border-radius:8px;background:#fff;color:#253e34;padding:7px 10px;font-size:.79rem;font-weight:650;min-height:35px}
+.btn:hover:not(:disabled){background:#edf5ee}
+.btn[aria-pressed=true]{background:#dff0e4;color:#14543b;border-color:#a9ceb5}
+.settings{padding:16px 17px}
+.hint{margin:0 0 12px}
+.stack{list-style:none;padding:0;margin:0;display:grid;gap:8px}
+.step{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:9px;padding:10px;border:1px solid var(--line);border-radius:10px;background:#f8faf6}
+.step-title{display:flex;align-items:center;gap:7px;font:700 .83rem var(--mono)}
+.number{display:grid;place-items:center;min-width:23px;height:23px;border-radius:6px;background:#e5eee5;color:#36594a;font-size:.72rem}
+.step-actions{display:flex;gap:3px}
+.icon{width:32px;height:32px;padding:0;font-size:1rem}
+.fields{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px}
+.field{flex:1 1 80px;min-width:0}
+.field label{display:block;font-size:.73rem;color:var(--muted);margin:0 0 4px}
+.field input{width:100%;min-width:0;border:1px solid #d4dfd6;border-radius:7px;background:#fff;color:#243e34;padding:7px 8px;font: .82rem var(--mono)}
+.add{display:flex;gap:7px;margin:12px 0 15px}
+.add select{flex:1;min-width:0}
+.primary{background:#1b5c43;color:white;border-color:#1b5c43}
+.primary:hover:not(:disabled){background:#134731}
+.origin{border:0;border-top:1px solid var(--line);margin:0;padding:13px 0 0;min-width:0}
+.origin legend{float:left;width:100%;font-size:.85rem;font-weight:750;margin-bottom:8px}
+.output{margin:19px 0 34px;background:#182e26;color:#e5f5e9;border-color:#182e26}
+.output .bar{border-color:#365145}
+.output .btn{background:#d9efdf;color:#143f30;border-color:#d9efdf}
+pre{padding:0 20px;margin:16px 0 20px;white-space:pre-wrap;overflow-wrap:anywhere;font: .83rem/1.65 var(--mono);color:#bce7c9;user-select:all}
+.status{font-size:.78rem;color:#d6eee0}
+.empty{padding:10px;color:var(--muted);font-size:.85rem}
+@media(max-width:850px){.workspace{grid-template-columns:1fr}.stage{height:315px}}
+@media(max-width:480px){.shell{width:calc(100% - 24px)}.hero{padding:32px 0 23px}.hero p{font-size:.93rem}.bar,.presets{padding-inline:12px}.settings{padding-inline:11px}.stage{height:275px}.legend{gap:8px}.output .bar{flex-wrap:wrap}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/css-transform-playground/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="CSS Transform Playground | Visualize Transform Order and Origin">
+<meta property="og:description" content="Experiment with CSS translate, rotate, scale, and skew. Reorder transforms, set transform-origin, compare the original and transformed shapes live, and copy…">
+<meta property="og:url" content="https://yyh12366.github.io/tools/css-transform-playground/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="CSS Transform Playground | Visualize Transform Order and Origin">
+<meta name="twitter:description" content="Experiment with CSS translate, rotate, scale, and skew. Reorder transforms, set transform-origin, compare the original and transformed shapes live, and copy…">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<header><div class="shell brand"><span class="mark" aria-hidden="true">↱</span> CSS Transform Studio</div></header>
+<main class="shell">
+  <div class="hero">
+    <h1>CSS Transform Playground</h1>
+    <p>Reorder transforms and see how each change moves, rotates, or distorts the shape.</p>
+  </div>
+  <div class="workspace">
+    <section class="panel" aria-labelledby="preview-title">
+      <div class="bar">
+        <h2 id="preview-title">Live preview</h2>
+        <div class="legend"><span><i class="dot original"></i>Original</span><span><i class="dot"></i>Transformed</span></div>
+      </div>
+      <div class="stage" role="img" aria-label="Transformed shape overlaid on its original outline. Positive X points right and positive Y points down. The dot marks the transform origin.">
+        <div class="axis axis-x"></div><div class="axis axis-y"></div>
+        <span class="axis-label x">+X →</span><span class="axis-label y">+Y ↓</span>
+        <div class="shape result" id="result" aria-hidden="true">↗</div>
+        <div class="shape outline"></div><div class="pivot" id="pivot"></div>
+      </div>
+      <div class="presets">
+        <p class="caption">Order demo · Same values, different positions.</p>
+        <div class="actions">
+          <button class="btn" type="button" data-demo="translate" aria-pressed="true">Translate → Rotate</button>
+          <button class="btn" type="button" data-demo="rotate" aria-pressed="false">Rotate → Translate</button>
+        </div>
+      </div>
+    </section>
+    <section class="panel" aria-labelledby="stack-title">
+      <div class="bar"><h2 id="stack-title">Transform stack</h2></div>
+      <div class="settings">
+        <p class="hint">Rows follow CSS order. The last function acts on the shape first. Use ↑ and ↓ buttons to reorder.</p>
+        <ol class="stack" id="stack"></ol>
+        <div class="add">
+          <select id="kind" aria-label="Transform to add">
+            <option value="translate">Translate</option><option value="rotate">Rotate</option>
+            <option value="scale">Scale</option><option value="skew">Skew</option>
+          </select>
+          <button class="btn primary" id="add" type="button">+ Add transform</button>
+        </div>
+        <fieldset class="origin">
+          <legend>Transform origin</legend>
+          <div class="fields">
+            <div class="field"><label for="origin-x">X (%)</label><input id="origin-x" type="number" step="any" value="50"></div>
+            <div class="field"><label for="origin-y">Y (%)</label><input id="origin-y" type="number" step="any" value="50"></div>
+          </div>
+        </fieldset>
+      </div>
+    </section>
+  </div>
+  <section class="panel output" aria-labelledby="css-title">
+    <div class="bar"><h2 id="css-title">Generated CSS</h2><div class="actions"><span class="status" id="copy-status" role="status"></span><button class="btn" id="copy" type="button">Copy CSS</button></div></div>
+    <pre id="css" tabindex="0"></pre>
+  </section>
+  <div id="sort-status" role="status" style="position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)"></div>
+</main>
+<script>
+'use strict';
+
+const definitions = {
+  translate: { labels: ['X (px)', 'Y (px)'], units: ['px', 'px'], defaults: [60, 0] },
+  rotate: { labels: ['Angle (deg)'], units: ['deg'], defaults: [30] },
+  scale: { labels: ['X factor', 'Y factor'], units: ['', ''], defaults: [1.2, 1.2] },
+  skew: { labels: ['X angle (deg)', 'Y angle (deg)'], units: ['deg', 'deg'], defaults: [20, 0] }
+};
+const byId = id => document.getElementById(id);
+const stack = byId('stack');
+const output = byId('css');
+const result = byId('result');
+const pivot = byId('pivot');
+const origin = [byId('origin-x'), byId('origin-y')];
+const demoButtons = document.querySelectorAll('[data-demo]');
+let nextId = 0;
+let steps = [];
+
+function makeStep(type) {
+  return { id: ++nextId, type, values: [...definitions[type].defaults] };
+}
+
+function demo(order) {
+  const translation = makeStep('translate');
+  translation.values[0] = 72;
+  const rotation = makeStep('rotate');
+  rotation.values[0] = 45;
+  steps = order === 'translate' ? [translation, rotation] : [rotation, translation];
+  origin.forEach(input => { input.value = 50; });
+  render();
+}
+
+function update() {
+  const functions = steps.map(({ type, values }) =>
+    type + '(' + values.map((value, index) => value + definitions[type].units[index]).join(', ') + ')'
+  );
+  const transform = functions.join(' ') || 'none';
+  const [x, y] = origin.map(input => Number.isFinite(input.valueAsNumber) ? input.valueAsNumber : 50);
+  const anchor = x + '% ' + y + '%';
+  result.style.transform = transform;
+  result.style.transformOrigin = anchor;
+  pivot.style.left = 'calc(50% - 60px + ' + (x * 1.2) + 'px)';
+  pivot.style.top = 'calc(50% - 42px + ' + (y * .84) + 'px)';
+  output.textContent = 'transform: ' + transform + ';\ntransform-origin: ' + anchor + ';';
+  byId('copy-status').textContent = '';
+  const isExample = functions.length === 2 && x === 50 && y === 50 &&
+    functions.includes('translate(72px, 0px)') && functions.includes('rotate(45deg)');
+  demoButtons.forEach(button => {
+    button.setAttribute('aria-pressed', String(isExample && steps[0].type === button.dataset.demo));
+  });
+}
+
+function field(step, labelText, index) {
+  const wrapper = document.createElement('div');
+  wrapper.className = 'field';
+  const label = document.createElement('label');
+  const input = document.createElement('input');
+  input.id = 'value-' + step.id + '-' + index;
+  input.type = 'number';
+  input.step = 'any';
+  input.value = step.values[index];
+  label.htmlFor = input.id;
+  label.textContent = labelText;
+  input.addEventListener('input', () => {
+    if (Number.isFinite(input.valueAsNumber)) {
+      step.values[index] = input.valueAsNumber;
+      update();
+    }
+  });
+  input.addEventListener('blur', () => { input.value = step.values[index]; });
+  wrapper.append(label, input);
+  return wrapper;
+}
+
+function action(symbol, label, disabled, run) {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = 'btn icon';
+  button.textContent = symbol;
+  button.setAttribute('aria-label', label);
+  button.title = label;
+  button.disabled = disabled;
+  button.addEventListener('click', run);
+  return button;
+}
+
+function move(index, delta) {
+  const step = steps[index];
+  const destination = index + delta;
+  [steps[index], steps[destination]] = [steps[destination], steps[index]];
+  render();
+  const buttons = stack.children[destination].querySelectorAll('button');
+  const preferred = delta < 0 ? 0 : 1;
+  (buttons[preferred].disabled ? buttons[1 - preferred] : buttons[preferred]).focus();
+  byId('sort-status').textContent = step.type + ' moved to position ' + (destination + 1) + '.';
+}
+
+function render() {
+  stack.replaceChildren();
+  const add = byId('add');
+  steps.forEach((step, index) => {
+    const row = document.createElement('li');
+    row.className = 'step';
+    const title = document.createElement('div');
+    title.className = 'step-title';
+    const number = document.createElement('span');
+    number.className = 'number';
+    number.textContent = index + 1;
+    title.append(number, step.type);
+    const buttons = document.createElement('div');
+    const identity = step.type + ' at position ' + (index + 1);
+    buttons.className = 'step-actions';
+    buttons.append(
+      action('↑', 'Move ' + identity + ' up', index === 0, () => move(index, -1)),
+      action('↓', 'Move ' + identity + ' down', index === steps.length - 1, () => move(index, 1)),
+      action('×', 'Remove ' + identity, false, () => {
+        steps.splice(index, 1);
+        render();
+        const nearby = stack.children[Math.min(index, steps.length - 1)];
+        (nearby ? nearby.querySelector('button:last-child') : add).focus();
+      })
+    );
+    const fields = document.createElement('div');
+    fields.className = 'fields';
+    definitions[step.type].labels.forEach((label, i) => fields.append(field(step, label, i)));
+    row.append(title, buttons, fields);
+    stack.append(row);
+  });
+  if (!steps.length) {
+    const empty = document.createElement('li');
+    empty.className = 'empty';
+    empty.textContent = 'Add a transform to change the shape.';
+    stack.append(empty);
+  }
+  update();
+}
+
+function selectCss() {
+  const range = document.createRange();
+  range.selectNodeContents(output);
+  const selection = window.getSelection();
+  output.focus();
+  selection.removeAllRanges();
+  selection.addRange(range);
+}
+
+byId('copy').addEventListener('click', async () => {
+  const status = byId('copy-status');
+  try {
+    await navigator.clipboard.writeText(output.textContent);
+    status.textContent = 'Copied';
+  } catch {
+    selectCss();
+    let copied = false;
+    try { copied = document.execCommand('copy'); } catch { /* Keep the CSS selected. */ }
+    status.textContent = copied ? 'Copied' : 'Selected. Use your device’s copy command.';
+  }
+});
+byId('add').addEventListener('click', () => {
+  const step = makeStep(byId('kind').value);
+  steps.push(step);
+  render();
+  byId('value-' + step.id + '-0').focus();
+});
+origin.forEach(input => {
+  input.addEventListener('input', update);
+  input.addEventListener('blur', () => {
+    if (!Number.isFinite(input.valueAsNumber)) input.value = 50;
+    update();
+  });
+});
+demoButtons.forEach(button => button.addEventListener('click', () => demo(button.dataset.demo)));
+demo('translate');
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/hono-route-match-playground/"><span class="ghub-tag">Tools</span><span>Hono 路由匹配与路径参数演练器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/compound-interest-calculator/"><span class="ghub-tag">Tools</span><span>定投复利与本金收益计算器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/mysql-explain-visualizer/"><span class="ghub-tag">Tools</span><span>MySQL EXPLAIN 执行计划可视化工具</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>
