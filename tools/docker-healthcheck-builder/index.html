@@ -1,0 +1,235 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Docker HEALTHCHECK Generator — Dockerfile &amp; Compose</title>
+<meta name="description" content="Generate and copy Dockerfile HEALTHCHECK instructions and Docker Compose healthcheck YAML. Configure exec or shell probes, intervals, timeouts, retries, and start periods entirely offline.">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<link rel="icon" href="data:,">
+<style>
+:root{color-scheme:light;--ink:#17251f;--muted:#53645c;--line:#dce3dd;--accent:#c9f574;--paper:#f4f6ef;font-family:system-ui,-apple-system,sans-serif;color:var(--ink);background:var(--paper)}
+*{box-sizing:border-box}body{margin:0}button,input,textarea{font:inherit}button{cursor:pointer}button:focus-visible,input:focus-visible,textarea:focus-visible,summary:focus-visible{outline:3px solid #47812f;outline-offset:3px}
+.wrap{width:min(1140px,calc(100% - 48px));margin:auto}.top{border-bottom:1px solid var(--line);background:#fbfcf8}.top .wrap{height:68px;display:flex;align-items:center;justify-content:space-between;gap:12px}.brand{display:flex;align-items:center;gap:10px;font-weight:750}.mark{display:grid;place-items:center;width:34px;height:34px;border-radius:9px;background:var(--ink);color:var(--accent);font:700 17px monospace}.offline{font-size:.79rem;color:#355341;display:flex;align-items:center;gap:7px}.offline::before{content:"";width:7px;height:7px;border-radius:50%;background:#4b864f}
+.hero{padding:48px 0 32px}.hero h1{font-size:clamp(2.15rem,5vw,4rem);letter-spacing:-.065em;line-height:1.04;margin:0 0 14px}.hero p{margin:0;color:var(--muted);font-size:1.04rem;line-height:1.6;max-width:620px}
+.grid{display:grid;grid-template-columns:1.04fr 1fr;gap:20px;align-items:start}.panel{min-width:0;border:1px solid var(--line);border-radius:17px;background:#fff;box-shadow:0 3px 10px #182a1d08}.config{padding:24px}.heading{display:flex;align-items:center;gap:10px;margin-bottom:20px}.heading h2{font-size:1.15rem;margin:0;letter-spacing:-.025em}.glyph{display:grid;place-items:center;width:29px;height:29px;border-radius:8px;background:#edf4df;color:#304a2d;font:700 15px monospace}
+fieldset{border:0;padding:0;margin:0;min-width:0}legend,label{font-size:.86rem;font-weight:700}legend{margin-bottom:8px}.modes{display:flex;gap:4px;background:#edf1ea;padding:4px;border-radius:10px;margin-bottom:17px}.modes label{flex:1;text-align:center;cursor:pointer;position:relative}.modes input{position:absolute;opacity:0}.modes span{display:block;padding:8px 4px;border-radius:7px;color:var(--muted)}.modes input:checked+span{background:#fff;color:var(--ink);box-shadow:0 1px 4px #182a1d1a}.modes input:focus-visible+span{outline:3px solid #47812f}
+textarea,input[type=text]{width:100%;border:1px solid #cfd9d0;background:#fbfcfa;color:var(--ink);border-radius:8px;padding:9px 11px;margin-top:6px;font: .85rem/1.5 ui-monospace,monospace}textarea{display:block;resize:vertical;min-height:78px}.hint{color:var(--muted);font-size:.78rem;line-height:1.45;margin:6px 0 0}.timing{display:grid;grid-template-columns:1fr 1fr;gap:13px 12px;margin-top:19px}.timing label{display:block}.toggle{display:flex;align-items:center;gap:8px;cursor:pointer}.toggle input{width:16px;height:16px;accent-color:#305d33;margin:0}.controls{margin-top:17px;border-top:1px solid var(--line);padding-top:15px}.error{color:#a01829;font-size:.82rem;margin:12px 0 0}.settings:disabled{opacity:.52}
+.results{background:#172720;color:#eff7ed;border-color:#172720;padding:24px}.results .glyph{background:#304538;color:#c9f574}.results .heading{margin-bottom:17px}.snippet{border:1px solid #3b4d42;border-radius:10px;overflow:hidden;margin-bottom:13px}.snippet header{display:flex;align-items:center;justify-content:space-between;gap:8px;background:#24362d;padding:8px 10px 8px 13px}.snippet h3{font-size:.84rem;margin:0}.copy{border:1px solid #566b59;border-radius:6px;padding:5px 10px;color:#e9f6dd;background:#304538;font-size:.76rem;font-weight:700}.copy:hover{background:var(--accent);color:var(--ink)}.copy:disabled{opacity:.45;cursor:default}pre{margin:0;padding:13px;color:#d5f5aa;background:#101d17;font: .83rem/1.6 ui-monospace,monospace;white-space:pre-wrap;overflow-wrap:anywhere;min-height:65px}.status{margin:6px 0 0;min-height:1.3em;color:#c0d4c4;font-size:.77rem}
+details{margin:18px 0 30px;border:1px solid var(--line);border-radius:12px;background:#fbfcf8;padding:13px 16px;font-size:.88rem;line-height:1.6}summary{cursor:pointer;font-weight:700}details p{margin:8px 0 0;color:var(--muted)}code{font-family:ui-monospace,monospace}
+@media(max-width:790px){.grid{grid-template-columns:1fr}.hero{padding:34px 0 24px}}@media(max-width:430px){.wrap{width:calc(100% - 28px)}.config,.results{padding:16px}.top .wrap{height:56px}.hero p{font-size:.94rem}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/docker-healthcheck-builder/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="Docker HEALTHCHECK Generator — Dockerfile &amp; Compose">
+<meta property="og:description" content="Generate and copy Dockerfile HEALTHCHECK instructions and Docker Compose healthcheck YAML. Configure exec or shell probes, intervals, timeouts, retries, and…">
+<meta property="og:url" content="https://yyh12366.github.io/tools/docker-healthcheck-builder/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="Docker HEALTHCHECK Generator — Dockerfile &amp; Compose">
+<meta name="twitter:description" content="Generate and copy Dockerfile HEALTHCHECK instructions and Docker Compose healthcheck YAML. Configure exec or shell probes, intervals, timeouts, retries, and…">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<header class="top"><div class="wrap"><div class="brand"><span class="mark" aria-hidden="true">&gt;_</span> Docker Tools</div><span class="offline">Works offline</span></div></header>
+<main class="wrap">
+<section class="hero"><h1>Docker HEALTHCHECK Generator</h1><p>Configure a container probe and copy ready-to-paste Dockerfile and Docker Compose snippets.</p></section>
+<div class="grid">
+<section class="panel config" aria-labelledby="config-title">
+<div class="heading"><span class="glyph" aria-hidden="true">≡</span><h2 id="config-title">Probe configuration</h2></div>
+<fieldset class="settings" id="settings" aria-labelledby="config-title">
+<fieldset><legend>Command mode</legend><div class="modes">
+<label><input type="radio" name="mode" value="exec" checked><span>Exec array</span></label>
+<label><input type="radio" name="mode" value="shell"><span>Shell command</span></label>
+</div></fieldset>
+<label for="command">Probe command</label>
+<textarea id="command" rows="2" spellcheck="false" aria-describedby="command-hint">["curl", "-fsS", "http://localhost:8080/health"]</textarea>
+<p class="hint" id="command-hint">Enter a JSON array with one string per argument.</p>
+<div class="timing">
+<label>Interval<input id="interval" type="text" value="30s" spellcheck="false" aria-describedby="duration-hint"></label>
+<label>Timeout<input id="timeout" type="text" value="5s" spellcheck="false" aria-describedby="duration-hint"></label>
+<label>Retries<input id="retries" type="text" value="3" inputmode="numeric"></label>
+<label>Start period<input id="start" type="text" value="10s" spellcheck="false" aria-describedby="duration-hint"></label>
+</div>
+<p class="hint" id="duration-hint">Durations use h, m, s, ms, us, µs, μs or ns. Examples: 1m30s, 250ms.</p>
+</fieldset>
+<div class="controls"><label class="toggle"><input id="disable" type="checkbox"> Disable healthcheck</label></div>
+<p class="error" id="error" role="status" hidden></p>
+</section>
+<section class="panel results" aria-labelledby="output-title">
+<div class="heading"><span class="glyph" aria-hidden="true">&gt;_</span><h2 id="output-title">Generated configuration</h2></div>
+<div class="snippet"><header><h3>Dockerfile</h3><button class="copy" type="button" data-copy="docker" aria-label="Copy Dockerfile">Copy</button></header><pre tabindex="0"><code id="docker"></code></pre></div>
+<div class="snippet"><header><h3>Docker Compose</h3><button class="copy" type="button" data-copy="compose" aria-label="Copy Docker Compose">Copy</button></header><pre tabindex="0"><code id="compose"></code></pre></div>
+<p class="status" id="status" role="status">Paste Compose YAML inside your service.</p>
+</section>
+</div>
+<details><summary>Where does the probe run?</summary><p>Docker runs the probe inside the container. The executable must be available there, and <code>localhost</code> refers to the container. Exec mode passes arguments directly. Shell mode uses the image shell for Dockerfile probes and the container’s default shell for Compose probes.</p></details>
+</main>
+<script>
+'use strict';
+const byId = id => document.getElementById(id);
+const command = byId('command');
+const copyButtons = document.querySelectorAll('[data-copy]');
+const units = {h:3600000000000n,m:60000000000n,s:1000000000n,ms:1000000n,us:1000n,'µs':1000n,'μs':1000n,ns:1n};
+const defaultStatus = 'Paste Compose YAML inside your service.';
+const commands = {exec: command.value, shell: 'curl -fsS http://localhost:8080/health || exit 1'};
+let mode = 'exec';
+let revision = 0;
+
+function duration(id, label, allowZero) {
+  const value = byId(id).value.trim();
+  const parts = /((?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+))(ms|us|µs|μs|ns|h|m|s)/gy;
+  let match;
+  let consumed = 0;
+  let total = 0n;
+  while (value.length <= 128 && (match = parts.exec(value))) {
+    const [whole, fraction = ''] = match[1].split('.');
+    total += BigInt((whole || '0') + fraction) * units[match[2]] / (10n ** BigInt(fraction.length));
+    consumed = parts.lastIndex;
+  }
+  if (!value || consumed !== value.length || total > 9223372036854775807n || (!allowZero && total === 0n)) {
+    throw new Error(label + (allowZero ? ' must be a valid duration, such as 0s or 10s.' : ' must be a positive duration, such as 5s.'));
+  }
+  return value;
+}
+
+function probe() {
+  const value = command.value.trim();
+  if (!value) throw new Error('Enter a probe command.');
+  if (mode === 'shell') {
+    if (/[\x00-\x1f\x7f]/.test(value) || value.endsWith('\\')) {
+      throw new Error('Use a single-line shell command without control characters or a trailing backslash.');
+    }
+    const dockerCommand = value.startsWith('[') ? ':; ' + value : value;
+    return [dockerCommand, ['CMD-SHELL', value]];
+  }
+  let args;
+  try { args = JSON.parse(value); } catch { throw new Error('Enter a valid JSON array, using double quotes for each argument.'); }
+  if (!Array.isArray(args) || !args.length || args.some(arg => typeof arg !== 'string' || /[\0\uD800-\uDFFF]/u.test(arg)) || !args[0].trim()) {
+    throw new Error('Enter a nonblank executable followed by string arguments without NUL characters or unpaired Unicode surrogates.');
+  }
+  return [JSON.stringify(args), ['CMD', ...args]];
+}
+
+function generate() {
+  const [dockerCommand, test] = probe();
+  const interval = duration('interval', 'Interval', false);
+  const timeout = duration('timeout', 'Timeout', false);
+  const start = duration('start', 'Start period', true);
+  const retries = byId('retries').value.trim().replace(/^0+(?=\d)/, '');
+  if (!/^[0-9]+$/.test(retries) || Number(retries) < 1 || Number(retries) > 2147483647) {
+    throw new Error('Retries must be a whole number from 1 to 2147483647.');
+  }
+  const yamlTest = test.map(arg => JSON.stringify(arg.replaceAll('$', () => '$$')).replace(/[\x7f-\x9f\u2028\u2029]/g,
+    char => '\\u' + char.charCodeAt(0).toString(16).padStart(4, '0'))).join(', ');
+  return [
+    'HEALTHCHECK --interval=' + interval + ' --timeout=' + timeout + ' --retries=' + retries + ' --start-period=' + start + ' CMD ' + dockerCommand,
+    ['healthcheck:', '  test: [' + yamlTest + ']', '  interval: "' + interval + '"', '  timeout: "' + timeout + '"', '  retries: ' + retries, '  start_period: "' + start + '"'].join('\n')
+  ];
+}
+
+function render() {
+  revision++;
+  const disabled = byId('disable').checked;
+  byId('settings').disabled = disabled;
+  byId('status').textContent = defaultStatus;
+  let output;
+  let error = '';
+  try {
+    output = disabled ? ['HEALTHCHECK NONE', 'healthcheck:\n  disable: true'] : generate();
+  } catch (problem) {
+    error = problem.message;
+    output = ['Fix the input to generate a snippet.', 'Fix the input to generate a snippet.'];
+  }
+  byId('error').hidden = !error;
+  byId('error').textContent = error;
+  ['docker', 'compose'].forEach((id, index) => { byId(id).textContent = output[index]; });
+  copyButtons.forEach(button => { button.disabled = Boolean(error); });
+}
+
+function legacyCopy(value) {
+  const field = document.createElement('textarea');
+  field.value = value;
+  field.readOnly = true;
+  field.style.cssText = 'position:fixed;inset:0 auto auto -9999px';
+  document.body.append(field);
+  field.select();
+  try { return document.execCommand('copy'); } finally { field.remove(); }
+}
+
+copyButtons.forEach(button => button.addEventListener('click', async () => {
+  const currentRevision = revision;
+  const source = byId(button.dataset.copy);
+  const value = source.textContent;
+  let copied = false;
+  try {
+    await navigator.clipboard.writeText(value);
+    copied = true;
+  } catch {
+    if (currentRevision !== revision) return;
+    try { copied = legacyCopy(value); } catch { copied = false; }
+  }
+  if (currentRevision !== revision) return;
+  if (!copied) {
+    const range = document.createRange();
+    range.selectNodeContents(source);
+    const selection = window.getSelection();
+    selection.removeAllRanges();
+    selection.addRange(range);
+  }
+  button.focus({preventScroll:true});
+  byId('status').textContent = copied ? button.getAttribute('aria-label').slice(5) + ' copied.' : 'Snippet selected. Copy it with your browser’s copy command.';
+}));
+
+document.querySelectorAll('[name=mode]').forEach(radio => radio.addEventListener('change', () => {
+  commands[mode] = command.value;
+  mode = radio.value;
+  command.value = commands[mode];
+  byId('command-hint').textContent = mode === 'exec'
+    ? 'Enter a JSON array with one string per argument.'
+    : 'Enter one shell command line. Pipes and variable expansion are handled by the container shell.';
+  render();
+}));
+document.querySelectorAll('textarea, input[type=text], #disable').forEach(input => input.addEventListener('input', render));
+render();
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/http-cookie-checker/"><span class="ghub-tag">Tools</span><span>HTTP Cookie 属性检查器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/board-cutting-calculator/"><span class="ghub-tag">Tools</span><span>板材切割排料计算器：锯缝与余料怎么算</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/ieee754-float-inspector/"><span class="ghub-tag">Tools</span><span>IEEE 754 浮点数转换器：位布局与舍入误差</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>
