@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Umask Calculator — Default File and Directory Permissions</title>
+<meta name="description" content="Calculate default Unix file and directory permissions from an octal umask. Adjust the requested modes, compare results side by side, and see which permission bits the mask removes.">
+<style>
+:root{color-scheme:dark;--bg:#10131a;--panel:#191e28;--line:#323a49;--text:#f0f2f8;--muted:#adb7ca;--mint:#adf1c8;--orange:#ffc18f;--mono:ui-monospace,SFMono-Regular,Consolas,monospace}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 85% 0%,#1c3031,transparent 35rem),var(--bg);color:var(--text);font:1rem/1.55 system-ui,sans-serif}main{max-width:1040px;margin:auto;padding:30px 24px 52px}
+header{border-bottom:1px solid var(--line);padding-bottom:16px;color:var(--mint);font:600 .86rem var(--mono)}header span{margin-right:8px}h1,h2,p{margin:0}h1{font-size:clamp(2.65rem,7vw,5.25rem);letter-spacing:-.075em;line-height:1.04;margin:35px 0 14px}h2{font-size:1.1rem;letter-spacing:-.02em}.intro{color:var(--muted);max-width:62ch;margin-bottom:27px}
+.controls,.card,.note{border:1px solid var(--line);border-radius:16px;background:var(--panel)}.controls{padding:20px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px 18px}label{display:block;font-size:.88rem;font-weight:650;margin-bottom:5px}input{width:100%;padding:9px 12px;background:var(--bg);border:1px solid #556075;border-radius:8px;color:var(--text);font:1.15rem var(--mono)}input[aria-invalid=true]{border-color:var(--orange)}:focus-visible{outline:2px solid var(--mint);outline-offset:3px}.error{color:var(--orange);font-size:.8rem;display:block}.error:empty{display:none}.examples{grid-column:1/-1;display:flex;align-items:center;gap:8px;flex-wrap:wrap;color:var(--muted);font-size:.86rem}button{cursor:pointer;color:var(--mint);border:1px solid #47645b;border-radius:6px;background:#20332e;padding:5px 11px;font: .86rem var(--mono)}button:hover{background:#2c473d}
+.results{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:16px}.card{padding:20px;min-width:0}.result{display:flex;align-items:baseline;gap:8px 16px;flex-wrap:wrap;margin:6px 0 13px;color:var(--mint);font-family:var(--mono)}.octal{font-size:2.55rem;font-weight:650;line-height:1.2}.symbolic{font-size:1rem;color:var(--text)}table{border-collapse:collapse;width:100%;font-size:.8rem;text-align:center}th,td{padding:7px 3px;border-top:1px solid var(--line)}th:first-child{text-align:left;width:32%}thead th{color:var(--muted);font-weight:550}td{font-family:var(--mono);font-weight:650;letter-spacing:.1em}.kept{color:var(--mint)}.removed{color:var(--orange)}.absent{color:var(--muted)}.legend{font-size:.78rem;color:var(--muted);margin-top:10px}.note{margin-top:16px;padding:16px 20px;color:var(--muted);font-size:.9rem}.note code{color:var(--mint)}[hidden]{display:none!important}
+@media(max-width:680px){main{padding:20px 14px 32px}.results{grid-template-columns:1fr}.controls{grid-template-columns:repeat(2,minmax(0,1fr));padding:14px}.mask-field{grid-column:1/-1}.card{padding:15px}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/unix-mode-umask/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="Umask Calculator — Default File and Directory Permissions">
+<meta property="og:description" content="Calculate default Unix file and directory permissions from an octal umask. Adjust the requested modes, compare results side by side, and see which permission…">
+<meta property="og:url" content="https://yyh12366.github.io/tools/unix-mode-umask/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="Umask Calculator — Default File and Directory Permissions">
+<meta name="twitter:description" content="Calculate default Unix file and directory permissions from an octal umask. Adjust the requested modes, compare results side by side, and see which permission…">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<main>
+<header><span aria-hidden="true">&gt;_</span> Unix permissions</header>
+<h1>Umask Calculator</h1>
+<p class="intro">Compare default file and directory permissions. Change the octal umask or the modes requested at creation to see exactly which bits are blocked.</p>
+<form class="controls" autocomplete="off" novalidate>
+<div class="mask-field"><label for="mask">Umask</label><input id="mask" inputmode="numeric" spellcheck="false" value="022" aria-describedby="mask-error"><span class="error" id="mask-error" aria-live="polite"></span></div>
+<div><label for="file">Requested file mode</label><input id="file" inputmode="numeric" spellcheck="false" value="0666" aria-describedby="file-error"><span class="error" id="file-error" aria-live="polite"></span></div>
+<div><label for="dir">Requested directory mode</label><input id="dir" inputmode="numeric" spellcheck="false" value="0777" aria-describedby="dir-error"><span class="error" id="dir-error" aria-live="polite"></span></div>
+<div class="examples">Try a umask <button type="button" data-mask="022">022</button><button type="button" data-mask="027">027</button><button type="button" data-mask="077">077</button></div>
+</form>
+<div class="results">
+<section class="card" aria-labelledby="file-title" data-result="file"><h2 id="file-title">Regular file</h2><output class="result" for="mask file"><span class="octal"></span><span class="symbolic"></span></output><div class="details"></div></section>
+<section class="card" aria-labelledby="dir-title" data-result="dir"><h2 id="dir-title">Directory</h2><output class="result" for="mask dir"><span class="octal"></span><span class="symbolic"></span></output><div class="details"></div></section>
+</div>
+<aside class="note"><p><code>effective = requested &amp; ~umask</code></p><p>Common requests are 0666 for regular files and 0777 for directories. The umask only clears bits. This calculator covers the nine read, write, and execute bits. Inherited default ACLs can change the result.</p></aside>
+<noscript><p>Enable JavaScript to run calculations in this page.</p></noscript>
+</main>
+<script>
+'use strict';
+const mask = document.getElementById('mask');
+const fields = [mask, document.getElementById('file'), document.getElementById('dir')];
+const groups = ['Owner', 'Group', 'Others'];
+const permissions = [{letter:'r', name:'Read'}, {letter:'w', name:'Write'}, {letter:'x', name:'Execute'}];
+function readMode(field) {
+  const value = field.value.trim();
+  const valid = /^(?:[0-7]{1,3}|0[0-7]{3})$/.test(value);
+  field.setAttribute('aria-invalid', String(!valid));
+  document.getElementById(field.id + '-error').textContent = valid ? '' : 'Enter 1–3 octal digits (0–7), or 4 with a leading zero.';
+  return valid ? Number.parseInt(value, 8) : null;
+}
+function bitLabel(value, bit, letter) {
+  return value & bit ? letter : '–';
+}
+function render(card, requested, umask) {
+  const octal = card.querySelector('.octal');
+  const symbolic = card.querySelector('.symbolic');
+  const details = card.querySelector('.details');
+  if (requested === null || umask === null) {
+    octal.textContent = '';
+    symbolic.textContent = 'Awaiting valid input';
+    details.replaceChildren();
+    return;
+  }
+  const effective = requested & ~umask;
+  const rows = groups.map((group, groupIndex) => {
+    const cells = permissions.map(({letter, name}, permissionIndex) => {
+      const bit = 1 << (8 - groupIndex * 3 - permissionIndex);
+      const status = effective & bit ? 'kept' : requested & bit ? 'removed' : 'absent';
+      const outcome = status === 'kept' ? letter : status === 'removed' ? '×' : '–';
+      const label = status === 'absent' ? 'not requested' : status;
+      return {html:'<td><span aria-label="Requested ' + ((requested & bit) ? name : 'off') + ', mask ' + ((umask & bit) ? 'on' : 'off') + ', ' + label + '">' +
+        bitLabel(requested, bit, letter) + ' / ' + ((umask & bit) ? '1' : '0') + ' / <span class="' + status + '">' + outcome + '</span></span></td>',
+        symbol: effective & bit ? letter : '-'};
+    });
+    return {html:'<tr><th scope="row">' + group + '</th>' + cells.map(cell => cell.html).join('') + '</tr>',
+      symbol:cells.map(cell => cell.symbol).join('')};
+  });
+  octal.textContent = effective.toString(8).padStart(4, '0');
+  symbolic.textContent = rows.map(row => row.symbol).join('');
+  details.innerHTML = '<table aria-label="Permission bit breakdown"><thead><tr><th scope="col">Who</th>' +
+    permissions.map(({name}) => '<th scope="col">' + name + '</th>').join('') +
+    '</tr></thead><tbody>' + rows.map(row => row.html).join('') +
+    '</tbody></table><p class="legend">Requested / mask bit / result · <span class="removed">× removed</span> · – absent</p>';
+}
+function update() {
+  const [umask, file, dir] = fields.map(readMode);
+  render(document.querySelector('[data-result="file"]'), file, umask);
+  render(document.querySelector('[data-result="dir"]'), dir, umask);
+}
+document.querySelector('form').addEventListener('submit', event => event.preventDefault());
+fields.forEach(field => field.addEventListener('input', update));
+document.querySelectorAll('[data-mask]').forEach(button => button.addEventListener('click', () => {
+  mask.value = button.dataset.mask;
+  update();
+}));
+update();
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/ai-5b75e4/"><span class="ghub-tag">Tools</span><span>实用工具：围绕「最前线丨AI烹饪品牌虎一科技收购纽交所上市公司旗」的交互工作台</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/ai-dev-specs-b8f4c5/"><span class="ghub-tag">Tools</span><span>实用工具：围绕「AI Dev: Specs Don&#x27;t Work」的交互工作台</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/robots-rule-simulator/"><span class="ghub-tag">Tools</span><span>robots.txt 抓取规则模拟器</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>
