@@ -1,0 +1,269 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>JavaScript 异步错误捕获演练器</title>
+<meta name="description" content="逐步演练 await、直接返回 Promise、漏写 await、链式 catch 和定时器回调，观察执行顺序与异常传播，并复制修复示例。">
+<style>
+:root{color-scheme:light;--paper:#f7f5ef;--ink:#222620;--muted:#5e665e;--line:#deded3;--green:#d8f282;--dark:#222720;--white:#fffefa}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.6 system-ui,sans-serif}button{font:inherit;cursor:pointer;color:inherit}button:focus-visible,textarea:focus-visible{outline:3px solid #527322;outline-offset:3px}button:disabled{cursor:default;opacity:.48}.wrap{width:min(1120px,calc(100% - 48px));margin:auto}.mast{border-bottom:1px solid var(--line)}.mast .wrap{min-height:66px;display:flex;align-items:center;justify-content:space-between;gap:12px}.brand{display:flex;align-items:center;gap:11px;font-weight:800}.mark{display:grid;place-items:center;width:34px;height:34px;background:var(--green);border-radius:9px;font:bold 15px ui-monospace,monospace}.minor,.eyebrow,.phase{font:700 12px/1.5 ui-monospace,monospace;letter-spacing:.07em}.minor{color:var(--muted)}.hero{padding:48px 0 32px;position:relative}.eyebrow{color:#45621e}.hero h1{font-size:clamp(30px,5.5vw,60px);line-height:1.13;letter-spacing:-.055em;margin:12px 0 14px}.hero p{color:var(--muted);margin:0}.scenarios{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 16px}.scenarios button,.secondary{border:1px solid var(--line);border-radius:8px;background:var(--white);padding:8px 13px;font-weight:650}.scenarios button[aria-pressed=true]{background:var(--green);border-color:#aabd61}.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}.card{min-width:0;border:1px solid var(--line);border-radius:15px;background:var(--white);overflow:hidden}.card-head{padding:15px 19px;display:flex;align-items:center;justify-content:space-between;gap:10px;border-bottom:1px solid var(--line)}h2{font-size:16px;margin:0}.editor{background:var(--dark);color:#eff1e8;border-color:var(--dark)}.editor .card-head{border-color:#42493e}.editor .minor{color:#bdc9b2}pre{margin:0;overflow:auto;font:13px/1.75 ui-monospace,SFMono-Regular,Consolas,monospace;tab-size:2}.source{padding:15px 0;min-height:274px}.line{display:block;padding:0 16px;min-width:max-content;border-left:3px solid transparent}.line.on{background:#384432;border-color:#cfe981}.num{display:inline-block;width:30px;color:#adbba4;user-select:none}.kw{color:#d8f282}.str{color:#ffc697}.controls{display:flex;flex-wrap:wrap;gap:8px;padding:13px 16px;border-top:1px solid #42493e}.primary{background:var(--green);color:var(--ink);border:1px solid var(--green);border-radius:8px;padding:8px 15px;font-weight:800}.editor .secondary{background:#30382e;border-color:#545e50}.trace-body{padding:14px 18px}.verdict{background:#edf2df;border-radius:9px;padding:11px 13px;font-weight:750;margin:0 0 13px}.steps{list-style:none;margin:0;padding:0}.steps li{display:grid;grid-template-columns:25px 1fr;gap:9px;padding:7px 0;border-bottom:1px solid #eeeee6}.steps li:last-child{border-bottom:0}.dot{width:23px;height:23px;border:1px solid var(--line);border-radius:50%;font:700 11px/21px ui-monospace,monospace;text-align:center}.current .dot{background:var(--green);border-color:#aabd61}.pending{color:var(--muted)}.phase{color:#4c642b;margin-right:7px}.detail{font-size:13px}.logs{margin-top:12px;background:#f4f4ed;border-radius:8px;padding:9px 12px}.logs pre{white-space:pre-wrap;overflow-wrap:anywhere}.fix{margin-top:16px}.fix-body{padding:15px 19px}.fix-body p{margin:0 0 12px;color:var(--muted)}.fix pre{background:#f2f3e9;border-radius:9px;padding:12px 14px}.copy-status{font-size:13px;color:#47611f}.copy-fallback{width:100%;min-height:120px;margin-top:10px}footer{padding:22px 0 30px;color:var(--muted);font-size:13px}@media(max-width:730px){.wrap{width:calc(100% - 28px)}.grid{grid-template-columns:1fr}.hero{padding:33px 0 23px}.source{min-height:0}.card-head{padding:12px 14px}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/js-async-error-playground/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="JavaScript 异步错误捕获演练器">
+<meta property="og:description" content="逐步演练 await、直接返回 Promise、漏写 await、链式 catch 和定时器回调，观察执行顺序与异常传播，并复制修复示例。">
+<meta property="og:url" content="https://yyh12366.github.io/tools/js-async-error-playground/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="JavaScript 异步错误捕获演练器">
+<meta name="twitter:description" content="逐步演练 await、直接返回 Promise、漏写 await、链式 catch 和定时器回调，观察执行顺序与异常传播，并复制修复示例。">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<header class="mast"><div class="wrap"><div class="brand"><span class="mark" aria-hidden="true">&gt;_</span> JavaScript 实验室</div><span class="minor">异步控制流</span></div></header>
+<main class="wrap">
+<section class="hero"><div class="eyebrow">PROMISE / TRY…CATCH</div><h1>异步错误捕获演练器</h1><p>每点一次「下一步」，观察一处执行变化，追踪错误最终由谁接住。</p></section>
+<nav class="scenarios" aria-label="异步场景" id="scenarios"></nav>
+<div class="grid">
+<section class="card editor" aria-labelledby="example-title">
+<div class="card-head"><h2 id="example-title">最小示例</h2><span class="minor">example.js</span></div>
+<pre class="source"><code id="source"></code></pre>
+<div class="controls"><button class="primary" id="next">下一步 →</button><button class="secondary" id="finish">运行到结束</button><button class="secondary" id="reset">重置</button></div>
+</section>
+<section class="card" aria-labelledby="trace-title">
+<div class="card-head"><h2 id="trace-title">执行轨迹</h2><span class="minor" id="progress"></span></div>
+<div class="trace-body"><p class="verdict" id="verdict" aria-live="polite"></p><ol class="steps" id="steps"></ol><div class="logs"><div class="minor">日志 / CONSOLE</div><pre id="logs" role="log"></pre></div></div>
+</section>
+</div>
+<section class="card fix" aria-labelledby="fix-title">
+<div class="card-head"><h2 id="fix-title">可复制的修复片段</h2><button class="secondary" id="copy">复制代码</button></div>
+<div class="fix-body"><p id="tip"></p><pre><code id="fix-code"></code></pre><span class="copy-status" id="copy-status" role="status"></span><textarea class="copy-fallback" id="copy-fallback" aria-label="手动复制代码" readonly hidden></textarea></div>
+</section>
+<footer>预设模拟 · 所有示例均为虚构 · 无需联网，页面不采集或保存输入</footer>
+</main>
+<script>
+'use strict';
+const fail = 'const fail = () => Promise.reject(new Error("演练错误"));';
+const waitFix = [
+  fail,
+  'async function run() {',
+  '  try { await fail(); }',
+  '  catch (err) { console.log("捕获:", err.message); }',
+  '}',
+  'run();'
+].join('\n');
+const caught = '捕获: 演练错误';
+const examples = [
+  {
+    label: 'await',
+    code: [fail, 'async function run() {', '  try {', '    await fail();', '  } catch (err) {', '    console.log("捕获:", err.message);', '  }', '}', 'run();'],
+    steps: [
+      [9, '同步', '调用 run，进入 try。'],
+      [4, '同步', 'fail 返回已拒绝的 Promise，await 暂停 run。'],
+      [4, '微任务', 'run 恢复执行，await 在 try 内抛出拒绝原因。'],
+      [6, '微任务', '外层 catch 捕获错误并输出日志。', caught]
+    ],
+    verdict: '能捕获 · 拒绝原因在 await 处变成抛出的异常',
+    tip: '在 try 块里等待 Promise，并在 catch 中处理拒绝。',
+    fix: waitFix
+  },
+  {
+    label: '直接返回 Promise',
+    code: [fail, 'async function run() {', '  try {', '    return fail();', '  } catch (err) {', '    console.log("内部捕获:", err.message);', '  }', '}', 'run().catch(err => console.log("调用端:", err.message));'],
+    steps: [
+      [9, '同步', '调用 run，进入 try。'],
+      [4, '同步', 'return 交出已拒绝的 Promise，退出 try。'],
+      [9, '微任务', 'run 返回的 Promise 采纳其拒绝结果。'],
+      [9, '微任务', '调用端的 .catch 处理拒绝。', '调用端: 演练错误']
+    ],
+    verdict: '不能捕获 · run 内的 try 已退出，调用端接到拒绝',
+    tip: '如果需要由 run 内的 catch 处理，在 return 前等待 Promise。',
+    fix: waitFix.replace('try { await fail(); }', 'try { return await fail(); }')
+  },
+  {
+    label: '漏写 await',
+    code: [fail, 'async function run() {', '  try {', '    fail();', '    console.log("继续执行");', '  } catch (err) {', '    console.log("捕获:", err.message);', '  }', '}', 'run();'],
+    steps: [
+      [10, '同步', '调用 run，进入 try。'],
+      [4, '同步', 'fail 返回已拒绝的 Promise，没有附加处理器。'],
+      [5, '同步', 'run 继续执行并正常完成。', '继续执行'],
+      [4, '宿主报告', '浏览器在微任务检查点检查未处理的拒绝。', '未处理的 Promise 拒绝: 演练错误（模拟）']
+    ],
+    verdict: '不能捕获 · 被丢弃的 Promise 发生了未处理的拒绝',
+    tip: '补上 await，让后续代码等到 Promise 成功再继续。',
+    fix: waitFix.replace('try { await fail(); }', 'try {\n    await fail();\n    console.log("继续执行");\n  }')
+  },
+  {
+    label: '链式 catch',
+    code: [fail, 'try {', '  fail().catch(err => console.log("链内捕获:", err.message));', '  console.log("继续执行");', '} catch (err) {', '  console.log("外层捕获:", err.message);', '}'],
+    steps: [
+      [3, '同步', 'fail 返回已拒绝的 Promise，.catch 注册拒绝处理器。'],
+      [4, '同步', '外层代码继续执行，随后离开 try。', '继续执行'],
+      [3, '微任务', '链内处理器运行，处理器正常返回后，新 Promise 兑现。', '链内捕获: 演练错误']
+    ],
+    verdict: '外层不能捕获 · 错误已由 Promise 链的 catch 处理',
+    tip: '链式 catch 本身就是一种处理方式。用 return 把处理后的 Promise 交给调用方，便于继续等待。',
+    fix: [fail, 'function run() {', '  return fail().catch(err => {', '    console.log("链内捕获:", err.message);', '  });', '}', 'run();'].join('\n')
+  },
+  {
+    label: '定时器回调',
+    code: ['try {', '  setTimeout(() => {', '    throw new Error("演练错误");', '  }, 0);', '  console.log("定时器已登记");', '} catch (err) {', '  console.log("捕获:", err.message);', '}'],
+    steps: [
+      [2, '同步', '登记定时器，回调稍后进入任务队列。'],
+      [5, '同步', '输出日志，随后离开外层 try。', '定时器已登记'],
+      [3, '定时器任务', '回调在新的调用栈中抛出异常。'],
+      [3, '宿主报告', '回调内没有 catch，浏览器报告未捕获异常。', '未捕获异常: 演练错误（模拟）']
+    ],
+    verdict: '不能捕获 · 定时器回调在之后的任务中执行',
+    tip: '把 try/catch 放进回调，包住实际抛出错误的代码。',
+    fix: ['setTimeout(() => {', '  try {', '    throw new Error("演练错误");', '  } catch (err) {', '    console.log("捕获:", err.message);', '  }', '}, 0);'].join('\n')
+  }
+];
+
+const byId = id => document.getElementById(id);
+let selected = 0;
+let cursor = 0;
+
+function resetCopy() {
+  byId('copy-status').textContent = '';
+  byId('copy-fallback').hidden = true;
+  byId('copy-fallback').value = '';
+}
+
+const buttons = examples.map((example, index) => {
+  const button = document.createElement('button');
+  button.textContent = example.label;
+  button.addEventListener('click', () => {
+    selected = index;
+    reset();
+  });
+  byId('scenarios').append(button);
+  return button;
+});
+
+function render() {
+  const example = examples[selected];
+  const done = cursor === example.steps.length;
+  buttons.forEach((button, index) => button.setAttribute('aria-pressed', index === selected));
+  byId('progress').textContent = cursor + ' / ' + example.steps.length;
+  byId('verdict').textContent = done ? example.verdict : '外层 try/catch 能捕获吗？';
+  byId('next').disabled = done;
+  byId('finish').disabled = done;
+  byId('fix-code').textContent = example.fix;
+  byId('tip').textContent = example.tip;
+  const currentLine = example.steps[cursor - 1]?.[0];
+  byId('source').replaceChildren(...example.code.map((code, index) => {
+    const line = document.createElement('span');
+    line.className = index + 1 === currentLine ? 'line on' : 'line';
+    const number = document.createElement('span');
+    number.className = 'num';
+    number.setAttribute('aria-hidden', 'true');
+    number.textContent = index + 1;
+    line.append(number);
+    for (const part of code.split(/("(?:[^"]*)"|\b(?:const|async|function|try|catch|await|return|throw|new)\b)/g)) {
+      const token = document.createElement('span');
+      if (part.startsWith('"')) token.className = 'str';
+      else if (/^(const|async|function|try|catch|await|return|throw|new)$/.test(part)) token.className = 'kw';
+      token.textContent = part;
+      line.append(token);
+    }
+    return line;
+  }));
+
+  byId('steps').replaceChildren(...example.steps.map(([, phase, detail], index) => {
+    const item = document.createElement('li');
+    const current = index === cursor - 1;
+    item.className = current ? 'current' : index >= cursor ? 'pending' : '';
+    if (current) item.setAttribute('aria-current', 'step');
+    const number = document.createElement('span');
+    number.className = 'dot';
+    number.setAttribute('aria-hidden', 'true');
+    number.textContent = index + 1;
+    const label = document.createElement('span');
+    label.className = 'phase';
+    label.textContent = phase;
+    const description = document.createElement('span');
+    description.className = 'detail';
+    description.append(label, index < cursor ? detail : '等待执行');
+    item.append(number, description);
+    return item;
+  }));
+  byId('logs').textContent = example.steps.slice(0, cursor).map(step => step[3]).filter(Boolean).join('\n') || '暂无日志';
+}
+
+function reset() {
+  cursor = 0;
+  resetCopy();
+  render();
+}
+
+byId('next').addEventListener('click', () => {
+  cursor += 1;
+  render();
+  if (byId('next').disabled) byId('reset').focus();
+});
+byId('finish').addEventListener('click', () => {
+  cursor = examples[selected].steps.length;
+  render();
+  byId('reset').focus();
+});
+byId('reset').addEventListener('click', reset);
+byId('copy').addEventListener('click', async () => {
+  const code = examples[selected].fix;
+  resetCopy();
+  try {
+    await navigator.clipboard.writeText(code);
+    if (examples[selected].fix === code) byId('copy-status').textContent = '已复制';
+  } catch {
+    if (examples[selected].fix !== code) return;
+    const field = byId('copy-fallback');
+    field.value = code;
+    field.hidden = false;
+    field.focus();
+    field.select();
+    byId('copy-status').textContent = '代码已选中，可使用系统复制。';
+  }
+});
+render();
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/react-request-race-simulator/"><span class="ghub-tag">Tools</span><span>React 请求竞态模拟器与旧响应排查表</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/indie-saas-break-even/"><span class="ghub-tag">Tools</span><span>独立开发订阅盈亏平衡计算器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/nextlevelbuilder-ui-ux-c6cf06/"><span class="ghub-tag">Tools</span><span>实用工具：围绕「nextlevelbuilder/ui-ux-p」的交互工作台</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>
