@@ -1,0 +1,253 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Conventional Commits 更新日志生成器</title>
+<meta name="description" content="将脱敏的 Conventional Commits 标题转换为 Markdown 更新日志。实时分组、识别破坏性变更、勾选收录项，支持复制和下载，完全离线运行。">
+<meta name="theme-color" content="#0d121b">
+<style>
+:root{color-scheme:dark;--bg:#0d121b;--panel:#141c28;--inset:#0e1621;--line:#2a3748;--ink:#edf4fa;--muted:#a8b8ca;--mint:#91f5cf;--amber:#ffcf8c;--mono:ui-monospace,SFMono-Regular,Consolas,monospace}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 75% 0%,#172b37 0%,transparent 46%),var(--bg);color:var(--ink);font:15px/1.6 system-ui,sans-serif}button,input,textarea{font:inherit}button{cursor:pointer}button:disabled{cursor:default;opacity:.5}button,input,textarea,a{outline-offset:4px}a{color:var(--mint)}button:focus-visible,input:focus-visible,textarea:focus-visible,a:focus-visible{outline:2px solid var(--mint)}.wrap{width:min(1180px,calc(100% - 48px));margin:auto}
+header{border-bottom:1px solid var(--line)}.nav{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:70px}.brand{display:flex;align-items:center;gap:12px;font-weight:750}.mark{display:grid;place-items:center;width:35px;height:35px;border-radius:9px;background:#203d39;color:var(--mint);font:bold 20px var(--mono)}.offline{color:var(--mint);font-size:13px;white-space:nowrap}.offline::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--mint);margin-right:8px}
+.hero{padding:47px 0 30px}.eyebrow{font:600 13px var(--mono);color:var(--mint);letter-spacing:.09em}h1{font-size:clamp(30px,5vw,58px);line-height:1.15;letter-spacing:-.04em;margin:12px 0}p{margin:0;color:var(--muted)}.grid{display:grid;grid-template-columns:1fr 1fr;gap:20px;align-items:start}.card{min-width:0;background:var(--panel);border:1px solid var(--line);border-radius:17px;overflow:hidden}.card-head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:18px 22px;border-bottom:1px solid var(--line)}h2,h3{margin:0;font-size:17px}.body{padding:20px 22px}.fields{display:grid;grid-template-columns:1fr 1fr;gap:12px}label.field{display:block;font-weight:650;min-width:0}input:not([type=checkbox]),textarea{display:block;width:100%;min-width:0;background:var(--inset);color:var(--ink);border:1px solid var(--line);border-radius:9px;padding:9px 11px;margin-top:6px}textarea{resize:vertical;font:13px/1.65 var(--mono)}.block{margin-top:17px}.hint{font-weight:400;font-size:12px;margin-top:5px}.optional{color:var(--muted);font-size:12px;font-weight:400}.button{background:#1d2939;color:var(--ink);border:1px solid #39495e;border-radius:8px;padding:6px 11px;font-size:13px;font-weight:650;white-space:nowrap}.button:hover:enabled{border-color:var(--mint)}.primary{background:var(--mint);color:#102720;border-color:var(--mint)}.actions{display:flex;flex-wrap:wrap;gap:8px}.checks{margin-top:20px;border-top:1px solid var(--line);padding-top:15px}.check-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}.count,.file{font:12px var(--mono);color:var(--muted)}.row{display:flex;align-items:flex-start;gap:8px;padding:7px 0;border-bottom:1px solid #243041;font-size:13px;overflow-wrap:anywhere}.row input{accent-color:var(--mint);margin:4px 0 0;flex:none}.row span:last-child{min-width:0}.tag{flex:none;color:var(--mint);font:11px var(--mono);background:#203830;border-radius:5px;padding:3px 6px}.warn{color:var(--amber);background:#3b3026}.preview{background:var(--inset);border:1px solid var(--line);border-radius:12px;overflow:hidden}.file{padding:10px 14px;border-bottom:1px solid var(--line)}pre{padding:4px 15px 15px;margin:10px 0 0;min-height:250px;color:#d3e3f0;font:13px/1.75 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere}.status{margin-top:10px;min-height:1.6em;font-size:13px;color:var(--mint)}footer{padding:24px 0 35px;font-size:13px;color:var(--muted)}
+@media(max-width:800px){.grid{grid-template-columns:1fr}.hero{padding-top:32px}}@media(max-width:420px){.wrap{width:calc(100% - 24px)}.body,.card-head{padding-left:13px;padding-right:13px}.fields{grid-template-columns:1fr}.brand{font-size:13px}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/conventional-changelog-builder/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="Conventional Commits 更新日志生成器">
+<meta property="og:description" content="将脱敏的 Conventional Commits 标题转换为 Markdown 更新日志。实时分组、识别破坏性变更、勾选收录项，支持复制和下载，完全离线运行。">
+<meta property="og:url" content="https://yyh12366.github.io/tools/conventional-changelog-builder/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="Conventional Commits 更新日志生成器">
+<meta name="twitter:description" content="将脱敏的 Conventional Commits 标题转换为 Markdown 更新日志。实时分组、识别破坏性变更、勾选收录项，支持复制和下载，完全离线运行。">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<header><div class="wrap nav"><div class="brand"><span class="mark" aria-hidden="true">›_</span> Changelog Builder</div><span class="offline">离线可用</span></div></header>
+<main class="wrap">
+<section class="hero" aria-labelledby="title"><div class="eyebrow">CONVENTIONAL COMMITS</div><h1 id="title">更新日志生成器</h1><p>粘贴脱敏后的提交标题，实时生成可复制、可下载的 Markdown 更新日志。</p></section>
+<div class="grid">
+<section class="card" aria-labelledby="input-title">
+<div class="card-head"><h2 id="input-title">提交与版本</h2><button class="button" id="example" type="button">填入虚构示例</button></div>
+<div class="body">
+<div class="fields"><label class="field">版本号<input id="version" type="text" placeholder="例如 1.2.0" autocomplete="off" spellcheck="false"></label><label class="field">发布日期<input id="date" type="date" autocomplete="off"></label></div>
+<label class="field block">提交标题<textarea id="commits" rows="6" placeholder="feat(canvas): 添加对齐参考线&#10;fix: 修复空白画布导出" autocomplete="off" spellcheck="false" aria-describedby="commit-hint"></textarea></label>
+<p class="hint" id="commit-hint">每行一条，支持 type(scope): 标题与 type(scope)!: 标题。其他有效类型归入「其他变更」。</p>
+<label class="field block">破坏性变更说明 <span class="optional">选填</span><textarea id="breaking" rows="2" placeholder="每行填写一条迁移或兼容性说明" autocomplete="off" spellcheck="false"></textarea></label>
+<div class="checks"><div class="check-head"><h3>收录项</h3><span class="count" id="count" aria-live="polite"></span></div><div id="items"></div></div>
+</div>
+</section>
+<section class="card" aria-labelledby="preview-title">
+<div class="card-head"><h2 id="preview-title">Markdown 预览</h2><div class="actions"><button class="button" type="button" id="download" disabled>下载 .md</button><button class="button primary" type="button" id="copy" disabled>复制 Markdown</button></div></div>
+<div class="body"><div class="preview"><div class="file">CHANGELOG.md</div><pre id="preview" tabindex="0" aria-label="生成的 Markdown"></pre></div><p class="status" id="status" role="status"></p></div>
+</section>
+</div>
+<footer>请仅输入脱敏内容。输入只保留在当前页面内存中，无网络请求与持久化存储。</footer>
+</main>
+<script>
+'use strict';
+const get = id => document.getElementById(id);
+const version = get('version');
+const date = get('date');
+const commits = get('commits');
+const breaking = get('breaking');
+const preview = get('preview');
+const status = get('status');
+const copy = get('copy');
+const download = get('download');
+const items = get('items');
+const groups = ['新增', '修复', '破坏性变更', '其他变更'];
+const typeGroups = new Map([['feat', groups[0]], ['fix', groups[1]]]);
+const choices = new Map();
+let markdown = '';
+let rows = [];
+
+function readRows() {
+  const occurrences = new Map();
+  const result = [];
+  function add(source, line, title, group, detail) {
+    const signature = JSON.stringify([source, title]);
+    const occurrence = (occurrences.get(signature) || 0) + 1;
+    occurrences.set(signature, occurrence);
+    result.push({ key: JSON.stringify([signature, occurrence]), source, line, title, group, detail });
+  }
+  commits.value.split(/\r?\n/).forEach((raw, index) => {
+    const title = raw.trim();
+    if (!title) return;
+    const match = /^([a-z][a-z0-9-]*)(?:\(([^()\s]+)\))?(!)?:[ \t]+(\S.*)$/i.exec(title);
+    if (!match) {
+      add('commit', index + 1, title, '', '');
+      return;
+    }
+    const [, type, scope, marker, subject] = match;
+    const group = marker ? groups[2] : (typeGroups.get(type.toLowerCase()) ?? groups[3]);
+    add('commit', index + 1, title, group, scope ? '(' + scope + ') ' + subject : subject);
+  });
+  breaking.value.split(/\r?\n/).forEach((raw, index) => {
+    const title = raw.trim();
+    if (title) add('manual', index + 1, title, groups[2], title);
+  });
+  return result;
+}
+
+function updateRows() {
+  rows = readRows();
+  const currentKeys = new Set(rows.map(row => row.key));
+  for (const key of choices.keys()) {
+    if (!currentKeys.has(key)) choices.delete(key);
+  }
+  const fragment = document.createDocumentFragment();
+  for (const row of rows) {
+    const element = document.createElement(row.group ? 'label' : 'div');
+    element.className = 'row';
+    if (row.group) {
+      const checkbox = document.createElement('input');
+      checkbox.type = 'checkbox';
+      checkbox.checked = choices.get(row.key) ?? true;
+      checkbox.addEventListener('change', () => {
+        choices.set(row.key, checkbox.checked);
+        render();
+      });
+      element.append(checkbox);
+    }
+    const tag = document.createElement('span');
+    tag.className = row.group ? 'tag' : 'tag warn';
+    tag.textContent = row.group || '无法识别';
+    const title = document.createElement('span');
+    title.textContent = (row.source === 'manual' ? '说明 ' : '') + 'L' + row.line + ' · ' + row.title;
+    element.append(tag, title);
+    fragment.append(element);
+  }
+  if (!rows.length) {
+    const empty = document.createElement('p');
+    empty.className = 'hint';
+    empty.textContent = '提交标题与手动说明会显示在这里。';
+    fragment.append(empty);
+  }
+  items.replaceChildren(fragment);
+}
+
+function literal(value) {
+  return value.replace(/[\\`*_{}\[\]<>#!|&~]/g, '\\$&');
+}
+
+function render() {
+  const selected = rows.filter(row => row.group && (choices.get(row.key) ?? true));
+  const invalid = rows.filter(row => !row.group).length;
+  get('count').textContent = '收录 ' + selected.length + ' 项' + (invalid ? ' · 无法识别 ' + invalid + ' 行' : '');
+  const label = version.value.trim() || '未填写版本';
+  const lines = ['## ' + literal(label) + (date.value ? ' - ' + date.value : '')];
+  for (const group of groups) {
+    const changes = selected.filter(row => row.group === group);
+    if (changes.length) lines.push('', '### ' + group, '', ...changes.map(row => '- ' + literal(row.detail)));
+  }
+  markdown = lines.join('\n') + '\n';
+  preview.textContent = selected.length ? markdown : lines[0] + '\n\n收录项目后将在此显示更新日志。';
+  copy.disabled = download.disabled = !selected.length;
+  status.textContent = '';
+}
+
+for (const field of [version, date]) field.addEventListener('input', render);
+for (const field of [commits, breaking]) field.addEventListener('input', () => {
+  updateRows();
+  render();
+});
+get('example').addEventListener('click', () => {
+  version.value = '1.2.0';
+  date.value = '2026-06-15';
+  commits.value = 'feat(canvas): 添加对齐参考线\nfix(export): 修复空白画布导出\nfeat(palette)!: 更改主题配置字段\ndocs: 补充画布快捷键说明\n遗漏提交类型的示例';
+  breaking.value = '将旧主题配置中的 colors 字段迁移到 palette。';
+  choices.clear();
+  updateRows();
+  render();
+});
+
+copy.addEventListener('click', async () => {
+  const content = markdown;
+  try {
+    await navigator.clipboard.writeText(content);
+    status.textContent = '已复制 Markdown。';
+  } catch {
+    const temporary = document.createElement('textarea');
+    temporary.value = content;
+    temporary.readOnly = true;
+    temporary.style.cssText = 'position:fixed;left:-9999px;top:0';
+    document.body.append(temporary);
+    temporary.select();
+    let copied = false;
+    try { copied = document.execCommand('copy'); } catch {}
+    temporary.remove();
+    copy.focus();
+    if (!copied) {
+      preview.focus();
+      const range = document.createRange();
+      range.selectNodeContents(preview);
+      const selection = window.getSelection();
+      selection.removeAllRanges();
+      selection.addRange(range);
+    }
+    status.textContent = copied ? '已复制 Markdown。' : '已选中预览，请使用系统复制或下载。';
+  }
+});
+
+download.addEventListener('click', () => {
+  const url = URL.createObjectURL(new Blob([markdown], { type: 'text/markdown;charset=utf-8' }));
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = 'CHANGELOG.md';
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  status.textContent = '已发起 Markdown 下载。';
+});
+
+window.addEventListener('pagehide', () => {
+  for (const field of [version, date, commits, breaking]) field.value = '';
+  choices.clear();
+  updateRows();
+  render();
+});
+updateRows();
+render();
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/sitemap-xml-checker/"><span class="ghub-tag">Tools</span><span>Sitemap XML 校验器：查重复链接与域名错误</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/project-critical-path-calculator/"><span class="ghub-tag">Tools</span><span>项目关键路径计算器：工期、浮动时间与延期影响</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/build-dependency-cycle-checker/"><span class="ghub-tag">Tools</span><span>构建依赖循环检测器：定位模块环与迁移顺序</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>

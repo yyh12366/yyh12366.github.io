@@ -1,0 +1,397 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="在浏览器内合并多份 OPML 订阅列表，按完整地址去重，预览分组、地址清理和导出结果。支持离线使用，文件仅在内存中处理。">
+<title>RSS 订阅整理台｜OPML 合并、去重与导出</title>
+<style>
+:root{color-scheme:light;--ink:#142440;--muted:#53647e;--line:#dce4ee;--blue:#234fda;--pale:#ebf1ff;--paper:#f3f6fa;font-family:system-ui,"PingFang SC","Microsoft YaHei",sans-serif;color:var(--ink);background:var(--paper)}
+*{box-sizing:border-box}body{margin:0}button,select,input{font:inherit}button,select{cursor:pointer}button:disabled{cursor:default;opacity:.48}button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #7296ff;outline-offset:3px}button{border:1px solid var(--line);border-radius:9px;padding:9px 13px;background:white;color:var(--ink);font-weight:650}button:hover:not(:disabled){border-color:var(--blue)}button.primary{background:var(--blue);color:white;border-color:var(--blue)}p{margin:0;line-height:1.65}h1,h2,h3{margin:0}svg{display:block}input[type=checkbox]{accent-color:var(--blue);width:17px;height:17px;flex:none;margin:0}header{background:#fff;border-bottom:1px solid var(--line)}.wrap{max-width:1184px;margin:auto;padding-inline:28px}.mast{height:65px;display:flex;align-items:center;justify-content:space-between;gap:12px}.brand{display:flex;align-items:center;gap:11px;font-weight:800}.brand-icon{background:var(--blue);color:white;border-radius:9px;padding:7px}.privacy{font-size:13px;color:#31583f;background:#eaf5ed;border-radius:20px;padding:5px 11px}.privacy::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:#388052;margin-right:6px}
+.hero{margin-top:26px;border-radius:20px;padding:34px 36px;background:radial-gradient(ellipse at 92% 5%,#304f99,transparent 57%),#14264b;color:white;position:relative;overflow:hidden}.hero h1{font-size:clamp(32px,5vw,50px);letter-spacing:-.045em;line-height:1.19;margin:10px 0 12px}.hero p{color:#d7e3ff;position:relative}.kicker{font:700 12px ui-monospace,monospace;color:#adc4ff;letter-spacing:.18em}.hero-art{position:absolute;right:32px;top:12px;width:235px;height:162px;color:#87aaff;opacity:.62;pointer-events:none}
+.layout{display:grid;grid-template-columns:310px minmax(0,1fr);gap:20px;margin-top:20px;align-items:start}.side{display:grid;gap:15px}.card{border:1px solid var(--line);border-radius:15px;background:#fff;box-shadow:0 3px 10px #162d5610;min-width:0}.pad{padding:18px}h2{font-size:18px;letter-spacing:-.02em}.muted{color:var(--muted);font-size:13px}.drop{margin:14px 0 10px;padding:17px 10px;text-align:center;background:#f6f8fd;border:1px dashed #a6b8d7;border-radius:11px}.drop.active{background:var(--pale);border-color:var(--blue)}.drop svg{margin:0 auto 8px;color:var(--blue)}.drop p{margin-top:7px}.actions,.toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px}.actions button,.toolbar button{font-size:13px}.source{margin-top:10px;display:grid;gap:5px;overflow-wrap:anywhere}.check{display:flex;align-items:flex-start;gap:9px;line-height:1.45;font-size:14px}.export .check{margin:14px 0 6px}.export .primary{margin-top:14px;width:100%}.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:15px}.stat{padding:12px 14px}.stat strong{display:block;font-size:25px;line-height:1.15}.stat span{font-size:12px;color:var(--muted)}.panel-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:15px 17px;border-bottom:1px solid var(--line)}.state{font-size:12px;color:#274ab0;background:var(--pale);border-radius:20px;padding:4px 8px}.panel-head h2{display:inline;margin-right:7px}.group-title{display:flex;justify-content:space-between;gap:12px;padding:9px 16px;background:#f1f5fb;color:#344965;font-size:13px;overflow-wrap:anywhere}.row{padding:11px 16px;display:flex;align-items:flex-start;gap:10px;border-top:1px solid #edf1f6}.row input{margin-top:3px}.row-main{min-width:0;flex:1}.feed-title{font-size:14px;font-weight:730;overflow-wrap:anywhere}.url{margin-top:3px;color:var(--muted);font:12px/1.55 ui-monospace,monospace;overflow-wrap:anywhere}.position{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin-top:7px}.tag{font-size:11px;padding:3px 7px;border-radius:5px;background:#fff2d9;color:#754900}.position select{border:1px solid var(--line);border-radius:6px;background:#fff;color:var(--ink);font-size:12px;padding:3px 6px;max-width:100%}.changed{color:#174dab}.warning{color:#854118;font-size:12px;overflow-wrap:anywhere}.empty{padding:20px;color:var(--muted);font-size:14px}.issues{border-top:1px solid var(--line);padding:12px 16px}.issues summary{cursor:pointer;font-size:13px;color:#854118}.issues ul{padding-left:20px;margin-bottom:0}.issues li{margin-top:7px}.footer{padding:20px 0 26px;color:var(--muted);font-size:12px} [hidden]{display:none!important}
+@media(max-width:800px){.hero-art{opacity:.22}.layout{grid-template-columns:250px minmax(0,1fr)}}
+@media(max-width:650px){.wrap{padding-inline:14px}.mast{height:56px}.hero{margin-top:14px;padding:23px 19px}.hero-art{right:-65px}.layout{grid-template-columns:1fr;gap:14px;margin-top:14px}.side{display:contents}.import{grid-row:1}.export{grid-row:3}.stats{gap:6px;margin-bottom:10px}.stat{padding:9px}.stat strong{font-size:21px}.panel-head{padding:12px}.row,.group-title{padding-inline:12px}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/rss-opml-merge/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="RSS 订阅整理台｜OPML 合并、去重与导出">
+<meta property="og:description" content="在浏览器内合并多份 OPML 订阅列表，按完整地址去重，预览分组、地址清理和导出结果。支持离线使用，文件仅在内存中处理。">
+<meta property="og:url" content="https://yyh12366.github.io/tools/rss-opml-merge/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="RSS 订阅整理台｜OPML 合并、去重与导出">
+<meta name="twitter:description" content="在浏览器内合并多份 OPML 订阅列表，按完整地址去重，预览分组、地址清理和导出结果。支持离线使用，文件仅在内存中处理。">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<header><div class="wrap mast"><div class="brand"><span class="brand-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="5" cy="19" r="1.4" fill="currentColor"/><path d="M4 11a9 9 0 0 1 9 9M4 4a16 16 0 0 1 16 16" stroke-linecap="round"/></svg></span> RSS 订阅整理台</div><span class="privacy">仅在本机处理</span></div></header>
+<main class="wrap">
+<section class="hero">
+<svg class="hero-art" viewBox="0 0 235 162" fill="none" stroke="currentColor" aria-hidden="true"><path d="M39 35h38c26 0 24 45 53 45h63M39 80h154M39 125h38c26 0 24-45 53-45" stroke-width="1.5"/><g fill="#233e78" stroke-width="1.5"><rect x="19" y="23" width="32" height="24" rx="6"/><rect x="19" y="68" width="32" height="24" rx="6"/><rect x="19" y="113" width="32" height="24" rx="6"/><rect x="171" y="59" width="44" height="42" rx="9"/></g><path d="M183 80l7 7 13-14M28 35h14M28 80h14M28 125h14" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="127" cy="80" r="4" fill="currentColor"/></svg>
+<div class="kicker">RSS / OPML</div><h1>合并订阅，整理分组</h1><p>导入多份 OPML，按完整地址去重，选好保留位置后导出。</p>
+</section>
+<div class="layout">
+<aside class="side" aria-label="导入与导出">
+<section class="card pad import"><h2>导入文件</h2>
+<div class="drop" id="drop"><svg width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M12 16V4m-5 5 5-5 5 5M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4" stroke-linecap="round" stroke-linejoin="round"/></svg><button class="primary" id="pick">选择 OPML 文件</button><p class="muted">也可拖放文件，支持多选</p><input id="files" type="file" accept=".opml,.xml" multiple hidden></div>
+<div class="actions"><button id="example">载入虚构示例</button><button id="clear">清空</button></div><div class="source muted" id="sources"></div><p id="status" class="muted" role="status"></p>
+</section>
+<section class="card pad export"><h2>导出设置</h2><label class="check"><input id="clean" type="checkbox">移除地址查询参数与片段</label><p class="muted">查询参数可能用于鉴权或筛选。开启后可在预览中逐条核对。</p><p id="impact" class="muted" aria-live="polite"></p><button class="primary" id="download">导出 OPML</button></section>
+</aside>
+<div class="results">
+<div class="stats" aria-label="订阅统计">
+<div class="card stat"><strong id="total">0</strong><span>原始条目</span></div>
+<div class="card stat"><strong id="dupes">0</strong><span>重复条目</span></div>
+<div class="card stat"><strong id="invalid">0</strong><span>无效地址</span></div>
+<div class="card stat"><strong id="selected">0</strong><span>已选导出</span></div>
+</div>
+<section class="card" aria-labelledby="preview-title"><div class="panel-head"><div><h2 id="preview-title">合并预览</h2><span class="state" id="mode" hidden>虚构示例</span></div><div class="toolbar"><button id="all">全选</button><button id="none">全不选</button></div></div><div id="groups"></div><details class="issues" id="issues" hidden><summary id="issue-title"></summary><ul id="issue-list"></ul></details></section>
+</div>
+</div>
+<footer class="footer">离线可用 · 无上传、日志或持久化</footer>
+</main>
+<script>
+'use strict';
+const get = id => document.getElementById(id);
+const node = (tag, value, className) => {
+  const element = document.createElement(tag);
+  if (value !== undefined) element.textContent = value;
+  if (className) element.className = className;
+  return element;
+};
+const examples = [
+  ['示例 A.opml', '<outline text="设计"><outline text="像素周刊" xmlUrl="https://pixel.example/feed.xml"/><outline text="界面笔记" xmlUrl="https://interface.example/rss?view=weekly#latest"/></outline><outline text="科技"><outline text="信号实验室" xmlUrl="https://signal.example/feed"/></outline>'],
+  ['示例 B.opml', '<outline text="科技"><outline text="像素周刊" xmlUrl="https://pixel.example/feed.xml"/><outline text="未来简报" xmlUrl="https://future.example/rss"/></outline><outline text="待整理"><outline text="旧订阅" xmlUrl="bad-feed"/></outline>']
+];
+const feeds = new Map();
+const errors = [];
+const sources = [];
+let exampleMode = false;
+let busy = false;
+const groupKey = path => JSON.stringify(path);
+const groupName = path => path.length ? path.join(' / ') : '顶层订阅';
+
+function reset() {
+  feeds.clear();
+  errors.length = 0;
+  sources.length = 0;
+  exampleMode = false;
+  get('clean').checked = false;
+}
+
+function addressError(address) {
+  if (!address.trim()) return '缺少订阅地址';
+  if (/\s|[\\ ]/.test(address)) return '地址含空白字符或反斜杠';
+  let parsed;
+  try { parsed = new URL(address); }
+  catch { return '地址格式无效，须为绝对网址'; }
+  if (!/^https?:$/i.test(parsed.protocol)) return '仅支持 HTTP 或 HTTPS';
+  if (!/^https?:\/\/[^/?#]/i.test(address)) return '地址缺少有效的主机部分';
+  if (parsed.username || parsed.password) return '地址含有内嵌用户名或密码';
+  return '';
+}
+
+function readOpml(xml, name) {
+  if (/<!DOCTYPE\b/i.test(xml)) throw new Error('含有文档类型声明');
+  const documentXml = new DOMParser().parseFromString(xml, 'application/xml');
+  const root = documentXml.documentElement;
+  if (root.localName === 'parsererror' || documentXml.getElementsByTagNameNS('http://www.mozilla.org/newlayout/xml/parsererror.xml', 'parsererror').length) throw new Error('XML 格式错误');
+  const body = Array.from(root.children).find(child => child.localName === 'body');
+  if (root.localName !== 'opml' || !body) throw new Error('缺少 OPML 根元素或 body');
+  let count = 0;
+  const pending = Array.from(body.children).reverse().map(element => ({element, path: []}));
+  while (pending.length) {
+    const {element, path} = pending.pop();
+    if (element.localName !== 'outline') continue;
+    const type = (element.getAttribute('type') || '').trim().toLowerCase();
+    const address = element.getAttribute('xmlUrl') ?? element.getAttribute('xmlurl');
+    const title = element.getAttribute('text')?.trim() || element.getAttribute('title')?.trim();
+    const isFeed = address !== null || ['rss', 'atom', 'feed'].includes(type);
+    if (isFeed) {
+      count++;
+      const label = title || address || '未命名订阅';
+      const reason = addressError(address ?? '');
+      if (reason) {
+        errors.push({label, address, reason, name});
+      } else {
+        const key = groupKey(path);
+        const attributes = {text: label, title: element.getAttribute('title') || label, type: type || 'rss'};
+        const html = element.getAttribute('htmlUrl');
+        if (html && !addressError(html)) attributes.htmlUrl = html;
+        if (!feeds.has(address)) feeds.set(address, {address, count: 0, options: new Map(), key, selected: true});
+        const feed = feeds.get(address);
+        feed.count++;
+        if (!feed.options.has(key)) feed.options.set(key, {path, attributes});
+      }
+    }
+    const childPath = isFeed ? path : [...path, title || '未命名分组'];
+    for (let index = element.children.length - 1; index >= 0; index--) {
+      pending.push({element: element.children[index], path: childPath});
+    }
+  }
+  sources.push({name, detail: count + ' 条订阅'});
+}
+
+function exportPlan() {
+  const cleaning = get('clean').checked;
+  const addresses = new Map();
+  const rows = new Map();
+  let count = 0;
+  let modified = 0;
+  let collisions = 0;
+  for (const feed of feeds.values()) {
+    const address = cleaning ? feed.address.split(/[?#]/, 1)[0] : feed.address;
+    const changed = address !== feed.address;
+    const retained = feed.selected ? addresses.get(address) : undefined;
+    rows.set(feed, {address, changed, retained});
+    if (!feed.selected) continue;
+    if (changed) modified++;
+    if (retained) {
+      collisions++;
+    } else {
+      addresses.set(address, feed);
+      count++;
+    }
+  }
+  return {rows, count, modified, collisions};
+}
+
+function render() {
+  const plan = exportPlan();
+  const selected = Array.from(feeds.values()).filter(feed => feed.selected).length;
+  const duplicates = Array.from(feeds.values()).reduce((sum, feed) => sum + feed.count - 1, 0);
+  get('total').textContent = feeds.size + duplicates + errors.length;
+  get('dupes').textContent = duplicates;
+  get('invalid').textContent = errors.length;
+  get('selected').textContent = plan.count;
+  get('mode').hidden = !exampleMode;
+  get('pick').disabled = get('example').disabled = busy;
+  get('clear').disabled = busy || !sources.length;
+  get('all').disabled = busy || selected === feeds.size;
+  get('none').disabled = busy || selected === 0;
+  get('download').disabled = busy || plan.count === 0;
+  get('download').textContent = '导出 OPML' + (plan.count ? '（' + plan.count + ' 条）' : '');
+  get('impact').textContent = get('clean').checked
+    ? '已选条目中 ' + plan.modified + ' 条地址将改动' + (plan.collisions ? '，其中清理后重复 ' + plan.collisions + ' 条将跳过。' : '。')
+    : '';
+  get('sources').replaceChildren(...sources.map(source => node('div', source.name + ' · ' + source.detail, source.failed ? 'warning' : '')));
+  get('issues').hidden = !errors.length;
+  get('issue-title').textContent = '已跳过 ' + errors.length + ' 条无效记录';
+  get('issue-list').replaceChildren(...errors.map(error => node('li',
+    error.label + ' · ' + error.reason + '（' + error.name + '）' + (error.address ? ' · ' + error.address : ''), 'warning')));
+
+  const grouped = new Map();
+  for (const feed of feeds.values()) {
+    const option = feed.options.get(feed.key);
+    if (!grouped.has(feed.key)) grouped.set(feed.key, {title: groupName(option.path), feeds: []});
+    grouped.get(feed.key).feeds.push(feed);
+  }
+  const contents = document.createDocumentFragment();
+  if (!grouped.size) contents.append(node('p', sources.length ? '没有可导出的订阅。' : '选择 OPML 文件或载入示例开始整理。', 'empty'));
+  for (const group of grouped.values()) {
+    const heading = node('h3', undefined, 'group-title');
+    heading.append(node('span', group.title), node('span', group.feeds.length + ' 条'));
+    contents.append(heading);
+    for (const feed of group.feeds) {
+      const option = feed.options.get(feed.key);
+      const row = node('div', undefined, 'row');
+      const input = node('input');
+      input.type = 'checkbox';
+      input.checked = feed.selected;
+      input.disabled = busy;
+      input.setAttribute('aria-label', '导出 ' + option.attributes.text);
+      input.addEventListener('change', () => {
+        feed.selected = input.checked;
+        render();
+        feed.checkbox.focus();
+      });
+      feed.checkbox = input;
+      const main = node('div', undefined, 'row-main');
+      main.append(node('div', option.attributes.text, 'feed-title'), node('div', feed.address, 'url'));
+      const result = plan.rows.get(feed);
+      if (result.changed) main.append(node('div', '清理后：' + result.address, 'url changed'));
+      if (result.retained) {
+        const kept = result.retained.options.get(result.retained.key);
+        main.append(node('p', '清理后地址重复，保留「' + kept.attributes.text + '」于 ' + groupName(kept.path) + '。取消勾选该条可改为保留本条。', 'warning'));
+      }
+      if (feed.count > 1) {
+        const position = node('div', undefined, 'position');
+        position.append(node('span', '出现 ' + feed.count + ' 次', 'tag'));
+        if (feed.options.size > 1) {
+          const select = node('select');
+          select.disabled = busy;
+          select.setAttribute('aria-label', option.attributes.text + '的保留位置');
+          for (const [key, candidate] of feed.options) {
+            const item = node('option', groupName(candidate.path));
+            item.value = key;
+            select.append(item);
+          }
+          select.value = feed.key;
+          select.addEventListener('change', () => {
+            feed.key = select.value;
+            render();
+            feed.position.focus();
+          });
+          feed.position = select;
+          position.append(node('span', '保留于', 'muted'), select);
+        }
+        main.append(position);
+      }
+      row.append(input, main);
+      contents.append(row);
+    }
+  }
+  get('groups').replaceChildren(contents);
+}
+
+function loadExample() {
+  reset();
+  exampleMode = true;
+  for (const [name, outlines] of examples) readOpml('<opml version="2.0"><body>' + outlines + '</body></opml>', name);
+  get('status').textContent = '';
+  render();
+}
+
+async function importFiles(files) {
+  if (busy || !files.length) return;
+  if (exampleMode) reset();
+  busy = true;
+  get('status').textContent = '正在读取文件…';
+  render();
+  try {
+    for (const file of files) {
+      try {
+        const bytes = await file.arrayBuffer();
+        const prefix = new Uint8Array(bytes, 0, Math.min(bytes.byteLength, 4));
+        let encoding = 'utf-8';
+        if (prefix[0] === 255 && prefix[1] === 254 || prefix[0] === 60 && prefix[1] === 0) encoding = 'utf-16le';
+        else if (prefix[0] === 254 && prefix[1] === 255 || prefix[0] === 0 && prefix[1] === 60) encoding = 'utf-16be';
+        const declaration = new TextDecoder(encoding).decode(bytes.slice(0, 1024)).match(/^<\?xml\s[^?]*\bencoding\s*=\s*["']([^"']+)["']/i);
+        if (encoding === 'utf-8' && declaration) encoding = declaration[1];
+        readOpml(new TextDecoder(encoding, {fatal: true}).decode(bytes), file.name);
+      } catch (error) {
+        const detail = error instanceof TypeError || error instanceof RangeError ? '无法解码文件' : error.message;
+        sources.push({name: file.name, detail: '已跳过：' + detail, failed: true});
+      }
+    }
+  } finally {
+    busy = false;
+    get('status').textContent = '本次处理完成，共 ' + files.length + ' 份文件。';
+    render();
+  }
+}
+
+function download() {
+  const plan = exportPlan();
+  if (!plan.count) return;
+  const output = document.implementation.createDocument(null, 'opml');
+  output.documentElement.setAttribute('version', '2.0');
+  const head = output.createElement('head');
+  const title = output.createElement('title');
+  title.textContent = 'RSS 订阅列表';
+  head.append(title);
+  const body = output.createElement('body');
+  output.documentElement.append(head, body);
+  const groups = new Map([[groupKey([]), body]]);
+  for (const [feed, result] of plan.rows) {
+    if (!feed.selected || result.retained) continue;
+    const option = feed.options.get(feed.key);
+    let parent = body;
+    const path = [];
+    for (const name of option.path) {
+      path.push(name);
+      const key = groupKey(path);
+      if (!groups.has(key)) {
+        const folder = output.createElement('outline');
+        folder.setAttribute('text', name);
+        parent.append(folder);
+        groups.set(key, folder);
+      }
+      parent = groups.get(key);
+    }
+    const outline = output.createElement('outline');
+    for (const [name, value] of Object.entries(option.attributes)) outline.setAttribute(name, value);
+    outline.setAttribute('xmlUrl', result.address);
+    parent.append(outline);
+  }
+  const xml = '<?xml version="1.0" encoding="UTF-8"?>\n' + new XMLSerializer().serializeToString(output) + '\n';
+  const url = URL.createObjectURL(new Blob([xml], {type: 'application/xml;charset=utf-8'}));
+  const link = node('a');
+  link.href = url;
+  link.download = 'subscriptions.opml';
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+get('pick').onclick = () => get('files').click();
+get('files').onchange = event => {
+  const files = Array.from(event.target.files);
+  event.target.value = '';
+  importFiles(files);
+};
+get('example').onclick = loadExample;
+get('clear').onclick = () => { reset(); get('status').textContent = ''; render(); };
+get('clean').onchange = render;
+get('all').onclick = () => { for (const feed of feeds.values()) feed.selected = true; render(); };
+get('none').onclick = () => { for (const feed of feeds.values()) feed.selected = false; render(); };
+get('download').onclick = download;
+const drop = get('drop');
+window.addEventListener('dragover', event => {
+  if (event.dataTransfer.types.includes('Files')) event.preventDefault();
+});
+window.addEventListener('drop', event => {
+  if (event.dataTransfer.types.includes('Files')) event.preventDefault();
+});
+drop.ondragover = event => { event.preventDefault(); drop.classList.add('active'); };
+drop.ondragleave = event => { if (!drop.contains(event.relatedTarget)) drop.classList.remove('active'); };
+drop.ondrop = event => {
+  event.preventDefault();
+  drop.classList.remove('active');
+  importFiles(Array.from(event.dataTransfer.files));
+};
+loadExample();
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/mouse-double-click-test/"><span class="ghub-tag">Tools</span><span>鼠标双击与拖拽断触在线测试</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/pdf-page-reorder-rotate/"><span class="ghub-tag">Tools</span><span>PDF 页面排序与旋转工具</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/github-actions-cron-preview/"><span class="ghub-tag">Tools</span><span>GitHub Actions 定时任务 Cron 预览器</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>
