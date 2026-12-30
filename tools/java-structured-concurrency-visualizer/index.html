@@ -1,0 +1,369 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Java 结构化并发超时与取消演示器 · Scope Lab</title>
+<meta name="description" content="交互式模拟 JDK 28 StructuredTaskScope。调整虚拟子任务耗时、结果和作用域超时，逐步查看取消、清理与退出时序，并复制对应 Java 示例。">
+<style>
+:root{color-scheme:light;--ink:#191b2c;--muted:#555970;--line:#e1e1ec;--purple:#5733d4;--pale:#eeebff;--green:#14765c;--red:#ae3650;--orange:#925500;--mono:ui-monospace,SFMono-Regular,Consolas,monospace}
+*{box-sizing:border-box}body{margin:0;background:#f7f7fb;color:var(--ink);font:14px/1.55 system-ui,-apple-system,sans-serif}button,input,select{font:inherit;color:inherit}button,select{cursor:pointer}button:focus-visible,input:focus-visible,select:focus-visible,pre:focus-visible{outline:3px solid #9279f1;outline-offset:3px}.wrap{max-width:1240px;margin:auto;padding-inline:32px}.top{background:#fff;border-bottom:1px solid var(--line)}.top .wrap{min-height:66px;display:flex;align-items:center;justify-content:space-between;gap:12px}.brand{font:700 16px var(--mono);display:flex;align-items:center;gap:10px}.mark{display:grid;place-items:center;width:32px;height:32px;border-radius:9px;background:var(--purple);color:#fff}.tag{font:600 11px var(--mono);letter-spacing:.06em;border:1px solid var(--line);border-radius:20px;padding:6px 10px;color:var(--muted)}
+.hero{margin:27px 0 22px;border-radius:21px;padding:37px 37px 39px;background:#1e1937;color:white;position:relative;overflow:hidden;isolation:isolate}.hero:after{content:"";position:absolute;inset:0 0 0 50%;z-index:-1;background:radial-gradient(ellipse at 88% 40%,#5134ae 0%,transparent 69%),repeating-linear-gradient(90deg,#ffffff16 0 1px,transparent 1px 28px),repeating-linear-gradient(0deg,#ffffff16 0 1px,transparent 1px 28px);mask-image:linear-gradient(90deg,transparent,#000 50%)}.hero small{font:600 12px var(--mono);letter-spacing:.13em;color:#c9bafe}.hero h1{font-size:clamp(27px,4.2vw,47px);line-height:1.18;letter-spacing:-.045em;margin:12px 0}.hero p{margin:0;color:#e0daf7;max-width:560px}.grid{display:grid;grid-template-columns:minmax(290px,.73fr) minmax(0,1.55fr);gap:18px;align-items:start}.card{background:#fff;border:1px solid var(--line);border-radius:17px;padding:20px;min-width:0;box-shadow:0 3px 8px #20133305}.card h2{font-size:18px;margin:0}.head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:15px}.hint{color:var(--muted);font-size:12px;margin:8px 0 0}.field{display:block;font-weight:650;margin-top:14px}.seg{border:0;padding:0;margin:0}.seg legend{padding:0;margin:0 0 7px;font-weight:650}.choices{display:flex;border-radius:10px;background:#f2f0f8;padding:4px;gap:4px}.choice{position:relative;flex:1;text-align:center;cursor:pointer}.choice input{position:absolute;opacity:0}.choice span{display:block;padding:7px 4px;border-radius:7px;color:var(--muted)}.choice input:checked+span{background:#fff;color:var(--purple);box-shadow:0 1px 4px #11003919;font-weight:700}.choice input:focus-visible+span{outline:2px solid var(--purple)}.number{display:flex;align-items:center;gap:5px}.number input,select{width:100%;min-width:0;border:1px solid var(--line);border-radius:7px;background:#fff;padding:6px}.number span,.mono{font-family:var(--mono)}.number span{font-size:11px;color:var(--muted)}.timeout{margin-top:6px}.tasklist{margin:17px 0 0;padding:0;border:0}.tasklist legend{font-weight:650;padding:0}.task{display:grid;grid-template-columns:54px minmax(0,1fr) minmax(64px,.8fr) 28px;gap:7px;align-items:center;margin-top:8px}.task-name{font:700 11px var(--mono);white-space:nowrap}.icon{width:28px;padding:0;font-size:17px}.btn{border:1px solid var(--line);background:#fff;border-radius:8px;min-height:34px;padding:5px 11px;font-weight:650;white-space:nowrap}.btn:hover:not(:disabled){background:var(--pale)}.btn:disabled{opacity:.46;cursor:default}.primary{background:var(--purple);border-color:var(--purple);color:#fff}.primary:hover:not(:disabled){background:#4724bc}.controls,.actions,.legend{display:flex;align-items:center;gap:7px;flex-wrap:wrap}.actions{margin-top:13px}.timer{color:var(--purple);background:var(--pale);border-radius:8px;padding:5px 8px;font:700 12px var(--mono);white-space:nowrap}.timeline{margin-top:14px;border:1px solid var(--line);border-radius:11px;padding:9px 10px 11px;background:#fafaff}.lane{display:grid;grid-template-columns:58px minmax(0,1fr);gap:6px;align-items:center;min-height:27px}.track{height:20px;position:relative;background:repeating-linear-gradient(90deg,#e5e3ef 0 1px,transparent 1px 25%);border-right:1px solid #e5e3ef}.axis{position:relative;height:22px;font:10px var(--mono);color:var(--muted)}.axis span{position:absolute;transform:translateX(-50%);top:3px;white-space:nowrap}.axis span:first-child{transform:none}.axis span:last-child{transform:translateX(-100%)}.bar{position:absolute;top:6px;height:8px;border-radius:5px;background:#cbc0f8}.bar.live{background:#7958ed}.bar.clean{background:#ead5a6}.bar.clean.live{background:#c38125}.bar.scope{background:#a4a0bb}.bar.scope.live{background:#50486d}.point{position:absolute;top:5px;width:10px;height:10px;border-radius:50%;transform:translateX(-50%);background:#7e739d;border:2px solid #fff;z-index:2}.point.ok{background:var(--green)}.point.fail{background:var(--red)}.point.cancel{background:#aa691a}.point:not(.seen){opacity:.42}.pin,.deadline{position:absolute;top:0;height:100%;border-left:1px dashed #ad6e25;pointer-events:none}.pin{border-left:2px solid #7652ef;z-index:3}.legend{font-size:11px;color:var(--muted);gap:6px 13px;margin-top:9px}.key:before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--dot);margin-right:5px}.events{list-style:none;padding:0;margin:10px 0 0;max-height:220px;overflow:auto}.events li{display:grid;grid-template-columns:79px 1fr;gap:8px;padding:7px 0;border-top:1px solid #efedf5}.events time{font:11px var(--mono);color:var(--muted);padding-top:3px}.events li[aria-current]{color:var(--purple);font-weight:700}.outcome{margin:13px 0 0;background:#f3f0ff;color:#483588;border-radius:8px;padding:8px 10px;font-size:13px}.code{margin:18px 0 24px}.code pre{margin:0;background:#201c34;color:#e9e2ff;border-radius:11px;padding:16px;overflow:auto;max-height:440px;tab-size:4;font:12px/1.65 var(--mono)}.copy-feedback{font-size:12px;color:var(--purple);min-height:18px}.foot{color:var(--muted);font-size:12px;padding-bottom:25px}
+@media(max-width:800px){.grid{grid-template-columns:1fr}.wrap{padding-inline:18px}.hero{padding:28px 21px;margin-top:18px}.card{padding:16px}}
+@media(max-width:380px){.wrap{padding-inline:12px}.card{padding:12px}.task{gap:4px}.events li{grid-template-columns:67px 1fr}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/java-structured-concurrency-visualizer/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="Java 结构化并发超时与取消演示器 · Scope Lab">
+<meta property="og:description" content="交互式模拟 JDK 28 StructuredTaskScope。调整虚拟子任务耗时、结果和作用域超时，逐步查看取消、清理与退出时序，并复制对应 Java 示例。">
+<meta property="og:url" content="https://yyh12366.github.io/tools/java-structured-concurrency-visualizer/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="Java 结构化并发超时与取消演示器 · Scope Lab">
+<meta name="twitter:description" content="交互式模拟 JDK 28 StructuredTaskScope。调整虚拟子任务耗时、结果和作用域超时，逐步查看取消、清理与退出时序，并复制对应 Java 示例。">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<header class="top"><div class="wrap"><div class="brand"><span class="mark" aria-hidden="true">{ }</span>Scope Lab</div><span class="tag">JDK 28 · PREVIEW</span></div></header>
+<main class="wrap">
+<section class="hero"><small>JAVA CONCURRENCY LAB</small><h1>结构化并发超时与取消演示器</h1><p>调整虚拟子任务，逐步观察任务完成、取消请求、子任务响应取消，以及作用域何时退出。</p></section>
+<div class="grid">
+<section class="card" aria-labelledby="config-title">
+<div class="head"><h2 id="config-title">模拟配置</h2></div>
+<fieldset class="seg"><legend>等待策略</legend><div class="choices">
+<label class="choice"><input name="policy" type="radio" value="all" checked><span>全部成功</span></label>
+<label class="choice"><input name="policy" type="radio" value="first"><span>首个成功</span></label>
+</div></fieldset>
+<p id="policy-hint" class="hint"></p>
+<label class="field" for="timeout">作用域超时</label>
+<div class="number timeout"><input type="number" id="timeout" min="1" max="60000" step="1" value="1400"><span>ms</span></div>
+<fieldset class="tasklist"><legend>虚拟子任务</legend><div id="tasks"></div></fieldset>
+<div class="actions"><button class="btn" id="add">＋ 添加任务</button><button class="btn" id="defaults">恢复默认</button></div>
+<p class="hint">支持 1–6 个任务。耗时与超时可设为 1–60,000 ms。收到中断后，任务清理 220 ms。</p>
+</section>
+<section class="card" aria-labelledby="timeline-title">
+<div class="head"><h2 id="timeline-title">执行时间轴</h2><output class="timer" id="timer">0 ms</output></div>
+<div class="controls"><button class="btn primary" id="play">▶ 播放</button><button class="btn" id="step">下一时点</button><button class="btn" id="reset">回到起点</button></div>
+<div class="timeline" id="timeline" aria-hidden="true"></div>
+<div class="legend" aria-hidden="true"><span class="key" style="--dot:#7958ed">运行</span><span class="key" style="--dot:#14765c">成功</span><span class="key" style="--dot:#ae3650">失败</span><span class="key" style="--dot:#aa691a">取消与清理</span><span>┊ 配置的超时</span></div>
+<p id="outcome" class="outcome" role="status"></p>
+<ol id="events" class="events" aria-label="已发生事件" tabindex="0"></ol>
+<p class="hint">同刻先处理超时，再按任务顺序处理完成事件。模拟将中断请求与响应画在同一时点。真实 JVM 的调度和响应时点可能不同。</p>
+</section>
+</div>
+<section class="card code" aria-labelledby="java-title">
+<div class="head"><h2 id="java-title">对应 Java 示例</h2><button class="btn" id="copy">复制 Java</button></div>
+<pre tabindex="0"><code id="java"></code></pre>
+<p class="hint">以 JDK 28 预览 API 为目标。将示例保存为 <code>ScopeDemo.java</code>，运行 <code>java --enable-preview --source 28 ScopeDemo.java</code>。</p>
+<div class="copy-feedback" id="copy-feedback" role="status"></div>
+</section>
+<footer class="foot">所有任务均为虚拟数据。配置和模拟仅在当前页面运行。</footer>
+</main>
+<script>
+"use strict";
+const byId = id => document.getElementById(id);
+const timeoutInput = byId("timeout");
+const taskList = byId("tasks");
+const policyInputs = [...document.querySelectorAll("[name=policy]")];
+const cleanupMs = 220;
+let tasks, nextId, model, index, frame, playing = false;
+let shownTime = 0;
+
+function readMs(input) {
+  return Math.max(1, Math.min(60000, Math.round(input.valueAsNumber || 1)));
+}
+
+function renderTasks() {
+  taskList.innerHTML = tasks.map(task => `
+    <div class="task" data-id="${task.id}">
+      <span class="task-name">任务 ${task.name}</span>
+      <div class="number"><input type="number" min="1" max="60000" step="1" value="${task.ms}" aria-label="任务 ${task.name} 的耗时（毫秒）"><span>ms</span></div>
+      <select aria-label="任务 ${task.name} 的结果"><option value="ok"${task.ok ? " selected" : ""}>成功</option><option value="fail"${task.ok ? "" : " selected"}>失败</option></select>
+      <button class="btn icon" aria-label="删除任务 ${task.name}"${tasks.length === 1 ? " disabled" : ""}>×</button>
+    </div>`).join("");
+  byId("add").disabled = tasks.length >= 6;
+}
+
+function simulate(all, limit) {
+  const events = [];
+  const lanes = tasks.map(task => ({...task, stop: task.ms, end: task.ms, state: "running"}));
+  const log = (time, text) => events.push({time, text});
+  log(0, "打开作用域，启动 " + tasks.length + " 个虚拟子任务");
+  const completionOrder = [...lanes].sort((a, b) => a.ms - b.ms || a.id - b.id);
+  let time = 0;
+  let result = "";
+  let reason = "";
+  let cancel = false;
+  for (const lane of completionOrder) {
+    if (lane.ms >= limit) {
+      time = limit;
+      result = "超时";
+      reason = "达到作用域超时";
+      cancel = true;
+      break;
+    }
+    time = lane.ms;
+    lane.state = lane.ok ? "ok" : "fail";
+    log(time, "任务 " + lane.name + (lane.ok ? " 完成 · 成功" : " 完成 · 失败"));
+    if (all && !lane.ok) {
+      result = "失败";
+      reason = "任务 " + lane.name + " 失败";
+      cancel = true;
+      break;
+    }
+    if (!all && lane.ok) {
+      result = "成功";
+      reason = "任务 " + lane.name + " 首先成功";
+      cancel = true;
+      break;
+    }
+  }
+  if (!result) result = all ? "成功" : "失败";
+  if (cancel) log(time, reason + "，作用域发出取消请求");
+  const pending = lanes.filter(lane => lane.state === "running");
+  if (pending.length) {
+    for (const lane of pending) {
+      lane.state = "cancel";
+      lane.stop = time;
+      lane.end = time + cleanupMs;
+      log(time, "任务 " + lane.name + " 响应取消，开始清理");
+    }
+  }
+  log(time, result === "成功" ? "join() 返回 · 成功" : "join() 抛出 ExecutionException · " + result);
+  for (const lane of pending) log(lane.end, "任务 " + lane.name + " 清理完成并终止");
+  const exit = pending.length ? time + cleanupMs : time;
+  log(exit, "close() 完成，退出作用域");
+  return {events, lanes, limit, exit, settled: time, result, cancelAt: cancel ? time : null,
+    ticks: [...new Set(events.map(event => event.time))]};
+}
+
+function draw() {
+  const time = shownTime;
+  const max = Math.ceil(Math.max(model.limit, model.exit, 400) / 400) * 400;
+  const pct = value => (value / max * 100) + "%";
+  const marker = (at, cls) => `<i class="point ${cls}${time >= at ? " seen" : ""}" style="left:${pct(at)}"></i>`;
+  function bar(start, finish, cls = "") {
+    const elapsed = Math.max(0, Math.min(finish, time) - start);
+    return `<i class="bar ${cls}" style="left:${pct(start)};width:${pct(finish - start)}"></i>
+      <i class="bar live ${cls}" style="left:${pct(start)};width:${pct(elapsed)}"></i>`;
+  }
+  const guides = `<i class="deadline" style="left:${pct(model.limit)}"></i><i class="pin" style="left:${pct(time)}"></i>`;
+  const laneRow = (label, content) => `<div class="lane"><span class="task-name">${label}</span><div class="track">${content}${guides}</div></div>`;
+  const axis = [0, 1, 2, 3, 4].map(i => `<span style="left:${i * 25}%">${max * i / 4}${i === 4 ? " ms" : ""}</span>`).join("");
+  byId("timeline").innerHTML = `<div class="lane"><span></span><div class="axis">${axis}</div></div>`
+    + laneRow("作用域", bar(0, model.exit, "scope")
+      + (model.cancelAt === null ? "" : marker(model.cancelAt, "cancel")) + marker(model.exit, ""))
+    + model.lanes.map(lane => laneRow("任务 " + lane.name, bar(0, lane.stop)
+      + (lane.state === "cancel"
+        ? bar(lane.stop, lane.end, "clean") + marker(lane.stop, "cancel") + marker(lane.end, "cancel")
+        : marker(lane.end, lane.state)))).join("");
+  byId("timer").textContent = Math.floor(time) + " ms";
+}
+
+function renderCursor() {
+  const time = model.ticks[index];
+  const visible = model.events.filter(event => event.time <= time);
+  byId("events").innerHTML = visible.map((event, i) =>
+    `<li${i === visible.length - 1 ? ' aria-current="step"' : ""}><time>${event.time} ms</time><span>${event.text}</span></li>`).join("");
+  byId("events").scrollTop = byId("events").scrollHeight;
+  const exited = time >= model.exit;
+  byId("outcome").textContent = exited ? "作用域已退出 · " + model.result
+    : time >= model.settled ? "join() 已结束 · " + model.result + " · 等待子任务终止"
+    : "运行中 · 等待 join() 得出结果";
+  byId("step").disabled = playing || exited;
+  byId("play").textContent = playing ? "Ⅱ 暂停" : exited ? "↻ 重播" : "▶ 播放";
+}
+
+function javaExample(all, limit) {
+  const joiner = all ? "allSuccessfulOrThrow" : "anySuccessfulOrThrow";
+  const forks = tasks.map(task => `            scope.fork(() -> task("任务 ${task.name}", ${task.ms}, ${task.ok}));`).join("\n");
+  return `import java.time.Duration;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.StructuredTaskScope;
+import java.util.concurrent.StructuredTaskScope.Joiner;
+
+class ScopeDemo {
+    public static void main(String[] args) throws InterruptedException {
+        var joiner = Joiner.<String>${joiner}();
+        try (var scope = StructuredTaskScope.open(
+                joiner, config -> config.withTimeout(Duration.ofMillis(${limit})))) {
+${forks}
+            try {
+                System.out.println("join() 返回: " + scope.join());
+            } catch (ExecutionException e) {
+                if (e.getCause() instanceof StructuredTaskScope.CancelledByTimeoutException) {
+                    System.out.println("join() 抛出异常: 作用域超时");
+                } else {
+                    System.out.println("join() 抛出异常: " + e.getCause());
+                }
+            }
+        }
+        System.out.println("close() 完成，退出作用域");
+    }
+
+    static String task(String name, long millis, boolean succeeds)
+            throws InterruptedException {
+        try {
+            Thread.sleep(millis);
+        } catch (InterruptedException cancelled) {
+            System.out.println(name + " 响应取消，开始清理");
+            Thread.sleep(${cleanupMs});
+            System.out.println(name + " 清理完成并终止");
+            throw cancelled;
+        }
+        System.out.println(name + (succeeds ? " 完成 · 成功" : " 完成 · 失败"));
+        if (!succeeds) throw new IllegalStateException(name + " 模拟失败");
+        return name;
+    }
+}`;
+}
+
+function stop() {
+  cancelAnimationFrame(frame);
+  playing = false;
+}
+function reset() {
+  stop();
+  index = 0;
+  shownTime = 0;
+  draw();
+  renderCursor();
+}
+function configure() {
+  const all = policyInputs[0].checked;
+  const limit = readMs(timeoutInput);
+  model = simulate(all, limit);
+  byId("policy-hint").textContent = all ? "遇到首个失败即取消其余运行中的任务。" : "跳过失败，首个成功即取消其余运行中的任务。";
+  byId("java").textContent = javaExample(all, limit);
+  byId("copy-feedback").textContent = "";
+  reset();
+}
+function defaults() {
+  tasks = [{id: 0, name: "A", ms: 550, ok: true}, {id: 1, name: "B", ms: 1050, ok: true},
+    {id: 2, name: "C", ms: 2100, ok: false}];
+  nextId = 3;
+  timeoutInput.value = 1400;
+  policyInputs[0].checked = true;
+  renderTasks();
+  configure();
+}
+taskList.addEventListener("input", event => {
+  const task = tasks.find(entry => entry.id === Number(event.target.closest(".task").dataset.id));
+  if (event.target.matches("input")) task.ms = readMs(event.target);
+  if (event.target.matches("select")) task.ok = event.target.value === "ok";
+  configure();
+});
+taskList.addEventListener("change", event => {
+  if (event.target.matches("input")) event.target.value = readMs(event.target);
+});
+taskList.addEventListener("click", event => {
+  if (!event.target.matches("button") || tasks.length === 1) return;
+  const id = Number(event.target.closest(".task").dataset.id);
+  tasks = tasks.filter(task => task.id !== id);
+  renderTasks();
+  byId("add").focus();
+  configure();
+});
+byId("add").addEventListener("click", () => {
+  const name = [..."ABCDEF"].find(letter => tasks.every(task => task.name !== letter));
+  tasks.push({id: nextId++, name, ms: 800, ok: true});
+  renderTasks();
+  taskList.lastElementChild.querySelector("input").focus();
+  configure();
+});
+byId("defaults").addEventListener("click", defaults);
+timeoutInput.addEventListener("input", configure);
+timeoutInput.addEventListener("change", () => { timeoutInput.value = readMs(timeoutInput); });
+for (const input of policyInputs) input.addEventListener("change", configure);
+byId("reset").addEventListener("click", reset);
+byId("step").addEventListener("click", () => {
+  index++;
+  shownTime = model.ticks[index];
+  draw();
+  renderCursor();
+});
+byId("play").addEventListener("click", () => {
+  if (playing) {
+    stop();
+    renderCursor();
+    return;
+  }
+  if (index === model.ticks.length - 1) reset();
+  playing = true;
+  renderCursor();
+  const start = performance.now();
+  const origin = shownTime;
+  const speed = Math.max(1, model.exit / 12000);
+  function animate(now) {
+    shownTime = Math.min(model.exit, origin + (now - start) * speed);
+    const previous = index;
+    while (model.ticks[index + 1] <= shownTime) index++;
+    if (shownTime >= model.exit) stop();
+    if (previous !== index || !playing) renderCursor();
+    draw();
+    if (playing) frame = requestAnimationFrame(animate);
+  }
+  frame = requestAnimationFrame(animate);
+});
+byId("copy").addEventListener("click", async () => {
+  const code = byId("java");
+  const feedback = byId("copy-feedback");
+  try {
+    await navigator.clipboard.writeText(code.textContent);
+    feedback.textContent = "已复制 Java 示例。";
+  } catch {
+    const selection = window.getSelection();
+    const range = document.createRange();
+    range.selectNodeContents(code);
+    selection.removeAllRanges();
+    selection.addRange(range);
+    if (document.execCommand("copy")) {
+      selection.removeAllRanges();
+      feedback.textContent = "已复制 Java 示例。";
+    } else {
+      feedback.textContent = "代码已选中，请使用系统复制快捷键。";
+    }
+  }
+});
+defaults();
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/sql-join-visualizer/"><span class="ghub-tag">Tools</span><span>SQL JOIN 可视化演练器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/video-bitrate-file-size-calculator/"><span class="ghub-tag">Tools</span><span>视频大小与码率计算器：按上传限额反推</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/delayed-queue-backlog-calculator/"><span class="ghub-tag">Tools</span><span>消息队列积压计算器：延迟消息与清空时间</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>

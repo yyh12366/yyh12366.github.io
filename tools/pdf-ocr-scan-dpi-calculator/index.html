@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PDF 扫描 DPI 与 OCR 像素计算器</title>
+<meta name="description" content="按 A4、A3 或自定义纸张尺寸，将页面像素宽高换算为横向与纵向有效 DPI，或按目标 DPI 计算所需像素，并查看 150、300、600 DPI 对照。">
+<style>
+:root{color-scheme:light;--ink:#201b36;--muted:#615a75;--accent:#5636ad;--line:#dfd9ed;--paper:#fff;--wash:#f7f5fb}
+*{box-sizing:border-box}
+body{margin:0;background:var(--wash);color:var(--ink);font:16px/1.55 system-ui,sans-serif}
+main,header,footer{width:min(1080px,calc(100% - 40px));margin-inline:auto}
+header{padding:22px 0;font-size:14px;font-weight:700;color:var(--accent);letter-spacing:.08em}
+.hero{position:relative;isolation:isolate;overflow:hidden;padding:clamp(28px,6vw,64px);border:1px solid #ded3f7;border-radius:28px;background:linear-gradient(115deg,#eee7ff,#e7defa)}
+h1,h2,p{margin:0}
+h1{max-width:650px;font-size:clamp(30px,5.4vw,57px);line-height:1.15;letter-spacing:-.05em}
+.hero p{margin-top:16px;color:var(--muted)}
+.diagram{position:absolute;z-index:-1;right:9%;top:50%;width:146px;height:166px;transform:translateY(-50%) rotate(12deg);border:2px solid #a68bdc;border-radius:13px;background:repeating-linear-gradient(0deg,transparent 0 15px,#cbb9ee 15px 16px),repeating-linear-gradient(90deg,#f4eeff 0 15px,#cbb9ee 15px 16px);box-shadow:14px 14px #cbb9ee}
+.diagram::after{content:"";position:absolute;inset:35% 24%;border:2px solid #8865ca;background:#dacaf6aa}
+.workspace{display:grid;grid-template-columns:1.1fr 1fr;gap:18px;margin-top:20px;align-items:start}
+.card{padding:clamp(18px,3vw,30px);border:1px solid var(--line);border-radius:22px;background:var(--paper)}
+h2{font-size:21px;line-height:1.3;margin-bottom:16px}
+fieldset{min-width:0;border:0;padding:0;margin:0 0 16px}
+legend,label{display:block;font-size:14px;font-weight:650;margin-bottom:6px}
+.segment{display:flex;gap:4px;padding:4px;border-radius:12px;background:#f0edf7}
+.segment label{position:relative;flex:1;margin:0;min-width:0}
+.segment input{position:absolute;opacity:0;width:1px;height:1px}
+.segment span{display:grid;place-items:center;min-height:42px;padding:5px;text-align:center;border-radius:9px;color:var(--muted);cursor:pointer}
+.segment input:checked+span{color:var(--accent);background:#fff;box-shadow:0 1px 5px #201b3620}
+.segment input:focus-visible+span,select:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px}
+.grid:last-child{margin-bottom:0}
+select,input[type=number]{width:100%;min-width:0;border:1px solid var(--line);border-radius:10px;background:#fcfbff;color:var(--ink);font:inherit;padding:10px 12px}
+[hidden]{display:none!important}
+.result{background:#28203e;color:#fff;border-color:#28203e}
+.result h2{margin-bottom:4px}
+.result p{color:#ddd3ef;font-size:14px}
+.metrics{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:18px}
+.metric{min-width:0;background:#ffffff12;border:1px solid #ffffff25;border-radius:13px;padding:12px}
+.metric small{display:block;color:#e3d9f6}
+output{display:block;font-size:clamp(18px,3vw,32px);line-height:1.3;font-weight:730;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.reference{margin-top:18px}
+table{width:100%;border-collapse:collapse;text-align:right;font-size:14px;font-variant-numeric:tabular-nums;table-layout:fixed;overflow-wrap:anywhere}
+th:first-child{text-align:left}
+th,td{padding:9px 4px;border-bottom:1px solid var(--line)}
+thead{color:var(--muted)}
+.note{margin:18px 0 0;padding:16px 20px;border-left:4px solid #9878da;border-radius:10px;background:#efe9fa;color:#473765}
+footer{padding:18px 0 30px;color:var(--muted);font-size:13px}
+@media(max-width:850px){.diagram{display:none}}
+@media(max-width:680px){.workspace{grid-template-columns:1fr}main,header,footer{width:calc(100% - 28px)}.hero{border-radius:22px}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/pdf-ocr-scan-dpi-calculator/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="PDF 扫描 DPI 与 OCR 像素计算器">
+<meta property="og:description" content="按 A4、A3 或自定义纸张尺寸，将页面像素宽高换算为横向与纵向有效 DPI，或按目标 DPI 计算所需像素，并查看 150、300、600 DPI 对照。">
+<meta property="og:url" content="https://yyh12366.github.io/tools/pdf-ocr-scan-dpi-calculator/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="PDF 扫描 DPI 与 OCR 像素计算器">
+<meta name="twitter:description" content="按 A4、A3 或自定义纸张尺寸，将页面像素宽高换算为横向与纵向有效 DPI，或按目标 DPI 计算所需像素，并查看 150、300、600 DPI 对照。">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<header>PDF 工具</header>
+<main>
+<section class="hero">
+<h1>PDF 扫描 DPI<br>与 OCR 像素计算器</h1>
+<p>用纸张尺寸和页面像素换算扫描分辨率。</p>
+<div class="diagram" aria-hidden="true"></div>
+</section>
+<div class="workspace">
+<section class="card" aria-labelledby="settings">
+<h2 id="settings">计算设置</h2>
+<fieldset>
+<legend>换算方向</legend>
+<div class="segment">
+<label><input type="radio" name="mode" value="reverse" checked><span>像素 → DPI</span></label>
+<label><input type="radio" name="mode" value="forward"><span>DPI → 像素</span></label>
+</div>
+</fieldset>
+<div class="grid">
+<div><label for="paper">纸张</label><select id="paper"><option>A4</option><option>A3</option><option value="custom">自定义</option></select></div>
+<div><label for="orientation">页面方向</label><select id="orientation"><option value="portrait">纵向</option><option value="landscape">横向</option></select></div>
+</div>
+<div class="grid" id="custom" hidden>
+<div><label for="short">短边（mm）</label><input id="short" type="number" min="0" step="any" value="210" inputmode="decimal"></div>
+<div><label for="long">长边（mm）</label><input id="long" type="number" min="0" step="any" value="297" inputmode="decimal"></div>
+</div>
+<div class="grid" id="pixels">
+<div><label for="width">页面宽度（px）</label><input id="width" type="number" min="1" step="1" value="2480" inputmode="numeric"></div>
+<div><label for="height">页面高度（px）</label><input id="height" type="number" min="1" step="1" value="3508" inputmode="numeric"></div>
+</div>
+<div id="target" hidden><label for="dpi">目标 DPI</label><input id="dpi" type="number" min="0" step="any" value="300" inputmode="decimal"></div>
+</section>
+<div>
+<section class="card result" aria-labelledby="result-title" aria-live="polite" aria-atomic="true">
+<h2 id="result-title">有效分辨率</h2>
+<p id="dimensions"></p>
+<div class="metrics">
+<div class="metric"><small id="x-label">横向 DPI</small><output id="x"></output></div>
+<div class="metric"><small id="y-label">纵向 DPI</small><output id="y"></output></div>
+</div>
+<p id="feedback" hidden></p>
+</section>
+<section class="card reference" aria-labelledby="reference-title">
+<h2 id="reference-title">常用 DPI 对照</h2>
+<table>
+<thead><tr><th scope="col">DPI</th><th scope="col">宽度（px）</th><th scope="col">高度（px）</th></tr></thead>
+<tbody id="reference"></tbody>
+</table>
+</section>
+</div>
+</div>
+<p class="note"><strong>关于 OCR</strong> · 缩放插值会改变像素数量，但无法恢复原始扫描未捕捉到的细节。</p>
+</main>
+<footer>换算基准为 1 英寸 = 25.4 mm。所有计算均在本机完成。</footer>
+<script>
+'use strict';
+const get = id => document.getElementById(id);
+const sizes = {A4: [210, 297], A3: [297, 420]};
+const levels = [150, 300, 600];
+const number = id => get(id).valueAsNumber;
+const positive = value => Number.isFinite(value) && value > 0;
+const format = (value, precision = 0) => {
+  if (!Number.isFinite(value) || value <= 0) return '—';
+  if (value >= 1e12 || value < 10 ** -precision) return value.toExponential(2);
+  return value.toLocaleString('zh-CN', {maximumFractionDigits: precision});
+};
+const pixelCount = (mm, dpi) => Math.ceil(mm / 25.4 * dpi);
+const rows = levels.map(dpi => {
+  const row = get('reference').insertRow();
+  const heading = document.createElement('th');
+  heading.scope = 'row';
+  heading.textContent = dpi;
+  row.append(heading);
+  return {dpi, widthCell: row.insertCell(), heightCell: row.insertCell()};
+});
+
+function render() {
+  const paper = get('paper').value;
+  const custom = paper === 'custom';
+  const forward = document.querySelector('[name=mode]:checked').value === 'forward';
+  const landscape = get('orientation').value === 'landscape';
+  get('custom').hidden = !custom;
+  get('target').hidden = !forward;
+  get('pixels').hidden = forward;
+
+  const [short, long] = custom ? [number('short'), number('long')] : sizes[paper];
+  const validPaper = positive(short) && positive(long) && short <= long;
+  const [width, height] = landscape ? [long, short] : [short, long];
+  const dpi = number('dpi');
+  const pixelWidth = number('width');
+  const pixelHeight = number('height');
+  const validInput = forward ? positive(dpi) :
+    Number.isSafeInteger(pixelWidth) && pixelWidth > 0 &&
+    Number.isSafeInteger(pixelHeight) && pixelHeight > 0;
+  const x = forward ? pixelCount(width, dpi) : pixelWidth / (width / 25.4);
+  const y = forward ? pixelCount(height, dpi) : pixelHeight / (height / 25.4);
+  const validResult = validPaper && validInput && positive(x) && positive(y);
+  get('result-title').textContent = forward ? '所需页面像素' : '有效分辨率';
+  get('x-label').textContent = forward ? '横向像素（px）' : '横向 DPI';
+  get('y-label').textContent = forward ? '纵向像素（px）' : '纵向 DPI';
+  get('dimensions').textContent = validPaper
+    ? format(width, 6) + ' × ' + format(height, 6) + ' mm（宽 × 高）'
+    : '请输入有效纸张尺寸，且短边不大于长边。';
+  get('x').textContent = validResult ? format(x, forward ? 0 : 2) : '—';
+  get('y').textContent = validResult ? format(y, forward ? 0 : 2) : '—';
+  get('feedback').hidden = !validPaper || validResult;
+  get('feedback').textContent = validInput ? '计算结果超出可表示范围。' :
+    forward ? '请输入大于 0 的目标 DPI。' : '请输入有效的正整数像素宽高。';
+
+  for (const {dpi, widthCell, heightCell} of rows) {
+    widthCell.textContent = validPaper ? format(pixelCount(width, dpi)) : '—';
+    heightCell.textContent = validPaper ? format(pixelCount(height, dpi)) : '—';
+  }
+}
+
+document.addEventListener('input', render);
+render();
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/markdown-table-builder/"><span class="ghub-tag">Tools</span><span>Markdown 表格编辑与对齐器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/css-box-model/"><span class="ghub-tag">Tools</span><span>CSS 盒模型尺寸计算器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/sql-transaction-isolation/"><span class="ghub-tag">Tools</span><span>SQL 事务隔离交互演练器</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>
