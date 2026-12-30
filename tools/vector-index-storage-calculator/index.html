@@ -1,0 +1,253 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>向量数据库存储容量计算器｜双配置离线对比</title>
+<meta name="description" content="离线估算向量数据库存储容量，对比两套配置的原始向量、元数据、索引开销和副本占用，支持 GB 与 GiB 切换并复制估算明细。">
+<style>
+:root{color-scheme:dark;--bg:#101519;--panel:#192127;--border:#34434a;--text:#eff8f5;--muted:#a9bbb9;--a:#83efc3;--b:#b5bcff;font:16px/1.55 system-ui,sans-serif}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 84% 0%,#203c37 0%,transparent 43%),var(--bg);color:var(--text)}main{max-width:1120px;margin:auto;padding:clamp(18px,5vw,64px)}header{margin-bottom:32px}.kicker{color:var(--a);letter-spacing:.15em;font-size:.75rem;font-weight:750}h1{font-size:clamp(2rem,6vw,4rem);line-height:1.08;letter-spacing:-.055em;margin:12px 0}p{margin:8px 0;color:var(--muted)}h2{font-size:1.18rem;margin:0}button,input,select,textarea{font:inherit;color:inherit}button,input,select,textarea{border:1px solid var(--border);border-radius:8px;background:#10171c}button{cursor:pointer;padding:8px 13px}button:hover{border-color:var(--a)}:focus-visible{outline:2px solid var(--a);outline-offset:2px}.toolbar,.card-head,.result-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.toolbar{margin-bottom:14px}.units{display:flex;gap:4px}.units button[aria-pressed=true],.copy{background:var(--a);color:#10251e;border-color:var(--a);font-weight:750}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}.card,.notes,.comparison{border:1px solid var(--border);background:var(--panel);border-radius:16px;padding:clamp(14px,3vw,26px)}.card{--accent:var(--a)}.card:nth-child(2){--accent:var(--b)}.tag{color:var(--accent);font-weight:800;font-size:1.05rem}.hint,.caption,small{font-size:.8rem;color:var(--muted)}.fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:18px 0}label{font-size:.84rem;color:var(--muted);display:block}input,select,textarea{width:100%;min-width:0;padding:8px;margin-top:4px}input[aria-invalid=true]{border-color:#ffa798}.wide{grid-column:1/-1}fieldset{margin:0;padding:0;border:0;min-width:0}legend{padding:0;margin-bottom:3px;color:var(--muted);font-size:.84rem}.range{display:grid;grid-template-columns:1fr 1fr;gap:12px}.result{border-top:1px solid var(--border);padding-top:14px}.total{color:var(--accent);font-size:clamp(1.1rem,3vw,1.85rem);font-weight:800;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}.breakdown{margin:10px 0 0}.breakdown div{display:grid;grid-template-columns:1fr auto;gap:8px;padding:6px 0;border-top:1px solid #2d3a40;font-size:.84rem}.breakdown dd{margin:0;text-align:right;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}.error{color:#ffa798;font-size:.83rem}.error:empty{display:none}.comparison,.notes{margin-top:16px}.bar-row{display:grid;grid-template-columns:20px minmax(0,1fr);gap:10px;align-items:center;margin-top:10px}.track{border-radius:4px;background:#10171c;height:14px;display:flex;overflow:hidden}.low,.span{background:var(--a)}.span{opacity:.42}.bar-row:last-child .low,.bar-row:last-child .span{background:var(--b)}.notes ul{padding-left:1.2em;margin-bottom:0;color:var(--muted)}.notes li+li{margin-top:6px}footer{margin-top:20px;color:var(--muted);font-size:.8rem}textarea{min-height:130px}[hidden]{display:none!important}button:disabled{opacity:.5;cursor:default}
+@media(max-width:620px){.grid{grid-template-columns:1fr}.toolbar{align-items:flex-start}.result-head{align-items:baseline}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/vector-index-storage-calculator/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="向量数据库存储容量计算器｜双配置离线对比">
+<meta property="og:description" content="离线估算向量数据库存储容量，对比两套配置的原始向量、元数据、索引开销和副本占用，支持 GB 与 GiB 切换并复制估算明细。">
+<meta property="og:url" content="https://yyh12366.github.io/tools/vector-index-storage-calculator/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="向量数据库存储容量计算器｜双配置离线对比">
+<meta name="twitter:description" content="离线估算向量数据库存储容量，对比两套配置的原始向量、元数据、索引开销和副本占用，支持 GB 与 GiB 切换并复制估算明细。">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<main>
+<header>
+<div class="kicker">容量规划 / VECTOR STORAGE</div>
+<h1>向量数据库存储容量计算器</h1>
+<p>对比两套配置，估算向量、元数据、索引和副本需要多少存储空间。</p>
+</header>
+<div class="toolbar">
+<button type="button" id="demo">载入合成示例</button>
+<div class="units" role="group" aria-label="容量单位">
+<button type="button" data-unit="GB" aria-pressed="true">GB</button><button type="button" data-unit="GiB" aria-pressed="false">GiB</button>
+</div>
+</div>
+<noscript><p>请启用浏览器 JavaScript 以进行离线计算。</p></noscript>
+<div class="grid" id="cards"></div>
+<section class="comparison" aria-labelledby="compare-title">
+<div class="result-head"><h2 id="compare-title">总容量对比</h2><button type="button" class="copy" id="copy">复制估算明细</button></div>
+<p id="difference"></p>
+<div id="bars" aria-hidden="true">
+<div class="bar-row"><span>A</span><div class="track"><span class="low"></span><span class="span"></span></div></div>
+<div class="bar-row"><span>B</span><div class="track"><span class="low"></span><span class="span"></span></div></div>
+</div>
+<p class="caption" id="bar-key">实色为估算下限，浅色延伸至估算上限。</p>
+<p id="copy-status" role="status"></p>
+<label id="manual" hidden>估算明细，可手动复制<textarea readonly></textarea></label>
+</section>
+<section class="notes" aria-labelledby="formula-title">
+<h2 id="formula-title">计算公式与估算假设</h2>
+<ul id="assumptions">
+<li>原始向量 = 向量条数 × 维度 × 每维字节数。元数据 = 向量条数 × 每条元数据字节数。</li>
+<li>索引额外占用 = 原始向量 × 手填百分比区间。百分比以原始向量为基数，允许超过 100%。</li>
+<li>单份占用 = 原始向量 + 元数据 + 索引。额外副本 = 单份占用 × 额外副本数。总占用 = 单份占用 ×（1 + 额外副本数）。</li>
+<li>每个副本保存完整数据和索引。估算未计入日志、快照、压缩、对齐、量化附加参数或构建峰值，实际占用因数据库实现而异。</li>
+<li>1 GB = 10⁹ 字节，1 GiB = 2³⁰ 字节。显示值取近似值。</li>
+</ul>
+</section>
+<footer>所有计算在当前页面完成。输入仅在页面打开期间使用，无上传、追踪或持久化。</footer>
+</main>
+<template id="card-template">
+<section class="card">
+<div class="card-head"><h2>配置 <span class="tag"></span></h2><span class="hint">存储参数</span></div>
+<form class="fields" autocomplete="off">
+<label>向量条数<input name="count" type="number" min="0" max="9007199254740991" step="1" required></label>
+<label>向量维度<input name="dims" type="number" min="1" max="9007199254740991" step="1" required></label>
+<label>数值精度<select name="precision"><option value="4">FP32 · 4 B</option><option value="2">FP16 / BF16 · 2 B</option><option value="1">INT8 · 1 B</option><option value="8">FP64 · 8 B</option></select></label>
+<label>每条元数据（B）<input name="meta" type="number" min="0" max="9007199254740991" step="1" required></label>
+<label class="wide">额外副本数（0 = 仅主份）<input name="replicas" type="number" min="0" max="9007199254740991" step="1" required></label>
+<fieldset class="wide"><legend>索引额外开销（占原始向量的比例）</legend><div class="range">
+<label>下限（%）<input name="min" type="number" min="0" step="any" required></label>
+<label>上限（%）<input name="max" type="number" min="0" step="any" required></label>
+</div></fieldset>
+</form>
+<p class="error" role="status"></p>
+<div class="result">
+<div class="result-head"><span>估算总容量</span><strong class="total"></strong></div>
+<dl class="breakdown">
+<div><dt>原始向量</dt><dd></dd></div><div><dt>元数据</dt><dd></dd></div><div><dt>索引额外开销</dt><dd></dd></div><div><dt>额外副本</dt><dd></dd></div>
+</dl>
+</div>
+</section>
+</template>
+<script>
+'use strict';
+const byId = id => document.getElementById(id);
+const names = ['count', 'dims', 'precision', 'meta', 'replicas', 'min', 'max'];
+const examples = [
+  [1000000, 1536, 4, 256, 1, 20, 40],
+  [1000000, 1536, 2, 256, 1, 25, 50]
+];
+const cards = ['A', 'B'].map(letter => {
+  const card = byId('card-template').content.firstElementChild.cloneNode(true);
+  card.querySelector('.tag').textContent = letter;
+  byId('cards').append(card);
+  const form = card.querySelector('form');
+  form.addEventListener('submit', event => event.preventDefault());
+  return {card, form, letter};
+});
+let unit = 'GB';
+let report = '';
+const numeric = new Intl.NumberFormat('zh-CN', {maximumSignificantDigits: 6});
+function format(bytes) {
+  return numeric.format(bytes / (unit === 'GB' ? 1e9 : 2 ** 30)) + ' ' + unit;
+}
+function range(low, high) {
+  return low === high ? format(low) : format(low) + ' – ' + format(high);
+}
+function calculate({card, form, letter}) {
+  const fields = names.map(name => form.elements.namedItem(name));
+  fields[6].setCustomValidity('');
+  if (fields[5].validity.valid && fields[6].validity.valid &&
+      fields[5].valueAsNumber > fields[6].valueAsNumber) {
+    fields[6].setCustomValidity('索引开销上限须大于或等于下限。');
+  }
+  fields.forEach(field => field.setAttribute('aria-invalid', String(!field.validity.valid)));
+  const invalid = fields.find(field => !field.validity.valid);
+  const [count, dims, precision, meta, replicas, min, max] = fields.map(field => Number(field.value));
+  const vector = count * dims * precision;
+  const metadata = count * meta;
+  const index = [min, max].map(percent => vector * (percent / 100));
+  const single = index.map(bytes => vector + metadata + bytes);
+  const copies = single.map(bytes => bytes * replicas);
+  const totals = single.map((bytes, i) => bytes + copies[i]);
+  const error = invalid
+    ? invalid.validationMessage
+    : totals.every(Number.isFinite) ? '' : '估算值超出计算范围，请缩小输入。';
+  card.querySelector('.error').textContent = error;
+  card.querySelector('.total').textContent = error ? '—' : range(...totals);
+  const parts = [format(vector), format(metadata), range(...index), range(...copies)];
+  const rows = [...card.querySelectorAll('.breakdown div')];
+  rows.forEach((row, i) => { row.querySelector('dd').textContent = error ? '—' : parts[i]; });
+  if (error) return null;
+  const precisionLabel = fields[2].selectedOptions[0].textContent;
+  return {
+    totals,
+    text: [
+      '配置 ' + letter,
+      `向量条数 ${count}，维度 ${dims}，精度 ${precisionLabel}，元数据 ${meta} B/条，额外副本 ${replicas}，索引开销 ${min}%–${max}%`,
+      ...rows.map((row, i) => row.querySelector('dt').textContent + '：' + parts[i]),
+      '估算总容量：' + range(...totals)
+    ].join('\n')
+  };
+}
+function update() {
+  byId('manual').hidden = true;
+  byId('manual').querySelector('textarea').value = '';
+  byId('copy-status').textContent = '';
+  const results = cards.map(calculate);
+  const ready = results.every(Boolean);
+  byId('bars').hidden = !ready;
+  byId('bar-key').hidden = !ready;
+  byId('copy').disabled = !ready;
+  if (!ready) {
+    byId('difference').textContent = '请检查两套配置的输入。';
+    report = '';
+    return;
+  }
+  const [[aLow, aHigh], [bLow, bHigh]] = results.map(result => result.totals);
+  const scale = Math.max(aHigh, bHigh) || 1;
+  [...byId('bars').children].forEach((row, i) => {
+    const [low, high] = results[i].totals;
+    row.querySelector('.low').style.width = low / scale * 100 + '%';
+    row.querySelector('.span').style.width = (high - low) / scale * 100 + '%';
+  });
+  const comparison = 'B − A（分别比较下限与上限）  下限差 ' +
+    format(bLow - aLow) + '，上限差 ' + format(bHigh - aHigh);
+  byId('difference').textContent = comparison;
+  report = ['向量数据库存储容量估算（' + unit + '）', ...results.map(result => result.text),
+    comparison, '计算公式与估算假设\n' + [...byId('assumptions').children].map(li => li.textContent).join('\n')
+  ].join('\n\n');
+}
+function resetExamples() {
+  cards.forEach(({form}, i) => names.forEach((name, j) => {
+    form.elements.namedItem(name).value = examples[i][j];
+  }));
+  update();
+}
+cards.forEach(({form}) => form.addEventListener('input', update));
+document.querySelectorAll('[data-unit]').forEach(button => button.addEventListener('click', () => {
+  unit = button.dataset.unit;
+  document.querySelectorAll('[data-unit]').forEach(option =>
+    option.setAttribute('aria-pressed', String(option === button)));
+  update();
+}));
+byId('demo').addEventListener('click', resetExamples);
+byId('copy').addEventListener('click', async () => {
+  const snapshot = report;
+  const manual = byId('manual');
+  const area = manual.querySelector('textarea');
+  try {
+    await navigator.clipboard.writeText(snapshot);
+  } catch {
+    if (snapshot !== report) return;
+    area.value = snapshot;
+    manual.hidden = false;
+    area.focus();
+    area.select();
+    try {
+      if (!document.execCommand('copy')) throw new Error('Clipboard unavailable');
+    } catch {
+      byId('copy-status').textContent = '请复制下方已选中的明细。';
+      return;
+    }
+    manual.hidden = true;
+    area.value = '';
+    byId('copy').focus();
+  }
+  if (snapshot === report) byId('copy-status').textContent = '已复制估算明细。';
+});
+resetExamples();
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/mysql-index-leftmost-prefix/"><span class="ghub-tag">Tools</span><span>MySQL 联合索引最左前缀自检</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/url-percent-encoder/"><span class="ghub-tag">Tools</span><span>URL 百分号编码解码器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/json-schema-playground/"><span class="ghub-tag">Tools</span><span>JSON Schema 结构校验器</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>
