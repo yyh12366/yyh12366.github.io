@@ -1,0 +1,317 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CSS 字体回退与中英混排测试器</title>
+<meta name="description" content="离线测试 CSS 字体栈，拖动排序系统字体，并排比较禁用首选字体前后的中英混排换行、行高和文本块高度，检测横向溢出并复制 font-family 声明。">
+<style>
+:root{color-scheme:light;--paper:#f6f3eb;--card:#fffdf8;--ink:#252822;--muted:#62645a;--line:#dcd8cc;--accent:#a63e28;--tint:#f9e9e1;--mono:ui-monospace,SFMono-Regular,Consolas,monospace}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.55 system-ui,sans-serif}
+button,input{font:inherit}
+button{cursor:pointer;color:inherit}
+button:focus-visible,input:focus-visible,.viewport:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.shell{width:min(1280px,calc(100% - 80px));margin-inline:auto}
+.mast{border-bottom:1px solid var(--line)}
+.mast .shell{display:flex;justify-content:space-between;align-items:center;min-height:67px;gap:12px}
+.brand{display:flex;align-items:center;gap:11px;font-weight:760}
+.logo{display:grid;place-items:center;width:35px;aspect-ratio:1;border-radius:8px;background:var(--ink);color:#fffdf8;font:700 19px Georgia,serif}
+.offline{color:var(--muted);font-size:12px;white-space:nowrap}
+.offline::before{content:"";display:inline-block;background:#58735d;width:7px;height:7px;border-radius:50%;margin-right:7px}
+.hero{padding:45px 0 31px;display:flex;align-items:center;justify-content:space-between;gap:20px}
+h1,h2,h3,p{margin:0}
+h1{font-size:clamp(28px,4.3vw,56px);line-height:1.16;letter-spacing:-.055em}
+.hero p{margin-top:12px;color:var(--muted)}
+.mark{font:italic 76px/.9 Georgia,"Songti SC",serif;color:var(--accent);letter-spacing:-.09em;white-space:nowrap;padding-right:7px}
+.mark span{font-size:.57em;font-style:normal;margin-left:12px}
+.workspace{display:grid;grid-template-columns:minmax(260px,304px) minmax(0,1fr);gap:22px;align-items:start}
+.panel,.card,.output{background:var(--card);border:1px solid var(--line);border-radius:13px}
+.panel{padding:19px}
+.row,.toolbar,.card-head,.output-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+h2{font-size:17px}h3{font-size:15px}
+.note,.small{color:var(--muted);font-size:12px}
+.note{margin:6px 0 13px}
+.reset,.copy,.tab,.move,.grip{border:1px solid transparent;background:transparent;border-radius:6px}
+.reset{padding:4px 8px;color:var(--accent);font-size:12px}
+.reset:hover,.move:hover,.grip:hover{background:var(--tint)}
+ol{list-style:none;padding:0;margin:0;display:grid;gap:6px}
+li{min-width:0;display:flex;align-items:center;gap:7px;background:#f8f6ef;border:1px solid #e8e4da;border-radius:7px;padding:4px 5px;min-height:38px}
+li:first-child{border-color:#e4c4b7;background:#fdf0e8}
+li.drop{outline:2px solid var(--accent)}
+.grip,.move{padding:2px 5px;color:var(--muted);flex:none}
+.grip{cursor:grab;touch-action:none;font-size:17px;line-height:1.2}
+.font{font:12px var(--mono);flex:1;overflow-wrap:anywhere}
+.move:disabled{opacity:.28;cursor:default}
+.options{border-top:1px solid var(--line);margin-top:15px;padding-top:14px;display:grid;gap:12px}
+.switch{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:13px;font-weight:650;cursor:pointer}
+.switch input{appearance:none;width:36px;height:21px;border-radius:20px;background:#77786e;position:relative;margin:0;cursor:pointer}
+.switch input::after{content:"";position:absolute;top:3px;left:3px;width:15px;height:15px;border-radius:50%;background:white}
+.switch input:checked{background:var(--accent)}
+.switch input:checked::after{transform:translateX(15px)}
+.slider{display:grid;gap:3px;font-size:12px}.slider output{font:12px var(--mono);color:var(--accent)}
+input[type=range]{width:100%;margin:0;accent-color:var(--accent)}
+.toolbar{margin-bottom:10px;flex-wrap:wrap}
+.tabs{display:flex;gap:3px;flex-wrap:wrap;background:#ece8dd;padding:3px;border-radius:8px}
+.tab{padding:4px 9px;font-size:12px;color:var(--muted)}
+.tab[aria-pressed=true]{background:var(--card);color:var(--ink);border-color:var(--line)}
+.comparison{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.card{overflow:hidden;min-width:0}
+.card-head{padding:13px 14px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.badge{font-size:11px;border-radius:5px;padding:2px 6px;background:#eeeee5;color:#4f594d}
+.badge.warn{background:var(--tint);color:var(--accent)}
+.stack-label{padding:9px 14px 0;color:var(--muted);font:11px/1.5 var(--mono);overflow-wrap:anywhere}
+.viewport{margin:10px 14px 13px;overflow-x:auto;min-height:220px;background:#fbf9f2;border:1px solid #eae3d5;border-radius:6px;padding:10px}
+.viewport.warn{border-color:var(--accent)}
+.specimen{white-space:pre-wrap;line-height:normal;overflow-wrap:normal;position:relative}
+.metrics{display:grid;grid-template-columns:repeat(3,1fr);margin:0;border-top:1px solid var(--line);padding:10px 8px}
+.metrics div{text-align:center}.metrics div+div{border-left:1px solid var(--line)}
+dt{color:var(--muted);font-size:11px}dd{margin:2px 0 0;font:13px var(--mono)}
+.output{margin-top:13px;padding:13px 14px}
+.copy{background:var(--ink);color:#fffdf8;padding:5px 10px;font-size:12px;white-space:nowrap}
+.copy:hover{background:#464b40}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;margin:9px 0 0;padding:9px 10px;border-radius:6px;background:#f3f0e7;color:#753824;font:12px/1.6 var(--mono);user-select:all}
+#copy-status:empty{display:none}
+footer{margin-top:25px;border-top:1px solid var(--line);padding:13px 0 20px;color:var(--muted);font-size:12px}
+@media(max-width:900px){.shell{width:calc(100% - 36px)}.workspace{grid-template-columns:minmax(225px,260px) minmax(0,1fr);gap:13px}.panel{padding:13px}.comparison{gap:8px}}
+@media(max-width:720px){.workspace{grid-template-columns:1fr}.hero{padding:26px 0 20px}.mark{font-size:48px}.viewport{min-height:175px}}
+@media(max-width:420px){.shell{width:calc(100% - 24px)}.mark{display:none}.card-head{padding:8px}.stack-label{padding-inline:8px}.viewport{margin-inline:7px;padding:6px}.metrics{padding-inline:2px}dt{font-size:10px}dd{font-size:11px}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/css-font-fallback-tester/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="CSS 字体回退与中英混排测试器">
+<meta property="og:description" content="离线测试 CSS 字体栈，拖动排序系统字体，并排比较禁用首选字体前后的中英混排换行、行高和文本块高度，检测横向溢出并复制 font-family 声明。">
+<meta property="og:url" content="https://yyh12366.github.io/tools/css-font-fallback-tester/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="CSS 字体回退与中英混排测试器">
+<meta name="twitter:description" content="离线测试 CSS 字体栈，拖动排序系统字体，并排比较禁用首选字体前后的中英混排换行、行高和文本块高度，检测横向溢出并复制 font-family 声明。">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<header class="mast"><div class="shell"><div class="brand"><span class="logo" aria-hidden="true">F</span>字体回退测试器</div><span class="offline">离线 · 本地运行</span></div></header>
+<main class="shell">
+<div class="hero"><div><h1>CSS 字体回退与中英混排</h1><p>调整系统字体优先级，对照首选字体缺失时的排版变化。</p></div><div class="mark" aria-hidden="true">Aa<span>字</span></div></div>
+<div class="workspace">
+<section class="panel" aria-labelledby="stack-title">
+<div class="row"><h2 id="stack-title">候选字体栈</h2><button class="reset" id="reset" type="button">重置顺序</button></div>
+<p class="note" id="sort-help">拖动手柄排序，也可使用上下移动按钮。</p>
+<ol id="fonts" aria-describedby="sort-help"></ol>
+<div class="options">
+<label class="switch">模拟禁用首选字体<input id="disable" type="checkbox" role="switch" checked></label>
+<label class="slider"><span class="row">字号 <output id="size-value" for="size"></output></span><input id="size" type="range" min="12" max="38" value="20"></label>
+<label class="slider"><span class="row">文本宽度上限 <output id="width-value" for="width"></output></span><input id="width" type="range" min="120" max="640" step="10" value="640"></label>
+</div>
+</section>
+<section aria-labelledby="preview-title">
+<div class="toolbar"><h2 id="preview-title">实时排版对照</h2><div class="tabs" role="group" aria-label="固定样例">
+<button class="tab" type="button" data-sample="mixed" aria-pressed="true">中英混排</button>
+<button class="tab" type="button" data-sample="numbers" aria-pressed="false">数字标点</button>
+<button class="tab" type="button" data-sample="overflow" aria-pressed="false">溢出压力</button>
+</div></div>
+<div class="comparison">
+<article class="card">
+<div class="card-head"><h3>原始字栈</h3><span class="badge"></span></div>
+<p class="stack-label"></p>
+<div class="viewport" tabindex="0" aria-label="原始字栈文本预览"><div class="specimen"></div></div>
+<dl class="metrics"><div><dt>行数</dt><dd></dd></div><div><dt>平均行高</dt><dd></dd></div><div><dt>文本块高度</dt><dd></dd></div></dl>
+</article>
+<article class="card">
+<div class="card-head"><h3>回退模拟</h3><span class="badge"></span></div>
+<p class="stack-label"></p>
+<div class="viewport" tabindex="0" aria-label="回退模拟文本预览"><div class="specimen"></div></div>
+<dl class="metrics"><div><dt>行数</dt><dd></dd></div><div><dt>平均行高</dt><dd></dd></div><div><dt>文本块高度</dt><dd></dd></div></dl>
+</article>
+</div>
+<section class="output" aria-labelledby="css-title"><div class="output-head"><h2 id="css-title">CSS 声明</h2><button class="copy" id="copy" type="button">复制 CSS</button></div><pre><code id="declaration"></code></pre><p class="small" id="copy-status" role="status"></p></section>
+</section>
+</div>
+<footer>仅使用固定样例与预设系统字体。预览由浏览器排版，指标随系统可用字体与容器宽度变化。</footer>
+</main>
+<script>
+"use strict";
+const families = ['Georgia', 'Arial', '"PingFang SC"', 'SimSun', '"Noto Sans CJK SC"', 'system-ui', 'sans-serif'];
+const samples = {
+  mixed: '字体决定文字的节奏。The quick brown fox jumps over the lazy dog.\n当 English、中文与 2026 年的数字一起出现，逗号、引号「你好」和括号（CSS）怎样影响换行？',
+  numbers: '字体样张 0123456789\n价格 ¥1,234.56 / $98.70，完成率 87.5%。\n“Typography” « CSS » — 3:45 PM；（测试）［A–Z］……',
+  overflow: '窄栏横向溢出测试\nABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789abcdefghijklmnopqrstuvwxyz\n检查连续字符、数字与标点：2026.12.29。'
+};
+const list = document.querySelector('#fonts');
+const disable = document.querySelector('#disable');
+const size = document.querySelector('#size');
+const width = document.querySelector('#width');
+const declaration = document.querySelector('#declaration');
+const copyStatus = document.querySelector('#copy-status');
+const cards = [...document.querySelectorAll('.card')];
+let order = [...families];
+let sample = 'mixed';
+let drag = null;
+
+function renderList() {
+  const rows = order.slice(0, -1).map((family, index) => {
+    const row = document.createElement('li');
+    row.dataset.index = index;
+    row.innerHTML = '<button type="button" class="grip">⠿</button><span class="font"></span><button type="button" class="move up">↑</button><button type="button" class="move down">↓</button>';
+    row.querySelector('.font').textContent = family;
+    const grip = row.querySelector('.grip');
+    grip.setAttribute('aria-label', '拖动排序 ' + family + '，也可按方向键');
+    grip.addEventListener('pointerdown', (event) => {
+      if (!event.isPrimary || event.button !== 0) return;
+      grip.setPointerCapture(event.pointerId);
+      drag = {index, pointer: event.pointerId};
+    });
+    grip.addEventListener('keydown', (event) => {
+      if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return;
+      event.preventDefault();
+      move(index, index + (event.key === 'ArrowUp' ? -1 : 1));
+    });
+    for (const [selector, label, offset] of [['.up', '上移', -1], ['.down', '下移', 1]]) {
+      const button = row.querySelector(selector);
+      button.setAttribute('aria-label', label + ' ' + family);
+      button.disabled = index + offset < 0 || index + offset >= order.length - 1;
+      button.addEventListener('click', () => move(index, index + offset));
+    }
+    return row;
+  });
+  const generic = document.createElement('li');
+  generic.innerHTML = '<span class="small" aria-hidden="true">↳</span><span class="font">sans-serif</span><span class="small">通用兜底</span>';
+  list.replaceChildren(...rows, generic);
+}
+function move(from, to) {
+  if (to < 0 || to >= order.length - 1 || from === to) return;
+  order.splice(to, 0, order.splice(from, 1)[0]);
+  renderList();
+  list.querySelector('[data-index="' + to + '"] .grip').focus();
+  render();
+}
+function targetRow(event) {
+  const row = document.elementFromPoint(event.clientX, event.clientY)?.closest('li[data-index]');
+  return row?.parentElement === list ? row : null;
+}
+list.addEventListener('pointermove', (event) => {
+  if (drag?.pointer !== event.pointerId) return;
+  list.querySelector('.drop')?.classList.remove('drop');
+  targetRow(event)?.classList.add('drop');
+});
+function endDrag(event) {
+  if (drag?.pointer !== event.pointerId) return;
+  const from = drag.index;
+  drag = null;
+  list.querySelector('.drop')?.classList.remove('drop');
+  const row = event.type === 'pointerup' && targetRow(event);
+  if (row) move(from, Number(row.dataset.index));
+}
+for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) {
+  list.addEventListener(type, endDrag);
+}
+function measure() {
+  for (const card of cards) {
+    const specimen = card.querySelector('.specimen');
+    const viewport = card.querySelector('.viewport');
+    const range = document.createRange();
+    range.selectNodeContents(specimen);
+    const lines = new Set(Array.from(range.getClientRects(), rect => rect.top)).size;
+    const height = specimen.getBoundingClientRect().height;
+    const overflow = specimen.scrollWidth > specimen.clientWidth;
+    const badge = card.querySelector('.badge');
+    badge.textContent = overflow ? '横向溢出' : '宽度正常';
+    badge.classList.toggle('warn', overflow);
+    viewport.classList.toggle('warn', overflow);
+    const values = [String(lines), (lines ? height / lines : 0).toFixed(1) + ' px', height.toFixed(1) + ' px'];
+    card.querySelectorAll('dd').forEach((cell, index) => { cell.textContent = values[index]; });
+  }
+}
+function render() {
+  document.querySelector('#size-value').textContent = size.value + ' px';
+  document.querySelector('#width-value').textContent = width.value + ' px';
+  const css = 'font-family: ' + order.join(', ') + ';';
+  if (declaration.textContent !== css) copyStatus.textContent = '';
+  declaration.textContent = css;
+  cards.forEach((card, index) => {
+    const stack = index && disable.checked ? order.slice(1) : order;
+    card.querySelector('.stack-label').textContent = index && disable.checked ? '已移除 ' + order[0] : '首选 ' + order[0];
+    const specimen = card.querySelector('.specimen');
+    specimen.style.fontFamily = stack.join(', ');
+    specimen.style.fontSize = size.value + 'px';
+    specimen.style.maxWidth = width.value + 'px';
+    specimen.textContent = samples[sample];
+  });
+  measure();
+}
+document.querySelector('#reset').addEventListener('click', () => {
+  order = [...families];
+  renderList();
+  render();
+});
+for (const input of [disable, size, width]) input.addEventListener('input', render);
+const tabs = document.querySelectorAll('.tab');
+for (const tab of tabs) tab.addEventListener('click', () => {
+  sample = tab.dataset.sample;
+  for (const item of tabs) item.setAttribute('aria-pressed', String(item === tab));
+  render();
+});
+document.querySelector('#copy').addEventListener('click', async () => {
+  try {
+    await navigator.clipboard.writeText(declaration.textContent);
+    copyStatus.textContent = '已复制原始字体栈。';
+  } catch {
+    const selection = window.getSelection();
+    const range = document.createRange();
+    range.selectNodeContents(declaration);
+    selection.removeAllRanges();
+    selection.addRange(range);
+    let copied = false;
+    try { copied = document.execCommand('copy'); } catch {}
+    if (copied) selection.removeAllRanges();
+    copyStatus.textContent = copied ? '已复制原始字体栈。' : '声明已选中，可通过浏览器手动复制。';
+  }
+});
+renderList();
+render();
+if ('ResizeObserver' in window) {
+  const observer = new ResizeObserver(measure);
+  for (const card of cards) observer.observe(card.querySelector('.viewport'));
+} else {
+  window.addEventListener('resize', measure);
+}
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/shift-coverage-checker/"><span class="ghub-tag">Tools</span><span>员工排班自检：缺岗、重班与休息间隔</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/scan-ocr-dpi-calculator/"><span class="ghub-tag">Tools</span><span>扫描件 OCR 分辨率计算器：像素与 DPI 换算</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/streaming-json-preview/"><span class="ghub-tag">Tools</span><span>流式 JSON 分片调试器</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>

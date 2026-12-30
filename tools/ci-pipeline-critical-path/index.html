@@ -1,0 +1,313 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CI 流水线关键路径计算器｜离线分析构建耗时</title>
+<meta name="description" content="用匿名任务编号、预计耗时和前置依赖绘制 CI 流水线时间线，计算关键路径、任务可延迟时间与理想并行完工时间，对比缩时收益并定位循环依赖。纯静态离线可用。">
+<style>
+:root{color-scheme:dark;--bg:#101318;--panel:#181d24;--line:#303843;--ink:#f0f3f6;--muted:#a6b2c1;--mint:#83f1c5;--blue:#8ba8ff;--mono:ui-monospace,Consolas,monospace}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 80% 0%,#17312f 0,transparent 39rem),var(--bg);color:var(--ink);font:15px/1.55 system-ui,sans-serif}main,header>div,footer{width:min(1170px,calc(100% - 48px));margin:auto}header{border-bottom:1px solid var(--line)}header>div,footer,.head,.legend,.actions{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}header>div{min-height:68px}.brand{font-weight:750;letter-spacing:.05em}.mark{display:inline-grid;place-items:center;background:var(--mint);color:#10241c;border-radius:8px;width:31px;height:31px;margin-right:9px;font: bold 17px var(--mono)}small,.muted,footer{color:var(--muted)}.hero{padding:44px 0 25px}h1,h2,p{margin:0}h1{font-size:clamp(29px,5vw,52px);letter-spacing:-.05em;line-height:1.15;margin-bottom:13px}h2{font-size:18px}.eyebrow{font:12px var(--mono);color:var(--mint);letter-spacing:.12em;margin-bottom:12px}.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:0 0 18px}.panel,.card{background:var(--panel);border:1px solid var(--line);border-radius:15px}.card{padding:15px 18px}.value{font:700 clamp(24px,4vw,37px) var(--mono);display:inline-block;margin:5px 0}.accent{color:var(--mint)}.layout{display:grid;grid-template-columns:minmax(265px,.85fr) minmax(0,1.75fr);gap:15px;align-items:start}.panel{padding:17px}.panel+.panel{margin-top:15px}.head{margin-bottom:12px}.head p{margin-top:3px}.actions{justify-content:flex-start}button,input,select{font:inherit;color:inherit;border:1px solid #485465;border-radius:7px;background:#11161e;padding:6px 9px}button{cursor:pointer}button:hover{border-color:var(--mint)}button.primary{background:var(--mint);color:#10241c;border-color:transparent;font-weight:750}button:disabled{opacity:.5;cursor:default}button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:2px solid var(--mint);outline-offset:2px}.task{border-top:1px solid var(--line);padding:10px 0}.task:last-child{padding-bottom:0}.taskline{display:grid;grid-template-columns:1fr auto auto;align-items:center;gap:7px}.id{font:700 13px var(--mono);white-space:nowrap}.task input[type=number],#shorter{width:78px}.task button,summary{font-size:13px;color:var(--muted)}summary{cursor:pointer;margin-top:5px}.choices{display:flex;gap:5px 10px;flex-wrap:wrap;padding-top:6px}.choices label{font:12px var(--mono);display:flex;align-items:center;gap:3px}input[type=checkbox]{accent-color:var(--mint)}.legend{justify-content:flex-start;font-size:12px;color:var(--muted);margin-bottom:15px}.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px}.plot{display:grid;gap:9px}.axis,.row{display:grid;grid-template-columns:65px minmax(0,1fr) 76px;gap:8px;align-items:center}.ticks{display:flex;justify-content:space-between;color:var(--muted);font:11px var(--mono)}.track{position:relative;height:25px;border-radius:4px;background:repeating-linear-gradient(to right,#222a35 0,#222a35 1px,transparent 1px,transparent 25%),#141920;border-right:1px solid #222a35}.bar{position:absolute;top:4px;height:17px;border-radius:3px;background:var(--blue);min-width:2px}.bar.critical{background:var(--mint)}.bar.point{width:7px!important;transform:translateX(-50%);border-radius:7px}.slack{text-align:right;font:12px var(--mono);color:var(--muted)}.routes{margin-top:14px;padding-top:11px;border-top:1px solid var(--line);overflow-wrap:anywhere}.note{font-size:13px;color:var(--muted)}.error{color:#ffb7a7;background:#342624;border-radius:8px;padding:10px}.scenario{display:flex;gap:9px 13px;flex-wrap:wrap;align-items:end}.scenario label{display:grid;gap:4px;color:var(--muted);font-size:13px}#comparison{margin-top:10px}footer{margin-top:18px;padding:13px 0 25px;border-top:1px solid var(--line);font-size:12px}[hidden]{display:none!important}
+@media(max-width:780px){.layout{grid-template-columns:1fr}.hero{padding-top:29px}}@media(max-width:460px){main,header>div,footer{width:calc(100% - 24px)}.cards{gap:6px}.card{padding:8px}.card small{font-size:11px}.panel{padding:12px}.axis,.row{grid-template-columns:55px minmax(0,1fr) 58px;gap:5px}.slack{font-size:11px}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/ci-pipeline-critical-path/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="CI 流水线关键路径计算器｜离线分析构建耗时">
+<meta property="og:description" content="用匿名任务编号、预计耗时和前置依赖绘制 CI 流水线时间线，计算关键路径、任务可延迟时间与理想并行完工时间，对比缩时收益并定位循环依赖。纯静态离线可用。">
+<meta property="og:url" content="https://yyh12366.github.io/tools/ci-pipeline-critical-path/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="CI 流水线关键路径计算器｜离线分析构建耗时">
+<meta name="twitter:description" content="用匿名任务编号、预计耗时和前置依赖绘制 CI 流水线时间线，计算关键路径、任务可延迟时间与理想并行完工时间，对比缩时收益并定位循环依赖。纯静态离线可用。">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<header><div><span class="brand"><span class="mark" aria-hidden="true">↳</span>CI 流水线分析</span><small>离线运行 · 不存储 · 不上传</small></div></header>
+<main>
+<section class="hero"><p class="eyebrow">CI / CRITICAL PATH</p><h1>CI 流水线关键路径计算器</h1><p class="muted">用匿名任务编号配置依赖，查看理想并行耗时，找出哪些步骤值得加速。</p></section>
+<section class="cards" aria-label="计算结果" aria-live="polite">
+<div class="card"><small>理想并行完工</small><br><strong class="value accent" id="finish">—</strong> <small>分钟</small></div>
+<div class="card"><small>关键任务</small><br><strong class="value" id="critical">—</strong> <small>项</small></div>
+<div class="card"><small>缩时收益</small><br><strong class="value" id="saving">—</strong> <small>分钟</small></div>
+</section>
+<div class="layout">
+<section class="panel" aria-labelledby="tasks-title">
+<div class="head"><div><h2 id="tasks-title">任务配置</h2><p class="note">耗时单位为分钟</p></div><button class="primary" id="add" type="button">＋ 添加任务</button></div>
+<div class="actions"><button id="example" type="button">载入示例</button><button id="clear" type="button">清空</button></div>
+<div id="tasks"></div>
+</section>
+<div>
+<section class="panel" aria-labelledby="timeline-title">
+<div class="head"><div><h2 id="timeline-title">执行时间线</h2><p class="note">任务就绪后立即运行，按基准耗时绘制</p></div></div>
+<div class="legend"><span><i class="dot" style="background:var(--mint)"></i>关键任务</span><span><i class="dot" style="background:var(--blue)"></i>可延迟任务</span><span>时间单位为分钟</span></div>
+<p id="status" role="status" hidden></p>
+<div id="plot" class="plot"></div>
+<p class="routes note" id="routes" hidden></p>
+</section>
+<section class="panel" aria-labelledby="scenario-title">
+<div class="head"><div><h2 id="scenario-title">缩时对比</h2><p class="note">调整一项任务的模拟耗时，实时计算完工时间差。</p></div></div>
+<div class="scenario"><label for="target">模拟任务<select id="target"></select></label><label for="shorter">缩短后（分钟）<input id="shorter" type="number" min="0" step="0.01" inputmode="decimal"></label><button id="reset" type="button">恢复原耗时</button></div>
+<p id="comparison" class="note" role="status"></p>
+</section>
+</div>
+</div>
+</main>
+<footer><span>理想并行假定执行资源充足，并忽略调度开销。</span><span>可延迟时间以其他任务可重新调度为前提。</span></footer>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const format = new Intl.NumberFormat('zh-CN', { maximumFractionDigits: 2 });
+const minutes = ticks => format.format(ticks / 100);
+let tasks = [];
+let nextId = 1;
+const label = id => 'T-' + String(id).padStart(2, '0');
+
+function analyze(items) {
+  const nodes = new Map(items.map(task => [task.id, {
+    ...task, successors: [], pending: task.deps.size, start: 0
+  }]));
+  for (const node of nodes.values()) {
+    for (const dependency of node.deps) nodes.get(dependency).successors.push(node);
+  }
+  const queue = [...nodes.values()].filter(node => node.pending === 0);
+  let finish = 0;
+  for (const node of queue) {
+    node.end = node.start + node.duration;
+    finish = Math.max(finish, node.end);
+    for (const successor of node.successors) {
+      successor.start = Math.max(successor.start, node.end);
+      if (--successor.pending === 0) queue.push(successor);
+    }
+  }
+
+  if (queue.length !== nodes.size) {
+    // A blocked task is in a cycle only if a successor can reach it again.
+    const cycle = [...nodes.values()].filter(node => {
+      if (!node.pending) return false;
+      const seen = new Set();
+      const stack = [...node.successors];
+      while (stack.length) {
+        const current = stack.pop();
+        if (current === node) return true;
+        if (!current.pending || seen.has(current)) continue;
+        seen.add(current);
+        for (const successor of current.successors) stack.push(successor);
+      }
+      return false;
+    });
+    return { cycle };
+  }
+
+  for (let index = queue.length - 1; index >= 0; index--) {
+    const node = queue[index];
+    let latestEnd = finish;
+    for (const successor of node.successors) latestEnd = Math.min(latestEnd, successor.latestStart);
+    node.latestStart = latestEnd - node.duration;
+    node.slack = node.latestStart - node.start;
+  }
+
+  const path = [];
+  let node = queue.find(task => task.end === finish && task.successors.length === 0);
+  while (node) {
+    path.push(node.id);
+    node = [...node.deps].map(id => nodes.get(id)).find(parent => parent.end === node.start);
+  }
+  return { nodes, finish, path: path.reverse() };
+}
+
+function readDuration(input) {
+  return input.value !== '' && input.validity.valid ? Math.round(input.valueAsNumber * 100) : null;
+}
+
+function renderEditor(focusId) {
+  const expanded = new Set([...$('tasks').querySelectorAll('details[open]')].map(el => el.dataset.id));
+  $('tasks').innerHTML = tasks.map(task => `
+    <div class="task">
+      <div class="taskline">
+        <span class="id">${label(task.id)}</span>
+        <label><input type="number" min="0" max="1000000" step="0.01" inputmode="decimal" required
+          id="duration-${task.id}" data-duration="${task.id}" aria-label="${label(task.id)} 耗时（分钟）"
+          value="${task.duration === null ? '' : task.duration / 100}"> <small>分</small></label>
+        <button type="button" data-remove="${task.id}" aria-label="删除 ${label(task.id)}">删除</button>
+      </div>
+      <details data-id="${task.id}" ${expanded.has(String(task.id)) ? 'open' : ''}>
+        <summary><span data-count="${task.id}">前置任务 · ${task.deps.size} 项</span></summary>
+        <div class="choices">${tasks.filter(other => other.id !== task.id).map(other => `
+          <label><input type="checkbox" data-task="${task.id}" data-dependency="${other.id}"
+            ${task.deps.has(other.id) ? 'checked' : ''}>${label(other.id)}</label>`).join('') ||
+            '<span class="note">添加另一项任务后可设置依赖。</span>'}</div>
+      </details>
+    </div>`).join('') || '<p class="note" style="margin-top:12px">添加任务或载入示例开始分析。</p>';
+
+  const previous = Number($('target').value);
+  $('target').innerHTML = tasks.map(task => `<option value="${task.id}">${label(task.id)}</option>`).join('');
+  if (tasks.some(task => task.id === previous)) $('target').value = previous;
+  else useOriginalDuration();
+  $('clear').disabled = tasks.length === 0;
+  renderResults();
+  if (focusId) $('duration-' + focusId)?.focus();
+}
+
+function selectedTask() {
+  return tasks.find(task => task.id === Number($('target').value));
+}
+
+function useOriginalDuration() {
+  const duration = selectedTask()?.duration;
+  $('shorter').value = duration == null ? '' : duration / 100;
+}
+
+function renderResults() {
+  for (const id of ['finish', 'critical', 'saving']) $(id).textContent = '—';
+  $('plot').replaceChildren();
+  $('routes').hidden = true;
+  const status = $('status');
+  status.hidden = true;
+  const selected = selectedTask();
+  const invalid = tasks.filter(task => task.duration === null);
+  const result = analyze(tasks);
+  const message = result.cycle
+    ? '发现循环依赖，涉及 ' + result.cycle.map(task => label(task.id)).join('、') + '。请修改这些任务的前置关系。'
+    : invalid.length ? '请为 ' + invalid.map(task => label(task.id)).join('、') + ' 填写 0 至 1,000,000 分钟的耗时，最多两位小数。'
+    : tasks.length ? '' : '添加任务后显示时间线。';
+
+  for (const id of ['target', 'shorter', 'reset']) $(id).disabled = Boolean(message);
+  $('comparison').textContent = '';
+  if (message) {
+    status.textContent = message;
+    status.className = tasks.length ? 'error' : 'note';
+    status.hidden = false;
+    return;
+  }
+
+  $('finish').textContent = minutes(result.finish);
+  $('critical').textContent = [...result.nodes.values()].filter(task => task.slack === 0).length;
+  const scale = result.finish || 1;
+  const ticks = result.finish ? [0, 1, 2, 3, 4].map(i => minutes(Math.round(result.finish * i / 4))) : ['0'];
+  $('plot').innerHTML = `<div class="axis"><small>任务</small><div class="ticks">${ticks.map(tick => '<span>' + tick + '</span>').join('')}</div><small class="slack">可延迟</small></div>` +
+    [...result.nodes.values()].sort((a, b) => a.start - b.start || a.id - b.id).map(task => {
+      const timing = `开始 ${minutes(task.start)} 分钟，结束 ${minutes(task.end)} 分钟` + (task.slack === 0 ? '，关键任务' : '');
+      return `<div class="row"><span class="id">${label(task.id)}</span>
+        <div class="track" title="${timing}" role="img" aria-label="${timing}">
+          <span class="bar ${task.slack === 0 ? 'critical' : ''} ${task.duration === 0 ? 'point' : ''}"
+            style="left:${100 * task.start / scale}%;width:${100 * task.duration / scale}%"></span></div>
+        <span class="slack">${minutes(task.slack)} 分</span></div>`;
+    }).join('');
+  $('routes').hidden = false;
+  $('routes').textContent = '一条关键路径　' + result.path.map(label).join(' → ');
+
+  $('shorter').max = selected.duration / 100;
+  const shorter = readDuration($('shorter'));
+  if (shorter === null) {
+    $('comparison').textContent = '请输入 0 至 ' + minutes(selected.duration) + ' 分钟的模拟耗时，最多两位小数。';
+    return;
+  }
+  const simulation = analyze(tasks.map(task => task === selected ? { ...task, duration: shorter } : task));
+  const saved = result.finish - simulation.finish;
+  $('saving').textContent = minutes(saved);
+  $('comparison').textContent = '基准 ' + minutes(result.finish) + ' 分钟 → 模拟 ' +
+    minutes(simulation.finish) + ' 分钟，节省 ' + minutes(saved) + ' 分钟。';
+}
+
+$('tasks').addEventListener('input', event => {
+  const input = event.target;
+  if (input.dataset.duration) {
+    const task = tasks.find(item => item.id === Number(input.dataset.duration));
+    const previous = task.duration;
+    task.duration = readDuration(input);
+    if (task === selectedTask() && (previous == null || $('shorter').valueAsNumber === previous / 100)) useOriginalDuration();
+  } else if (input.dataset.dependency) {
+    const task = tasks.find(item => item.id === Number(input.dataset.task));
+    const dependency = Number(input.dataset.dependency);
+    if (input.checked) task.deps.add(dependency);
+    else task.deps.delete(dependency);
+    $('tasks').querySelector('[data-count="' + task.id + '"]').textContent = '前置任务 · ' + task.deps.size + ' 项';
+  }
+  renderResults();
+});
+$('tasks').addEventListener('click', event => {
+  const id = Number(event.target.dataset.remove);
+  if (!id) return;
+  const index = tasks.findIndex(task => task.id === id);
+  tasks = tasks.filter(task => task.id !== id);
+  for (const task of tasks) task.deps.delete(id);
+  const next = tasks[index] || tasks[index - 1];
+  renderEditor(next?.id);
+  if (!next) $('add').focus();
+});
+$('add').addEventListener('click', () => {
+  const id = nextId++;
+  tasks.push({ id, duration: 100, deps: new Set() });
+  renderEditor(id);
+});
+$('example').addEventListener('click', loadExample);
+$('clear').addEventListener('click', () => {
+  tasks = [];
+  nextId = 1;
+  renderEditor();
+  $('add').focus();
+});
+$('target').addEventListener('change', () => {
+  useOriginalDuration();
+  renderResults();
+});
+$('reset').addEventListener('click', () => {
+  useOriginalDuration();
+  renderResults();
+});
+$('shorter').addEventListener('input', renderResults);
+
+function loadExample() {
+  tasks = [
+    [1, 2, []], [2, 7, [1]], [3, 4, [1]],
+    [4, 5, [2]], [5, 3, [2, 3]], [6, 2, [4, 5]]
+  ].map(([id, duration, deps]) => ({ id, duration: duration * 100, deps: new Set(deps) }));
+  nextId = 7;
+  $('target').replaceChildren();
+  renderEditor();
+  $('target').value = '2';
+  $('shorter').value = '5';
+  renderResults();
+}
+loadExample();
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/javascript-date-rollover-playground/"><span class="ghub-tag">Tools</span><span>JavaScript 日期越界与月份下标试验台</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/audio-transcription-chunk-planner/"><span class="ghub-tag">Tools</span><span>Whisper 长录音转写分段计算器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/json-duplicate-key-checker/"><span class="ghub-tag">Tools</span><span>JSON 重复键检查器</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>
