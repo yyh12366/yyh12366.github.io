@@ -1,0 +1,284 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dockerfile COPY Path Preview – Docker Destination &amp; Directory Merge Simulator</title>
+<meta name="description" content="Preview Dockerfile COPY paths against a virtual build context and image WORKDIR. Check relative and absolute destinations, trailing slashes, file renames, and directory merges offline.">
+<style>
+:root{color-scheme:dark;--bg:#0d1119;--panel:#151b26;--field:#10151e;--line:#2a3444;--ink:#f1f4fa;--muted:#a7b3c5;--accent:#ffab85;--green:#97e0bc;--mono:ui-monospace,SFMono-Regular,Consolas,monospace}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 system-ui,sans-serif}button,input,textarea{font:inherit}button{cursor:pointer}button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid var(--accent);outline-offset:3px}code,pre,textarea,input{font-family:var(--mono)}.wrap{max-width:1200px;margin:auto;padding:0 32px}.top{border-bottom:1px solid var(--line)}.top .wrap{height:68px;display:flex;align-items:center;justify-content:space-between;gap:12px}.brand{display:flex;align-items:center;gap:11px;font-weight:750}.logo{background:var(--accent);color:#221711;border-radius:9px;width:34px;height:34px;display:grid;place-items:center;font:700 18px var(--mono)}.offline{color:var(--muted);font-size:13px}.offline::before{content:"";width:7px;height:7px;background:var(--green);display:inline-block;border-radius:50%;margin-right:8px}.hero{position:relative;isolation:isolate;overflow:hidden;border-bottom:1px solid var(--line);background:radial-gradient(ellipse at 86% 45%,#242035,transparent 48%),#111621}.hero .wrap{min-height:250px;display:flex;align-items:center;justify-content:space-between;gap:25px;padding-top:34px;padding-bottom:34px}.hero h1{font-size:clamp(34px,5.1vw,64px);line-height:1.05;letter-spacing:-.055em;margin:0 0 17px}.hero h1 code{font:inherit;color:var(--accent)}.hero p{max-width:560px;color:var(--muted);font-size:17px;margin:0}.diagram{flex:0 0 305px;display:flex;align-items:center;gap:11px;font:13px var(--mono);color:var(--accent)}.diagram div{flex:1;border:1px solid #504255;border-radius:10px;padding:16px 12px;background:#191b29;min-width:0}.diagram small{display:block;font:11px system-ui,sans-serif;text-transform:uppercase;letter-spacing:.09em;color:var(--muted);margin-bottom:8px}.workspace{padding-top:26px;padding-bottom:36px}.examples{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:20px}.examples strong{font-size:13px;margin-right:5px}.chip,.copy{color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:7px;padding:6px 11px;font-size:13px}.chip:hover,.copy:hover,.chip[aria-pressed=true]{border-color:var(--accent);color:var(--accent)}.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:18px;align-items:start}.panel{border:1px solid var(--line);border-radius:14px;background:var(--panel);overflow:hidden}.head{padding:16px 20px;display:flex;align-items:center;justify-content:space-between;gap:8px;border-bottom:1px solid var(--line)}h2{font-size:17px;margin:0}.head span{color:var(--muted);font:12px var(--mono)}.body{padding:18px 20px}label{display:block;font-weight:650;font-size:13px;margin-bottom:6px}input,textarea{display:block;width:100%;border:1px solid var(--line);background:var(--field);color:var(--ink);border-radius:7px;padding:9px 10px;font-size:13px;line-height:1.5}textarea{resize:vertical;min-height:65px}.settings{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:10px;margin-bottom:14px}.trees{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.hint,.caption{font-size:12px;color:var(--muted);margin:8px 0 0}.run{margin-top:15px;width:100%;border:0;border-radius:8px;background:var(--accent);color:#241710;padding:10px;font-weight:780}.run:hover{background:#ffc1a5}.result{min-height:345px}.summary{display:flex;align-items:center;gap:8px;color:var(--green);margin:0 0 16px;font-size:14px;font-weight:650}.summary::before{content:"●";font-size:10px}.summary.error{color:var(--accent)}h3{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:16px 0 7px}pre{margin:0;border:1px solid var(--line);background:var(--field);padding:11px 12px;border-radius:8px;font-size:13px;white-space:pre-wrap;overflow-wrap:anywhere;color:#e1e8f6}.mapping{color:var(--accent)}footer{border-top:1px solid var(--line);color:var(--muted);font-size:13px;padding:17px 0 23px}footer p{margin:0}footer strong{color:var(--ink)}
+@media(max-width:780px){.diagram{display:none}.hero .wrap{min-height:200px}.grid{grid-template-columns:1fr}.result{min-height:0}}
+@media(max-width:470px){.wrap{padding-left:15px;padding-right:15px}.top .wrap{height:55px}.head,.body{padding-left:13px;padding-right:13px}.settings{grid-template-columns:1fr}.hero p{font-size:15px}.chip{font-size:12px;padding:6px 8px}.offline{font-size:12px}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/docker-copy-preview/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="Dockerfile COPY Path Preview – Docker Destination &amp; Directory Merge Simulator">
+<meta property="og:description" content="Preview Dockerfile COPY paths against a virtual build context and image WORKDIR. Check relative and absolute destinations, trailing slashes, file renames, an…">
+<meta property="og:url" content="https://yyh12366.github.io/tools/docker-copy-preview/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="Dockerfile COPY Path Preview – Docker Destination &amp; Directory Merge Simulator">
+<meta name="twitter:description" content="Preview Dockerfile COPY paths against a virtual build context and image WORKDIR. Check relative and absolute destinations, trailing slashes, file renames, an…">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<header class="top"><div class="wrap"><div class="brand"><span class="logo" aria-hidden="true">&gt;_</span> COPY Path Preview</div><span class="offline">Works offline</span></div></header>
+<section class="hero"><div class="wrap"><div><h1>Dockerfile <code>COPY</code><br>Path Preview</h1><p>See where files land in your image and how directories merge. Try a COPY instruction against a virtual build context and WORKDIR.</p></div><div class="diagram" aria-hidden="true"><div><small>Build context</small>site/index.html</div><span>→</span><div><small>Image</small>/app/index.html</div></div></div></section>
+<main class="wrap workspace">
+<nav class="examples" aria-label="Preset examples"><strong>Try an example</strong><button type="button" class="chip" data-example="merge" aria-pressed="true">Merge directory</button><button type="button" class="chip" data-example="rename" aria-pressed="false">Rename file</button><button type="button" class="chip" data-example="slash" aria-pressed="false">Trailing slash</button><button type="button" class="chip" data-example="absolute" aria-pressed="false">Absolute path</button></nav>
+<div class="grid">
+<form id="form" class="panel">
+<div class="head"><h2>Build inputs</h2><span>Dockerfile</span></div>
+<div class="body">
+<div class="settings"><div><label for="workdir">Image WORKDIR</label><input id="workdir" value="/app" spellcheck="false"></div><div><label for="instruction">COPY instruction</label><input id="instruction" value="COPY site/ public/" spellcheck="false"></div></div>
+<div class="trees"><div><label for="context">Build context</label><textarea id="context" rows="5" spellcheck="false" aria-describedby="tree-hint">site/index.html
+site/assets/main.css
+site/images/
+config.json</textarea></div><div><label for="existing">Existing image paths</label><textarea id="existing" rows="5" spellcheck="false" aria-describedby="tree-hint">/app/public/index.html
+/app/public/robots.txt</textarea></div></div>
+<p id="tree-hint" class="hint">Enter one path per line. End a path with <code>/</code> to declare a directory.</p>
+<button class="run" type="submit">Preview COPY <span aria-hidden="true">→</span></button>
+</div></form>
+<section class="panel result" aria-labelledby="result-title">
+<div class="head"><h2 id="result-title">Image preview</h2><button id="copy" type="button" class="copy">Copy result</button></div>
+<div class="body">
+<p id="status" class="summary" role="status"></p>
+<div id="details"><h3>Source → image path</h3><pre id="mapping" class="mapping"></pre><h3>Resulting image paths</h3><pre id="result"></pre><p class="caption">Image paths include existing entries. Directories end in <code>/</code>.</p></div>
+</div></section>
+</div></main>
+<footer><div class="wrap"><p><strong>Simulation scope</strong> · One Linux COPY instruction. Wildcards, variables, flags (including <code>--from</code>), and heredocs are unsupported.</p></div></footer>
+<script>
+'use strict';
+const byId = id => document.getElementById(id);
+const examples = {
+  merge: 'COPY site/ public/',
+  rename: 'COPY config.json settings.json',
+  slash: 'COPY config.json settings/',
+  absolute: 'COPY config.json /etc/demo/config.json'
+};
+const contextExample = byId('context').value;
+const existingExample = byId('existing').value;
+const exampleButtons = [...document.querySelectorAll('[data-example]')];
+let copyText = '';
+
+function fail(message) {
+  throw new Error(message);
+}
+
+function normalize(path, base = '/') {
+  const parts = path.startsWith('/') ? [] : base.split('/').filter(Boolean);
+  for (const part of path.split('/')) {
+    if (part === '..') parts.pop();
+    else if (part && part !== '.') parts.push(part);
+  }
+  return '/' + parts.join('/');
+}
+
+function parent(path) {
+  return path.slice(0, path.lastIndexOf('/')) || '/';
+}
+
+function put(paths, path, kind) {
+  if (path !== '/') {
+    const folder = parent(path);
+    if (paths.get(folder) !== 'dir') put(paths, folder, 'dir');
+  }
+  if (paths.has(path) && paths.get(path) !== kind) {
+    fail('File/directory conflict at ' + path + '.');
+  }
+  paths.set(path, kind);
+}
+
+function loadTree(value, absolute) {
+  const paths = new Map([['/', 'dir']]);
+  for (const line of value.split('\n')) {
+    const entry = line.trim();
+    if (!entry) continue;
+    if (entry.startsWith('/') !== absolute) {
+      fail(absolute ? 'Existing image paths must be absolute.' : 'Build context entries must be relative.');
+    }
+    const path = normalize(entry);
+    const kind = entry.endsWith('/') || entry === '.' ? 'dir' : 'file';
+    put(paths, path, kind);
+  }
+  return paths;
+}
+
+function parseInstruction(value) {
+  const command = value.trim().match(/^COPY\s+(.+)$/i);
+  if (!command) fail('Enter a single COPY instruction with a source and destination.');
+  const args = command[1];
+  if (/^--/.test(args)) fail('COPY flags, including cross-stage COPY --from, are unsupported.');
+  if (/^<<|\s<</.test(args)) fail('COPY heredocs are unsupported.');
+  let paths;
+  if (args.startsWith('[')) {
+    try {
+      paths = JSON.parse(args);
+    } catch {
+      fail('Use a valid JSON array for exec-form COPY.');
+    }
+  } else {
+    if (/["'\\]/.test(args)) fail('Use JSON array syntax for paths with spaces, quotes, or backslashes.');
+    paths = args.split(/\s+/);
+  }
+  if (!Array.isArray(paths) || paths.length < 2 ||
+      paths.some(path => typeof path !== 'string' || !path.trim() || /[\x00-\x1f\x7f]/.test(path))) {
+    fail('Provide one or more source paths and a destination.');
+  }
+  if (paths.some(path => path.includes('$'))) fail('Variable expansion is unsupported.');
+  if (paths.some(path => /[*?\[\]]/.test(path))) fail('Wildcard patterns are unsupported.');
+  return paths;
+}
+
+function simulate(instruction, workdir, context, existing) {
+  const paths = parseInstruction(instruction);
+  const destination = paths.pop();
+  if (!workdir.startsWith('/')) fail('Enter an absolute image WORKDIR, such as /app.');
+  if (/[$\x00-\x1f\x7f]/.test(workdir)) fail('Use a literal image WORKDIR without variables or control characters.');
+  const base = normalize(workdir);
+  const target = normalize(destination, base);
+  const sources = loadTree(context, false);
+  const image = loadTree(existing, true);
+  put(image, base, 'dir');
+  if (paths.length > 1 && !destination.endsWith('/')) {
+    fail('A COPY with multiple sources requires a destination ending in /.');
+  }
+
+  const mappings = [];
+  let files = 0;
+  let replaced = 0;
+  const display = (path, kind) => kind === 'dir' && path !== '/' ? path + '/' : path;
+  function copyEntry(source, landing, kind) {
+    const overwrite = kind === 'file' && image.get(landing) === 'file';
+    put(image, landing, kind);
+    if (kind === 'file') files++;
+    if (overwrite) replaced++;
+    mappings.push((display(source, kind).slice(1) || './') + ' → ' +
+      display(landing, kind) + (overwrite ? '  (replaced)' : ''));
+  }
+
+  for (const input of paths) {
+    const source = normalize(input);
+    const kind = sources.get(source);
+    if (!kind) fail('Source not found in the build context: ' + input);
+    if (kind === 'file') {
+      const landing = destination.endsWith('/') || image.get(target) === 'dir'
+        ? normalize(source.split('/').pop(), target) : target;
+      copyEntry(source, landing, kind);
+      continue;
+    }
+    copyEntry(source, target, kind);
+    const prefix = source === '/' ? '/' : source + '/';
+    for (const [child, childKind] of sources) {
+      if (child !== source && child.startsWith(prefix)) {
+        const landing = normalize('./' + child.slice(prefix.length), target);
+        copyEntry(child, landing, childKind);
+      }
+    }
+  }
+  const rows = [...image].filter(([path]) => path !== '/')
+    .map(([path, kind]) => display(path, kind)).sort();
+  const summary = files + (files === 1 ? ' file copied' : ' files copied') +
+    (replaced ? ' · ' + replaced + ' replaced' : '');
+  return { summary, mappings, rows };
+}
+
+function preview() {
+  const status = byId('status');
+  const copy = byId('copy');
+  copy.textContent = 'Copy result';
+  try {
+    const result = simulate(byId('instruction').value, byId('workdir').value.trim(),
+      byId('context').value, byId('existing').value);
+    status.classList.remove('error');
+    status.textContent = result.summary;
+    byId('mapping').textContent = result.mappings.join('\n');
+    byId('result').textContent = result.rows.join('\n') || '/';
+    byId('details').hidden = false;
+    copyText = 'Source → image path\n' + byId('mapping').textContent +
+      '\n\nResulting image paths\n' + byId('result').textContent;
+    copy.hidden = false;
+  } catch (error) {
+    status.classList.add('error');
+    status.textContent = error.message;
+    byId('details').hidden = true;
+    copy.hidden = true;
+    copyText = '';
+  }
+}
+
+byId('form').addEventListener('submit', event => {
+  event.preventDefault();
+  preview();
+});
+byId('form').addEventListener('input', () => {
+  exampleButtons.forEach(button => button.setAttribute('aria-pressed', 'false'));
+  preview();
+});
+for (const button of exampleButtons) {
+  button.addEventListener('click', () => {
+    exampleButtons.forEach(item => item.setAttribute('aria-pressed', String(item === button)));
+    byId('instruction').value = examples[button.dataset.example];
+    byId('workdir').value = '/app';
+    byId('context').value = contextExample;
+    byId('existing').value = existingExample;
+    preview();
+  });
+}
+byId('copy').addEventListener('click', async () => {
+  const button = byId('copy');
+  try {
+    await navigator.clipboard.writeText(copyText);
+    button.textContent = 'Copied';
+  } catch {
+    const range = document.createRange();
+    range.selectNodeContents(byId('details'));
+    const selection = window.getSelection();
+    selection.removeAllRanges();
+    selection.addRange(range);
+    button.textContent = 'Selected · Ctrl/Cmd+C';
+  }
+});
+preview();
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/css-sprite-position-generator/"><span class="ghub-tag">Tools</span><span>雪碧图坐标计算器与 CSS 生成器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/hono-route-match-playground/"><span class="ghub-tag">Tools</span><span>Hono 路由匹配与路径参数演练器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/compound-interest-calculator/"><span class="ghub-tag">Tools</span><span>定投复利与本金收益计算器</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>

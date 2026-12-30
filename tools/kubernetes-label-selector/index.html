@@ -1,0 +1,379 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kubernetes Label Selector Tester — Test Selectors Against Resource Labels</title>
+<meta name="description" content="Test Kubernetes label selectors against sample resource labels. Check equality, in, notin, existence, and missing keys, then copy your matches. Works offline.">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'none'; form-action 'none'">
+<style>
+:root{color-scheme:light;--ink:#201b35;--muted:#605a71;--line:#e2dcef;--paper:#fff;--accent:#5231ae;--mono:ui-monospace,SFMono-Regular,Consolas,monospace}
+*{box-sizing:border-box}
+body{margin:0;background:#f7f5fc;color:var(--ink);font:15px/1.55 system-ui,sans-serif}
+.shell{width:min(1140px,calc(100% - 48px));margin:auto}
+header{border-bottom:1px solid var(--line);background:#fbfaff}
+header .shell{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:64px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:750}
+.mark{display:grid;place-items:center;width:33px;height:33px;border-radius:9px;background:#eae0ff;color:#4d299c;font:700 16px var(--mono)}
+.offline{color:#4d4561;font-size:13px;white-space:nowrap}
+.offline::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:#338263;margin-right:7px;vertical-align:2px}
+.hero{position:relative;overflow:hidden;isolation:isolate;margin:28px 0 24px;padding:40px 44px;border-radius:22px;background:#21153d;color:#fff}
+.hero::before{content:"";position:absolute;inset:0;z-index:-1;background:radial-gradient(ellipse at 91% 45%,#57309b,transparent 58%)}
+h1,h2,p{margin:0}
+h1{max-width:720px;font-size:clamp(33px,5vw,58px);line-height:1.04;letter-spacing:-.055em}
+.hero p{margin-top:15px;color:#e5d9f9;max-width:47ch;font-size:16px}
+.art{position:absolute;inset:0 0 0 auto;width:35%;z-index:-1;display:grid;place-items:center;background-image:linear-gradient(#e6ccff18 1px,transparent 1px),linear-gradient(90deg,#e6ccff18 1px,transparent 1px);background-size:25px 25px;mask-image:linear-gradient(90deg,transparent,#000 24%)}
+.art span{border:1px solid #e5cbff6e;border-radius:18px;padding:15px 24px;background:#352057;box-shadow:8px 8px 0 #bd9df03b;color:#ead9ff;font:700 clamp(24px,4vw,44px) var(--mono);transform:rotate(-10deg)}
+.workbench{display:grid;grid-template-columns:minmax(0,1fr) 280px;align-items:start;gap:20px}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:17px;padding:22px;box-shadow:0 4px 14px #2f174908}
+h2{font-size:21px;line-height:1.2;letter-spacing:-.025em}
+.heading,.actions{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+label{display:block;font-weight:700;margin:16px 0 6px}
+input,textarea,button{font:inherit}
+input,textarea{display:block;width:100%;border:1px solid #cfc5e0;border-radius:9px;padding:11px 12px;background:#fcfbff;color:var(--ink);font:14px/1.5 var(--mono)}
+textarea{resize:vertical;min-height:130px;tab-size:2}
+.hint{font-size:13px;color:var(--muted);margin-top:6px}
+.actions{margin-top:16px}
+button{cursor:pointer;border:1px solid #d9ceec;border-radius:9px;background:#f6f1ff;color:#43287e;padding:8px 13px;font-weight:700;font-size:14px}
+button:hover{background:#ede2ff}
+button:disabled{opacity:.55;cursor:default}
+.primary{background:var(--accent);border-color:var(--accent);color:white;padding:9px 16px}
+.primary:hover{background:#42248f}
+:focus-visible{outline:3px solid #8753e3;outline-offset:3px}
+.error{color:#a32440;margin-top:10px;overflow-wrap:anywhere}
+.guide dl{margin:14px 0 0}
+.guide dl div{display:flex;align-items:baseline;justify-content:space-between;gap:6px;padding:8px 0;border-bottom:1px solid #eee9f6}
+dt{color:var(--muted);font-size:13px}
+dd{margin:0;text-align:right}
+code{font:13px var(--mono);overflow-wrap:anywhere}
+.guide aside{margin-top:15px;border-radius:10px;background:#eee7ff;padding:11px 12px;font-size:13px;color:#402b69}
+.results{margin:20px 0 24px}
+#summary{color:var(--muted);margin:6px 0 13px}
+.table-wrap{overflow:auto}
+table{width:100%;border-collapse:collapse;table-layout:fixed;text-align:left}
+th,td{padding:10px 8px;vertical-align:top;overflow-wrap:anywhere}
+thead{color:#4f4466;background:#f4effb;font-size:13px}
+thead th:first-child{width:21%;border-radius:7px 0 0 7px}
+thead th:nth-child(2){width:18%}
+thead th:last-child{border-radius:0 7px 7px 0}
+tbody tr+tr{border-top:1px solid #eee9f6}
+.pill{display:inline-block;border-radius:20px;padding:2px 9px;font-size:12px;font-weight:750;background:#f5e9ee;color:#8a2d4e}
+.pass{background:#e0f3e9;color:#19573f}
+.checks{margin:0;padding:0;list-style:none;font-size:13px}
+.checks li+li{margin-top:4px}
+.checks .yes{color:#217250}
+.checks .no{color:#9b2347}
+footer{padding:0 0 25px;color:var(--muted);font-size:13px}
+dialog{width:min(90vw,550px);border:1px solid var(--line);border-radius:15px;padding:22px;color:var(--ink)}
+dialog::backdrop{background:#21153d88}
+dialog textarea{margin-top:12px}
+@media(max-width:760px){.workbench{grid-template-columns:minmax(0,1fr)}.guide dl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:16px}.hero{padding:28px}.art{opacity:.38}}
+@media(max-width:440px){.shell{width:calc(100% - 28px)}.hero{padding:24px 19px;margin-top:17px}.art{display:none}.card{padding:15px}.guide dl{display:block}thead th:first-child{width:25%}thead th:nth-child(2){width:24%}th,td{padding:8px 4px}.pill{padding:2px 5px}input,textarea{font-size:16px}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/kubernetes-label-selector/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="Kubernetes Label Selector Tester — Test Selectors Against Resource Labels">
+<meta property="og:description" content="Test Kubernetes label selectors against sample resource labels. Check equality, in, notin, existence, and missing keys, then copy your matches. Works offline.">
+<meta property="og:url" content="https://yyh12366.github.io/tools/kubernetes-label-selector/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="Kubernetes Label Selector Tester — Test Selectors Against Resource Labels">
+<meta name="twitter:description" content="Test Kubernetes label selectors against sample resource labels. Check equality, in, notin, existence, and missing keys, then copy your matches. Works offline.">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<header><div class="shell"><div class="brand"><span class="mark" aria-hidden="true">[ ]</span> Kubernetes Tools</div><span class="offline">Offline tool</span></div></header>
+<main class="shell">
+  <section class="hero" aria-labelledby="title">
+    <div class="art" aria-hidden="true"><span>[ ✓ ]</span></div>
+    <h1 id="title">Kubernetes Label<br>Selector Tester</h1>
+    <p>Run a selector against fictional resources and see exactly which conditions pass or fail.</p>
+  </section>
+  <div class="workbench">
+    <section class="card" aria-labelledby="test-title">
+      <div class="heading"><h2 id="test-title">Test a selector</h2><button id="example" type="button">Load example</button></div>
+      <form id="tester">
+        <label for="selector">Label selector</label>
+        <input id="selector" type="text" spellcheck="false" autocomplete="off" autocapitalize="off" aria-describedby="selector-hint" placeholder="env=prod, tier notin (edge)">
+        <p class="hint" id="selector-hint">Comma-separated conditions all have to match. An empty selector matches every resource.</p>
+        <label for="resources">Resources (JSON)</label>
+        <textarea id="resources" rows="7" spellcheck="false" autocomplete="off" autocapitalize="off" aria-describedby="resource-hint"></textarea>
+        <p class="hint" id="resource-hint">Enter an array of objects with a <code>name</code> and a <code>labels</code> object. Label values are strings.</p>
+        <div class="actions"><button class="primary" type="submit">Run selector <span aria-hidden="true">→</span></button></div>
+        <p class="error" id="error" role="alert" hidden></p>
+      </form>
+    </section>
+    <section class="card guide" aria-labelledby="guide-title">
+      <h2 id="guide-title">Selector syntax</h2>
+      <dl>
+        <div><dt>Equals</dt><dd><code>env=prod</code></dd></div>
+        <div><dt>Not equal</dt><dd><code>env!=dev</code></dd></div>
+        <div><dt>In set</dt><dd><code>tier in (api,web)</code></dd></div>
+        <div><dt>Not in set</dt><dd><code>tier notin (edge)</code></dd></div>
+        <div><dt>Key exists</dt><dd><code>track</code></dd></div>
+        <div><dt>Key absent</dt><dd><code>!paused</code></dd></div>
+      </dl>
+      <aside>A missing key passes <code>!=</code> and <code>notin</code>. To require the key as well, add an existence condition like <code>tier,tier notin (edge)</code>.</aside>
+    </section>
+  </div>
+  <section class="card results" aria-labelledby="results-title">
+    <div class="heading"><h2 id="results-title">Results</h2><button id="copy" type="button" disabled>Copy matches</button></div>
+    <p id="summary" role="status"></p>
+    <div class="table-wrap"><table id="results-table" aria-labelledby="results-title">
+      <thead><tr><th scope="col">Resource</th><th scope="col">Result</th><th scope="col">Condition checks</th></tr></thead>
+      <tbody id="rows"></tbody>
+    </table></div>
+    <p id="copy-status" class="hint" role="status" hidden></p>
+  </section>
+  <footer>Inputs are processed in this page.</footer>
+</main>
+<dialog id="copy-dialog" aria-labelledby="copy-title">
+  <h2 id="copy-title">Copy match table</h2>
+  <label for="copy-text">Select and copy the tab-separated text below.</label>
+  <textarea id="copy-text" readonly rows="6"></textarea>
+  <form method="dialog" class="actions"><button>Close</button></form>
+</dialog>
+<script>
+'use strict';
+
+const sampleSelector = 'env=prod, tier notin (edge), !paused';
+const sampleResources = [
+  {name: 'api-blue', labels: {env: 'prod', tier: 'api', track: 'stable'}},
+  {name: 'batch-nightly', labels: {env: 'prod'}},
+  {name: 'edge-gateway', labels: {env: 'prod', tier: 'edge'}},
+  {name: 'web-preview', labels: {env: 'dev', tier: 'web', paused: 'true'}}
+];
+const labelPart = /^[A-Za-z0-9](?:[A-Za-z0-9_.-]{0,61}[A-Za-z0-9])?$/;
+const dnsPrefix = /^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)*$/;
+const whiteSpace = /[ \t\r\n]/;
+const tokens = /[^ \t\r\n!=(),<>]+|!=|==|[!=(),<>]/g;
+const labelValue = value => value === '' || labelPart.test(value);
+function labelKey(key) {
+  const parts = key.split('/');
+  if (parts.length === 1) return labelPart.test(key);
+  const [prefix, name] = parts;
+  return parts.length === 2 && prefix.length <= 253 && dnsPrefix.test(prefix) && labelPart.test(name);
+}
+
+function parseSelector(source) {
+  const parts = Array.from(source.matchAll(tokens));
+  const requirements = [];
+  let cursor = 0;
+  const peek = () => parts[cursor]?.[0];
+  const take = () => parts[cursor++]?.[0];
+  const fail = message => {
+    const column = (parts[cursor]?.index ?? source.length) + 1;
+    throw new Error(`Selector · character ${column}: ${message}`);
+  };
+  while (cursor < parts.length) {
+    const start = parts[cursor].index;
+    const absent = peek() === '!';
+    if (absent) take();
+    const key = peek();
+    if (!key || !labelKey(key)) fail('Expected a valid label key.');
+    take();
+    let operator = absent ? 'absent' : 'exists';
+    let values = [];
+    if (!absent && peek() !== undefined && peek() !== ',') {
+      operator = peek();
+      if (operator === 'in' || operator === 'notin') {
+        const operatorIndex = parts[cursor].index;
+        if (!whiteSpace.test(source[operatorIndex - 1] || '')) fail('Separate the key and set operator with whitespace.');
+        take();
+        if (peek() !== '(') fail('Expected an opening parenthesis.');
+        take();
+        while (true) {
+          const value = peek() === ',' || peek() === ')' ? '' : peek();
+          if (value === undefined || !labelValue(value)) fail('Expected a valid label value or closing parenthesis.');
+          values.push(value);
+          if (value !== '') take();
+          if (peek() === ')') break;
+          if (peek() !== ',') fail('Expected a comma or closing parenthesis.');
+          take();
+        }
+        take();
+      } else if (['=', '==', '!='].includes(operator)) {
+        take();
+        const value = peek() === undefined || peek() === ',' ? '' : peek();
+        if (!labelValue(value)) fail('Expected a valid label value.');
+        if (value !== '') take();
+        values = [value];
+      } else {
+        fail('Expected =, ==, !=, in, notin, or a comma.');
+      }
+    }
+    const end = parts[cursor - 1].index + parts[cursor - 1][0].length;
+    requirements.push({key, operator, values, text: source.slice(start, end)});
+    if (cursor === parts.length) break;
+    if (peek() !== ',') fail('Expected a comma between conditions.');
+    take();
+    if (cursor === parts.length) fail('Expected a condition after the comma.');
+  }
+  return requirements;
+}
+
+function parseResources(source) {
+  let resources;
+  try {
+    resources = JSON.parse(source);
+  } catch {
+    throw new Error('Resources · Enter valid JSON, using double quotes around keys and strings.');
+  }
+  if (!Array.isArray(resources)) throw new Error('Resources · Expected a JSON array.');
+  return resources.map((resource, index) => {
+    const prefix = `Resource #${index + 1}`;
+    if (!resource || typeof resource.name !== 'string' || !resource.name.trim()) {
+      throw new Error(`${prefix} · Expected a non-empty name string.`);
+    }
+    const {name, labels} = resource;
+    if (!labels || typeof labels !== 'object' || Array.isArray(labels)) {
+      throw new Error(`${prefix} · Expected a labels object. Use {} for no labels.`);
+    }
+    for (const [key, value] of Object.entries(labels)) {
+      if (!labelKey(key)) throw new Error(`${prefix} · Invalid label key ${JSON.stringify(key)}.`);
+      if (typeof value !== 'string' || !labelValue(value)) {
+        throw new Error(`${prefix} · Label ${JSON.stringify(key)} needs a valid Kubernetes label string.`);
+      }
+    }
+    return {name, labels};
+  });
+}
+
+function check({key, operator, values}, labels) {
+  const present = Object.hasOwn(labels, key);
+  if (operator === 'exists') return present;
+  if (operator === 'absent') return !present;
+  const listed = present && values.includes(labels[key]);
+  return operator === '!=' || operator === 'notin' ? !listed : listed;
+}
+
+const get = id => document.getElementById(id);
+const make = (tag, text) => {
+  const element = document.createElement(tag);
+  if (text !== undefined) element.textContent = text;
+  return element;
+};
+let matches = [];
+
+function render() {
+  get('error').hidden = true;
+  get('copy-status').hidden = true;
+  get('rows').replaceChildren();
+  get('copy').disabled = true;
+  matches = [];
+  try {
+    const requirements = parseSelector(get('selector').value);
+    const resources = parseResources(get('resources').value);
+    const rows = document.createDocumentFragment();
+    for (const resource of resources) {
+      const checks = requirements.map(condition => ({
+        ...condition, pass: check(condition, resource.labels)
+      }));
+      const pass = checks.every(condition => condition.pass);
+      if (pass) matches.push(resource);
+      const row = make('tr');
+      const name = make('th', resource.name);
+      name.scope = 'row';
+      const status = make('td');
+      const pill = make('span', pass ? 'Match' : 'No match');
+      pill.className = pass ? 'pill pass' : 'pill';
+      status.append(pill);
+      const detail = make('td');
+      const list = make('ul');
+      list.className = 'checks';
+      for (const condition of checks) {
+        const actual = Object.hasOwn(resource.labels, condition.key)
+          ? JSON.stringify(resource.labels[condition.key]) : 'key missing';
+        const item = make('li');
+        const outcome = make('strong', condition.pass ? 'Pass' : 'Fail');
+        outcome.className = condition.pass ? 'yes' : 'no';
+        item.append(outcome, ' · ', make('code', condition.text), ` · ${actual}`);
+        list.append(item);
+      }
+      detail.append(checks.length ? list : 'Empty selector');
+      row.append(name, status, detail);
+      rows.append(row);
+    }
+    get('rows').append(rows);
+    get('summary').textContent = `${matches.length} of ${resources.length} resources matched.`;
+    get('results-table').hidden = resources.length === 0;
+    get('copy').disabled = matches.length === 0;
+  } catch (error) {
+    get('error').textContent = error.message;
+    get('error').hidden = false;
+    get('summary').textContent = 'Fix the input error and run the selector again.';
+    get('results-table').hidden = true;
+  }
+}
+
+function loadExample() {
+  get('selector').value = sampleSelector;
+  get('resources').value = '[\n' + sampleResources.map(resource => '  ' + JSON.stringify(resource)).join(',\n') + '\n]';
+  render();
+}
+
+function matchTable(resources) {
+  return ['Resource\tResult\tLabels', ...resources.map(({name, labels}) =>
+    [name.replace(/[\t\r\n]/g, ' '), 'Match', JSON.stringify(labels)].join('\t')
+  )].join('\n');
+}
+
+get('tester').addEventListener('submit', event => {
+  event.preventDefault();
+  render();
+});
+get('example').addEventListener('click', loadExample);
+get('copy').addEventListener('click', async () => {
+  const table = matchTable(matches);
+  try {
+    await navigator.clipboard.writeText(table);
+    get('copy-status').textContent = 'Match table copied.';
+    get('copy-status').hidden = false;
+  } catch {
+    get('copy-text').value = table;
+    get('copy-dialog').showModal();
+    get('copy-text').select();
+  }
+});
+loadExample();
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/llm-prefix-cache-savings/"><span class="ghub-tag">Tools</span><span>大模型提示词缓存节省计算器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/pdf-booklet-imposition/"><span class="ghub-tag">Tools</span><span>PDF小册子双面打印页序计算器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/rag-retrieval-metrics/"><span class="ghub-tag">Tools</span><span>RAG检索效果计算器：Recall@K与MRR</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>
