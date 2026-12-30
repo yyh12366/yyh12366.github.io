@@ -1,0 +1,308 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PostgreSQL 联合索引列顺序模拟器 | B-tree Index Explorer</title>
+<meta name="description" content="拖动调整 PostgreSQL B-tree 联合索引列顺序，并排比较等值前缀、首个范围条件和 ORDER BY，复制可运行的合成 EXPLAIN 示例。">
+<style>
+:root{color-scheme:light;--bg:#f4f5ef;--paper:#fff;--ink:#172c25;--muted:#51655b;--line:#dce4da;--green:#14543e;--mint:#e0f1e6;--gold:#f8ebce;--violet:#eae6fa;--mono:ui-monospace,SFMono-Regular,Consolas,monospace}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 system-ui,sans-serif}button,select{font:inherit;color:inherit}button,select{cursor:pointer}button:focus-visible,select:focus-visible{outline:3px solid #348b6d;outline-offset:2px}button:disabled{cursor:default;opacity:.36}code,pre,.mono{font-family:var(--mono)}.wrap{width:min(1160px,calc(100% - 64px));margin:auto}header{background:#132d23;color:#f1f7ef;padding:23px 0 76px;overflow:hidden;position:relative}header:after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 88% 100%,#3d765942,transparent 54%)}.brand{display:flex;gap:10px;align-items:center;font:600 13px var(--mono);letter-spacing:.09em}.brand i{width:14px;height:14px;background:#a6e2ad;border-radius:4px;box-shadow:inset 0 0 0 4px #436952}.hero{position:relative;z-index:1;display:flex;justify-content:space-between;align-items:center;gap:30px;margin-top:36px}h1{font-size:clamp(30px,4.5vw,56px);line-height:1.14;letter-spacing:-.05em;margin:0 0 16px}.hero p{color:#cadbd0;margin:0;max-width:580px}.tree{width:235px;flex:none;color:#8ed3a2;opacity:.85}main{position:relative;margin-top:-39px!important;z-index:2}.panel,.card{background:var(--paper);border:1px solid var(--line);border-radius:17px;box-shadow:0 5px 18px #173a2408}.panel{padding:23px;margin-bottom:23px}.heading{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:15px}h2,h3,p{margin:0}h2{font-size:20px;letter-spacing:-.025em}h3{font-size:17px}.sub,.help,footer{color:var(--muted);font-size:13px}.controls{display:grid;grid-template-columns:1.35fr 1fr;gap:22px}.controls section+section{border-left:1px solid var(--line);padding-left:22px}.label{display:block;font-size:13px;font-weight:700;margin-bottom:9px}.filters{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}.filter{display:grid;gap:5px}.filter code{font-size:12px}.filter select,.order select{width:100%;min-width:0;border:1px solid var(--line);background:#f8faf6;border-radius:7px;padding:6px}.order{display:grid;grid-template-columns:minmax(0,1fr) 88px 32px;gap:6px;margin-bottom:6px}.order button,.move button,.quiet{border:1px solid var(--line);background:#f8faf6;border-radius:7px;padding:4px 9px}.quiet:hover,.move button:not(:disabled):hover,.order button:hover{background:var(--mint)}.compare{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:23px}.card{padding:19px;min-width:0}.badge{background:var(--green);color:white;border-radius:7px;padding:3px 8px;font:700 13px var(--mono);margin-right:8px}.legend{display:flex;flex-wrap:wrap;gap:7px}.tag{white-space:nowrap;display:inline-block;font-size:12px;font-weight:650;padding:2px 8px;border-radius:5px;background:#edf0ec;color:#43584e}.eq{background:var(--mint);color:#195039}.range{background:var(--gold);color:#65461c}.sort{background:var(--violet);color:#483783}.list{list-style:none;padding:0;margin:12px 0;display:grid;gap:6px}.key{display:flex;align-items:center;gap:8px;padding:7px;border:1px solid var(--line);border-left:4px solid #cbd6cb;border-radius:8px;min-height:48px;cursor:grab}.key[data-kind=eq]{border-left-color:#67a483}.key[data-kind=range]{border-left-color:#c89544}.key.over{outline:2px solid #348b6d}.grip{color:#64796d;font-size:18px}.key code{font-size:13px;font-weight:750}.tags{display:flex;flex-wrap:wrap;gap:4px}.move{display:flex;gap:4px;margin-left:auto}.move button{padding:3px 7px;min-width:29px}.result{border-top:1px solid var(--line);padding-top:12px;font-size:13px}.result p+p{margin-top:5px}.query{background:#172d24;color:#e5f0e8;border-radius:14px;overflow:hidden;margin-bottom:14px}.querybar{display:flex;justify-content:space-between;align-items:center;padding:9px 15px;background:#203a2e;gap:8px}.query button{background:#c4ebcb;color:#18382a;border:0;border-radius:6px;padding:6px 10px;font-weight:700}pre{margin:0;padding:14px 16px;overflow:auto;font-size:13px;line-height:1.65;tab-size:2}details{border-top:1px solid var(--line);padding:12px 0}summary{cursor:pointer;font-weight:700}details p{margin-top:8px}footer{padding:0 0 25px;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+@media(max-width:900px){.filters{grid-template-columns:repeat(2,minmax(0,1fr))}.key{flex-wrap:wrap}.tree{width:170px}}
+@media(max-width:680px){.wrap{width:calc(100% - 28px)}header{padding-bottom:66px}.hero{margin-top:24px}.tree{display:none}.controls,.compare{grid-template-columns:1fr}.controls section+section{border-left:0;border-top:1px solid var(--line);padding:13px 0 0}.panel,.card{padding:14px}.filters{grid-template-columns:repeat(2,minmax(0,1fr))}.move button,.order button{min-height:34px}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/postgres-composite-index-explorer/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="PostgreSQL 联合索引列顺序模拟器 | B-tree Index Explorer">
+<meta property="og:description" content="拖动调整 PostgreSQL B-tree 联合索引列顺序，并排比较等值前缀、首个范围条件和 ORDER BY，复制可运行的合成 EXPLAIN 示例。">
+<meta property="og:url" content="https://yyh12366.github.io/tools/postgres-composite-index-explorer/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="PostgreSQL 联合索引列顺序模拟器 | B-tree Index Explorer">
+<meta name="twitter:description" content="拖动调整 PostgreSQL B-tree 联合索引列顺序，并排比较等值前缀、首个范围条件和 ORDER BY，复制可运行的合成 EXPLAIN 示例。">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<header><div class="wrap">
+<div class="brand"><i aria-hidden="true"></i> POSTGRESQL / BTREE</div>
+<div class="hero"><div><h1>联合索引列顺序模拟器</h1><p>用同一条查询比较两种 B-tree 列序，观察扫描边界和索引可直接提供的排序。</p></div>
+<svg class="tree" viewBox="0 0 235 112" fill="none" aria-hidden="true"><path d="M117 27v17m-78 22V44h157v22M117 44v22" stroke="currentColor" stroke-width="1.5"/><g stroke="currentColor" stroke-width="1.5" fill="#1c4231"><rect x="91" y="6" width="52" height="22" rx="5"/><rect x="7" y="66" width="64" height="29" rx="6"/><rect x="85" y="66" width="64" height="29" rx="6"/><rect x="164" y="66" width="64" height="29" rx="6"/></g><path d="M103 17h28M18 80h11m6 0h9m6 0h10m35 0h11m6 0h9m6 0h10m37 0h11m6 0h9m6 0h10" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></div>
+</div></header>
+<main class="wrap">
+<section class="panel" aria-labelledby="filters-title">
+<div class="heading"><h2 id="filters-title">查询条件</h2><button class="quiet" id="reset" type="button">重置示例</button></div>
+<div class="controls">
+<section aria-label="WHERE"><span class="label mono">WHERE</span><div id="filters" class="filters"></div></section>
+<section aria-label="ORDER BY"><span class="label mono">ORDER BY</span><div id="orders"></div><button class="quiet" id="add-order" type="button">＋ 添加排序列</button></section>
+</div>
+</section>
+<section aria-labelledby="compare-title">
+<div class="heading"><div><h2 id="compare-title">索引列序对比</h2><p class="sub">从左到右的索引键按列表从上到下排列。拖动条目或使用箭头调整。</p></div><div class="legend"><span class="tag eq">前导等值</span><span class="tag range">首个范围</span><span class="tag sort">直接排序</span></div></div>
+<div id="compare" class="compare"></div>
+</section>
+<section class="panel" aria-labelledby="sql-title">
+<div class="heading"><div><h2 id="sql-title">合成查询与 EXPLAIN</h2><p class="sub">在同一 PostgreSQL 会话运行脚本，依次单独测试索引 A 和 B。</p></div></div>
+<div class="query"><div class="querybar"><strong class="mono">SQL</strong><button id="copy" type="button">复制 SQL</button></div><pre><code id="sql"></code></pre></div>
+<p id="copy-status" class="help" role="status"></p>
+<details open><summary>如何解读结果</summary><p class="help">连续的前导等值列及紧接的首个范围键构成传统 B-tree 扫描边界。若遇到无过滤条件的键，连续边界在该键处停止。后续条件仍可能在索引内检查。排序判断会略过已被等值固定的键，检查其余排序键是否依次匹配有效索引前缀，并且方向能由一次正向或反向扫描统一提供。示例索引所有键均为 ASC，示例列均为 NOT NULL。</p><p class="help">具备跳跃扫描能力的 PostgreSQL 版本可能在缺少前导等值条件时，对某些键值进行多次定位。实际是否采用索引、跳跃扫描或额外排序，取决于 PostgreSQL 版本、数据分布、统计信息和成本估算。这里展示结构上的匹配，实际结果以 EXPLAIN 为准。</p></details>
+</section>
+<footer><span>PostgreSQL B-tree Index Explorer</span><span>纯本地运行 · 无收集、存储或上传</span></footer>
+</main>
+<script>
+'use strict';
+const keys = ['tenant_id', 'status', 'created_at', 'order_id'];
+const predicates = {
+  tenant_id: ['= 7', 'BETWEEN 4 AND 9'],
+  status: ['= 2', 'BETWEEN 1 AND 3'],
+  created_at: ["= DATE '2025-02-01'", ">= DATE '2025-02-01'"],
+  order_id: ['= 207', '>= 200']
+};
+const get = id => document.getElementById(id);
+let filters, orders, indexes, dragging = null;
+
+function reset() {
+  filters = {tenant_id:'eq', status:'eq', created_at:'range', order_id:'none'};
+  orders = [{key:'created_at', direction:'DESC'}, {key:'order_id', direction:'DESC'}];
+  indexes = [keys.slice(), ['tenant_id','order_id','created_at','status']];
+  renderControls();
+  renderResults();
+}
+
+function renderControls() {
+  get('filters').innerHTML = keys.map(key => `
+    <label class="filter"><code>${key}</code>
+    <select data-filter="${key}">
+    ${[['eq','等值'],['range','范围'],['none','无过滤']].map(([value,label]) =>
+      `<option value="${value}" ${filters[key] === value ? 'selected' : ''}>${label}</option>`).join('')}
+    </select></label>`).join('');
+  get('orders').innerHTML = orders.map((order, i) => `
+    <div class="order">
+      <select aria-label="第 ${i + 1} 个排序列" data-order="${i}">
+      ${keys.filter(key => key === order.key || !orders.some(item => item.key === key)).map(key =>
+        `<option ${key === order.key ? 'selected' : ''}>${key}</option>`).join('')}
+      </select>
+      <select aria-label="${order.key} 排序方向" data-direction="${i}">
+      ${['ASC','DESC'].map(direction => `<option ${direction === order.direction ? 'selected' : ''}>${direction}</option>`).join('')}
+      </select>
+      <button type="button" aria-label="移除 ${order.key} 排序" data-remove="${i}">×</button>
+    </div>`).join('');
+  get('add-order').disabled = orders.length === keys.length;
+}
+
+function analysis(index) {
+  const boundary = {};
+  for (const key of index) {
+    if (filters[key] === 'none') break;
+    boundary[key] = filters[key];
+    if (filters[key] === 'range') break;
+  }
+  const varyingIndex = index.filter(key => filters[key] !== 'eq');
+  const varyingOrder = orders.filter(order => filters[order.key] !== 'eq');
+  const direction = varyingOrder[0]?.direction;
+  const matches = varyingOrder.every((order, i) =>
+    order.key === varyingIndex[i] && order.direction === direction);
+  return {boundary, matches, direction, sorted: matches ? varyingOrder.map(order => order.key) : []};
+}
+
+function renderResults() {
+  get('compare').innerHTML = indexes.map((index, side) => {
+    const {boundary, matches, direction, sorted} = analysis(index);
+    const heading = side === 0 ? 'A' : 'B';
+    const sortText = !orders.length ? '未指定 ORDER BY' : !matches ? '无法用一次完整的索引顺序直接满足' :
+      !direction ? '排序列均由等值条件固定，无需额外排序' :
+      `可直接满足 · ${direction === 'ASC' ? '正向' : '反向'}扫描`;
+    const prefix = index.filter(key => boundary[key] === 'eq');
+    const range = index.find(key => boundary[key] === 'range');
+    return `<article class="card"><h3><span class="badge">${heading}</span>索引方案 ${heading}</h3>
+      <ol class="list" data-side="${side}">${index.map((key, i) => `
+      <li class="key" draggable="true" data-position="${i}">
+        <span class="grip" aria-hidden="true">⠿</span><code>${key}</code>
+        <span class="tags">${boundary[key] === 'eq' ? '<span class="tag eq">前导等值</span>' :
+          boundary[key] === 'range' ? '<span class="tag range">首个范围</span>' :
+          filters[key] !== 'none' ? '<span class="tag">后续过滤</span>' : ''}
+          ${sorted.includes(key) ? '<span class="tag sort">排序</span>' : ''}</span>
+        <span class="move">
+          <button type="button" data-step="-1" aria-label="上移 ${key}" ${i === 0 ? 'disabled' : ''}>↑</button>
+          <button type="button" data-step="1" aria-label="下移 ${key}" ${i === index.length - 1 ? 'disabled' : ''}>↓</button>
+        </span>
+      </li>`).join('')}</ol>
+      <div class="result" aria-live="polite"><p><strong>前导等值</strong>　${prefix.length ? prefix.join(' → ') : '无'}</p>
+      <p><strong>首个连续范围</strong>　${range || '无'}</p><p><strong>排序</strong>　${sortText}</p></div></article>`;
+  }).join('');
+  get('sql').textContent = buildSql();
+  get('copy-status').textContent = '';
+}
+
+function buildSql() {
+  const where = keys.filter(key => filters[key] !== 'none')
+    .map(key => `${key} ${predicates[key][filters[key] === 'eq' ? 0 : 1]}`);
+  const orderBy = orders.map(({key, direction}) => `${key} ${direction}`);
+  const query = 'EXPLAIN (ANALYZE, BUFFERS)\nSELECT tenant_id, status, created_at, order_id\nFROM pg_temp.index_demo' +
+    (where.length ? '\nWHERE ' + where.join('\n  AND ') : '') +
+    (orderBy.length ? '\nORDER BY ' + orderBy.join(', ') : '') + ';';
+  const variants = indexes.map((index, side) => {
+    const name = side === 0 ? 'index_demo_a' : 'index_demo_b';
+    return `-- Index ${side === 0 ? 'A' : 'B'}\nCREATE INDEX ${name} ON pg_temp.index_demo (${index.map(key => key + ' ASC').join(', ')});\n${query}\nDROP INDEX pg_temp.${name};`;
+  });
+  return `BEGIN;
+CREATE TEMP TABLE index_demo (
+  tenant_id integer NOT NULL,
+  status integer NOT NULL,
+  created_at date NOT NULL,
+  order_id integer NOT NULL
+) ON COMMIT DROP;
+
+INSERT INTO pg_temp.index_demo
+SELECT 1 + i % 50, 1 + (i / 50) % 4,
+       DATE '2025-01-01' + (i / 200) % 90, i
+FROM generate_series(1, 30000) AS series(i);
+ANALYZE pg_temp.index_demo;
+
+${variants.join('\n\n')}
+ROLLBACK;`;
+}
+
+function move(side, from, to) {
+  if (from === to) return;
+  const [key] = indexes[side].splice(from, 1);
+  indexes[side].splice(to, 0, key);
+  renderResults();
+}
+
+get('filters').addEventListener('change', event => {
+  filters[event.target.dataset.filter] = event.target.value;
+  renderResults();
+});
+get('orders').addEventListener('change', event => {
+  const {order, direction} = event.target.dataset;
+  if (order !== undefined) {
+    const value = event.target.value;
+    orders[order].key = value;
+    renderControls();
+    get('orders').querySelector(`[data-order="${order}"]`).focus();
+  } else {
+    orders[direction].direction = event.target.value;
+  }
+  renderResults();
+});
+get('orders').addEventListener('click', event => {
+  const {remove} = event.target.dataset;
+  if (remove === undefined) return;
+  orders.splice(Number(remove), 1);
+  renderControls();
+  get('add-order').focus();
+  renderResults();
+});
+get('add-order').addEventListener('click', () => {
+  const key = keys.find(key => !orders.some(item => item.key === key));
+  if (!key) return;
+  orders.push({key, direction:'ASC'});
+  renderControls();
+  get('orders').querySelector(`[data-order="${orders.length - 1}"]`).focus();
+  renderResults();
+});
+get('reset').addEventListener('click', reset);
+
+const comparison = get('compare');
+comparison.addEventListener('click', event => {
+  const {step} = event.target.dataset;
+  if (step === undefined) return;
+  const row = event.target.closest('.key');
+  const side = Number(row.closest('.list').dataset.side);
+  const from = Number(row.dataset.position);
+  const to = from + Number(step);
+  move(side, from, to);
+  const next = comparison.querySelector(`[data-side="${side}"] [data-position="${to}"]`);
+  (next.querySelector(`[data-step="${step}"]:enabled`) || next.querySelector('button:enabled')).focus();
+});
+comparison.addEventListener('dragstart', event => {
+  const row = event.target.closest('.key');
+  if (!row) return;
+  dragging = {side:row.closest('.list').dataset.side, position:Number(row.dataset.position)};
+  event.dataTransfer.setData('text/plain', row.querySelector('code').textContent);
+  event.dataTransfer.effectAllowed = 'move';
+});
+comparison.addEventListener('dragover', event => {
+  const row = event.target.closest('.key');
+  if (!row || row.closest('.list').dataset.side !== dragging?.side) return;
+  event.preventDefault();
+  event.dataTransfer.dropEffect = 'move';
+  comparison.querySelector('.over')?.classList.remove('over');
+  row.classList.add('over');
+});
+comparison.addEventListener('dragleave', event => {
+  const row = event.target.closest('.key');
+  if (row && !row.contains(event.relatedTarget)) row.classList.remove('over');
+});
+comparison.addEventListener('drop', event => {
+  const row = event.target.closest('.key');
+  if (!row || row.closest('.list').dataset.side !== dragging?.side) return;
+  event.preventDefault();
+  move(Number(dragging.side), dragging.position, Number(row.dataset.position));
+  dragging = null;
+  comparison.querySelector('.over')?.classList.remove('over');
+});
+comparison.addEventListener('dragend', () => {
+  dragging = null;
+  comparison.querySelector('.over')?.classList.remove('over');
+});
+
+get('copy').addEventListener('click', async () => {
+  const sql = get('sql');
+  try {
+    await navigator.clipboard.writeText(sql.textContent);
+    get('copy-status').textContent = 'SQL 已复制。';
+  } catch {
+    const selection = window.getSelection();
+    const range = document.createRange();
+    range.selectNodeContents(sql);
+    selection.removeAllRanges();
+    selection.addRange(range);
+    let copied = false;
+    try { copied = document.execCommand('copy'); } catch {}
+    if (copied) selection.removeAllRanges();
+    get('copy-status').textContent = copied ? 'SQL 已复制。' : '已选中 SQL，可用系统复制命令。';
+  }
+});
+reset();
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/http-link-header-parser/"><span class="ghub-tag">Tools</span><span>HTTP Link 响应头解析器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/html-table-merge-builder/"><span class="ghub-tag">Tools</span><span>HTML 表格合并单元格生成器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/go-channel-timeline/"><span class="ghub-tag">Tools</span><span>Go Channel 缓冲与阻塞模拟器</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>

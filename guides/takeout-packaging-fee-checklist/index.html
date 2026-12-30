@@ -1,0 +1,241 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>外卖打包费怎么算？多人拼单核对清单</title>
+<meta name="description" content="按单人点餐、多人拼单和套餐加菜核对外卖打包费，在线或离线计算预期金额与差额，查看合成案例并打印三张核对图卡。">
+<style>
+:root{color-scheme:light;--paper:#f8f5ed;--white:#fffefa;--ink:#28231e;--muted:#665d53;--line:#ddd4c5;--orange:#ad391e;--light:#f6e5db;--gold:#ffb95f}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.65 system-ui,"PingFang SC",sans-serif}
+button,input{font:inherit}button{cursor:pointer}a{color:inherit}button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #a33d22;outline-offset:3px}
+.wrap{width:min(1120px,calc(100% - 48px));margin:auto}
+header{border-bottom:1px solid var(--line)}
+nav{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:64px;font-size:.88rem;font-weight:700}
+nav a{text-decoration:none}nav a:hover{text-decoration:underline}nav div{display:flex;gap:22px}
+.brand{display:flex;gap:9px;align-items:center}.brand span{background:var(--orange);width:22px;height:22px;border-radius:6px;color:white;display:grid;place-items:center}
+.hero{display:grid;grid-template-columns:1.5fr .7fr;align-items:center;gap:42px;padding:46px 0 38px}
+.kicker{color:var(--orange);font-weight:800;font-size:.83rem;letter-spacing:.14em;margin:0 0 10px}
+h1,h2,h3,p{margin-top:0}h1{font-size:clamp(2.35rem,5.2vw,4.4rem);line-height:1.12;letter-spacing:-.065em;margin-bottom:17px}h1 span{display:block;color:var(--orange);font-size:.63em;letter-spacing:-.035em;margin-top:10px}
+.hero p:last-child{margin-bottom:0;color:var(--muted)}
+.ticket{position:relative;background:#f2e9d9;padding:17px 23px 20px;transform:rotate(3deg);justify-self:center;width:min(100%,295px);box-shadow:4px 8px 0 #e7dece}
+.ticket::after{position:absolute;content:"";left:0;right:0;bottom:-8px;height:8px;background:linear-gradient(135deg,#f2e9d9 50%,transparent 51%) 0 0/16px 8px,linear-gradient(225deg,#f2e9d9 50%,transparent 51%) 0 0/16px 8px}
+.ticket b,.ticket span{display:flex;justify-content:space-between;gap:12px}.ticket b{font-size:.84rem;letter-spacing:.1em;padding-bottom:10px;margin-bottom:9px;border-bottom:1px dashed #9f8d78}.ticket span{font-size:.91rem}.ticket strong{font-variant-numeric:tabular-nums}.ticket .total{border-top:1px dashed #9f8d78;margin-top:9px;padding-top:8px;color:var(--orange);font-weight:800}
+section{scroll-margin-top:16px}.calculator{border:1px solid var(--line);border-radius:22px;background:var(--white);padding:26px;box-shadow:0 4px 0 #ede5d7}
+.section-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:15px}h2{font-size:clamp(1.45rem,3vw,2rem);line-height:1.2;margin:0;letter-spacing:-.03em}
+.tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;background:#f3eee5;border-radius:12px;padding:5px;margin-bottom:17px;max-width:530px}
+.tabs button{background:transparent;border:1px solid transparent;border-radius:8px;color:var(--muted);padding:7px 3px;font-weight:750}
+.tabs button[aria-pressed=true]{background:var(--white);border-color:var(--line);color:var(--orange)}
+.calc-grid{display:grid;grid-template-columns:1.4fr 1fr;gap:23px;align-items:stretch}
+.steps{font-size:.9rem;margin:0 0 16px;padding-left:1.5em;color:var(--muted)}
+.fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+label{font-size:.89rem;font-weight:750;display:block}
+.field{display:flex;align-items:center;gap:4px;padding:0 10px;margin-top:4px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--muted);font-weight:400}
+.field input{width:100%;min-width:0;padding:8px 0;border:0;background:transparent;color:var(--ink);border-radius:3px;font-weight:650}
+.note{font-size:.81rem;color:var(--muted);margin:11px 0 0}
+.result{background:#32261f;color:#fff9ec;border-radius:14px;padding:19px 21px;display:flex;flex-direction:column;justify-content:center;overflow-wrap:anywhere}
+.result p{margin:0}.result .amount{font-size:clamp(2.15rem,6vw,3.4rem);line-height:1.15;font-weight:800;color:var(--gold);font-variant-numeric:tabular-nums;margin:4px 0}
+.result .equation{font-size:.85rem;color:#e0cbbb}
+.result .delta{border-top:1px dashed #9e8878;margin-top:14px;padding-top:12px;font-weight:750}
+.actions{margin-top:15px;display:flex;gap:8px;flex-wrap:wrap}.btn{border:1px solid var(--line);border-radius:8px;padding:6px 11px;background:var(--white);color:var(--orange);font-size:.85rem;font-weight:750}.btn:hover{background:var(--light)}
+.lower{margin-top:38px}.cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px}.card{background:var(--white);border:1px solid var(--line);border-radius:13px;padding:17px}.card h3{font-size:1.06rem;margin-bottom:6px}.card p,.card ol{font-size:.91rem;color:var(--muted);margin-bottom:0}.card ol{padding-left:1.45em}.card li+li{margin-top:5px}.example{border-top:3px solid #bc5337}.print-card{border-top:3px solid #936d43}.print-card .btn{margin-top:12px}
+footer{margin-top:35px;border-top:1px solid var(--line);padding:17px 0;color:var(--muted);font-size:.82rem}
+@media(max-width:730px){.wrap{width:calc(100% - 32px)}.hero{gap:20px;padding:32px 0;grid-template-columns:1fr}.ticket{display:none}.calc-grid,.cards{grid-template-columns:1fr}.calculator{padding:16px}.section-head{flex-wrap:wrap}nav div{gap:12px}}
+@media(max-width:350px){nav div{gap:7px}.tabs button{font-size:.85rem}.fields{grid-template-columns:1fr}}
+@media print{@page{margin:14mm}body,.card{background:white;color:black}.wrap{width:100%}header,.hero,.calculator,#examples,footer,#print .section-head,button{display:none!important}#print{margin:0}#print .cards{display:block}.print-card{margin:0 0 10mm;break-inside:avoid}body[data-print="before"] .print-card:not(#before),body[data-print="split"] .print-card:not(#split),body[data-print="question"] .print-card:not(#question){display:none}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/guides/takeout-packaging-fee-checklist/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="外卖打包费怎么算？多人拼单核对清单">
+<meta property="og:description" content="按单人点餐、多人拼单和套餐加菜核对外卖打包费，在线或离线计算预期金额与差额，查看合成案例并打印三张核对图卡。">
+<meta property="og:url" content="https://yyh12366.github.io/guides/takeout-packaging-fee-checklist/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="外卖打包费怎么算？多人拼单核对清单">
+<meta name="twitter:description" content="按单人点餐、多人拼单和套餐加菜核对外卖打包费，在线或离线计算预期金额与差额，查看合成案例并打印三张核对图卡。">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<header><nav class="wrap" aria-label="页面导航"><a class="brand" href="#top"><span aria-hidden="true">✓</span> 打包费核对指南</a><div><a href="#examples">合成案例</a><a href="#print">打印图卡</a></div></nav></header>
+<main class="wrap" id="top">
+<div class="hero">
+<div><p class="kicker">外卖结算核对</p><h1>外卖打包费怎么算？<span>多人拼单核对清单</span></h1><p>选点餐场景，把按份费用和按单费用分开算，再对照结算页上的打包费。</p></div>
+<div class="ticket" aria-label="合成示例账单"><b>示例账单 <span>打包费</span></b><span>按份 · 3 份 × ¥1.50 <strong>¥4.50</strong></span><span>按单 · 1 单 × ¥1.00 <strong>¥1.00</strong></span><span class="total">预期打包费 <strong>¥5.50</strong></span></div>
+</div>
+<section class="calculator" aria-labelledby="calc-title">
+<div class="section-head"><h2 id="calc-title">核算打包费</h2></div>
+<div class="tabs" role="group" aria-label="点餐场景">
+<button type="button" data-mode="single" aria-pressed="true" aria-controls="steps">单人点餐</button>
+<button type="button" data-mode="group" aria-pressed="false" aria-controls="steps">多人拼单</button>
+<button type="button" data-mode="meal" aria-pressed="false" aria-controls="steps">套餐加菜</button>
+</div>
+<div class="calc-grid">
+<div>
+<ol class="steps" id="steps" aria-live="polite"><li>数清采用同一按份费率的菜品份数。</li><li>查看是否另收一次按单费，再抄入本单结算打包费。</li></ol>
+<div class="fields">
+<label>菜品份数<span class="field"><input id="qty" type="text" inputmode="numeric" value="1" maxlength="7" autocomplete="off"><span aria-hidden="true">份</span></span></label>
+<label>按份包装费<span class="field"><input id="unit" type="text" inputmode="decimal" value="1.50" maxlength="12" autocomplete="off"><span aria-hidden="true">元</span></span></label>
+<label>按单包装费<span class="field"><input id="order" type="text" inputmode="decimal" value="1.00" maxlength="12" autocomplete="off"><span aria-hidden="true">元</span></span></label>
+<label>结算显示金额<span class="field"><input id="paid" type="text" inputmode="decimal" value="2.50" maxlength="12" autocomplete="off"><span aria-hidden="true">元</span></span></label>
+</div>
+<p class="note">未收某项填 0。费率不同的菜品分组计算按份费用，整单的按单费只加一次。结算金额填打包费小计。</p>
+</div>
+<div class="result" role="status" aria-atomic="true">
+<p>预期打包费</p><p class="amount" id="expected">¥2.50</p>
+<p class="equation" id="equation">1 份 × ¥1.50 + ¥1.00</p>
+<p class="delta" id="delta">✓ 金额一致 · 差额 ¥0.00</p>
+</div>
+</div>
+<div class="actions"><button type="button" class="btn" id="sample">填入当前场景示例</button><button type="button" class="btn" id="clear">清空金额和份数</button></div>
+</section>
+<section class="lower" id="examples" aria-labelledby="examples-title">
+<div class="section-head"><h2 id="examples-title">三种合成案例</h2></div>
+<div class="cards">
+<article class="card example"><h3>套餐拆项</h3><p>一份套餐的主食盒 ¥1.00、配菜盒 ¥0.50，加菜盒 ¥1.50。若三项分别计费且按单费为 ¥0.50，预期是 ¥3.50。若套餐只收一笔包装费，使用套餐的明示费率。</p></article>
+<article class="card example"><h3>拼单后再加一份</h3><p>同一单内 3 份餐，每份 ¥1.50，按单费 ¥1.00，预期 ¥5.50。再加一份同费率餐品后变为 ¥7.00，增加 ¥1.50，按单费仍为 ¥1.00。</p></article>
+<article class="card example"><h3>核对结算收费明细</h3><p>若 3 份案例的结算打包费显示 ¥6.00，差额为 +¥0.50。展开明细，逐项核对份数、盒数、费率与按单费，再确认两边金额采用同一优惠口径。</p></article>
+</div>
+</section>
+<section class="lower" id="print" aria-labelledby="print-title">
+<div class="section-head"><h2 id="print-title">可打印核对图卡</h2><button class="btn" type="button" data-print="all">打印全部</button></div>
+<div class="cards">
+<article class="card print-card" id="before"><h3>结算前</h3><ol><li>确认购物车份数及每项包装费。</li><li>核对套餐是整套计费还是拆项计费。</li><li>把预期打包费和结算打包费放在同一优惠口径下比较。</li></ol><button class="btn" type="button" data-print="before">打印结算前图卡</button></article>
+<article class="card print-card" id="split"><h3>拼单分摊</h3><ol><li>先把按份打包费归到各自菜品。</li><li>确认按单费由谁承担，或约定平分。</li><li>按分核对尾差，确保各人分摊加总等于打包费。</li></ol><button class="btn" type="button" data-print="split">打印拼单分摊图卡</button></article>
+<article class="card print-card" id="question"><h3>费用有疑问</h3><ol><li>标出差额，复核额外餐盒、加菜和优惠。</li><li>查看收费说明，确认费用按份还是按单。</li><li>仍有疑问时，按项目和金额向商家或平台询问计费依据。</li></ol><button class="btn" type="button" data-print="question">打印费用疑问图卡</button></article>
+</div>
+</section>
+</main>
+<footer><div class="wrap">所有案例均为合成。输入仅在当前页面内计算，不上传或保存。</div></footer>
+<script>
+const scenarios = {
+  single: {
+    steps: ['数清采用同一按份费率的菜品份数。', '查看是否另收一次按单费，再抄入本单结算打包费。'],
+    sample: ['1', '1.50', '1.00', '2.50']
+  },
+  group: {
+    steps: ['汇总同一订单内采用同一费率的菜品份数。', '按单费只计一次，对完打包费总额再分摊给各人。'],
+    sample: ['3', '1.50', '1.00', '6.00']
+  },
+  meal: {
+    steps: ['先看套餐打包费是整套收取还是拆到各项，再确认加菜是否单独收费。', '不同费率分组核对。示例把套餐与加菜合计的按份费用折为 1 份填入。'],
+    sample: ['1', '3.00', '0.50', '3.00']
+  }
+};
+const inputs = ['qty', 'unit', 'order', 'paid'].map(id => document.getElementById(id));
+const steps = document.getElementById('steps');
+const expected = document.getElementById('expected');
+const equation = document.getElementById('equation');
+const delta = document.getElementById('delta');
+const tabs = [...document.querySelectorAll('[data-mode]')];
+let mode = 'single';
+
+function readInteger(value) {
+  const match = /^(\d+)$/.exec(value);
+  return match ? BigInt(match[1]) : null;
+}
+
+function readMoney(value) {
+  const match = /^(?:(\d+)(?:\.(\d{0,2}))?|\.(\d{1,2}))$/.exec(value);
+  if (!match) return null;
+  return BigInt(match[1] || '0') * 100n + BigInt((match[2] || match[3] || '').padEnd(2, '0'));
+}
+
+function money(cents) {
+  return '¥' + (cents / 100n) + '.' + String(cents % 100n).padStart(2, '0');
+}
+
+function update() {
+  const [qty, unit, order, paid] = inputs.map((input, index) => {
+    const value = input.value.trim().replace(/[０-９．]/g, char => String.fromCharCode(char.charCodeAt(0) - 0xfee0));
+    const parsed = index === 0 ? readInteger(value) : readMoney(value);
+    input.setAttribute('aria-invalid', String(value !== '' && parsed === null));
+    return parsed;
+  });
+  if ([qty, unit, order].includes(null)) {
+    expected.textContent = '—';
+    equation.textContent = '份数填非负整数，费用填非负数字（最多两位小数）。';
+    delta.textContent = '待核对';
+    return;
+  }
+  const total = qty * unit + order;
+  expected.textContent = money(total);
+  equation.textContent = qty + ' 份 × ' + money(unit) + ' + ' + money(order);
+  if (paid === null) {
+    delta.textContent = '待核对 · 请填写有效的结算打包费';
+    return;
+  }
+  const difference = paid - total;
+  if (difference === 0n) {
+    delta.textContent = '✓ 金额一致 · 差额 ¥0.00';
+  } else if (difference > 0n) {
+    delta.textContent = '↑ 结算偏高 · 差额 +' + money(difference);
+  } else {
+    delta.textContent = '↓ 结算偏低 · 差额 −' + money(-difference);
+  }
+}
+
+function fill(values) {
+  inputs.forEach((input, index) => { input.value = values[index]; });
+  update();
+}
+
+tabs.forEach(tab => tab.addEventListener('click', () => {
+  mode = tab.dataset.mode;
+  tabs.forEach(button => button.setAttribute('aria-pressed', String(button === tab)));
+  steps.replaceChildren(...scenarios[mode].steps.map(text => {
+    const li = document.createElement('li');
+    li.textContent = text;
+    return li;
+  }));
+}));
+inputs.forEach(input => input.addEventListener('input', update));
+document.getElementById('sample').addEventListener('click', () => fill(scenarios[mode].sample));
+document.getElementById('clear').addEventListener('click', () => fill(['', '', '', '']));
+document.querySelectorAll('button[data-print]').forEach(button => button.addEventListener('click', () => {
+  document.body.dataset.print = button.dataset.print;
+  window.print();
+}));
+window.addEventListener('afterprint', () => { delete document.body.dataset.print; });
+update();
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/guides/personal-tax-app-verification-guide/"><span class="ghub-tag">Guides</span><span>个税App更名后怎么找官方入口</span></a><a class="ghub-chip" href="https://yyh12366.github.io/guides/ping-pong-paddle-beginner-guide/"><span class="ghub-tag">Guides</span><span>新手乒乓球拍选购与到手验收指南</span></a><a class="ghub-chip" href="https://yyh12366.github.io/guides/shared-rental-bills/"><span class="ghub-tag">Guides</span><span>合租水电燃气费分摊核对清单</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>
