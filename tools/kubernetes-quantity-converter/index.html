@@ -1,0 +1,266 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kubernetes Quantity Converter | CPU Millicores, Memory Mi vs M</title>
+<meta name="description" content="Convert Kubernetes CPU cores to millicores and compare memory units like Mi vs M or Gi vs G. See exact differences, catch lowercase m mistakes, and copy configuration values offline.">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<style>
+:root{color-scheme:dark;--bg:#101517;--panel:#181f22;--line:#344145;--ink:#f0f4ef;--muted:#b3c0bf;--accent:#baf77f;--warn:#ffce92;font-family:system-ui,sans-serif}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 75% 0%,#21352e,transparent 55%),var(--bg);color:var(--ink);line-height:1.5}
+main{max-width:1060px;margin:auto;padding:0 28px 40px}header{display:flex;justify-content:space-between;align-items:center;gap:12px;border-bottom:1px solid var(--line);padding:23px 0;font:700 .8rem ui-monospace,monospace;letter-spacing:.06em}header span:last-child{color:var(--accent);text-align:right}
+.hero{padding:42px 0 27px}h1{font-size:clamp(2.5rem,7vw,5rem);line-height:1;letter-spacing:-.065em;margin:0;max-width:800px}.hero p{color:var(--muted);max-width:58ch;margin:16px 0 0}
+button,input{font:inherit}button{cursor:pointer;color:var(--ink);background:#222c2e;border:1px solid var(--line);border-radius:8px;padding:8px 13px;font-weight:650}button:hover{border-color:var(--accent)}button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:3px}button[aria-pressed="true"]{background:var(--accent);color:#172213;border-color:var(--accent)}button:disabled{opacity:.45;cursor:default}
+.controls,.examples{display:flex;gap:8px;flex-wrap:wrap}.controls{margin-bottom:14px}.examples{align-items:center;margin:16px 0 28px;color:var(--muted);font-size:.85rem}
+.grid,.reference{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.card,.comparison,.reference{border:1px solid var(--line);border-radius:14px;background:var(--panel);padding:20px}.card label,.comparison h2,.reference h2{font:700 .8rem ui-monospace,monospace;letter-spacing:.045em;margin:0}.card label{display:block;margin-bottom:10px}
+input{width:100%;background:#101719;border:1px solid #435458;border-radius:8px;color:var(--ink);padding:11px 12px;font-family:ui-monospace,monospace;font-size:1.15rem}input[aria-invalid="true"]{border-color:var(--warn)}
+.value,.secondary,output,code{font-family:ui-monospace,monospace;overflow-wrap:anywhere}.value{margin:14px 0 2px;color:var(--accent);font-size:1.25rem;font-weight:700}.secondary{color:var(--muted);min-height:1.5em;font-size:.87rem;margin:0}.note{color:var(--warn);font-size:.86rem;margin:8px 0}.note:empty{display:none}
+.config{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:16px;padding-top:12px;border-top:1px solid var(--line)}.config code{color:var(--muted)}.config button{flex:none;font-size:.85rem}.comparison{margin-top:14px;background:#202e26;border-color:#405744}.comparison h2{color:var(--accent)}.comparison output{display:block;margin-top:7px;font-weight:700}.reference p{color:var(--muted);font-size:.9rem;margin:8px 0 0}.reference code{color:var(--ink)}#feedback{font-size:.84rem;color:var(--accent);min-height:1.4em;margin:4px 0 0}
+@media(max-width:600px){main{padding-inline:16px}.grid,.reference{grid-template-columns:1fr}.hero{padding-top:34px}.card,.comparison,.reference{padding:16px}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/kubernetes-quantity-converter/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="Kubernetes Quantity Converter | CPU Millicores, Memory Mi vs M">
+<meta property="og:description" content="Convert Kubernetes CPU cores to millicores and compare memory units like Mi vs M or Gi vs G. See exact differences, catch lowercase m mistakes, and copy conf…">
+<meta property="og:url" content="https://yyh12366.github.io/tools/kubernetes-quantity-converter/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="Kubernetes Quantity Converter | CPU Millicores, Memory Mi vs M">
+<meta name="twitter:description" content="Convert Kubernetes CPU cores to millicores and compare memory units like Mi vs M or Gi vs G. See exact differences, catch lowercase m mistakes, and copy conf…">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<main>
+<header><span>KUBERNETES / TOOLS</span><span>OFFLINE CALCULATOR</span></header>
+<section class="hero">
+<h1>Kubernetes Quantity Converter</h1>
+<p>Convert CPU cores and millicores, compare memory in SI and IEC units, and copy values for your resource configuration.</p>
+</section>
+<div class="controls" role="group" aria-label="Resource type">
+<button type="button" id="cpu" aria-pressed="true">CPU</button>
+<button type="button" id="memory" aria-pressed="false">Memory</button>
+</div>
+<div class="grid">
+<section class="card">
+<label for="a">Quantity A</label>
+<input id="a" value="0.5 cores" maxlength="80" spellcheck="false" autocomplete="off" aria-describedby="note-a">
+<p class="value" id="value-a"></p><p class="secondary" id="secondary-a"></p><p class="note" id="note-a" aria-live="polite"></p>
+<div class="config"><code id="config-a"></code><button type="button" id="copy-a" aria-label="Copy configuration value A">Copy value</button></div>
+</section>
+<section class="card">
+<label for="b">Quantity B</label>
+<input id="b" value="500m" maxlength="80" spellcheck="false" autocomplete="off" aria-describedby="note-b">
+<p class="value" id="value-b"></p><p class="secondary" id="secondary-b"></p><p class="note" id="note-b" aria-live="polite"></p>
+<div class="config"><code id="config-b"></code><button type="button" id="copy-b" aria-label="Copy configuration value B">Copy value</button></div>
+</section>
+</div>
+<section class="comparison">
+<h2>Difference · A − B</h2>
+<output id="difference" for="a b" aria-live="polite"></output>
+</section>
+<p id="feedback" role="status"></p>
+<div class="examples" role="group" aria-label="Load an example">
+<span>Try an example</span>
+<button type="button" data-example="cpu">0.5 cores vs 500m</button>
+<button type="button" data-example="memory">1G vs 1Gi</button>
+<button type="button" data-example="precision">0.1m vs 1m</button>
+<button type="button" data-example="typo">400m vs 400M</button>
+</div>
+<section class="reference" aria-label="Unit reference">
+<div><h2>CPU · cores and millicores</h2><p><code>1 core = 1000m</code>. Kubernetes CPU resource values have a granularity of one millicore.</p></div>
+<div><h2>Memory · Mi vs M</h2><p><code>1Mi = 1,048,576 bytes</code>. <code>1M = 1,000,000 bytes</code>. Lowercase <code>m</code> means one thousandth of a byte.</p></div>
+</section>
+</main>
+<script>
+'use strict';
+const byId = id => document.getElementById(id);
+const precision = 120;
+const scale = 10n ** BigInt(precision);
+const decimalPowers = { '': 0, n: -9, u: -6, m: -3, k: 3, M: 6, G: 9, T: 12, P: 15, E: 18 };
+const binaryPowers = { Ki: 10, Mi: 20, Gi: 30, Ti: 40, Pi: 50, Ei: 60 };
+const examples = {
+  cpu: ['cpu', '0.5 cores', '500m'],
+  memory: ['memory', '1G', '1Gi'],
+  precision: ['cpu', '0.1m', '1m'],
+  typo: ['memory', '400m', '400M']
+};
+const drafts = { cpu: examples.cpu.slice(1), memory: examples.memory.slice(1) };
+let mode = 'cpu';
+
+function format(value) {
+  const magnitude = value < 0n ? -value : value;
+  const fraction = (magnitude % scale).toString().padStart(precision, '0').replace(/0+$/, '');
+  return (value < 0n ? '-' : '') + (magnitude / scale) + (fraction ? '.' + fraction : '');
+}
+
+function parse(input) {
+  const match = /^(\+?)(\d+(?:\.\d*)?|\.\d+)\s*([a-zA-Z]+|[eE][+-]?\d+)?$/.exec(input.trim());
+  if (!match) throw new Error('Enter a non-negative quantity, such as ' + (mode === 'cpu' ? '0.5 or 500m.' : '256Mi or 1G.'));
+  const [, , number, suffix = ''] = match;
+  const [whole, fraction = ''] = number.split('.');
+  if (whole.length + fraction.length > 48) throw new Error('Use at most 48 digits in the significand.');
+  let power = 0;
+  let multiplier = 1n;
+  if (/^[eE][+-]?\d+$/.test(suffix)) {
+    power = Number(suffix.slice(1));
+    if (Math.abs(power) > 48) throw new Error('Use an exponent between −48 and 48.');
+  } else if (mode === 'cpu') {
+    if (suffix === 'm') power = -3;
+    else if (!['', 'core', 'cores'].includes(suffix)) throw new Error('Use cores, m for millicores, or scientific notation.');
+  } else if (Object.hasOwn(decimalPowers, suffix)) {
+    power = decimalPowers[suffix];
+  } else if (Object.hasOwn(binaryPowers, suffix)) {
+    multiplier = 2n ** BigInt(binaryPowers[suffix]);
+  } else if (suffix !== 'B') {
+    throw new Error('Use bytes, a memory suffix such as M or Mi, or scientific notation. Suffixes are case-sensitive.');
+  }
+  const value = BigInt(whole + fraction) * multiplier * 10n ** BigInt(precision + power - fraction.length);
+  return { value, suffix, number };
+}
+
+function configuration({value, suffix, number}) {
+  if (mode === 'cpu') {
+    const millicores = value * 1000n;
+    if (millicores % scale) return { note: 'Below one-millicore precision. Copy a rounded-up value only if it matches your intent.', config: (millicores / scale + 1n) + 'm' };
+    return { config: (millicores / scale) + 'm' };
+  }
+  if (value > 9223372036854775807n * scale) {
+    return { note: 'Exceeds the Kubernetes Quantity maximum of 2⁶³ − 1.' + (suffix === 'm' ? ' Lowercase m means 1/1000 byte.' : '') };
+  }
+  const warning = suffix === 'm' ? 'Lowercase m means 1/1000 byte. Use M for megabytes or Mi for mebibytes.' : '';
+  if (value % scale) {
+    return { note: (warning ? warning + ' ' : '') + 'Copy value rounds up to a whole byte.', config: String(value / scale + 1n) };
+  }
+  const [whole, fraction] = number.split('.');
+  const normalized = (whole || '0').replace(/^0+(?=\d)/, '') + (fraction ? '.' + fraction : '');
+  return { note: warning, config: suffix === 'B' ? format(value) : normalized + suffix };
+}
+
+function renderSide(side) {
+  const input = byId(side);
+  let result;
+  let config;
+  let note = '';
+  try {
+    result = parse(input.value);
+    if (mode === 'cpu' && result.value > 9223372036854775807n * scale) {
+      note = 'Exceeds the Kubernetes Quantity maximum of 2⁶³ − 1.';
+    } else {
+      ({config, note = ''} = configuration(result));
+    }
+  } catch (error) {
+    note = error.message;
+  }
+  input.setAttribute('aria-invalid', String(!result));
+  byId('value-' + side).textContent = result ? format(result.value) + (mode === 'cpu' ? ' cores' : ' bytes') : '—';
+  byId('secondary-' + side).textContent = result && mode === 'cpu' ? format(result.value * 1000n) + ' millicores' : '';
+  byId('note-' + side).textContent = note;
+  byId('config-' + side).textContent = config ?? '—';
+  byId('copy-' + side).disabled = config === undefined;
+  return result?.value;
+}
+
+function render() {
+  byId('feedback').textContent = '';
+  const a = renderSide('a');
+  const b = renderSide('b');
+  const output = byId('difference');
+  if (a === undefined || b === undefined) {
+    output.textContent = 'Enter two valid quantities to compare.';
+    return;
+  }
+  const delta = a - b;
+  const units = mode === 'cpu' ? ' millicores' : ' bytes';
+  output.textContent = (delta === 0n ? 'A = B' : delta < 0n ? 'A < B' : 'A > B') + ' · ' +
+    (delta > 0n ? '+' : '') + format(mode === 'cpu' ? delta * 1000n : delta) + units;
+}
+
+function selectMode(next, values = drafts[next]) {
+  mode = next;
+  drafts[next] = values;
+  ['cpu', 'memory'].forEach(id => byId(id).setAttribute('aria-pressed', String(id === next)));
+  [byId('a').value, byId('b').value] = values;
+  render();
+}
+
+for (const id of ['cpu', 'memory']) byId(id).addEventListener('click', () => selectMode(id));
+for (const button of document.querySelectorAll('[data-example]')) {
+  button.addEventListener('click', () => {
+    const [next, ...values] = examples[button.dataset.example];
+    selectMode(next, values);
+  });
+}
+
+for (const [index, side] of ['a', 'b'].entries()) {
+  byId(side).addEventListener('input', event => {
+    drafts[mode][index] = event.target.value;
+    render();
+  });
+  byId('copy-' + side).addEventListener('click', async event => {
+    const value = byId('config-' + side).textContent;
+    try {
+      if (!navigator.clipboard) throw new Error('Clipboard API unavailable');
+      await navigator.clipboard.writeText(value);
+    } catch {
+      const field = document.createElement('textarea');
+      field.value = value;
+      field.style.cssText = 'position:fixed;left:0;top:0;opacity:0';
+      document.body.append(field);
+      field.select();
+      let copied = false;
+      try { copied = document.execCommand('copy'); } catch {}
+      field.remove();
+      if (!copied) {
+        const selection = window.getSelection();
+        selection.selectAllChildren(byId('config-' + side));
+        byId('feedback').textContent = 'Value selected. Use your device’s copy command.';
+        return;
+      }
+    }
+    byId('feedback').textContent = 'Copied ' + value + '.';
+  });
+}
+
+render();
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/go-channel-timeline/"><span class="ghub-tag">Tools</span><span>Go Channel 缓冲与阻塞模拟器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/tts-reading-time-estimator/"><span class="ghub-tag">Tools</span><span>中英配音时长与语速计算器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/git-revision-range-visualizer/"><span class="ghub-tag">Tools</span><span>Git 提交范围可视化工具</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>
