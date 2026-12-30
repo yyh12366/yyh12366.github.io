@@ -1,0 +1,285 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GitHub Actions 矩阵组合预览器 | Matrix Preview</title>
+<meta name="description" content="离线展开 GitHub Actions 构建矩阵，查看 include、exclude 与作业总数，并复制 YAML。Preview job combinations and copy matrix YAML offline.">
+<style>
+:root{color-scheme:light;--ink:#192820;--muted:#506158;--line:#dce4db;--paper:#f4f6ef;--green:#23543b;font-family:system-ui,sans-serif;color:var(--ink);background:var(--paper)}
+*{box-sizing:border-box}body{margin:0}button,input,textarea{font:inherit}button{cursor:pointer;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink);padding:.55rem .8rem}button:hover{background:#edf4ea}button:disabled{opacity:.55;cursor:default}button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid #518059;outline-offset:2px}header{border-bottom:1px solid var(--line)}.bar,main{max-width:1280px;margin:auto;padding-inline:clamp(16px,4vw,60px)}.bar{height:65px;display:flex;align-items:center;justify-content:space-between;font-weight:750}.brand{display:flex;align-items:center;gap:10px}.mark{background:#214934;color:#e6f5b6;border-radius:9px;padding:6px 9px;font:700 16px ui-monospace,monospace}main{padding-bottom:48px}.hero{background:#173526;color:#f7faef;border-radius:18px;margin:28px 0 24px;padding:clamp(24px,5vw,56px);position:relative;overflow:hidden}.hero:after{content:"";position:absolute;inset:0 0 0 55%;pointer-events:none;background:radial-gradient(circle,#c8e99955 1px,transparent 1.5px) 0 0/16px 16px;mask-image:linear-gradient(to left,#000,transparent)}h1,h2,p{margin:0}h1{font-size:clamp(27px,4.5vw,52px);letter-spacing:-.045em;line-height:1.15}.hero p{margin-top:13px;color:#d1e2ce}.layout{display:grid;grid-template-columns:minmax(0, .95fr) minmax(0,1.25fr);gap:20px;align-items:start}.card{background:#fff;border:1px solid var(--line);border-radius:15px;overflow:hidden;box-shadow:0 3px 10px #263e2808}.head,.section{padding:18px 20px}.head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}.section{border-top:1px solid var(--line)}h2{font-size:18px}h3{margin:0;font-size:14px}.section p,footer{color:var(--muted);font-size:13px}.section p{margin:7px 0 12px}.rows{display:grid;gap:8px;margin-bottom:8px}.row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr) auto;gap:6px}.row.rule{grid-template-columns:minmax(0,1fr) auto}.row button{padding:4px 9px}input,textarea{width:100%;min-width:0;border:1px solid var(--line);border-radius:7px;background:#fafbf8;padding:8px;color:var(--ink);font:13px ui-monospace,monospace}textarea{resize:vertical;min-height:130px;line-height:1.6}.primary{background:var(--green);color:white;border-color:var(--green)}.primary:hover{background:#316848}.metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;padding:0 20px 18px}.metric{background:#f1f5ed;border-radius:8px;padding:9px;overflow-wrap:anywhere}.metric strong{display:block;font-size:24px;font-variant-numeric:tabular-nums}.metric span{font-size:11px;color:var(--muted)}.table{overflow:auto;max-height:390px;border-block:1px solid var(--line)}table{width:100%;border-collapse:collapse;text-align:left;font-size:13px}th,td{padding:10px 12px;border-bottom:1px solid #edf0eb;vertical-align:top;overflow-wrap:anywhere}th{position:sticky;top:0;background:#f8faf5;color:var(--muted)}td:not(:first-child){font-family:ui-monospace,monospace}.badge{display:inline-block;border-radius:5px;padding:3px 6px;background:#eef2ec;white-space:nowrap}.added,.extra{background:#e4f2d7;color:#255335}.excluded{background:#faeee8;color:#803f30}td.extra{background:#f0f7e8}.error{color:#9c3226;padding:0 20px 12px}.copy-status{font-size:13px;color:var(--muted);margin-top:5px}footer{margin-top:18px}[hidden]{display:none!important}
+@media(max-width:790px){.layout{grid-template-columns:1fr}}@media(max-width:380px){.head,.section{padding-inline:12px}.metrics{padding-inline:12px;grid-template-columns:repeat(2,1fr)}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/github-actions-matrix-preview/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="GitHub Actions 矩阵组合预览器 | Matrix Preview">
+<meta property="og:description" content="离线展开 GitHub Actions 构建矩阵，查看 include、exclude 与作业总数，并复制 YAML。Preview job combinations and copy matrix YAML offline.">
+<meta property="og:url" content="https://yyh12366.github.io/tools/github-actions-matrix-preview/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="GitHub Actions 矩阵组合预览器 | Matrix Preview">
+<meta name="twitter:description" content="离线展开 GitHub Actions 构建矩阵，查看 include、exclude 与作业总数，并复制 YAML。Preview job combinations and copy matrix YAML offline.">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<header><div class="bar"><span class="brand"><span class="mark" aria-hidden="true">⊞</span> Matrix Preview</span><button id="lang" type="button" lang="en">English</button></div></header>
+<main>
+<div class="hero"><h1 data-i="title"></h1><p data-i="intro"></p></div>
+<div class="layout">
+<section class="card" aria-labelledby="config"><div class="head"><h2 id="config" data-i="config"></h2><button id="example" type="button" data-i="example"></button></div>
+<div class="section"><h3 data-i="dimensions"></h3><p id="dim-help" data-i="dimHelp"></p><div class="rows" id="dimensions"></div><button type="button" data-add="dimensions" data-i="addDim"></button></div>
+<div class="section"><h3>exclude</h3><p id="exclude-help" data-i="excludeHelp"></p><div class="rows" id="exclude"></div><button type="button" data-add="exclude" data-i="addRule"></button></div>
+<div class="section"><h3>include</h3><p id="include-help" data-i="includeHelp"></p><div class="rows" id="include"></div><button type="button" data-add="include" data-i="addRule"></button></div>
+</section>
+<section class="card" aria-labelledby="preview"><div class="head"><h2 id="preview" data-i="preview"></h2></div>
+<div class="metrics" id="metrics" aria-live="polite"></div><p class="error" id="error" role="status" hidden></p>
+<div class="table" id="table" tabindex="0"><table><thead></thead><tbody></tbody></table></div>
+<div class="head"><h2 id="yaml-heading" data-i="yaml"></h2><button class="primary" id="copy" type="button" data-i="copy"></button></div>
+<div class="section"><textarea id="yaml" aria-labelledby="yaml-heading" readonly spellcheck="false"></textarea><div id="copy-status" class="copy-status" role="status"></div></div>
+</section>
+</div>
+<footer data-i="privacy"></footer>
+</main>
+<script>
+'use strict';
+const zh = {
+ title:'GitHub Actions 矩阵组合预览器', intro:'展开测试矩阵，查看每条规则如何改变作业。',config:'矩阵配置',example:'载入跨平台示例',dimensions:'矩阵维度',dimHelp:'每行一个维度。值用逗号分隔，或输入 JSON 数组（如 [20, 22]）。',addDim:'＋ 添加维度',addRule:'＋ 添加规则',excludeHelp:'每行一个 JSON 对象。匹配所有指定字段的基础组合会被排除。',includeHelp:'每行一个 JSON 对象。兼容时补充字段，否则新增作业。',preview:'组合预览',yaml:'YAML 配置',copy:'复制 YAML',privacy:'离线运行。配置仅保留在当前页面内存中。',jobs:'运行作业',excluded:'已排除',added:'新增',extra:'已补充',base:'基础',status:'状态',name:'维度名称',values:'维度值',rule:'JSON 规则',remove:'删除此行',empty:'没有组合',copied:'已复制',manual:'已选中文本，请使用系统复制快捷键。',invalid:'请检查',limit:'预览最多支持 5,000 个组合。',required:'请至少填写一个维度或 include 规则。'
+};
+const en = {
+ title:'GitHub Actions Matrix Preview',intro:'Expand your test matrix and see how each rule changes the jobs.',config:'Matrix configuration',example:'Load cross-platform example',dimensions:'Matrix dimensions',dimHelp:'One dimension per row. Use comma-separated values or a JSON array such as [20, 22].',addDim:'＋ Add dimension',addRule:'＋ Add rule',excludeHelp:'One JSON object per row. Base combinations matching every field are excluded.',includeHelp:'One JSON object per row. Compatible rules add fields. Other rules create jobs.',preview:'Combination preview',yaml:'YAML configuration',copy:'Copy YAML',privacy:'Works offline. Configuration stays in this page’s memory.',jobs:'Running jobs',excluded:'Excluded',added:'Added',extra:'Enriched',base:'Base',status:'Status',name:'Dimension name',values:'Dimension values',rule:'JSON rule',remove:'Remove row',empty:'No combinations',copied:'Copied',manual:'Text selected. Use your system copy shortcut.',invalid:'Check',limit:'Preview supports up to 5,000 combinations.',required:'Enter at least one dimension or include rule.'
+};
+const $ = id => document.getElementById(id);
+let lang = zh;
+const groups = ['dimensions','exclude','include'];
+const fields = selector => [...document.querySelectorAll(selector)];
+function make(tag, value, cls) {
+ const node = document.createElement(tag);
+ if (value !== undefined) node.textContent = value;
+ if (cls) node.className = cls;
+ return node;
+}
+function addRow(group, values = []) {
+ const row = make('div', undefined, group === 'dimensions' ? 'row' : 'row rule');
+ const keys = group === 'dimensions' ? ['name','values'] : ['rule'];
+ keys.forEach((key, index) => {
+  const input = make('input');
+  input.dataset.label = key;
+  input.value = values[index] ?? '';
+  input.autocomplete = 'off';
+  input.spellcheck = false;
+  input.setAttribute('aria-describedby', group === 'dimensions' ? 'dim-help' : group + '-help');
+  row.append(input);
+ });
+ const remove = make('button','×');
+ remove.type = 'button';
+ remove.dataset.label = 'remove';
+ remove.onclick = () => { row.remove(); render(); };
+ row.append(remove);
+ $(group).append(row);
+ labelFields();
+ return row;
+}
+function labelFields() {
+ fields('[data-label]').forEach(node => {
+  const label = lang[node.dataset.label];
+  node.setAttribute('aria-label',label);
+  if (node.tagName === 'INPUT') node.placeholder = label;
+ });
+}
+function readMatrix() {
+ const entries = [];
+ for (const [index,row] of fields('#dimensions .row').entries()) {
+  const [name,raw] = [...row.querySelectorAll('input')].map(input => input.value.trim());
+  if (!name && !raw) continue;
+  try {
+   if (!name || ['include','exclude'].includes(name) || entries.some(([key]) => key === name)) throw Error();
+   const values = raw.startsWith('[') ? JSON.parse(raw) : raw.split(',').map(value => value.trim()).filter(Boolean);
+   if (!Array.isArray(values) || !values.length) throw Error();
+   entries.push([name,values]);
+  } catch { throw Error(lang.invalid + ' ' + lang.dimensions + ' #' + (index + 1)); }
+ }
+ function readRules(group) {
+  return fields('#' + group + ' input').flatMap((input,index) => {
+   if (!input.value.trim()) return [];
+   try {
+    const value = JSON.parse(input.value);
+    if (!value || Array.isArray(value) || typeof value !== 'object') throw Error();
+    return [value];
+   } catch { throw Error(lang.invalid + ' ' + group + ' #' + (index + 1)); }
+  });
+ }
+ return {entries, exclude:readRules('exclude'), include:readRules('include')};
+}
+function equal(a,b) {
+ if (a === b) return true;
+ if (!a || !b || typeof a !== 'object' || typeof b !== 'object' || Array.isArray(a) !== Array.isArray(b)) return false;
+ return Object.keys(a).length === Object.keys(b).length &&
+  Object.keys(a).every(key => Object.hasOwn(b,key) && equal(a[key],b[key]));
+}
+function expand({entries,exclude,include}) {
+ if (entries.reduce((count,[,values]) => count * values.length,1) + include.length > 5000) throw Error(lang.limit);
+ const base = entries.length ? entries.reduce((rows,[key,values]) =>
+  rows.flatMap(row => values.map(value => ({...row,[key]:value}))),[{}]) : [];
+ const rows = base.map(original => ({
+  original, data:original,
+  status:exclude.some(rule => Object.entries(rule).every(([key,value]) =>
+   Object.hasOwn(original,key) && equal(original[key],value))) ? 'excluded' : 'base'
+ }));
+ const surviving = rows.filter(row => row.status !== 'excluded');
+ for (const rule of include) {
+  let matched = false;
+  for (const row of surviving) {
+   if (!Object.entries(rule).every(([key,value]) => !Object.hasOwn(row.original,key) || equal(row.original[key],value))) continue;
+   matched = true;
+   row.data = {...row.data,...rule};
+   if (Object.keys(rule).some(key => !Object.hasOwn(row.original,key))) row.status = 'extra';
+  }
+  if (!matched) rows.push({data:rule,status:'added'});
+ }
+ return rows;
+}
+function render() {
+ $('copy-status').textContent = '';
+ const head = document.querySelector('thead');
+ const body = document.querySelector('tbody');
+ head.replaceChildren();
+ body.replaceChildren();
+ $('metrics').replaceChildren();
+ $('error').hidden = true;
+ $('yaml').value = '';
+ $('copy').disabled = true;
+ $('table').setAttribute('aria-label',lang.preview);
+ try {
+  const matrix = readMatrix();
+  if (!matrix.entries.length && !matrix.include.length) throw Error(lang.required);
+  const rows = expand(matrix);
+  const keys = [...new Set([...matrix.entries.map(([key]) => key),...matrix.include.flatMap(Object.keys)])];
+  const counts = {base:0,extra:0,added:0,excluded:0};
+  for (const row of rows) counts[row.status]++;
+  for (const [key,count] of Object.entries({jobs:rows.length-counts.excluded,...{
+   excluded:counts.excluded,added:counts.added,extra:counts.extra
+  }})) {
+   const metric = make('div',undefined,'metric');
+   metric.append(make('strong',count),make('span',lang[key]));
+   $('metrics').append(metric);
+  }
+  const heading = make('tr');
+  for (const key of [lang.status,...keys]) {
+   const cell = make('th',key);
+   cell.scope = 'col';
+   heading.append(cell);
+  }
+  head.append(heading);
+  const fragment = document.createDocumentFragment();
+  for (const {data,original,status} of rows) {
+   const tr = make('tr');
+   const label = make('td');
+   label.append(make('span',lang[status],'badge ' + status));
+   tr.append(label);
+   for (const key of keys) {
+    const present = Object.hasOwn(data,key);
+    tr.append(make('td',present ? JSON.stringify(data[key]) : '—',
+     status === 'extra' && present && !Object.hasOwn(original,key) ? 'extra' : ''));
+   }
+   fragment.append(tr);
+  }
+  if (!rows.length) {
+   const tr = make('tr');
+   const cell = make('td',lang.empty);
+   cell.colSpan = keys.length + 1;
+   tr.append(cell);
+   fragment.append(tr);
+  }
+  body.append(fragment);
+  const lines = ['strategy:','  matrix:'];
+  for (const [key,values] of matrix.entries) lines.push('    ' + JSON.stringify(key) + ': ' + JSON.stringify(values));
+  for (const group of ['exclude','include']) {
+   if (matrix[group].length) lines.push('    ' + group + ':',...matrix[group].map(rule => '      - ' + JSON.stringify(rule)));
+  }
+  $('yaml').value = lines.join('\n') + '\n';
+  $('copy').disabled = false;
+ } catch (error) {
+  $('error').textContent = error.message;
+  $('error').hidden = false;
+ }
+}
+function translate() {
+ document.documentElement.lang = lang === zh ? 'zh-CN' : 'en';
+ $('lang').textContent = lang === zh ? 'English' : '中文';
+ $('lang').lang = lang === zh ? 'en' : 'zh-CN';
+ fields('[data-i]').forEach(node => {node.textContent = lang[node.dataset.i];});
+ labelFields();
+ render();
+}
+function example() {
+ for (const group of groups) $(group).replaceChildren();
+ addRow('dimensions',['os','ubuntu-latest, windows-latest, macos-latest']);
+ addRow('dimensions',['node','[20, 22]']);
+ addRow('exclude',['{"os":"windows-latest","node":20}']);
+ addRow('include',['{"os":"ubuntu-latest","suite":"integration"}']);
+ addRow('include',['{"os":"ubuntu-24.04","node":24,"suite":"smoke"}']);
+ render();
+}
+$('lang').onclick = () => {lang = lang === zh ? en : zh;translate();};
+$('example').onclick = example;
+fields('[data-add]').forEach(button => {
+ button.onclick = () => {addRow(button.dataset.add).querySelector('input').focus();render();};
+});
+document.querySelector('.layout').addEventListener('input',render);
+$('copy').onclick = async () => {
+ const output = $('yaml');
+ try {
+  await navigator.clipboard.writeText(output.value);
+ } catch {
+  output.focus();
+  output.select();
+  if (!document.execCommand('copy')) {
+   $('copy-status').textContent = lang.manual;
+   return;
+  }
+ }
+ $('copy-status').textContent = lang.copied;
+};
+translate();
+example();
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/vps-resize-preflight/"><span class="ghub-tag">Tools</span><span>云服务器扩容前自检清单</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/unemployment-cash-runway/"><span class="ghub-tag">Tools</span><span>失业后存款能撑多久计算器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/css-border-radius/"><span class="ghub-tag">Tools</span><span>CSS 圆角生成器</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>
