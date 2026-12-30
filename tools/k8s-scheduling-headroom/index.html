@@ -1,0 +1,243 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Kubernetes Pods per Node Calculator | CPU, Memory &amp; Pod Limits</title>
+<meta name="description" content="Calculate how many additional Kubernetes Pods fit per node and across a node pool using allocatable CPU, memory, existing requests, and remaining Pod slots. Works offline.">
+<style>
+:root{color-scheme:light;--ink:#12273c;--muted:#506577;--line:#d8e3ea;--teal:#00685d;--navy:#10283c;--mint:#95f1d6}
+*{box-sizing:border-box}
+body{margin:0;background:#edf3f6;color:var(--ink);font:16px/1.55 system-ui,sans-serif}
+.wrap{max-width:1120px;margin:auto;padding-inline:24px}
+.hero{color:white;background:radial-gradient(ellipse at 95% 0%,#174b54 0%,transparent 62%),var(--navy);padding:30px 0 60px;border-bottom:4px solid #6fe1c2}
+.brand{display:flex;align-items:center;gap:10px;color:var(--mint);font-size:.8rem;font-weight:800;letter-spacing:.12em;text-transform:uppercase}
+.mark{display:grid;place-items:center;width:30px;height:30px;border:1px solid #6fe1c2;border-radius:8px;font-size:20px;line-height:1}
+h1{font-size:clamp(2rem,5.2vw,3.8rem);line-height:1.07;letter-spacing:-.045em;margin:25px 0 12px;text-wrap:balance}
+.hero p{color:#d5e5ed;margin:0;max-width:55ch}
+main.wrap{margin-top:-25px;padding-bottom:30px}
+.workspace{display:grid;grid-template-columns:1.15fr 1fr;gap:18px;align-items:start}
+.panel{min-width:0;background:white;border:1px solid var(--line);border-radius:18px;box-shadow:0 9px 25px #163c5310;padding:24px}
+h2{font-size:1.24rem;letter-spacing:-.025em;margin:0 0 4px}
+.sub{color:var(--muted);font-size:.88rem;margin:0 0 16px}
+fieldset{min-width:0;padding:0;border:0;margin:0}
+fieldset+fieldset{border-top:1px solid var(--line);margin-top:16px;padding-top:13px}
+.group{font-size:.91rem;margin:0 0 8px;font-weight:750}
+.fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px 13px}
+label{display:block;font-size:.82rem;font-weight:650}
+input{display:block;width:100%;min-width:0;padding:8px 10px;margin-top:4px;border:1px solid #aabdc9;border-radius:8px;background:#f8fbfc;color:var(--ink);font:inherit;font-size:1rem}
+:focus-visible{outline:3px solid #008677;outline-offset:2px}
+[aria-invalid=true]{border-color:#a42825}
+.error{color:#a42825;font-size:.87rem;margin:10px 0 0}
+.summary{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:15px 0 12px}
+.metric{min-width:0;display:grid;align-content:start;padding:13px 14px;background:var(--navy);color:white;border-radius:11px}
+.metric strong{font-size:clamp(1.35rem,4vw,2.6rem);line-height:1.16;color:var(--mint);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.metric span{color:#d8e8ef;font-size:.81rem}
+.limit{background:#e4f6f1;color:#00584f;border-radius:8px;padding:8px 10px;font-size:.88rem;overflow-wrap:anywhere}
+table{width:100%;border-collapse:collapse;table-layout:fixed;font-size:.82rem;margin-top:15px}
+caption{text-align:left;font-size:.94rem;font-weight:750;margin-bottom:5px}
+th,td{text-align:left;padding:8px 4px;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
+thead th{color:var(--muted);font-weight:650}
+td{font-variant-numeric:tabular-nums}
+.notes{margin:15px 0 0;color:var(--muted);font-size:.84rem}
+.assumptions{margin-top:16px;padding:15px 18px;border-left:3px solid #008677;background:#e6eef3;border-radius:0 9px 9px 0;color:#3b5265;font-size:.88rem}
+.assumptions p{margin:0}
+[hidden]{display:none}
+@media(max-width:740px){.workspace{grid-template-columns:1fr}.wrap{padding-inline:15px}.hero{padding-top:22px;padding-bottom:47px}.panel{padding:17px}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/k8s-scheduling-headroom/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="Kubernetes Pods per Node Calculator | CPU, Memory &amp; Pod Limits">
+<meta property="og:description" content="Calculate how many additional Kubernetes Pods fit per node and across a node pool using allocatable CPU, memory, existing requests, and remaining Pod slots.…">
+<meta property="og:url" content="https://yyh12366.github.io/tools/k8s-scheduling-headroom/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="Kubernetes Pods per Node Calculator | CPU, Memory &amp; Pod Limits">
+<meta name="twitter:description" content="Calculate how many additional Kubernetes Pods fit per node and across a node pool using allocatable CPU, memory, existing requests, and remaining Pod slots.…">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<header class="hero">
+  <div class="wrap">
+    <div class="brand"><span class="mark" aria-hidden="true">◇</span> Kubernetes capacity</div>
+    <h1>Kubernetes Pods per Node Calculator</h1>
+    <p>Estimate how many additional replicas fit on each node and across an identical node pool.</p>
+  </div>
+</header>
+<main class="wrap">
+  <div class="workspace">
+    <section class="panel" aria-labelledby="inputs-title">
+      <h2 id="inputs-title">Node pool inputs</h2>
+      <p class="sub" id="units">CPU: <code>3500m</code> or <code>3.5</code> cores · Memory: <code>8192Mi</code> or <code>8Gi</code></p>
+      <fieldset aria-labelledby="pool-label">
+        <h3 class="group" id="pool-label">Pool and allocatable capacity</h3>
+        <div class="fields">
+          <label>Nodes in pool<input id="nodes" value="4" inputmode="numeric"></label>
+          <label>Free Pod slots / node<input id="slots" value="18" inputmode="numeric"></label>
+          <label>Allocatable CPU / node<input id="cpu" value="3500m" aria-describedby="units"></label>
+          <label>Allocatable memory / node<input id="memory" value="8Gi" aria-describedby="units"></label>
+        </div>
+      </fieldset>
+      <fieldset aria-labelledby="used-label">
+        <h3 class="group" id="used-label">Already requested per node</h3>
+        <div class="fields">
+          <label>Requested CPU<input id="usedCpu" value="1100m" aria-describedby="units"></label>
+          <label>Requested memory<input id="usedMemory" value="2560Mi" aria-describedby="units"></label>
+        </div>
+      </fieldset>
+      <fieldset aria-labelledby="pod-label">
+        <h3 class="group" id="pod-label">Request per new Pod</h3>
+        <div class="fields">
+          <label>Pod CPU<input id="podCpu" value="300m" aria-describedby="units"></label>
+          <label>Pod memory<input id="podMemory" value="512Mi" aria-describedby="units"></label>
+        </div>
+      </fieldset>
+      <p class="error" id="error" role="status" hidden></p>
+    </section>
+    <section class="panel" aria-labelledby="results-title">
+      <h2 id="results-title">Scheduling headroom</h2>
+      <div class="summary" aria-live="polite" aria-atomic="true">
+        <div class="metric"><strong id="perNode">—</strong><span>Additional Pods / node</span></div>
+        <div class="metric"><strong id="perPool">—</strong><span>Additional Pods / pool</span></div>
+      </div>
+      <div class="limit" id="limit" aria-live="polite">—</div>
+      <table>
+        <caption>Remaining after placement</caption>
+        <thead><tr><th scope="col">Resource</th><th scope="col">Per node</th><th scope="col">Whole pool</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">CPU</th><td id="leftCpu">—</td><td id="poolCpu">—</td></tr>
+          <tr><th scope="row">Memory</th><td id="leftMemory">—</td><td id="poolMemory">—</td></tr>
+          <tr><th scope="row">Pod slots</th><td id="leftSlots">—</td><td id="poolSlots">—</td></tr>
+        </tbody>
+      </table>
+      <p class="notes">Each Pod must fit on a single node. Pool headroom sums the balances of all nodes.</p>
+    </section>
+  </div>
+  <aside class="assumptions"><p><strong>Assumptions.</strong> All nodes are schedulable and have identical allocatable capacity, existing requests and free Pod slots. Requests and node count stay fixed. Placement constraints such as affinity, taints, storage topology and extended resources are outside this estimate.</p></aside>
+  <noscript><p>Enable JavaScript to calculate scheduling headroom.</p></noscript>
+</main>
+<script>
+'use strict';
+
+const scale = 1000000n;
+const integer = /^\d{1,12}$/;
+const cpuQuantity = /^(\d{1,12})(?:\.(\d{1,3}))?(m)?$/;
+const memoryQuantity = /^(\d{1,12})(?:\.(\d{1,6}))?(Mi|Gi)$/;
+const fields = {
+  nodes: ['node count', integer],
+  slots: ['free Pod slots', integer],
+  cpu: ['allocatable CPU', cpuQuantity],
+  memory: ['allocatable memory', memoryQuantity],
+  usedCpu: ['requested CPU', cpuQuantity],
+  usedMemory: ['requested memory', memoryQuantity],
+  podCpu: ['Pod CPU', cpuQuantity],
+  podMemory: ['Pod memory', memoryQuantity]
+};
+const outputIds = ['perNode', 'perPool', 'limit', 'leftCpu', 'poolCpu', 'leftMemory', 'poolMemory', 'leftSlots', 'poolSlots'];
+const get = id => document.getElementById(id);
+
+function read(id, pattern) {
+  const match = pattern.exec(get(id).value.trim());
+  if (!match || (id === 'nodes' && BigInt(match[0]) === 0n)) return null;
+  if (pattern === integer) return BigInt(match[0]);
+
+  const [, whole, fraction = '', unit] = match;
+  if (unit === 'm' && fraction) return null;
+  const amount = BigInt(whole) * scale + BigInt(fraction.padEnd(6, '0'));
+  if (pattern === cpuQuantity) return unit === 'm' ? amount : amount * 1000n;
+  return unit === 'Gi' ? amount * 1024n : amount;
+}
+
+function quantity(value, unit) {
+  const fraction = String(value % scale).padStart(6, '0').replace(/0+$/, '');
+  return (value / scale).toLocaleString('en-US') + (fraction ? '.' + fraction : '') + ' ' + unit;
+}
+
+function update() {
+  const values = {};
+  const invalid = [];
+  for (const [id, [label, pattern]] of Object.entries(fields)) {
+    values[id] = read(id, pattern);
+    get(id).setAttribute('aria-invalid', String(values[id] === null));
+    if (values[id] === null) invalid.push(label);
+  }
+  const error = get('error');
+  error.hidden = invalid.length === 0;
+  if (invalid.length) {
+    error.textContent = 'Check ' + invalid.join(', ') + '. Use 1–12 whole digits, a positive node count, and the units shown above. CPU accepts whole millicores or up to 3 core decimals. Memory accepts up to 6 decimals.';
+    for (const id of outputIds) get(id).textContent = '—';
+    return;
+  }
+  error.textContent = '';
+
+  const { nodes, slots, cpu, memory, usedCpu, usedMemory, podCpu, podMemory } = values;
+  const freeCpu = cpu > usedCpu ? cpu - usedCpu : 0n;
+  const freeMemory = memory > usedMemory ? memory - usedMemory : 0n;
+  const caps = [
+    ['CPU', podCpu > 0n ? freeCpu / podCpu : null],
+    ['Memory', podMemory > 0n ? freeMemory / podMemory : null],
+    ['Pod slots', slots]
+  ];
+  const fit = caps.reduce((min, [, cap]) => cap !== null && cap < min ? cap : min, slots);
+  const limiting = caps.filter(([, cap]) => cap === fit).map(([name]) => name);
+  const leftCpu = freeCpu - fit * podCpu;
+  const leftMemory = freeMemory - fit * podMemory;
+  const leftSlots = slots - fit;
+  const results = {
+    perNode: fit.toLocaleString('en-US'),
+    perPool: (fit * nodes).toLocaleString('en-US'),
+    limit: 'Limiting resource: ' + limiting.join(' + '),
+    leftCpu: quantity(leftCpu, 'm'),
+    poolCpu: quantity(leftCpu * nodes, 'm'),
+    leftMemory: quantity(leftMemory, 'Mi'),
+    poolMemory: quantity(leftMemory * nodes, 'Mi'),
+    leftSlots: leftSlots.toLocaleString('en-US'),
+    poolSlots: (leftSlots * nodes).toLocaleString('en-US')
+  };
+  for (const id of outputIds) get(id).textContent = results[id];
+}
+
+for (const id of Object.keys(fields)) get(id).addEventListener('input', update);
+update();
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/hono-runtime-checker/"><span class="ghub-tag">Tools</span><span>Hono 部署兼容性自检：Node、Bun 与 Workers</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/java-volatile-counter-simulator/"><span class="ghub-tag">Tools</span><span>Java volatile 计数器模拟器：为什么自增会丢</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/blind-code-review-audit/"><span class="ghub-tag">Tools</span><span>代码审查盲测台：独立复审多发现了什么</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>
