@@ -1,0 +1,386 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Git Conflict Marker Parser — Resolve Git Merge &amp; diff3 Conflicts</title>
+<meta name="description" content="Parse Git merge conflict markers and diff3 conflicts, compare current, incoming, and common ancestor text, and copy your merged output. Works offline.">
+<style>
+:root{color-scheme:dark;--ink:#eef3ee;--muted:#a5b7ae;--line:#314139;--panel:#192520;--deep:#101a16;--green:#c3f887;--amber:#ffcb8a;font:16px/1.5 system-ui,sans-serif}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 80% 0%,#253a2c,transparent 45rem),#101813;color:var(--ink)}main,.bar,footer{width:min(1180px,calc(100% - 48px));margin:auto}.bar{display:flex;justify-content:space-between;align-items:center;padding:22px 0;border-bottom:1px solid var(--line);gap:12px}.brand{display:flex;align-items:center;gap:11px;font-weight:750}.mark{display:grid;place-items:center;width:35px;height:35px;border-radius:9px;background:var(--green);color:#162016;font:700 17px ui-monospace,monospace}.offline{color:var(--muted);font:12px ui-monospace,monospace}.offline::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--green);margin-right:8px}.hero{padding:58px 0 36px}.hero h1{margin:0 0 13px;font-size:clamp(2.4rem,6vw,4.7rem);letter-spacing:-.065em;line-height:1.02}.hero h1 span{color:var(--green)}.hero p{margin:0;color:var(--muted);max-width:62ch}.workspace{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:start}.panel,.block{background:var(--panel);border:1px solid var(--line);border-radius:15px;overflow:hidden}.panel{padding:17px}.heading{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}.heading h2,.heading h3{margin:0;font-size:1.05rem}.controls,.choices{display:flex;flex-wrap:wrap;gap:8px}button{cursor:pointer;border:1px solid #47594e;border-radius:8px;background:#26362d;color:var(--ink);padding:8px 12px;font:600 .83rem system-ui,sans-serif}button:hover{border-color:var(--green)}button:disabled{cursor:default;opacity:.5}button.primary,button[aria-pressed="true"]{background:var(--green);border-color:var(--green);color:#172417}button:focus-visible,textarea:focus-visible{outline:2px solid var(--green);outline-offset:3px}textarea,pre{font:13px/1.6 ui-monospace,SFMono-Regular,Consolas,monospace;background:var(--deep);color:var(--ink)}textarea{display:block;width:100%;height:300px;resize:vertical;border:1px solid var(--line);border-radius:9px;padding:13px;white-space:pre;overflow:auto}textarea::placeholder{color:#91a69a}.note,.range{color:var(--muted);font-size:.8rem}.note{margin:10px 0 0}.issues{color:var(--amber);padding-left:24px;margin-bottom:0;font-size:.87rem}.review{margin-top:23px}.blocks{display:grid;gap:12px}.block{padding:16px}.versions{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:8px;margin-bottom:12px}.version{min-width:0;border:1px solid var(--line);border-radius:8px;overflow:hidden}.version h4{margin:0;padding:7px 10px;font-size:.8rem;color:var(--green);overflow-wrap:anywhere}.version.ancestor h4{color:var(--amber)}pre{margin:0;padding:10px;overflow:auto;min-height:42px;max-height:260px}.empty{color:var(--muted);font-style:italic}footer{margin-top:32px;padding:17px 0 27px;border-top:1px solid var(--line);color:var(--muted);font-size:.8rem}[hidden]{display:none!important}
+@media(max-width:740px){main,.bar,footer{width:calc(100% - 28px)}.workspace{grid-template-columns:1fr}.hero{padding:40px 0 27px}textarea{height:240px}.panel{padding:13px}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/git-conflict-parser/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="Git Conflict Marker Parser — Resolve Git Merge &amp; diff3 Conflicts">
+<meta property="og:description" content="Parse Git merge conflict markers and diff3 conflicts, compare current, incoming, and common ancestor text, and copy your merged output. Works offline.">
+<meta property="og:url" content="https://yyh12366.github.io/tools/git-conflict-parser/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="Git Conflict Marker Parser — Resolve Git Merge &amp; diff3 Conflicts">
+<meta name="twitter:description" content="Parse Git merge conflict markers and diff3 conflicts, compare current, incoming, and common ancestor text, and copy your merged output. Works offline.">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<header class="bar"><div class="brand"><span class="mark" aria-hidden="true">≋</span> Git Conflict Tools</div><span class="offline">Offline ready</span></header>
+<main>
+<section class="hero">
+<h1>Git Conflict <span>Marker Parser</span></h1>
+<p>Paste a file with Git merge conflict markers, compare each version, and choose what goes into your merged text. Supports standard and diff3 conflicts.</p>
+</section>
+<div class="workspace">
+<section class="panel" aria-labelledby="source-title">
+<div class="heading"><h2 id="source-title"><label for="source">Conflict input</label></h2><div class="controls"><button id="example" type="button">Load example</button><button id="clear" type="button">Clear</button></div></div>
+<textarea id="source" spellcheck="false" autocomplete="off" autocapitalize="off" wrap="off" placeholder="Paste text containing Git conflict markers…"></textarea>
+<p class="note" id="parse-status" role="status">Paste text or load the example to begin.</p>
+<ul class="issues" id="issues" aria-label="Marker errors" hidden></ul>
+</section>
+<section class="panel" aria-labelledby="result-title">
+<div class="heading"><h2 id="result-title"><label for="result">Merged preview</label></h2><button class="primary" id="copy" type="button" disabled>Copy merged text</button></div>
+<textarea id="result" spellcheck="false" wrap="off" readonly placeholder="Merged text appears here…"></textarea>
+<p class="note" id="merge-status" role="status">Unresolved blocks appear with their original markers.</p>
+</section>
+</div>
+<section class="review" id="review" aria-labelledby="review-title" hidden>
+<div class="heading"><h2 id="review-title">Review conflicts</h2><span class="range" id="review-count"></span></div>
+<div class="blocks" id="blocks"></div>
+</section>
+</main>
+<footer>Text stays on this page. Keep both places the current version first.</footer>
+<script>
+'use strict';
+
+function parseConflicts(source) {
+  const lines = source.match(/[^\r\n]*(?:\r\n|\n|\r)|[^\r\n]+$/g) || [];
+  const parts = [];
+  const issues = [];
+  let block = null;
+  let plain = '';
+
+  function flushPlain() {
+    if (plain) parts.push({ raw: plain });
+    plain = '';
+  }
+
+  function report(line, message) {
+    issues.push({ line, message });
+  }
+
+  function abandon() {
+    plain += block.raw;
+    block = null;
+  }
+
+  lines.forEach((raw, index) => {
+    const line = index + 1;
+    const body = raw.replace(/(?:\r\n|\n|\r)$/, '');
+    const marker = body.match(/^(<{7,}|\|{7,}|={7,}|>{7,})(.*)$/);
+    if (!marker) {
+      if (block) {
+        block.raw += raw;
+        block[block.side] += raw;
+      } else {
+        plain += raw;
+      }
+      return;
+    }
+
+    const [, run, suffix] = marker;
+    const type = run[0];
+    if (type === '<') {
+      if (block) {
+        report(block.start, 'Opening marker has no matching end before the next opening marker.');
+        abandon();
+      }
+      if (suffix && !/^[ \t]/.test(suffix)) {
+        report(line, 'Opening marker label must be separated by whitespace.');
+        plain += raw;
+        return;
+      }
+      flushPlain();
+      block = {
+        start: line, width: run.length, raw, side: 'current', current: '',
+        incoming: '', ancestor: null, currentLabel: suffix.trim(), choice: null
+      };
+      return;
+    }
+
+    if (!block) {
+      report(line, 'Marker has no matching opening marker.');
+      plain += raw;
+      return;
+    }
+
+    block.raw += raw;
+    let error = '';
+    if (run.length !== block.width) {
+      error = 'Marker width differs from the opening marker on line ' + block.start + '.';
+    } else if (suffix && (type === '=' || !/^[ \t]/.test(suffix))) {
+      error = type === '=' ? 'Separator marker must stand alone.' : 'Marker label must be separated by whitespace.';
+    } else if (type === '|' && block.side === 'current') {
+      block.ancestor = '';
+      block.ancestorLabel = suffix.trim();
+      block.side = 'ancestor';
+    } else if (type === '=' && block.side !== 'incoming') {
+      block.side = 'incoming';
+    } else if (type === '>' && block.side === 'incoming') {
+      block.end = line;
+      block.incomingLabel = suffix.trim();
+      parts.push(block);
+      block = null;
+    } else {
+      error = 'Unexpected marker. Expected ' +
+        (block.side === 'incoming' ? 'a closing marker.' : 'a separator marker.');
+    }
+
+    if (error) {
+      report(line, error);
+      abandon();
+    }
+  });
+
+  if (block) {
+    report(block.start, block.side === 'incoming'
+      ? 'Conflict reaches the end of the input without a closing marker.'
+      : 'Conflict reaches the end of the input without a separator and closing marker.');
+    abandon();
+  }
+  flushPlain();
+  return { parts, issues };
+}
+
+function mergeParts(parts) {
+  return parts.map(part => {
+    switch (part.choice) {
+      case 'current': return part.current;
+      case 'incoming': return part.incoming;
+      case 'both': return part.current + part.incoming;
+      default: return part.raw;
+    }
+  }).join('');
+}
+
+const example = `[display]
+<<<<<<< HEAD
+theme = paper
+=======
+theme = forest
+>>>>>>> refresh-theme
+density = comfortable
+
+[export]
+<<<<<<< HEAD
+format = json
+||||||| base
+format = txt
+=======
+format = csv
+>>>>>>> export-options
+include_header = true`;
+
+const byId = id => document.getElementById(id);
+const source = byId('source');
+const result = byId('result');
+const copy = byId('copy');
+const issues = byId('issues');
+const blocks = byId('blocks');
+let rawInput = '';
+let parsed = parseConflicts('');
+let merged = '';
+let conflicts = [];
+
+function normalize(text) {
+  return text.replace(/\r\n|\r/g, '\n');
+}
+
+function rawOffset(text, offset) {
+  let index = 0;
+  while (offset-- > 0 && index < text.length) {
+    if (text[index] === '\r' && text[index + 1] === '\n') index++;
+    index++;
+  }
+  return index;
+}
+
+function updatePreview() {
+  merged = mergeParts(parsed.parts);
+  result.value = merged;
+  const unresolved = conflicts.filter(part => !part.choice).length;
+  byId('review-count').textContent = (conflicts.length - unresolved) + ' of ' + conflicts.length + ' resolved';
+  copy.disabled = !rawInput || unresolved > 0 || parsed.issues.length > 0;
+  byId('merge-status').textContent = parsed.issues.length
+    ? 'Fix the marker errors to enable copying.'
+    : unresolved
+      ? 'Choose a version for each block to enable copying.'
+      : rawInput
+        ? 'Ready to copy.'
+        : 'Unresolved blocks appear with their original markers.';
+}
+
+function make(tag, value, className) {
+  const element = document.createElement(tag);
+  if (value !== undefined) element.textContent = value;
+  if (className) element.className = className;
+  return element;
+}
+
+function render() {
+  parsed = parseConflicts(rawInput);
+  conflicts = parsed.parts.filter(part => part.start);
+  byId('parse-status').textContent = rawInput
+    ? conflicts.length + (conflicts.length === 1 ? ' conflict block' : ' conflict blocks') +
+      (parsed.issues.length ? ' · ' + parsed.issues.length + ' marker ' + (parsed.issues.length === 1 ? 'error' : 'errors') : '')
+    : 'Paste text or load the example to begin.';
+  issues.replaceChildren(...parsed.issues.map(issue => make('li', 'Line ' + issue.line + ' — ' + issue.message)));
+  issues.hidden = !parsed.issues.length;
+  byId('review').hidden = !conflicts.length;
+  blocks.replaceChildren();
+  conflicts.forEach((part, index) => {
+    const card = make('article', undefined, 'block');
+    const heading = make('div', undefined, 'heading');
+    heading.append(make('h3', 'Conflict ' + (index + 1)), make('span', 'Lines ' + part.start + '–' + part.end, 'range'));
+    const versions = make('div', undefined, 'versions');
+    for (const [side, name] of [['current', 'Current'], ['ancestor', 'Common ancestor'], ['incoming', 'Incoming']]) {
+      if (part[side] === null) continue;
+      const version = make('section', undefined, 'version ' + side);
+      const label = part[side + 'Label'];
+      version.append(make('h4', label ? name + ' · ' + label : name));
+      version.append(make('pre', part[side] || '(empty)', part[side] ? '' : 'empty'));
+      versions.append(version);
+    }
+    const choices = make('div', undefined, 'choices');
+    choices.setAttribute('role', 'group');
+    choices.setAttribute('aria-label', 'Resolution for conflict ' + (index + 1));
+    for (const [choice, label] of [['current', 'Keep current'], ['incoming', 'Keep incoming'], ['both', 'Keep both']]) {
+      const button = make('button', label);
+      button.type = 'button';
+      button.setAttribute('aria-pressed', 'false');
+      button.addEventListener('click', () => {
+        part.choice = choice;
+        for (const item of choices.children) item.setAttribute('aria-pressed', String(item === button));
+        updatePreview();
+      });
+      choices.append(button);
+    }
+    card.append(heading, versions, choices);
+    blocks.append(card);
+  });
+  updatePreview();
+}
+
+source.addEventListener('paste', event => {
+  if (!event.clipboardData || !event.clipboardData.types.includes('text/plain')) return;
+  event.preventDefault();
+  const pasted = event.clipboardData.getData('text/plain');
+  const start = source.selectionStart;
+  const end = source.selectionEnd;
+  rawInput = rawInput.slice(0, rawOffset(rawInput, start)) + pasted + rawInput.slice(rawOffset(rawInput, end));
+  source.value = normalize(rawInput);
+  const cursor = start + normalize(pasted).length;
+  source.setSelectionRange(cursor, cursor);
+  render();
+});
+
+source.addEventListener('input', () => {
+  const before = normalize(rawInput);
+  const after = source.value;
+  let start = 0;
+  let oldEnd = before.length;
+  let newEnd = after.length;
+  while (start < oldEnd && start < newEnd && before[start] === after[start]) start++;
+  while (oldEnd > start && newEnd > start && before[oldEnd - 1] === after[newEnd - 1]) {
+    oldEnd--;
+    newEnd--;
+  }
+  const eol = rawInput.match(/\r\n|\n|\r/)?.[0] || '\n';
+  rawInput = rawInput.slice(0, rawOffset(rawInput, start)) +
+    after.slice(start, newEnd).replace(/\n/g, eol) + rawInput.slice(rawOffset(rawInput, oldEnd));
+  if (normalize(rawInput) !== after) rawInput = after.replace(/\n/g, eol);
+  render();
+});
+
+byId('example').addEventListener('click', () => {
+  rawInput = example;
+  source.value = rawInput;
+  render();
+});
+
+byId('clear').addEventListener('click', () => {
+  rawInput = '';
+  source.value = '';
+  render();
+  source.focus();
+});
+
+copy.addEventListener('click', async () => {
+  try {
+    await navigator.clipboard.writeText(merged);
+  } catch {
+    const copyRaw = event => {
+      if (!event.clipboardData) return;
+      event.clipboardData.setData('text/plain', merged);
+      event.preventDefault();
+    };
+    result.focus();
+    result.select();
+    document.addEventListener('copy', copyRaw, { once: true });
+    let copied = false;
+    try {
+      copied = document.execCommand('copy');
+    } catch {
+      copied = false;
+    } finally {
+      document.removeEventListener('copy', copyRaw);
+    }
+    byId('merge-status').textContent = copied ? 'Merged text copied.' : 'Preview selected. Use your device’s Copy command.';
+    return;
+  }
+  byId('merge-status').textContent = 'Merged text copied.';
+});
+
+result.addEventListener('copy', event => {
+  if (!event.clipboardData || result.selectionStart !== 0 || result.selectionEnd !== result.value.length) return;
+  event.clipboardData.setData('text/plain', merged);
+  event.preventDefault();
+});
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/sql-placeholder-converter/"><span class="ghub-tag">Tools</span><span>SQL 参数占位符转换器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/sprite-animation-timing-calculator/"><span class="ghub-tag">Tools</span><span>Sprite帧动画时长计算器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/delivery-route-capacity-planner/"><span class="ghub-tag">Tools</span><span>配送车辆载重与趟数计算器</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>
