@@ -1,0 +1,324 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>RAG Retrieved Document Packing Simulator | Top K vs. Token Budget</title>
+<meta name="description" content="Simulate RAG retrieved document packing. Compare score-ranked Top K with budget-aware packing, track skipped chunks and remaining tokens, and measure source coverage with an optional per-source cap.">
+<style>
+:root{color-scheme:dark;--bg:#101216;--panel:#191c23;--line:#343946;--muted:#adb6c7;--ink:#f0f3f8;--mint:#a8f2cc;--gold:#ffd396;font:16px/1.55 system-ui,sans-serif}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(ellipse at 77% 0%,#20312f 0%,transparent 32rem),var(--bg);color:var(--ink)}
+main,footer{width:min(1180px,calc(100% - 36px));margin:auto}
+header{padding:60px 0 28px;max-width:800px}
+.eyebrow,.tag,th,legend{font-size:.73rem;font-weight:750;letter-spacing:.12em;text-transform:uppercase}
+.eyebrow{color:var(--mint);display:flex;align-items:center;gap:10px}.eyebrow::before{content:"";width:9px;height:9px;border:2px solid var(--mint);transform:rotate(45deg)}
+h1{font-size:clamp(2.2rem,6vw,4.65rem);line-height:1.02;letter-spacing:-.064em;margin:14px 0 16px}
+h2{font-size:1.22rem;margin:0;letter-spacing:-.025em}
+p{margin:0}.intro{color:var(--muted);max-width:62ch}
+.card{border:1px solid var(--line);border-radius:18px;background:var(--panel);padding:clamp(14px,2.5vw,25px)}
+.bar,.actions{display:flex;align-items:center;flex-wrap:wrap;gap:9px}.bar{justify-content:space-between}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;background:#252a33;border:1px solid #414858;border-radius:8px;padding:7px 11px;font-size:.86rem;font-weight:650;min-height:40px}
+button:hover{background:#363d48}.primary{background:var(--mint);color:#10241a;border-color:var(--mint);padding-inline:18px}.primary:hover{background:#c9ffe2}
+:focus-visible{outline:2px solid var(--mint);outline-offset:3px}
+.settings{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:18px 0;border:0;padding:0}
+legend{color:var(--muted);padding:0;margin-bottom:8px}
+.settings label{font-size:.86rem;font-weight:640}
+input{background:#11141a;border:1px solid #414858;border-radius:7px;padding:8px 9px;min-width:0;width:100%;font-variant-numeric:tabular-nums}
+.settings input{display:block;margin-top:5px}.muted,small{color:var(--muted)}
+.editor{margin:14px 0}.editor-head,.chunk{display:grid;grid-template-columns:2rem minmax(0,1.35fr) minmax(0,.75fr) minmax(0,.8fr) minmax(0,1fr) 40px;gap:8px;align-items:center}.editor-head{margin-bottom:5px;color:var(--muted)}.chunk{margin-bottom:7px}.chunk span{color:var(--muted);font: .8rem ui-monospace,monospace;text-align:center}.remove{padding:0;font-size:1.15rem}
+#notice{font-size:.88rem;color:var(--gold);margin-top:9px}#notice:empty{display:none}
+.results-heading{margin:26px 0 10px}.results{display:grid;grid-template-columns:1fr 1fr;gap:14px}.results .card{min-width:0}
+.tag{display:inline-block;color:var(--mint);margin-bottom:5px}.results p{color:var(--muted);font-size:.88rem;margin:5px 0 14px}
+.metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin:0 0 9px;padding:12px 0;border-block:1px solid var(--line)}
+.metrics div{display:flex;flex-direction:column-reverse}.metrics dt{font-size:.74rem;color:var(--muted)}.metrics dd{margin:0;font-size:clamp(.95rem,2vw,1.35rem);font-weight:750;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+table{border-collapse:collapse;width:100%;table-layout:fixed;font-size:.82rem;text-align:left}
+th,td{border-bottom:1px solid var(--line);padding:8px 5px 8px 0;vertical-align:top;overflow-wrap:anywhere}th{color:var(--muted);font-size:.62rem}th:first-child{width:26%}th:nth-child(3){width:18%}th:nth-child(4){width:15%}
+td small{display:block}.included{color:var(--mint)}.skipped{color:var(--gold)}footer{padding:24px 0 40px;color:var(--muted);font-size:.83rem}
+@media(max-width:760px){.results{grid-template-columns:1fr}header{padding-top:36px}}
+@media(max-width:470px){main,footer{width:calc(100% - 22px)}.settings{gap:6px}.settings label{font-size:.73rem}.editor-head,.chunk{grid-template-columns:1.1rem minmax(0,1.1fr) minmax(0,.75fr) minmax(0,.75fr) minmax(0,.9fr) 34px;gap:4px}.editor-head{font-size:.66rem}.chunk input{padding-inline:4px;font-size:16px}.settings input{font-size:16px}.card{border-radius:13px}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/rag-context-pack/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="RAG Retrieved Document Packing Simulator | Top K vs. Token Budget">
+<meta property="og:description" content="Simulate RAG retrieved document packing. Compare score-ranked Top K with budget-aware packing, track skipped chunks and remaining tokens, and measure source…">
+<meta property="og:url" content="https://yyh12366.github.io/tools/rag-context-pack/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="RAG Retrieved Document Packing Simulator | Top K vs. Token Budget">
+<meta name="twitter:description" content="Simulate RAG retrieved document packing. Compare score-ranked Top K with budget-aware packing, track skipped chunks and remaining tokens, and measure source…">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<main>
+<header>
+<div class="eyebrow">RAG context simulator</div>
+<h1>Retrieved document packing</h1>
+<p class="intro">See which retrieved chunks make it into your LLM context. Compare a fixed Top K shortlist with a ranked scan that skips chunks too large for the remaining token budget.</p>
+</header>
+<form id="inputs" class="card">
+<div class="bar">
+<h2>Retrieved chunks</h2>
+<div class="actions" aria-label="Load an example">
+<button type="button" data-example="exact">Exact budget</button>
+<button type="button" data-example="oversize">Oversize first</button>
+</div>
+</div>
+<fieldset class="settings">
+<legend>Packing settings</legend>
+<label>Token budget<input id="budget" type="number" min="0" step="1" required></label>
+<label>Top K<input id="top-k" type="number" min="0" step="1" required></label>
+<label>Per-source cap<input id="cap" type="number" min="1" step="1" placeholder="None" aria-describedby="cap-note"></label>
+</fieldset>
+<small id="cap-note">The optional cap counts included chunks per source in each strategy.</small>
+<div class="editor">
+<div class="editor-head" aria-hidden="true"><span>#</span><span>Chunk</span><span>Score</span><span>Tokens</span><span>Source</span></div>
+<div id="chunks"></div>
+</div>
+<div class="bar"><button type="button" id="add">+ Add chunk</button><button class="primary" type="submit">Run comparison</button></div>
+<p id="notice" role="status"></p>
+</form>
+<h2 class="results-heading" id="results-title" tabindex="-1">Packing comparison</h2>
+<div class="results" id="results" aria-labelledby="results-title"></div>
+</main>
+<footer>Scores sort highest first. Equal scores keep input order. Source names are matched exactly after trimming spaces.</footer>
+<template id="chunk-template">
+<div class="chunk">
+<span></span>
+<input name="name" type="text" maxlength="60" placeholder="Optional">
+<input name="score" type="number" step="any" required>
+<input name="tokens" type="number" min="1" step="1" required>
+<input name="source" type="text" maxlength="60" required>
+<button type="button" class="remove" title="Remove chunk">×</button>
+</div>
+</template>
+<script>
+"use strict";
+
+const examples = {
+  exact: {budget: 700, topK: 2, rows: [
+    ["Overview", 0.98, 420, "Guide"],
+    ["Workflow", 0.92, 280, "Guide"],
+    ["Example", 0.86, 160, "Reference"]
+  ]},
+  oversize: {budget: 600, topK: 2, rows: [
+    ["Full guide", 0.99, 900, "Guide"],
+    ["Quick start", 0.94, 350, "Guide"],
+    ["Reference", 0.89, 250, "Reference"],
+    ["Glossary", 0.81, 120, "Glossary"]
+  ]}
+};
+
+const form = document.querySelector("#inputs");
+const chunks = document.querySelector("#chunks");
+const results = document.querySelector("#results");
+const notice = document.querySelector("#notice");
+const budgetInput = document.querySelector("#budget");
+const topKInput = document.querySelector("#top-k");
+const capInput = document.querySelector("#cap");
+const format = new Intl.NumberFormat("en");
+
+function labelRows() {
+  Array.from(chunks.children).forEach((row, index) => {
+    const number = index + 1;
+    row.querySelector("span").textContent = number;
+    const labels = {name: "name (optional)", score: "score", tokens: "token estimate", source: "source group"};
+    for (const input of row.querySelectorAll("input")) {
+      input.setAttribute("aria-label", `Chunk ${number} ${labels[input.name]}`);
+    }
+    row.querySelector("button").setAttribute("aria-label", `Remove chunk ${number}`);
+  });
+}
+
+function addChunk(values = ["", "", "", ""]) {
+  const row = document.querySelector("#chunk-template").content.firstElementChild.cloneNode(true);
+  row.querySelectorAll("input").forEach((input, index) => { input.value = values[index]; });
+  chunks.append(row);
+  return row;
+}
+
+function pack(ranked, budget, cap, rankLimit) {
+  const sources = new Map();
+  let remaining = budget;
+  let included = 0;
+  const decisions = ranked.map((chunk, index) => {
+    const sourceCount = sources.get(chunk.source) || 0;
+    let reason;
+    let accepted = false;
+    if (index >= rankLimit) {
+      reason = "Outside Top K";
+    } else if (sourceCount >= cap) {
+      reason = "Source cap reached";
+    } else if (chunk.tokens > remaining) {
+      reason = "Exceeds remaining budget";
+    } else {
+      accepted = true;
+      reason = "Fits remaining budget";
+      remaining -= chunk.tokens;
+      included++;
+      sources.set(chunk.source, sourceCount + 1);
+    }
+    return {chunk, accepted, reason, remaining, coverage: sources.size};
+  });
+  return {decisions, included, remaining, coverage: sources.size};
+}
+
+function append(parent, tag, value, className) {
+  const element = document.createElement(tag);
+  if (value !== undefined) element.textContent = value;
+  if (className) element.className = className;
+  parent.append(element);
+  return element;
+}
+
+function render(title, tag, description, packed) {
+  const panel = append(results, "section", undefined, "card");
+  append(panel, "span", tag, "tag");
+  append(panel, "h2", title);
+  append(panel, "p", description);
+  const metrics = append(panel, "dl", undefined, "metrics");
+  for (const [label, value] of [
+    ["Chunks included", packed.included],
+    ["Tokens left", packed.remaining],
+    ["Sources covered", packed.coverage]
+  ]) {
+    const metric = append(metrics, "div");
+    append(metric, "dt", label);
+    append(metric, "dd", format.format(value));
+  }
+  if (!packed.decisions.length) {
+    append(panel, "p", "Add a chunk to see its packing decision.");
+    return;
+  }
+  const table = append(panel, "table");
+  table.setAttribute("aria-label", title + " decisions in score order");
+  const heading = append(append(table, "thead"), "tr");
+  for (const name of ["Ranked chunk", "Decision", "Tokens left", "Sources"]) {
+    append(heading, "th", name).scope = "col";
+  }
+  const body = append(table, "tbody");
+  packed.decisions.forEach(({chunk, accepted, reason, remaining, coverage}, index) => {
+    const row = append(body, "tr");
+    const identity = append(row, "td", `${index + 1}. ${chunk.name}`);
+    append(identity, "small", chunk.source);
+    append(identity, "small", `Score ${chunk.score} · ${format.format(chunk.tokens)} tokens`);
+    const decision = append(row, "td");
+    append(decision, "strong", accepted ? "Included" : "Skipped", accepted ? "included" : "skipped");
+    append(decision, "small", reason);
+    append(row, "td", format.format(remaining));
+    append(row, "td", format.format(coverage));
+  });
+}
+
+function compare() {
+  if (!form.reportValidity()) return false;
+  const budget = budgetInput.valueAsNumber;
+  const topK = topKInput.valueAsNumber;
+  const cap = capInput.value === "" ? Infinity : capInput.valueAsNumber;
+  if (![budget, topK].every(Number.isSafeInteger) || (cap !== Infinity && !Number.isSafeInteger(cap))) {
+    notice.textContent = "Use whole numbers up to 9,007,199,254,740,991 for packing settings.";
+    return false;
+  }
+  const ranked = Array.from(chunks.children, (row, index) => {
+    const [name, score, tokens, source] = row.querySelectorAll("input");
+    return {
+      index, name: name.value.trim() || `Chunk ${index + 1}`,
+      score: score.valueAsNumber, tokens: tokens.valueAsNumber, source: source.value.trim()
+    };
+  });
+  const invalid = ranked.find(chunk => !chunk.source || !Number.isFinite(chunk.score) || !Number.isSafeInteger(chunk.tokens));
+  if (invalid) {
+    notice.textContent = `Check chunk ${invalid.index + 1}: enter a source name, finite score, and positive whole token count up to 9,007,199,254,740,991.`;
+    return false;
+  }
+  ranked.sort((a, b) => b.score - a.score || a.index - b.index);
+  results.replaceChildren();
+  render("Top K by score", "Fixed shortlist", `Only the first ${format.format(topK)} ranked chunks are eligible. Skipped slots stay empty.`, pack(ranked, budget, cap, topK));
+  render("Budget-aware scan", "Full ranked list", "Checks every ranked chunk and keeps scanning after a skip.", pack(ranked, budget, cap, Infinity));
+  notice.textContent = "";
+  return true;
+}
+
+function loadExample(key) {
+  const example = examples[key];
+  budgetInput.value = example.budget;
+  topKInput.value = example.topK;
+  capInput.value = "";
+  chunks.replaceChildren();
+  example.rows.forEach(addChunk);
+  labelRows();
+  compare();
+}
+
+function markEdited() {
+  notice.textContent = "Inputs changed. Run comparison to update the results.";
+}
+
+form.addEventListener("input", markEdited);
+form.addEventListener("submit", event => {
+  event.preventDefault();
+  if (compare()) document.querySelector("#results-title").focus();
+});
+document.querySelector("#add").addEventListener("click", () => {
+  const row = addChunk();
+  labelRows();
+  markEdited();
+  row.querySelector("input").focus();
+});
+chunks.addEventListener("click", event => {
+  const button = event.target.closest(".remove");
+  if (!button) return;
+  const row = button.closest(".chunk");
+  const neighbor = row.nextElementSibling || row.previousElementSibling;
+  row.remove();
+  labelRows();
+  markEdited();
+  (neighbor ? neighbor.querySelector(".remove") : document.querySelector("#add")).focus();
+});
+document.querySelectorAll("[data-example]").forEach(button => {
+  button.addEventListener("click", () => loadExample(button.dataset.example));
+});
+loadExample("oversize");
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/lora-parameter-calculator/"><span class="ghub-tag">Tools</span><span>LoRA 可训练参数量计算器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/javascript-date-format-builder/"><span class="ghub-tag">Tools</span><span>JavaScript 日期格式代码生成器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/av1-browser-playback-checker/"><span class="ghub-tag">Tools</span><span>AV1 浏览器兼容性与播放检测工具</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>

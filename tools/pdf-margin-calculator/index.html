@@ -1,0 +1,296 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PDF Print Scaling Calculator — Fit to Printable Area &amp; Check Margins</title>
+<meta name="description" content="Calculate the maximum PDF print scaling percentage for A4, Letter, or custom paper. Enter four printer margins and preview what gets clipped at actual size (100%).">
+<style>
+:root{color-scheme:light;--ink:#192b28;--muted:#526660;--line:#d7e1db;--green:#185b46;--mint:#dcefe4;--paper:#f6f8f4;font-family:system-ui,sans-serif}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);line-height:1.5}
+.wrap{width:min(1160px,calc(100% - 40px));margin:auto}
+header{background:#173930;color:#fff;padding:25px 0 40px}
+.brand{font-size:.78rem;font-weight:750;letter-spacing:.13em;text-transform:uppercase;color:#c0dfcf;display:flex;align-items:center;gap:10px}
+.mark{width:24px;height:28px;display:grid;place-items:center;border:1px solid #83b29d;border-radius:5px;font-size:1rem}
+h1{font-size:clamp(2rem,5vw,3.65rem);line-height:1.05;letter-spacing:-.055em;margin:24px 0 10px}
+header p{margin:0;color:#d6e8de;max-width:58ch}
+main{padding:24px 0 38px}
+.layout{display:grid;grid-template-columns:minmax(0, 1fr) minmax(0, 1.12fr);gap:20px;align-items:start}
+.card{background:white;border:1px solid var(--line);border-radius:18px;box-shadow:0 4px 16px #19392d09;overflow:hidden}
+form{padding:22px}
+h2{font-size:1.17rem;margin:0 0 12px;letter-spacing:-.02em}
+fieldset{margin:0 0 15px;padding:0;border:0;min-width:0}
+legend{padding:0;margin-bottom:7px;font-weight:750}
+.fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 12px}
+label{display:block;font-size:.81rem;font-weight:650}
+select,input[type=number]{width:100%;min-width:0;border:1px solid #bfcfc6;border-radius:7px;padding:7px 9px;margin-top:3px;background:#fbfcfa;color:var(--ink);font:inherit;font-size:.92rem;min-height:38px}
+input:disabled{opacity:1;color:var(--muted);background:#eef2ee}
+:focus-visible{outline:3px solid #328f71;outline-offset:2px}
+.toggle{display:flex;align-items:center;gap:8px}
+input[type=checkbox]{width:17px;height:17px;accent-color:var(--green);margin:0}
+.result{padding:20px 22px;background:var(--mint);border-bottom:1px solid var(--line)}
+.result h2{margin:0;font-size:.86rem;color:var(--green)}
+output{display:block;font-size:clamp(2rem,6vw,3.6rem);line-height:1.15;letter-spacing:-.055em;font-weight:800;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.result p,.preview p{margin:4px 0 0;font-size:.86rem;color:var(--muted)}
+.preview{padding:18px 22px}
+.preview h2{margin:0}
+.stage{height:280px;background-color:#edf2ee;background-image:radial-gradient(#c6d2ca 1px,transparent 1px);background-size:12px 12px;border-radius:10px;display:grid;place-items:center;margin:12px 0;padding:14px;overflow:hidden}
+.diagram{width:100%;height:100%;position:relative;overflow:hidden}
+.diagram i{position:absolute;display:block}
+.sheet{background:#fff;border:1px solid #81948b;box-shadow:0 3px 9px #182f2626}
+.area{background:#deeee4;outline:1px dashed #348363}
+.page{background:repeating-linear-gradient(135deg,#cf796654 0 2px,#fff4ed90 2px 6px);outline:1px solid #9c4939}
+.fit{background:#a9d0c0;outline:1px solid #28604d}
+.key{display:flex;flex-wrap:wrap;gap:5px 14px;font-size:.74rem;color:var(--muted)}
+.key span{display:flex;align-items:center;gap:5px}
+.swatch{width:11px;height:11px;border-radius:2px}
+.sheet-key{background:#fff;border:1px solid #81948b}
+.area-key{background:#deeee4;border:1px dashed #348363}
+.fit-key{background:#a9d0c0;border:1px solid #28604d}
+.clip-key{background:repeating-linear-gradient(135deg,#cf7966 0 2px,#fff4ed 2px 4px)}
+#error{color:#972d22;margin:12px 0 0;font-size:.85rem}
+footer{color:var(--muted);font-size:.82rem;margin-top:18px}
+@media(max-width:740px){.layout{grid-template-columns:1fr}.wrap{width:calc(100% - 24px)}header{padding:18px 0 28px}.stage{height:250px}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/pdf-margin-calculator/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="PDF Print Scaling Calculator — Fit to Printable Area &amp; Check Margins">
+<meta property="og:description" content="Calculate the maximum PDF print scaling percentage for A4, Letter, or custom paper. Enter four printer margins and preview what gets clipped at actual size (…">
+<meta property="og:url" content="https://yyh12366.github.io/tools/pdf-margin-calculator/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="PDF Print Scaling Calculator — Fit to Printable Area &amp; Check Margins">
+<meta name="twitter:description" content="Calculate the maximum PDF print scaling percentage for A4, Letter, or custom paper. Enter four printer margins and preview what gets clipped at actual size (…">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<header><div class="wrap">
+<div class="brand"><span class="mark" aria-hidden="true">▤</span> Print tools</div>
+<h1>PDF Print Scaling Calculator</h1>
+<p>Find the largest scale that fits your printer’s margins and see what would be cut off at actual size.</p>
+</div></header>
+<main class="wrap">
+<div class="layout">
+<form class="card" id="settings" novalidate>
+<h2>Print settings</h2>
+<fieldset>
+<legend>PDF page</legend>
+<div class="fields">
+<label>Size<select id="pdfPreset"><option>A4</option><option>Letter</option><option>Custom</option></select></label>
+<label>Orientation<select id="pdfOrientation"><option>Portrait</option><option>Landscape</option></select></label>
+<label>Width (mm)<input id="pdfWidth" type="number" min="0" step="any" required></label>
+<label>Height (mm)<input id="pdfHeight" type="number" min="0" step="any" required></label>
+</div>
+</fieldset>
+<fieldset>
+<legend>Target paper</legend>
+<div class="fields">
+<label>Size<select id="paperPreset"><option>A4</option><option>Letter</option><option>Custom</option></select></label>
+<label>Orientation<select id="paperOrientation"><option>Portrait</option><option>Landscape</option></select></label>
+<label>Width (mm)<input id="paperWidth" type="number" min="0" step="any" required></label>
+<label>Height (mm)<input id="paperHeight" type="number" min="0" step="any" required></label>
+</div>
+</fieldset>
+<fieldset>
+<legend>Unprintable margins (mm)</legend>
+<div class="fields">
+<label>Top<input id="top" type="number" min="0" step="any" value="5" required></label>
+<label>Right<input id="right" type="number" min="0" step="any" value="5" required></label>
+<label>Bottom<input id="bottom" type="number" min="0" step="any" value="5" required></label>
+<label>Left<input id="left" type="number" min="0" step="any" value="5" required></label>
+</div>
+</fieldset>
+<label class="toggle"><input id="enlarge" type="checkbox"> Allow enlargement above 100%</label>
+<p id="error" role="status" hidden></p>
+</form>
+<section class="card" aria-labelledby="result-title">
+<div class="result">
+<h2 id="result-title">Maximum print scale</h2>
+<output id="scale" aria-label="Maximum print scale">—</output>
+<p id="printable"></p>
+</div>
+<div class="preview">
+<h2>Actual-size preview</h2>
+<p>PDF at 100%, centered on the physical sheet.</p>
+<div class="stage">
+<div class="diagram" id="diagram" aria-hidden="true">
+<i class="sheet" id="sheet"></i><i class="area" id="area"></i><i class="page" id="page"></i><i class="fit" id="fit"></i>
+</div>
+</div>
+<div class="key" aria-hidden="true">
+<span><i class="swatch sheet-key"></i>Sheet</span>
+<span><i class="swatch area-key"></i>Printable area</span>
+<span><i class="swatch fit-key"></i>PDF printed</span>
+<span><i class="swatch clip-key"></i>PDF clipped</span>
+</div>
+<p id="clipping"></p>
+</div>
+</section>
+</div>
+<footer>Use the calculated percentage with your print dialog’s custom scale. For a fitted print, center the PDF within the printable area. The actual-size preview assumes paper-centered placement, which can differ by print driver.</footer>
+</main>
+<script>
+'use strict';
+const get = id => document.getElementById(id);
+const presets = { A4: [210, 297], Letter: [215.9, 279.4] };
+const diagram = get('diagram');
+let geometry;
+
+function updateSize(name) {
+  const preset = get(name + 'Preset').value;
+  const landscape = get(name + 'Orientation').value === 'Landscape';
+  const width = get(name + 'Width');
+  const height = get(name + 'Height');
+  width.disabled = height.disabled = preset !== 'Custom';
+  if (presets[preset]) {
+    const dimensions = presets[preset];
+    width.value = dimensions[landscape ? 1 : 0];
+    height.value = dimensions[landscape ? 0 : 1];
+  }
+}
+
+function format(value) {
+  return value.toLocaleString('en-US', { maximumFractionDigits: 4 });
+}
+
+function formatScale(value) {
+  if (value < 0.01 || value >= 1e9) return value.toPrecision(8);
+  return (Math.floor(value * 100) / 100).toLocaleString('en-US', {
+    minimumFractionDigits: 2, maximumFractionDigits: 2
+  });
+}
+
+function draw() {
+  if (!geometry) return;
+  const { pw, ph, sw, sh, top, left, aw, ah, x, y } = geometry;
+  const unit = Math.min((diagram.clientWidth - 16) / Math.max(sw, pw),
+    (diagram.clientHeight - 16) / Math.max(sh, ph));
+  const originX = (diagram.clientWidth - sw * unit) / 2;
+  const originY = (diagram.clientHeight - sh * unit) / 2;
+  function box(id, bx, by, w, h) {
+    const element = get(id);
+    element.hidden = w <= 0 || h <= 0;
+    Object.assign(element.style, {
+      left: (originX + bx * unit) + 'px', top: (originY + by * unit) + 'px',
+      width: w * unit + 'px', height: h * unit + 'px',
+      display: element.hidden ? 'none' : 'block'
+    });
+  }
+  box('sheet', 0, 0, sw, sh);
+  box('area', left, top, aw, ah);
+  box('page', x, y, pw, ph);
+  const ix = Math.max(x, left);
+  const iy = Math.max(y, top);
+  box('fit', ix, iy, Math.min(x + pw, left + aw) - ix, Math.min(y + ph, top + ah) - iy);
+}
+
+function calculate() {
+  const read = id => get(id).valueAsNumber;
+  const pw = read('pdfWidth'), ph = read('pdfHeight');
+  const sw = read('paperWidth'), sh = read('paperHeight');
+  const top = read('top'), right = read('right');
+  const bottom = read('bottom'), left = read('left');
+  const aw = sw - left - right, ah = sh - top - bottom;
+  let error = '';
+  if (![pw, ph, sw, sh].every(value => Number.isFinite(value) && value > 0)) {
+    error = 'Enter a width and height greater than zero for both sizes.';
+  } else if (![top, right, bottom, left].every(value => Number.isFinite(value) && value >= 0)) {
+    error = 'Enter a nonnegative number for each margin.';
+  } else if (aw <= 0 || ah <= 0) {
+    error = 'Opposing margins must add up to less than the paper width or height.';
+  }
+  const maximum = Math.min(aw / pw, ah / ph);
+  const percent = (get('enlarge').checked ? maximum : Math.min(maximum, 1)) * 100;
+  if (!error && (!Number.isFinite(percent) || percent <= 0)) {
+    error = 'The scale is outside the supported numeric range.';
+  }
+  get('error').textContent = error;
+  get('error').hidden = !error;
+  diagram.style.visibility = error ? 'hidden' : 'visible';
+  get('scale').textContent = error ? '—' : formatScale(percent) + '%';
+  get('printable').textContent = error ? '' : 'Printable area: ' + format(aw) + ' × ' + format(ah) + ' mm';
+  get('clipping').textContent = '';
+  geometry = undefined;
+  if (error) return;
+
+  const x = (sw - pw) / 2, y = (sh - ph) / 2;
+  const cuts = [[top - y, ph, 'top'], [x + pw - (sw - right), pw, 'right'],
+    [y + ph - (sh - bottom), ph, 'bottom'], [left - x, pw, 'left']];
+  const clipped = cuts.filter(([amount]) => amount > 1e-9)
+    .map(([amount, limit, side]) => format(Math.min(amount, limit)) + ' mm ' + side);
+  get('clipping').textContent = clipped.length ? 'Clipped at 100%: ' + clipped.join(', ') + '.' : 'No clipping at 100%.';
+  geometry = { pw, ph, sw, sh, top, left, aw, ah, x, y };
+  draw();
+}
+
+for (const name of ['pdf', 'paper']) {
+  updateSize(name);
+  get(name + 'Preset').addEventListener('change', () => {
+    updateSize(name);
+    calculate();
+  });
+  const orientation = get(name + 'Orientation');
+  orientation.addEventListener('change', () => {
+    if (get(name + 'Preset').value === 'Custom') {
+      const width = get(name + 'Width'), height = get(name + 'Height');
+      [width.value, height.value] = [height.value, width.value];
+    }
+    updateSize(name);
+    calculate();
+  });
+  for (const dimension of ['Width', 'Height']) {
+    get(name + dimension).addEventListener('input', () => {
+      const width = get(name + 'Width').valueAsNumber;
+      const height = get(name + 'Height').valueAsNumber;
+      if (width > 0 && height > 0 && width !== height) {
+        orientation.value = width > height ? 'Landscape' : 'Portrait';
+      }
+    });
+  }
+}
+get('settings').addEventListener('input', calculate);
+get('settings').addEventListener('submit', event => event.preventDefault());
+window.addEventListener('resize', draw);
+calculate();
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/meeting-room-schedule-checker/"><span class="ghub-tag">Tools</span><span>会议室排期工具：冲突检测与自动分配</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/local-llm-inference-time/"><span class="ghub-tag">Tools</span><span>本地大模型推理耗时计算器：首字与生成速度</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/hreflang-reciprocity-checker/"><span class="ghub-tag">Tools</span><span>hreflang 检查器：多语言页面互链自检</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>
