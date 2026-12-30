@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="离线估算稠密大模型预训练需要多少 GPU 和时间。并排比较两组方案，计算训练天数、GPU 小时与目标工期所需卡数。">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>大模型训练需要多少 GPU 与时间？｜预训练工期计算器</title>
+<style>
+:root{color-scheme:light;--paper:#f6f5ef;--ink:#202720;--muted:#515d52;--line:#dadfd3;--green:#28583d;--lime:#dcf2a9}*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.6 system-ui,sans-serif}main,footer{width:min(1120px,calc(100% - 40px));margin:auto}.top{display:flex;justify-content:space-between;align-items:center;padding:22px 0;border-bottom:1px solid var(--line);font-size:.82rem;font-weight:700}.mark{display:inline-grid;place-items:center;width:28px;height:28px;margin-right:9px;border-radius:8px;background:var(--green);color:white}.privacy{color:var(--green)}header{padding:46px 0 30px}h1,h2,h3,p{margin:0}h1{font-size:clamp(2rem,5vw,3.7rem);line-height:1.13;letter-spacing:-.035em;max-width:850px}header p{color:var(--muted);margin-top:14px}.toolbar{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:14px}.toolbar h2,.method h2{font-size:1.2rem}.actions{display:flex;gap:8px;flex-wrap:wrap}button{font:inherit;font-size:.85rem;font-weight:700;border:1px solid #9da99b;border-radius:9px;background:#fff;color:var(--green);padding:7px 13px;cursor:pointer}button:first-child{background:var(--green);color:white;border-color:var(--green)}:focus-visible{outline:3px solid #507b45;outline-offset:3px}.grid,.method{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}.card,.method article{border:1px solid var(--line);border-radius:18px;background:#fff;overflow:hidden}.input-area{padding:20px}.card h3{font-size:1.15rem;margin-bottom:15px}.chip{display:inline-grid;place-items:center;width:30px;height:30px;margin-right:8px;background:var(--lime);color:#243621;border-radius:8px;font-size:.9rem}.card:nth-child(2) .chip{background:#deebe2}.fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}label{display:block;font-size:.83rem;font-weight:650}.box{display:flex;align-items:center;gap:4px;margin-top:4px;padding-right:9px;border:1px solid #aab5a8;border-radius:8px;background:#fafbf8}.box span{font-size:.77rem;color:var(--muted);white-space:nowrap}input{width:100%;min-width:0;border:0;background:transparent;border-radius:8px;padding:8px 5px 8px 9px;font:inherit;font-size:1rem;color:var(--ink);font-variant-numeric:tabular-nums}input[aria-invalid=true]{background:#fff0ec}.results{padding:17px 20px;background:#23382b;color:white}.results dl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:0}.results dt{font-size:.76rem;color:#e1ebdf}.results dd{margin:2px 0 0;font-size:clamp(1.1rem,2.4vw,1.85rem);line-height:1.2;font-weight:750;color:var(--lime);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}.status{margin-top:9px;font-size:.78rem;min-height:1.6em;color:#f0f4e8}.method{margin-top:24px}.method article{padding:18px 20px}.method h2{margin-bottom:8px}.method ul{margin:0;padding-left:1.2em}.method p,.method li{font-size:.88rem;color:var(--muted)}.method p+p{margin-top:8px}footer{padding:24px 0;color:var(--muted);font-size:.8rem}@media(max-width:699px){.grid,.method{grid-template-columns:1fr}header{padding-top:32px}.results dd{font-size:1.35rem}}@media(max-width:360px){main,footer{width:calc(100% - 24px)}.input-area,.results{padding-inline:13px}.fields{gap:8px}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/gpu-training-time-estimator/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="大模型训练需要多少 GPU 与时间？｜预训练工期计算器">
+<meta property="og:description" content="离线估算稠密大模型预训练需要多少 GPU 和时间。并排比较两组方案，计算训练天数、GPU 小时与目标工期所需卡数。">
+<meta property="og:url" content="https://yyh12366.github.io/tools/gpu-training-time-estimator/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="大模型训练需要多少 GPU 与时间？｜预训练工期计算器">
+<meta name="twitter:description" content="离线估算稠密大模型预训练需要多少 GPU 和时间。并排比较两组方案，计算训练天数、GPU 小时与目标工期所需卡数。">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<main>
+<div class="top"><span><span class="mark" aria-hidden="true">×</span>训练算力工具</span><span class="privacy">本地计算 · 不保存输入</span></div>
+<header>
+<h1>大模型训练需要<br>多少 GPU 和时间？</h1>
+<p>估算稠密模型的预训练工期，比较两组配置，并按目标天数反推所需 GPU 数量。</p>
+</header>
+<section aria-labelledby="compare">
+<div class="toolbar"><h2 id="compare">方案对比</h2><div class="actions"><button type="button" id="example">填入虚构示例</button><button type="button" id="reset">一键重置</button></div></div>
+<div class="grid" id="plans"></div>
+<noscript>请启用浏览器 JavaScript 后进行本地计算。</noscript>
+</section>
+<section class="method" aria-label="估算方法">
+<article>
+<h2>公式与单位</h2>
+<ul>
+<li>训练量 ≈ 6 × 参数量 × 训练 token 总数，单位为 FLOP。</li>
+<li>单卡有效算力 = 单卡峰值算力 × MFU，换算到 FLOP/s。</li>
+<li>训练秒数 = 训练量 ÷（GPU 数量 × 单卡有效算力）。</li>
+<li>训练天数 = 秒数 ÷ 86,400；GPU 小时 = 秒数 × GPU 数量 ÷ 3,600。</li>
+<li>目标卡数 = 训练量 ÷（目标天数 × 86,400 × 单卡有效算力），向上取整。</li>
+</ul>
+<p>1 B = 10⁹，1 TFLOP/s = 10¹² FLOP/s，MFU 百分数输入除以 100 后参与计算。</p>
+</article>
+<article>
+<h2>估算适用范围</h2>
+<p>6PT 适用于稠密 Transformer 的预训练粗估，长序列的注意力开销可能使实际训练量更高。峰值算力请按实际训练精度填写，MFU 为模型算力利用率。</p>
+<p>反推卡数假设扩卡时 MFU 恒定。显存容量、并行切分和集群拓扑决定配置能否落地。通信等开销通过实测 MFU 间接体现，排队、停机、评估与额外检查点用时需另行预算。</p>
+</article>
+</section>
+</main>
+<footer>稠密模型预训练工期计算器 · 全程在当前浏览器内运行</footer>
+<template id="plan">
+<article class="card">
+<div class="input-area">
+<h3><span class="chip" aria-hidden="true"></span>方案 <span class="plan-name"></span></h3>
+<div class="fields">
+<label>模型参数量<span class="box"><input type="number" min="0" step="any" inputmode="decimal" autocomplete="off"><span aria-hidden="true">B</span></span></label>
+<label>训练 token 总数<span class="box"><input type="number" min="0" step="any" inputmode="decimal" autocomplete="off"><span aria-hidden="true">B</span></span></label>
+<label>GPU 数量<span class="box"><input type="number" min="1" step="1" inputmode="numeric" autocomplete="off"><span aria-hidden="true">张</span></span></label>
+<label>单卡峰值算力<span class="box"><input type="number" min="0" step="any" inputmode="decimal" autocomplete="off"><span aria-hidden="true">TFLOP/s</span></span></label>
+<label>模型算力利用率<span class="box"><input type="number" min="0" max="100" step="any" inputmode="decimal" autocomplete="off"><span aria-hidden="true">%</span></span></label>
+<label>目标工期<span class="box"><input type="number" min="0" step="any" inputmode="decimal" autocomplete="off"><span aria-hidden="true">天</span></span></label>
+</div>
+</div>
+<div class="results" aria-live="polite" aria-atomic="true">
+<dl><div><dt>预计训练天数</dt><dd>—</dd></div><div><dt>GPU 小时</dt><dd>—</dd></div><div><dt>目标所需卡数</dt><dd>—</dd></div></dl>
+<p class="status"></p>
+</div>
+</article>
+</template>
+<script>
+'use strict';
+const sample = [[7, 1000, 128, 300, 40, 30], [7, 1000, 256, 300, 35, 30]];
+const fieldNames = ['模型参数量（十亿）', '训练 token 总数（十亿）', 'GPU 数量（张）', '单卡峰值算力（TFLOP/s）', '模型算力利用率（%）', '目标工期（天）'];
+const decimal = new Intl.NumberFormat('zh-CN', {maximumFractionDigits: 2});
+const integer = new Intl.NumberFormat('zh-CN', {maximumFractionDigits: 0});
+
+function calculate([parameters, tokens, gpus, peak, mfu, target]) {
+  // 10^9 × 10^9 ÷ 10^12 converts the entered units directly.
+  const gpuSeconds = 6e6 * parameters * tokens / (peak * (mfu / 100));
+  const days = gpuSeconds / gpus / 86400;
+  const hours = gpuSeconds / 3600;
+  const cards = Math.ceil(gpuSeconds / 86400 / target);
+  return [days, hours, cards];
+}
+
+function format(value, index) {
+  if (index === 2) return integer.format(value);
+  if (value < 0.01 || value >= 1e12) return value.toExponential(2);
+  return decimal.format(value);
+}
+
+const plans = ['A', 'B'].map(name => {
+  const fragment = document.querySelector('#plan').content.cloneNode(true);
+  fragment.querySelector('.chip').textContent = name;
+  fragment.querySelector('.plan-name').textContent = name;
+  const inputs = [...fragment.querySelectorAll('input')];
+  const outputs = [...fragment.querySelectorAll('dd')];
+  const status = fragment.querySelector('.status');
+
+  function update() {
+    const values = inputs.map(input => input.valueAsNumber);
+    const invalid = inputs.map((input, index) => {
+      const value = values[index];
+      const bad = input.validity.badInput || (input.value !== '' &&
+        (!input.validity.valid || !Number.isFinite(value) || value <= 0 ||
+          (index === 2 && !Number.isSafeInteger(value))));
+      input.setAttribute('aria-invalid', String(bad));
+      return bad;
+    });
+    const firstInvalid = invalid.indexOf(true);
+    const results = calculate(values);
+    const sharedReady = values.every((value, index) => index === 2 || index === 5 ||
+      (Number.isFinite(value) && !invalid[index]));
+    const available = [sharedReady && Number.isFinite(values[2]) && !invalid[2],
+      sharedReady, sharedReady && Number.isFinite(values[5]) && !invalid[5]];
+    const representable = results.map((value, index) => Number.isFinite(value) && value > 0 &&
+      (index !== 2 || Number.isSafeInteger(value)));
+    outputs.forEach((output, index) => {
+      output.textContent = available[index] && representable[index] ? format(results[index], index) : '—';
+    });
+    if (firstInvalid !== -1) {
+      status.textContent = '请检查' + fieldNames[firstInvalid] + '。' +
+        (firstInvalid === 2 ? '请输入正整数。' : firstInvalid === 4 ? '请输入大于 0 且不超过 100 的数。' : '请输入正数。');
+    } else if (available.some((ready, index) => ready && !representable[index])) {
+      status.textContent = '部分结果超出可计算范围，请调整输入。';
+    } else if (!sharedReady) {
+      status.textContent = '填写参数量、训练 token、单卡算力及利用率开始估算。';
+    } else if (!available.every(Boolean)) {
+      status.textContent = '补填 GPU 数量或目标工期可查看对应结果。';
+    } else {
+      status.textContent = '按当前配置连续运行估算。';
+    }
+  }
+
+  inputs.forEach((input, index) => {
+    input.setAttribute('aria-label', '方案 ' + name + ' · ' + fieldNames[index]);
+    input.addEventListener('input', update);
+  });
+  document.querySelector('#plans').append(fragment);
+  return {
+    set(values) {
+      inputs.forEach((input, index) => { input.value = values[index] ?? ''; });
+      update();
+    }
+  };
+});
+
+function setPlans(values) {
+  plans.forEach((plan, index) => plan.set(values[index]));
+}
+document.querySelector('#example').addEventListener('click', () => setPlans(sample));
+document.querySelector('#reset').addEventListener('click', () => setPlans([[], []]));
+setPlans([[], []]);
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/qr-quiet-zone-checker/"><span class="ghub-tag">Tools</span><span>二维码留白与印刷可扫性自检工具</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/video-timecode-frame-converter/"><span class="ghub-tag">Tools</span><span>视频帧数与时间码双向换算器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/rag-rrf-ranking-simulator/"><span class="ghub-tag">Tools</span><span>RAG 混合检索 RRF 排名模拟器</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>

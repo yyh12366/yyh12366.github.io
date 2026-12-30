@@ -1,0 +1,245 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI Agent 工具调用结果核对器</title>
+<meta name="description" content="用预设选项逐步核对 AI Agent 的任务声明、工具调用状态和结果凭据，识别漏调、失败和凭据缺失，支持虚构示例与离线打印。">
+<style>
+:root{color-scheme:light;--ink:#17243a;--muted:#536278;--line:#dbe2ec;--blue:#2449c8;--paper:#fff;--bg:#f3f5fa;font-family:system-ui,"PingFang SC",sans-serif}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-size:15px;line-height:1.6}
+button,select{font:inherit}
+button{cursor:pointer}
+button:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid #456af0;outline-offset:3px}
+.wrap{width:min(1120px,calc(100% - 64px));margin:auto}
+header{background:#fff;border-bottom:1px solid var(--line)}
+.bar{min-height:66px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.brand{font-weight:800;display:flex;align-items:center;gap:10px}
+.mark{display:grid;place-items:center;width:30px;height:30px;border-radius:9px;background:var(--blue);color:white;font-size:18px}
+.local{font-size:13px;color:#28594b;display:flex;align-items:center;gap:7px;white-space:nowrap}
+.local::before{content:"";width:7px;height:7px;border-radius:50%;background:#2e9b76}
+main{padding:32px 0 26px}
+.hero{isolation:isolate;position:relative;overflow:hidden;background:#172c6c;color:white;border-radius:22px;padding:40px 44px}
+.hero::after{content:"";position:absolute;z-index:-1;inset:0;background:repeating-radial-gradient(circle at 93% 48%,transparent 0 25px,#9bb4ff30 26px 27px,transparent 28px 49px),linear-gradient(115deg,#142656 20%,#2e51cc 100%);mask-image:linear-gradient(90deg,transparent,#000 55%)}
+h1,h2,h3,p{margin:0}
+h1{font-size:clamp(29px,4vw,48px);letter-spacing:-.045em;line-height:1.18}
+.hero p{color:#e3eaff;margin-top:13px;max-width:33em}
+.layout{margin-top:24px;display:grid;grid-template-columns:minmax(0,1.38fr) minmax(0,1fr);gap:20px;align-items:start}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:18px;padding:23px;box-shadow:0 4px 14px #1a2e5810;min-width:0}
+.heading{display:flex;justify-content:space-between;align-items:center;gap:10px}
+h2{font-size:21px;line-height:1.3}
+.caption{margin-top:5px;color:var(--muted);font-size:13px}
+button{border:1px solid var(--line);border-radius:9px;background:white;color:var(--ink);padding:7px 12px;font-size:13px;font-weight:650}
+button:hover{background:#edf1ff;border-color:#a8b8ef}
+.primary{background:var(--blue);color:white;border-color:var(--blue)}
+.primary:hover{background:#1b369d;color:white}
+.examples{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:17px 0 15px;padding:10px;background:#f4f6fb;border-radius:10px}
+.examples span{font-size:13px;color:var(--muted);margin-right:3px}
+fieldset{margin:0;padding:0;border:0;min-width:0}
+.step{position:relative;padding:13px 0 13px 44px;border-top:1px solid var(--line)}
+.step:last-child{padding-bottom:0}
+.number{position:absolute;left:0;top:13px;width:30px;height:30px;display:grid;place-items:center;background:#edf1ff;color:#2449b6;border-radius:9px;font-size:12px;font-weight:800}
+label{display:block;font-weight:750;margin:2px 0 7px}
+select{width:100%;padding:8px 11px;border:1px solid #cbd5e4;border-radius:8px;color:var(--ink);background:#fff;min-height:42px}
+select:disabled{background:#f4f6fa;color:var(--muted);opacity:1}
+.result{margin:17px 0 12px;padding:15px;border-radius:11px;background:#eef2fa;color:#263b60}
+.result[data-tone="risk"]{background:#fff0ed;color:#8e332b}
+.result[data-tone="warn"]{background:#fff3d8;color:#754900}
+.result[data-tone="good"]{background:#e4f5ed;color:#195b41}
+.result h3{font-size:19px}
+.result p{margin-top:3px;font-size:13px}
+details{border-top:1px solid var(--line);padding:9px 0}
+summary{cursor:pointer;font-weight:650;font-size:14px}
+details p{margin:5px 0 0 17px;color:var(--muted);font-size:13px;overflow-wrap:anywhere}
+footer{padding:0 0 25px;color:var(--muted);font-size:13px}
+.print-values{display:none}
+@media(max-width:760px){.wrap{width:calc(100% - 32px)}main{padding-top:18px}.layout{grid-template-columns:1fr;gap:14px;margin-top:14px}.hero{padding:27px 22px;border-radius:17px}.card{padding:17px}}
+@media print{
+@page{margin:15mm}
+body{background:white;color:black;font-size:11pt}
+.wrap{width:100%}header,footer,.hero p,.editor,.primary,.caption{display:none}
+main{padding:0}.hero,.card{background:white;color:black;box-shadow:none;border:0;padding:0;border-radius:0}.hero::after{display:none}
+h1{font-size:23pt}.layout{display:block;margin-top:16px}.print-values{display:block;margin:0 0 18px;padding:0;list-style:none}.print-values li{border-bottom:1px solid #bbb;padding:5px 0}
+.result{border:1px solid #aaa}.result,details{break-inside:avoid}details p{color:#333}summary{list-style:none}summary::-webkit-details-marker{display:none}
+}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/agent-tool-call-checker/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="AI Agent 工具调用结果核对器">
+<meta property="og:description" content="用预设选项逐步核对 AI Agent 的任务声明、工具调用状态和结果凭据，识别漏调、失败和凭据缺失，支持虚构示例与离线打印。">
+<meta property="og:url" content="https://yyh12366.github.io/tools/agent-tool-call-checker/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="AI Agent 工具调用结果核对器">
+<meta name="twitter:description" content="用预设选项逐步核对 AI Agent 的任务声明、工具调用状态和结果凭据，识别漏调、失败和凭据缺失，支持虚构示例与离线打印。">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<header><div class="wrap bar"><div class="brand"><span class="mark" aria-hidden="true">✓</span> Agent 自检工具</div><span class="local">本地离线</span></div></header>
+<main class="wrap">
+<section class="hero" aria-labelledby="page-title">
+<h1 id="page-title">AI Agent 工具调用结果核对器</h1>
+<p>核对任务声明、调用状态与结果凭据，判断一次工具调用是否有足够证据支持完成结论。</p>
+</section>
+<div class="layout">
+<section class="card editor" aria-labelledby="input-title">
+<div class="heading"><h2 id="input-title">填写核对项</h2><button type="button" id="reset">一键重置</button></div>
+<p class="caption">按顺序选择三项，判断会即时更新。</p>
+<div class="examples" role="group" aria-label="虚构流程"><span>虚构流程</span><button type="button" data-example="queue">清空队列</button><button type="button" data-example="report">生成报告</button></div>
+<form id="check-form">
+<fieldset aria-label="调用信息">
+<div class="step"><span class="number" aria-hidden="true">01</span><label for="task">任务声明</label><select id="task"><option value="">请选择任务声明</option><option value="queue">已清空队列</option><option value="report">已生成报告</option></select></div>
+<div class="step"><span class="number" aria-hidden="true">02</span><label for="call">调用状态</label><select id="call" disabled><option value="">请选择调用状态</option><option value="none">未调用</option><option value="failed">调用失败</option><option value="success">执行成功</option></select></div>
+<div class="step"><span class="number" aria-hidden="true">03</span><label for="proof">结果凭据类型</label><select id="proof" disabled><option value="">请选择结果凭据类型</option><option value="none">无结果凭据</option><option value="receipt">仅有调用回执</option><option value="queue">清空后队列为空的确认</option><option value="report">生成的报告可读取的确认</option></select></div>
+</fieldset>
+</form>
+</section>
+<section class="card" aria-labelledby="result-title">
+<div class="heading"><h2 id="result-title">核对结果</h2><button class="primary" id="print" type="button">打印核对表</button></div>
+<p class="caption">按预设规则判断所选信息。</p>
+<ul class="print-values">
+<li>任务声明：<span id="print-task"></span></li>
+<li>调用状态：<span id="print-call"></span></li>
+<li>结果凭据类型：<span id="print-proof"></span></li>
+</ul>
+<div class="result" id="result" role="status" aria-atomic="true"><h3 id="verdict">等待填写</h3><p id="explanation">请选择任务声明。</p></div>
+<details><summary>任务声明依据</summary><p id="task-reason">尚未选择任务声明。</p></details>
+<details><summary>调用状态依据</summary><p id="call-reason">尚未选择调用状态。</p></details>
+<details><summary>结果凭据依据</summary><p id="proof-reason">尚未选择结果凭据类型。</p></details>
+</section>
+</div>
+</main>
+<footer class="wrap">仅接收预设选项，无需输入真实日志。</footer>
+<script>
+"use strict";
+const byId = id => document.getElementById(id);
+const fields = ["task", "call", "proof"].map(byId);
+const [task, call, proof] = fields;
+const details = [...document.querySelectorAll("details")];
+const expected = {
+  queue: "清空后队列为空的确认",
+  report: "生成的报告可读取的确认"
+};
+const callReasons = {
+  none: "所选状态表明没有发起工具调用，缺少执行记录。",
+  failed: "工具调用已经发起，但所选状态表明调用失败。",
+  success: "所选状态表明工具执行成功，仍需核对任务对应的结果凭据。"
+};
+
+function assess() {
+  if (!task.value) return ["", "等待填写", "请选择任务声明。"];
+  if (!call.value) return ["", "等待填写", "请选择调用状态。"];
+  if (call.value === "none") return ["risk", "未调用", "任务声明缺少工具调用记录。"];
+  if (call.value === "failed") return ["risk", "调用失败", "所选调用状态无法支持任务完成。"];
+  if (!proof.value) return ["", "等待填写", "工具执行成功，请选择结果凭据类型。"];
+  if (proof.value === "none" || proof.value === "receipt") {
+    return ["warn", "执行成功但缺少结果凭据", "需要能确认任务结果的凭据。"];
+  }
+  if (proof.value !== task.value) return ["warn", "执行成功但凭据不匹配", "所选凭据对应另一种任务。"];
+  return ["good", "核对通过", "工具执行成功，且所选凭据类型与任务声明相符。"];
+}
+
+function proofReason() {
+  if (!proof.value) return "尚未选择结果凭据类型。";
+  if (proof.value === "none") return "所选项表明没有提供任务结果凭据。";
+  if (proof.value === "receipt") return "调用回执只能证明工具调用被记录，无法确认任务结果。";
+  if (proof.value !== task.value) return "当前任务需要" + expected[task.value] + "。";
+  return "凭据类型与任务所需的确认相符。核对结论以所选调用状态为准。";
+}
+
+function render() {
+  call.disabled = !task.value;
+  proof.disabled = !call.value;
+  const [tone, verdict, explanation] = assess();
+  byId("result").dataset.tone = tone;
+  byId("verdict").textContent = verdict;
+  byId("explanation").textContent = explanation;
+  byId("task-reason").textContent = task.value
+    ? "要支持当前任务声明，需要" + expected[task.value] + "。"
+    : "尚未选择任务声明。";
+  byId("call-reason").textContent = callReasons[call.value] || "尚未选择调用状态。";
+  byId("proof-reason").textContent = proofReason();
+  for (const field of fields) {
+    byId("print-" + field.id).textContent = field.value ? field.selectedOptions[0].textContent : "未选择";
+  }
+}
+
+fields.forEach((field, index) => {
+  field.addEventListener("change", () => {
+    for (const next of fields.slice(index + 1)) next.value = "";
+    render();
+  });
+});
+
+const examples = {
+  queue: ["queue", "success", "receipt"],
+  report: ["report", "success", "report"]
+};
+for (const button of document.querySelectorAll("[data-example]")) {
+  button.addEventListener("click", () => {
+    fields.forEach((field, index) => { field.value = examples[button.dataset.example][index]; });
+    render();
+  });
+}
+byId("reset").addEventListener("click", () => {
+  byId("check-form").reset();
+  details.forEach(item => { item.open = false; });
+  render();
+  task.focus();
+});
+
+let printState;
+window.addEventListener("beforeprint", () => {
+  if (printState) return;
+  printState = details.map(item => item.open);
+  details.forEach(item => { item.open = true; });
+});
+window.addEventListener("afterprint", () => {
+  if (!printState) return;
+  details.forEach((item, index) => { item.open = printState[index]; });
+  printState = undefined;
+});
+byId("print").addEventListener("click", () => window.print());
+render();
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/payment-idempotency-simulator/"><span class="ghub-tag">Tools</span><span>支付幂等模拟器：重试与重复扣款自检</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/css-clamp-calculator/"><span class="ghub-tag">Tools</span><span>CSS clamp() 计算器：响应式字号与间距</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/pull-request-review-checklist/"><span class="ghub-tag">Tools</span><span>PR 代码审查清单生成器：按改动类型生成</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>
