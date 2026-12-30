@@ -1,0 +1,242 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="面向实拍与数字妆效的短视频分镜核对工具，离线编辑妆容状态，检查切换差异并复制待修清单或打印分镜卡。">
+<title>妆效衔接台｜美妆切换短视频分镜核对清单</title>
+<style>
+:root{color-scheme:light;--ink:#261f35;--muted:#675e74;--purple:#5b36be;--line:#e7dff0;--soft:#f3edff;--white:#fff;--danger:#92284f}
+*{box-sizing:border-box}body{margin:0;background:#faf8fc;color:var(--ink);font:15px/1.5 system-ui,sans-serif}button,select,input{font:inherit}button,select{color:inherit}button{cursor:pointer}button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #9065ed;outline-offset:3px}
+header{background:white;border-bottom:1px solid var(--line)}.top,main{width:min(1160px,calc(100% - 40px));margin:auto}.top{min-height:64px;display:flex;align-items:center;justify-content:space-between;gap:12px}.brand{display:flex;align-items:center;gap:10px;font-weight:800}.logo{display:grid;place-items:center;width:32px;height:32px;background:#6b43cb;color:white;border-radius:10px}.offline{font-size:13px;color:var(--muted)}main{padding:30px 0 42px}
+.hero{position:relative;overflow:hidden;isolation:isolate;background:linear-gradient(110deg,#eee3ff,#f5eaff 56%,#f8e0ee);border:1px solid #eadbf5;border-radius:24px;padding:32px 36px;margin-bottom:22px}.hero h1{font-size:clamp(29px,5vw,47px);letter-spacing:-.055em;margin:4px 0 6px;line-height:1.18}.hero p{margin:0;color:#514262}.kicker{color:#593795;font-size:13px;font-weight:800;letter-spacing:.12em}.art{position:absolute;z-index:-1;right:6%;top:50%;transform:translateY(-50%) rotate(-18deg);display:flex;gap:10px}.art i{width:62px;height:100px;border-radius:32px;background:linear-gradient(155deg,#d3bcf8,#a57bdc);box-shadow:inset 0 0 0 1px #ffffff85}.art i:nth-child(2){transform:translateY(18px);background:linear-gradient(155deg,#f7c7de,#dc88aa)}.art i:nth-child(3){transform:translateY(-13px);background:linear-gradient(155deg,#f9e0ef,#e9a7c2)}
+.layout{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(0,1fr);gap:20px;align-items:start}.stack{display:grid;gap:20px;min-width:0}.panel{background:white;border:1px solid var(--line);border-radius:20px;padding:20px;min-width:0;box-shadow:0 5px 20px #44216807}.heading,.actions,.tabs,.palette,.strength{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.heading{justify-content:space-between}h2{font-size:19px;margin:0}h3{font-size:15px;margin:0}.caption{color:var(--muted);font-size:13px;margin:4px 0 14px}.button,.tab,select{background:white;border:1px solid var(--line);border-radius:9px;padding:7px 11px}.button{font-weight:700}.button:hover,.tab:hover{border-color:#a07ddc}.primary,.tab[aria-pressed=true]{color:white;background:var(--purple);border-color:var(--purple)}.tabs{margin-bottom:12px}.tab{overflow-wrap:anywhere}.parts{display:grid;gap:8px}.part{display:grid;grid-template-columns:76px minmax(0,1fr) minmax(105px,.65fr);gap:12px;align-items:center;border:1px solid var(--line);border-radius:12px;padding:10px}.mode{font-size:12px;padding:3px;width:100%;margin-top:3px}.swatch{width:26px;height:26px;padding:0;border-radius:50%;border:1px solid #33204430;background:var(--color,#fff);color:#655674}.swatch[aria-pressed=true]{outline:2px solid var(--purple);outline-offset:2px}.strength{gap:4px;flex-wrap:nowrap}.strength input{width:100%;min-width:0;accent-color:var(--purple)}output{min-width:33px;text-align:right;font-size:12px;color:var(--muted)}.small{font-size:12px;color:var(--muted)}.pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin:12px 0}.pair label{display:grid;gap:4px}.pair select{width:100%}.result{display:grid;gap:6px}.result-row{border:1px solid var(--line);border-radius:10px;padding:8px 10px}.result-row b{font-size:13px}.result-row p{margin:4px 0 0;font-size:12px;color:var(--muted);overflow-wrap:anywhere}.result-row.issue{background:#fff2f6;border-color:#f4d4e0}.issue b{color:var(--danger)}.dot{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--color);border:1px solid #32203b40;margin-right:4px}.checks{display:grid;gap:7px}.check{display:flex;align-items:start;gap:7px;padding:7px 9px;border-radius:8px;background:#f8f5fc;font-size:13px}.check input{accent-color:var(--purple);margin-top:3px}.summary{font-size:13px;color:var(--muted);margin:10px 0}.notice{min-height:20px;margin:8px 0 0;color:var(--purple);font-size:13px}.fallback{width:100%;min-height:110px;margin-top:8px}.print-only{display:none}
+@media(max-width:900px){.art{opacity:.45}.layout{grid-template-columns:1fr}}
+@media(max-width:490px){.top,main{width:calc(100% - 24px)}main{padding-top:16px}.hero{padding:22px 18px}.art{right:-22px;opacity:.22}.panel{padding:14px}.part{grid-template-columns:67px minmax(0,1fr);gap:8px}.part .intensity{grid-column:2}.swatch{width:25px;height:25px}.palette{gap:7px}}
+@media print{body{background:white;color:black}.top,main{width:100%}header,.hero,.screen-only{display:none!important}main{padding:0}.print-only{display:block}.print-only article{break-inside:avoid;border:1px solid #999;padding:10px;margin:10px 0}.print-only h1,.print-only h2,.print-only p{margin:0 0 6px}.dot{print-color-adjust:exact}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/guides/makeup-look-continuity-checklist/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="妆效衔接台｜美妆切换短视频分镜核对清单">
+<meta property="og:description" content="面向实拍与数字妆效的短视频分镜核对工具，离线编辑妆容状态，检查切换差异并复制待修清单或打印分镜卡。">
+<meta property="og:url" content="https://yyh12366.github.io/guides/makeup-look-continuity-checklist/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="妆效衔接台｜美妆切换短视频分镜核对清单">
+<meta name="twitter:description" content="面向实拍与数字妆效的短视频分镜核对工具，离线编辑妆容状态，检查切换差异并复制待修清单或打印分镜卡。">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<header><div class="top"><div class="brand"><span class="logo" aria-hidden="true">✦</span>妆效衔接台</div><span class="offline">离线可用 · 输入仅在当前页</span></div></header>
+<main>
+<section class="hero"><div class="kicker">实拍 / 数字妆效</div><h1>美妆切换分镜核对</h1><p>逐项设定妆效，检查切点前后的连续性。</p><div class="art" aria-hidden="true"><i></i><i></i><i></i></div></section>
+<div class="layout screen-only">
+<div class="stack">
+<section class="panel"><div class="heading"><h2>妆容状态</h2><button class="button" id="add" type="button">＋ 新增状态</button></div><p class="caption">点击状态编辑色块与强度。固定或切换规则应用于所有状态。</p><div class="tabs" id="tabs" role="group" aria-label="选择要编辑的状态"></div><div class="parts" id="parts"></div></section>
+<section class="panel"><div class="heading"><h2>镜头验收</h2><span class="small" id="checkCount"></span></div><p class="caption">每组有方向的前后状态分别记录验收。</p><div class="checks" id="checks"></div></section>
+</div>
+<aside class="panel"><div class="heading"><h2>前后状态对照</h2></div><div class="pair"><label class="small">切点前<select id="before"></select></label><label class="small">切点后<select id="after"></select></label></div><p class="summary" id="summary" role="status"></p><div class="result" id="result"></div><div class="actions" style="margin-top:14px"><button class="button primary" id="copy" type="button">复制待修清单</button><button class="button" id="print" type="button">打印分镜卡</button></div><p class="notice" id="notice" role="status"></p><textarea class="fallback" id="fallback" aria-label="待修清单文本" hidden readonly></textarea></aside>
+</div>
+<section class="print-only" id="printCard"></section>
+</main>
+<script>
+'use strict';
+const byId = id => document.getElementById(id);
+const categories = [
+  {name:'腮红', colors:[['柔粉','#ed9eb3'],['杏桃','#eea080'],['莓紫','#ba729e'],['玫瑰','#d77192']]},
+  {name:'唇色', colors:[['豆沙','#b96476'],['珊瑚','#e57268'],['樱桃','#b93055'],['梅红','#883b61']]},
+  {name:'眼妆', colors:[['奶咖','#b28d79'],['香槟','#e1bf9f'],['烟紫','#9b82b8'],['深棕','#79574f']]}
+];
+const checks = [
+  ['机位','构图、机位与人物视线匹配'],
+  ['光线','光向、曝光与白平衡一致'],
+  ['切点','动作位置与切换帧对齐']
+];
+const modes = ['fixed','change','fixed'];
+const states = [
+  [{color:0,level:36},{color:0,level:42},{color:0,level:25}],
+  [{color:1,level:36},{color:2,level:72},{color:0,level:25}]
+];
+const reviews = new Map();
+let active = 0;
+let before = 0;
+let after = 1;
+const name = index => '状态 ' + String(index + 1).padStart(2,'0');
+const currentReview = () => reviews.get(before + '/' + after) || [];
+function fillSelectors() {
+  const options = states.map((_, index) => '<option value="' + index + '">' + name(index) + '</option>').join('');
+  byId('before').innerHTML = options;
+  byId('after').innerHTML = options;
+  byId('before').value = before;
+  byId('after').value = after;
+  byId('before').options[after].disabled = true;
+  byId('after').options[before].disabled = true;
+}
+function renderEditor() {
+  byId('tabs').innerHTML = states.map((_, index) =>
+    `<button class="tab" type="button" data-index="${index}" aria-pressed="${index === active}">${name(index)}</button>`).join('');
+  byId('parts').innerHTML = categories.map(({name: label, colors}, index) => {
+    const part = states[active][index];
+    const swatches = [...colors, ['未设色','']].map(([title, hex], colorIndex) => {
+      const value = hex ? colorIndex : -1;
+      return `<button type="button" class="swatch" data-color="${value}" aria-label="${label} ${title}" title="${title}" aria-pressed="${value === part.color}" style="--color:${hex || '#fff'}">${hex ? '' : '×'}</button>`;
+    }).join('');
+    return `<div class="part" data-part="${index}"><div><h3>${label}</h3><select class="mode" aria-label="${label}切换规则"><option value="fixed" ${modes[index] === 'fixed' ? 'selected' : ''}>固定</option><option value="change" ${modes[index] === 'change' ? 'selected' : ''}>切换</option></select></div><div class="palette" role="group" aria-label="${label}色块">${swatches}</div><div class="intensity"><label class="small" for="level-${index}">强度</label><div class="strength"><input id="level-${index}" aria-label="${label}强度" type="range" min="0" max="100" value="${part.level}"><output for="level-${index}">${part.level}%</output></div></div></div>`;
+  }).join('');
+}
+function compare() {
+  return categories.map(({name: label, colors}, index) => {
+    const start = states[before][index];
+    const end = states[after][index];
+    const fixed = modes[index] === 'fixed';
+    const missing = [start.color < 0 ? '前' : '',end.color < 0 ? '后' : ''].join('');
+    const changed = start.color !== end.color || start.level !== end.level;
+    const issue = missing ? missing + '状态漏填色块' : fixed && changed ? '固定部位误变' : !fixed && !changed ? '应切换部位无变化' : '';
+    const describe = part => part.color < 0 ? '未设色' : colors[part.color][0] + ' ' + part.level + '%';
+    const visualize = part => (part.color < 0 ? '' : `<span class="dot" style="--color:${colors[part.color][1]}"></span>`) + describe(part);
+    return {label, rule:fixed ? '固定' : '切换', issue, detail:describe(start) + ' → ' + describe(end), visual:visualize(start) + ' → ' + visualize(end)};
+  });
+}
+function renderChecks() {
+  const review = currentReview();
+  byId('checks').innerHTML = checks.map(([label, detail], index) =>
+    `<label class="check"><input type="checkbox" data-check="${index}" ${review[index] ? 'checked' : ''}><span><strong>${label}</strong>　${detail}</span></label>`).join('');
+}
+function renderComparison(clearFeedback = true) {
+  const rows = compare();
+  const review = currentReview();
+  const issues = rows.filter(row => row.issue).length;
+  const accepted = review.filter(Boolean).length;
+  const items = rows.map(row => `<div class="result-row ${row.issue ? 'issue' : ''}"><b>${row.label} · ${row.rule} · ${row.issue || '符合规则'}</b><p>${row.visual}</p></div>`).join('');
+  byId('summary').textContent = issues + ' 项妆效待修 · ' + (checks.length - accepted) + ' 项镜头待验收';
+  byId('checkCount').textContent = accepted + ' / ' + checks.length + ' 已验收';
+  byId('result').innerHTML = items;
+  byId('printCard').innerHTML = `<h1>妆效分镜卡</h1><p>切点 ${name(before)} → ${name(after)}</p><article><h2>妆效对照</h2>${items}</article><article><h2>镜头验收</h2>${checks.map(([label, detail], index) => `<p>${review[index] ? '☑ 已验收' : '☐ 待验收'} · ${label} · ${detail}</p>`).join('')}</article>`;
+  if (clearFeedback) {
+    byId('notice').textContent = '';
+    byId('fallback').hidden = true;
+    byId('fallback').value = '';
+  }
+}
+byId('add').onclick = () => {
+  states.push(categories.map(() => ({color:-1,level:50})));
+  active = states.length - 1;
+  after = active;
+  fillSelectors();
+  renderEditor();
+  renderChecks();
+  renderComparison();
+  byId('tabs').querySelector('[data-index="' + active + '"]').focus();
+};
+byId('tabs').onclick = event => {
+  const button = event.target.closest('[data-index]');
+  if (!button) return;
+  active = Number(button.dataset.index);
+  renderEditor();
+  byId('tabs').querySelector('[data-index="' + active + '"]').focus();
+};
+byId('parts').onclick = event => {
+  const button = event.target.closest('[data-color]');
+  if (!button) return;
+  const row = button.closest('[data-part]');
+  states[active][Number(row.dataset.part)].color = Number(button.dataset.color);
+  row.querySelectorAll('[data-color]').forEach(swatch => swatch.setAttribute('aria-pressed', swatch === button));
+  renderComparison();
+};
+byId('parts').oninput = event => {
+  const input = event.target;
+  const index = Number(input.closest('[data-part]').dataset.part);
+  if (input.type === 'range') {
+    states[active][index].level = Number(input.value);
+    input.nextElementSibling.value = input.value + '%';
+  } else {
+    modes[index] = input.value;
+  }
+  renderComparison();
+};
+for (const id of ['before','after']) {
+  byId(id).onchange = event => {
+    if (id === 'before') before = Number(event.target.value);
+    else after = Number(event.target.value);
+    fillSelectors();
+    renderChecks();
+    renderComparison();
+  };
+}
+byId('checks').onchange = event => {
+  const review = currentReview();
+  review[Number(event.target.dataset.check)] = event.target.checked;
+  reviews.set(before + '/' + after, review);
+  renderComparison();
+};
+byId('copy').onclick = async () => {
+  const pending = compare().filter(row => row.issue).map(row => '• ' + row.label + '｜' + row.issue + '｜' + row.detail);
+  checks.forEach(([label, detail], index) => {
+    if (!currentReview()[index]) pending.push('• 待验收｜' + label + '｜' + detail);
+  });
+  const value = ['待修清单｜' + name(before) + ' → ' + name(after), ...(pending.length ? pending : ['全部通过'])].join('\n');
+  const fallback = byId('fallback');
+  try {
+    await navigator.clipboard.writeText(value);
+    fallback.hidden = true;
+    byId('notice').textContent = '已复制待修清单。';
+  } catch {
+    fallback.value = value;
+    fallback.hidden = false;
+    fallback.focus();
+    fallback.select();
+    if (document.execCommand('copy')) {
+      fallback.hidden = true;
+      byId('copy').focus();
+      byId('notice').textContent = '已复制待修清单。';
+    } else {
+      byId('notice').textContent = '请复制下方已选中的清单。';
+    }
+  }
+};
+byId('print').onclick = () => window.print();
+fillSelectors();
+renderEditor();
+renderChecks();
+renderComparison();
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/guides/open-ended-contract-checklist/"><span class="ghub-tag">Guides</span><span>无固定期限劳动合同续签条件与签字清单</span></a><a class="ghub-chip" href="https://yyh12366.github.io/guides/parent-phone-buying-checklist/"><span class="ghub-tag">Guides</span><span>给父母买手机怎么选？预算与试机清单</span></a><a class="ghub-chip" href="https://yyh12366.github.io/guides/overseas-qr-coupon-checklist/"><span class="ghub-tag">Guides</span><span>境外扫码领券实付计算与结账清单</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>

@@ -1,0 +1,251 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="逐个验收合法发信渠道，核对 SPF、DKIM 验证与域名对齐，录入 DMARC 汇总计数，并在离线环境复制脱敏排查清单。">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>DMARC 拒收策略上线自检工具</title>
+<style>
+:root{color-scheme:light;--ink:#172820;--muted:#516158;--paper:#f4f5ef;--line:#dce3d8;--green:#c9f47c;--deep:#142b21;--white:#fff;--radius:18px}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.55 system-ui,sans-serif}button,select,input,textarea{font:inherit;color:inherit}button{cursor:pointer}button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible,summary:focus-visible{outline:3px solid #4f7d30;outline-offset:3px}.wrap{width:min(1100px,calc(100% - 48px));margin:auto}.hero{background:var(--deep);color:#f6faef;padding:20px 0 62px;background-image:radial-gradient(ellipse at 100% 0%,#294a30,transparent 58%)}.top{display:flex;align-items:center;justify-content:space-between;gap:12px;border-bottom:1px solid #ffffff2b;padding-bottom:17px}.brand{display:flex;align-items:center;gap:10px;font-weight:750;letter-spacing:.07em}.mark{width:26px;height:26px;border-radius:8px;background:var(--green);color:var(--deep);display:grid;place-items:center;font-size:17px}.privacy{color:#d4e3ce;font-size:13px}.intro{display:grid;grid-template-columns:1fr auto;gap:28px;align-items:end;padding-top:37px}h1,h2,h3,p{margin:0}h1{font-size:clamp(32px,5.5vw,55px);line-height:1.12;letter-spacing:-.045em}.intro p{margin-top:14px;color:#d8e6d7;max-width:39em}.actions{display:flex;flex-wrap:wrap;gap:9px}.btn{border:1px solid #cbd6c8;border-radius:10px;padding:9px 14px;background:white;font-weight:700;min-height:42px}.btn:hover{background:#edf3e9}.btn.primary{background:var(--green);border-color:var(--green);color:#172820}.btn.primary:hover{background:#dcffa0}.btn.ghost{background:transparent;color:#f6faef;border-color:#8ba293}.btn.ghost:hover{background:#ffffff20}.stats{margin-top:-32px;position:relative;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}.stat,.channel,.help{background:white;border:1px solid var(--line);border-radius:var(--radius)}.stat{padding:15px 18px;box-shadow:0 5px 12px #17282009}.stat span{color:var(--muted);font-size:13px}.stat strong{display:block;font-size:30px;line-height:1.16;margin-top:5px;font-variant-numeric:tabular-nums}.stat:first-child{background:#eaf9d7}.workspace{padding:29px 0 36px}.section-head,.channel-head,.panel-head{display:flex;align-items:center;justify-content:space-between;gap:12px}.section-head{margin-bottom:14px}h2{font-size:24px;letter-spacing:-.035em}h3{font-size:17px}.sub,.hint{color:var(--muted);font-size:13px}.channels{display:grid;gap:13px}.channel{overflow:hidden}.channel-head{padding:13px 17px;border-bottom:1px solid var(--line);background:#fbfcf9}.identity{display:flex;flex-wrap:wrap;align-items:center;gap:8px}.tag{border-radius:20px;padding:3px 9px;font-size:12px;font-weight:750;background:#edf0eb;color:#405148}.tag.good{background:#dbf4c8;color:#285025}.tag.issue{background:#ffe7c6;color:#754514}.remove{border:0;background:transparent;color:#53635a;padding:6px;min-height:34px}.remove:hover{text-decoration:underline}.grid{display:grid;grid-template-columns:1fr 1fr 1.1fr;gap:0}.group{min-width:0;border:0;margin:0;padding:13px 16px 15px}.group+.group{border-left:1px solid var(--line)}.group h4{margin:0 0 9px;font-size:13px}.fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.report .fields{grid-template-columns:repeat(3,minmax(0,1fr))}label{min-width:0;display:grid;gap:4px;color:var(--muted);font-size:12px}select,input{width:100%;min-width:0;min-height:39px;padding:5px 6px;background:#f6f8f3;border:1px solid #d8e0d5;border-radius:8px;font-size:14px}.result{padding:9px 17px;border-top:1px solid var(--line);color:#43564b;font-size:13px;background:#fbfcf9}.help{margin-top:18px;padding:15px 17px}.help summary{cursor:pointer;font-weight:700}.help p{margin-top:9px;color:var(--muted)}.message{min-height:23px;margin-top:8px;color:var(--muted);font-size:13px}.message:empty{min-height:0;margin:0}.manual{margin-top:10px}.manual textarea{width:100%;min-height:145px;border:1px solid var(--line);padding:10px;border-radius:8px}.empty{border:1px dashed #aab9a9;border-radius:var(--radius);padding:20px;color:var(--muted)}[hidden]{display:none!important}
+@media(max-width:850px){.intro{grid-template-columns:1fr;gap:19px}.grid{grid-template-columns:1fr 1fr}.report{grid-column:1/-1;border-left:0!important;border-top:1px solid var(--line)}}@media(max-width:510px){.wrap{width:calc(100% - 28px)}.hero{padding-bottom:53px}.intro{padding-top:26px}.stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.stat{padding:10px 12px}.stat strong{font-size:23px}.workspace{padding-top:20px}.section-head{align-items:flex-start}.section-head .btn{flex:none}.grid{grid-template-columns:1fr}.group+.group{border-left:0;border-top:1px solid var(--line)}.report{grid-column:auto}.privacy{font-size:11px}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/dmarc-reject-readiness/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="DMARC 拒收策略上线自检工具">
+<meta property="og:description" content="逐个验收合法发信渠道，核对 SPF、DKIM 验证与域名对齐，录入 DMARC 汇总计数，并在离线环境复制脱敏排查清单。">
+<meta property="og:url" content="https://yyh12366.github.io/tools/dmarc-reject-readiness/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="DMARC 拒收策略上线自检工具">
+<meta name="twitter:description" content="逐个验收合法发信渠道，核对 SPF、DKIM 验证与域名对齐，录入 DMARC 汇总计数，并在离线环境复制脱敏排查清单。">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<header class="hero"><div class="wrap">
+<div class="top"><div class="brand"><span class="mark" aria-hidden="true">✓</span> DMARC 自检台</div><div class="privacy">离线运行 · 输入仅在本页</div></div>
+<div class="intro"><div><h1>DMARC 拒收策略上线自检</h1><p>逐项核验合法发信渠道的接收端认证和域名对齐，再用同期汇总计数检查异常。</p></div><div class="actions"><button class="btn ghost" type="button" id="example">添加虚构示例</button><button class="btn primary" type="button" id="copy">复制脱敏排查清单</button></div></div>
+</div></header>
+<main class="wrap">
+<div class="stats" aria-label="渠道概览">
+<div class="stat"><span>渠道总数</span><strong id="total">0</strong></div>
+<div class="stat"><span>已通过且对齐</span><strong id="aligned">0</strong></div>
+<div class="stat"><span>待核验</span><strong id="pending">0</strong></div>
+<div class="stat"><span>需排查</span><strong id="issues">0</strong></div>
+</div>
+<section class="workspace" aria-labelledby="channel-title">
+<div class="section-head"><div><h2 id="channel-title">发信渠道</h2><p class="sub">渠道代号自动分配。空值表示待核验，确认无记录时填 0。</p></div><button class="btn" type="button" id="add">＋ 添加渠道</button></div>
+<div class="channels" id="channels"></div>
+<p class="message" id="message" role="status"></p>
+<div class="manual" id="fallback" hidden><label>脱敏清单（可手动复制）<textarea id="manual" readonly></textarea></label></div>
+<details class="help"><summary>如何填写与判读</summary>
+<p>在同一封测试邮件的接收端认证结果中，分别核对 SPF 和 DKIM。对齐指 SPF 认证域或 DKIM 签名域，与可见发件人（From）域按当前 DMARC 对齐模式匹配。若有多条 DKIM 签名，任意一条同时验证通过且对齐即可。仅选择状态，无需录入域名或邮件内容。</p>
+<p>按同一观察窗口填入可归属该渠道的 DMARC 通过、失败和未归类计数。未归类表示已归属渠道但结果分类不明，完全无法归属渠道的流量需另行核对。</p>
+<p>任一认证同时通过且对齐即可满足该测试样本的 DMARC 认证条件。待核验与需排查按问题分别统计，新发现的失败和未归类记录仍应处理。站点整体切换到拒收前应核验所有合法渠道及未归属流量。</p></details>
+</section>
+</main>
+<template id="row">
+<article class="channel">
+<header class="channel-head"><div class="identity"><h3></h3><span class="tag"></span></div><button class="remove" type="button">移除</button></header>
+<div class="grid">
+<section class="group"><h4>SPF</h4><div class="fields">
+<label>验证状态<select data-field="spf"><option value="">待核验</option><option value="pass">通过</option><option value="fail">未通过</option></select></label>
+<label>域名对齐<select data-field="spfAlign"><option value="">待核验</option><option value="yes">对齐</option><option value="no">未对齐</option></select></label>
+</div></section>
+<section class="group"><h4>DKIM</h4><div class="fields">
+<label>验证状态<select data-field="dkim"><option value="">待核验</option><option value="pass">通过</option><option value="fail">未通过</option></select></label>
+<label>域名对齐<select data-field="dkimAlign"><option value="">待核验</option><option value="yes">对齐</option><option value="no">未对齐</option></select></label>
+</div></section>
+<section class="group report"><h4>DMARC 汇总计数</h4><div class="fields">
+<label>通过<input type="text" inputmode="numeric" autocomplete="off" maxlength="16" placeholder="—" data-field="pass"></label>
+<label>失败<input type="text" inputmode="numeric" autocomplete="off" maxlength="16" placeholder="—" data-field="fail"></label>
+<label>未归类<input type="text" inputmode="numeric" autocomplete="off" maxlength="16" placeholder="—" data-field="unknown"></label>
+</div></section></div>
+<p class="result" aria-live="polite"></p>
+</article>
+</template>
+<script>
+'use strict';
+const get = id => document.getElementById(id);
+const channels = get('channels');
+const fields = {pass:'通过', fail:'失败', unknown:'未归类'};
+let next = 0;
+
+function channelCode(index) {
+  let code = '';
+  for (let n = index + 1; n > 0; n = Math.floor((n - 1) / 26)) {
+    code = String.fromCharCode(65 + (n - 1) % 26) + code;
+  }
+  return code;
+}
+
+function add(values = {}, example = false) {
+  const row = get('row').content.firstElementChild.cloneNode(true);
+  const name = '渠道 ' + channelCode(next++) + (example ? '（示例）' : '');
+  row.querySelector('h3').textContent = name;
+  row.querySelector('.remove').setAttribute('aria-label', '移除' + name);
+  for (const field of row.querySelectorAll('[data-field]')) {
+    const group = field.closest('.group').querySelector('h4').textContent;
+    field.setAttribute('aria-label', name + ' ' + group + ' ' + field.labels[0].firstChild.textContent);
+    field.value = values[field.dataset.field] ?? '';
+  }
+  channels.querySelector('.empty')?.remove();
+  channels.append(row);
+  return row;
+}
+
+function inspect(row) {
+  const inputs = [...row.querySelectorAll('[data-field]')];
+  const values = Object.fromEntries(inputs.map(input => [input.dataset.field, input.value]));
+  const auth = ['spf', 'dkim'].map(key => {
+    const status = values[key];
+    const alignment = values[key + 'Align'];
+    if (status === 'pass' && alignment === 'yes') return 'aligned';
+    if (!status || (status === 'pass' && !alignment)) return 'pending';
+    return 'issue';
+  });
+  const aligned = auth.includes('aligned');
+  const pending = [];
+  const issues = [];
+  const notes = [];
+  if (aligned) {
+    notes.push(auth.map((status, i) => status === 'aligned' ? ['SPF','DKIM'][i] : '').filter(Boolean).join('、') + ' 已通过且对齐');
+  } else if (auth.includes('pending')) {
+    pending.push('待核验 ' + auth.map((status, i) => status === 'pending' ? ['SPF','DKIM'][i] : '').filter(Boolean).join('、'));
+  } else {
+    issues.push('两项认证均未同时满足通过与对齐，请检查验证结果及域名对齐');
+  }
+
+  for (const input of inputs.filter(input => input.dataset.field in fields)) {
+    const key = input.dataset.field;
+    const value = values[key];
+    const valid = /^\d+$/.test(value) && Number.isSafeInteger(Number(value));
+    if (value && !valid) {
+      input.setAttribute('aria-invalid', 'true');
+      pending.push('修正' + fields[key] + '计数（请输入有效的非负整数）');
+    } else {
+      input.removeAttribute('aria-invalid');
+      if (!value) pending.push('补填' + fields[key] + '计数');
+      if (valid && Number(value) > 0 && key === 'fail') issues.push('排查汇总报告中的失败记录');
+      if (valid && Number(value) > 0 && key === 'unknown') issues.push('核对汇总报告中的未归类记录');
+    }
+  }
+  return {aligned, pending, issues, details: [...notes, ...pending, ...issues]};
+}
+
+function render() {
+  const rows = [...channels.querySelectorAll('.channel')];
+  const totals = {total: rows.length, aligned: 0, pending: 0, issues: 0};
+  for (const row of rows) {
+    const state = inspect(row);
+    totals.aligned += Number(state.aligned);
+    totals.pending += Number(state.pending.length > 0);
+    totals.issues += Number(state.issues.length > 0);
+    const badge = row.querySelector('.tag');
+    badge.textContent = state.issues.length ? '需排查' : state.pending.length ? '待核验' : '核验通过';
+    badge.className = 'tag' + (state.issues.length ? ' issue' : state.pending.length ? '' : ' good');
+    row.querySelector('.result').textContent = state.details.join(' · ');
+  }
+  for (const [id, value] of Object.entries(totals)) get(id).textContent = value;
+  if (!rows.length) channels.innerHTML = '<p class="empty">添加一个渠道即可开始核验。</p>';
+  get('fallback').hidden = true;
+  get('manual').value = '';
+  get('message').textContent = '';
+}
+
+get('add').addEventListener('click', () => {
+  const row = add();
+  render();
+  row.querySelector('select').focus();
+});
+channels.addEventListener('input', render);
+channels.addEventListener('click', event => {
+  const button = event.target.closest('.remove');
+  if (!button) return;
+  button.closest('.channel').remove();
+  render();
+  get('add').focus();
+});
+get('example').addEventListener('click', () => {
+  add({spf:'pass', spfAlign:'yes', dkim:'pass', dkimAlign:'no', pass:120, fail:0, unknown:0}, true);
+  add({spf:'fail', dkim:'pass', dkimAlign:'no', pass:18, fail:4, unknown:2}, true);
+  add({dkim:'pass', pass:7, fail:0}, true);
+  render();
+  get('message').textContent = '已添加三个虚构渠道。';
+});
+
+get('copy').addEventListener('click', async () => {
+  const rows = [...channels.querySelectorAll('.channel')];
+  if (!rows.length) {
+    get('message').textContent = '请先添加渠道。';
+    return;
+  }
+  const lines = rows.map(row => {
+    const state = inspect(row);
+    return '□ ' + row.querySelector('h3').textContent + '｜' + state.details.join('；');
+  });
+  const text = ['DMARC 拒收策略上线｜脱敏排查清单', ...lines].join('\n');
+  try {
+    await navigator.clipboard.writeText(text);
+    get('fallback').hidden = true;
+    get('message').textContent = '已复制脱敏排查清单。';
+  } catch {
+    const manual = get('manual');
+    get('fallback').hidden = false;
+    manual.value = text;
+    manual.focus();
+    manual.select();
+    if (document.execCommand && document.execCommand('copy')) {
+      get('copy').focus();
+      get('fallback').hidden = true;
+      get('message').textContent = '已复制脱敏排查清单。';
+    } else {
+      get('message').textContent = '浏览器限制了自动复制，已选中清单，可手动复制。';
+    }
+  }
+});
+
+add();
+render();
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/annual-leave-bridge-planner/"><span class="ghub-tag">Tools</span><span>年假怎么拼周末？连休排期计算器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/text-byte-counter/"><span class="ghub-tag">Tools</span><span>UTF-8 字节与字符计数器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/subtitle-offset-drift-fixer/"><span class="ghub-tag">Tools</span><span>SRT与VTT字幕时间轴校正工具</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>
