@@ -1,0 +1,390 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>衣柜年终盘点指南｜单次穿着成本与换季待办</title>
+<meta name="description" content="按类别盘点衣物，计算购入价的单次穿着成本，单列本年护理支出和零次穿着衣物，生成换季待办并打印盘点卡与添衣前核对卡。">
+<style>
+:root{color-scheme:light;--paper:#f7f4eb;--white:#fffdf8;--ink:#242c26;--muted:#535e53;--green:#173c32;--line:#d6d9cc;--lime:#e0eaa7;--orange:#a64b28}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.65 system-ui,sans-serif}
+h1,h2,h3,p{margin:0}
+button,input,select{font:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid #a64b28;outline-offset:3px}
+a{color:inherit}
+.wrap{width:min(1120px,calc(100% - 48px));margin-inline:auto}
+.hero{background:var(--green);color:var(--white);overflow:hidden}
+.hero-inner{position:relative;padding:24px 0 54px}
+nav{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;border-bottom:1px solid #ffffff46;padding-bottom:16px;font-size:.9rem}
+nav strong{color:var(--lime);letter-spacing:.12em}
+nav div{display:flex;gap:20px;flex-wrap:wrap}
+nav a{text-underline-offset:4px}
+.hero-copy{position:relative;z-index:1;margin-top:38px}
+h1{font-family:"Songti SC",SimSun,serif;font-size:clamp(2.6rem,7vw,5.25rem);line-height:1.13;letter-spacing:.04em}
+.hero-copy p{margin-top:18px;max-width:33em;color:#e1e8d9}
+.hero-art{position:absolute;right:2%;bottom:-58px;width:245px;height:270px;border:1px solid #dbe8a94d;border-radius:130px 130px 0 0;transform:rotate(15deg);pointer-events:none}
+.hero-art::before,.hero-art::after{content:"";position:absolute;inset:18px;border:1px solid #dbe8a94d;border-radius:130px 130px 0 0}
+.hero-art::after{inset:37px}
+main{padding-block:30px 50px}
+.metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:34px}
+.metric{background:var(--white);border:1px solid var(--line);border-radius:12px;padding:14px 16px;color:var(--muted)}
+.metric:first-child{background:var(--lime);border-color:transparent}
+.metric strong{display:block;color:var(--ink);font-size:1.55rem;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+section+section{margin-top:34px}
+h2{font-family:"Songti SC",SimSun,serif;font-size:1.8rem;line-height:1.25}
+.section-head{display:flex;justify-content:space-between;align-items:start;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+.hint{color:var(--muted);font-size:.9rem;margin-top:6px}
+.form,.card{background:var(--white);border:1px solid var(--line);border-radius:14px;padding:18px}
+.form-fields{display:grid;grid-template-columns:1.15fr 1.4fr repeat(3,1fr);gap:12px}
+label.field{display:grid;align-content:start;gap:5px;font-weight:650;font-size:.91rem;min-width:0}
+input:not([type=checkbox]),select{width:100%;min-width:0;background:#fff;color:var(--ink);border:1px solid #aab4a8;border-radius:7px;padding:8px 9px}
+.form-bottom{display:flex;align-items:end;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-top:15px}
+fieldset{display:flex;gap:8px 17px;flex-wrap:wrap;border:0;padding:0;margin:0;min-width:0}
+legend{padding:0;font-weight:650;margin-bottom:5px;font-size:.91rem}
+input[type=checkbox]{accent-color:var(--green);width:1rem;height:1rem;vertical-align:-2px;margin:0 4px 0 0}
+.actions{display:flex;gap:8px;flex-wrap:wrap}
+.btn{background:var(--green);color:white;border:1px solid var(--green);border-radius:7px;padding:8px 13px;font-weight:650}
+.secondary{background:transparent;color:var(--green)}
+.btn:hover{filter:brightness(1.2)}
+[hidden]{display:none!important}
+.items{display:grid;gap:9px;margin-top:12px}
+.item{display:grid;grid-template-columns:1.3fr .8fr 1.1fr 1fr auto;gap:10px;align-items:center;padding:12px 15px;background:var(--white);border:1px solid var(--line);border-radius:10px;overflow-wrap:anywhere}
+.item small{display:block;color:var(--muted)}
+.zero{color:var(--orange);font-weight:700}
+.empty{padding:12px 15px;border:1px dashed #aab4a8;border-radius:10px;color:var(--muted)}
+.queue,.print-grid{display:grid;gap:12px}
+.queue{grid-template-columns:repeat(3,1fr)}
+.queue .card{border-top:4px solid #58816c}
+.queue .card:nth-child(2){border-top-color:#b28434}
+.queue .card:nth-child(3){border-top-color:#ad674e}
+.queue ul{padding-left:0;list-style:none;margin:9px 0 0}
+.queue li+li{margin-top:6px}
+.queue label{overflow-wrap:anywhere}
+.done{color:var(--muted);text-decoration:line-through}
+.print-grid{grid-template-columns:repeat(2,1fr)}
+.print-grid h3{margin-bottom:7px}
+.print-grid ul{padding-left:1.2em;margin:10px 0}
+.lines p{border-bottom:1px solid var(--line);padding:6px 0}
+footer{border-top:1px solid var(--line);padding:16px 0 28px;color:var(--muted);font-size:.88rem}
+@media(max-width:820px){.form-fields{grid-template-columns:repeat(3,1fr)}.item{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:570px){.wrap{width:calc(100% - 28px)}.hero-inner{padding-bottom:32px}.hero-copy{margin-top:26px}.hero-art{opacity:.4}.metrics,.form-fields{grid-template-columns:repeat(2,minmax(0,1fr))}.queue,.print-grid{grid-template-columns:1fr}.metric{padding:10px}.metric strong{font-size:1.25rem}nav div{gap:12px}}
+@media print{
+  @page{margin:13mm}
+  body{background:white;color:black;font-size:11pt}
+  .hero,footer,main> :not(.print-section),.print-section>.section-head{display:none!important}
+  main.wrap{width:auto;padding:0}
+  .print-section{margin:0}
+  .print-grid{display:block}
+  .print-grid .card{border:1px solid #777;background:white;margin-bottom:12mm;break-inside:avoid}
+  .print-grid #inventory-card{break-inside:auto}
+  #print-records p{break-inside:avoid}
+  body[data-print="inventory"] #buy-card,body[data-print="buy"] #inventory-card{display:none}
+}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/guides/wardrobe-wear-cost-review/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="衣柜年终盘点指南｜单次穿着成本与换季待办">
+<meta property="og:description" content="按类别盘点衣物，计算购入价的单次穿着成本，单列本年护理支出和零次穿着衣物，生成换季待办并打印盘点卡与添衣前核对卡。">
+<meta property="og:url" content="https://yyh12366.github.io/guides/wardrobe-wear-cost-review/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="衣柜年终盘点指南｜单次穿着成本与换季待办">
+<meta name="twitter:description" content="按类别盘点衣物，计算购入价的单次穿着成本，单列本年护理支出和零次穿着衣物，生成换季待办并打印盘点卡与添衣前核对卡。">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<header class="hero">
+<div class="wrap hero-inner">
+<nav aria-label="页面导航"><strong>换季整理指南</strong><div><a href="#inventory">衣物盘点</a><a href="#tasks">换季待办</a><a href="#cards">打印卡片</a></div></nav>
+<div class="hero-copy"><h1>衣柜年终盘点</h1><p>把购入价按本年穿着次数摊开看，护理支出另记一笔。再按合身程度、修补需要和下季场景决定每件衣物的去留。</p></div>
+<div class="hero-art" aria-hidden="true"></div>
+</div>
+</header>
+<main class="wrap">
+<div class="metrics" aria-label="盘点概览" aria-live="polite">
+<div class="metric">已盘点<strong id="total">0 件</strong></div>
+<div class="metric">本年穿着<strong id="wear-total">0 次</strong></div>
+<div class="metric">本年护理支出<strong id="care-total">¥0.00</strong></div>
+<div class="metric">零次穿着<strong id="zero-total">0 件</strong></div>
+</div>
+
+<section id="inventory">
+<div class="section-head"><div><h2>衣物盘点</h2><p class="hint">购入价 ÷ 本年穿着次数 = 单次穿着成本。护理支出按本年实付金额另列，金额统一用人民币。</p></div></div>
+<form class="form" id="inventory-form" autocomplete="off">
+<div class="form-fields">
+<label class="field">衣物类别<select name="category"><option>上装</option><option>下装</option><option>连衣裙 / 连体衣</option><option>外套</option><option>鞋履</option><option>配饰</option><option>其他</option></select></label>
+<label class="field">衣物代称（选填）<input name="nickname" maxlength="32" placeholder="如：灰色针织衫"></label>
+<label class="field">购入价（元）<input name="price" type="number" inputmode="decimal" min="0" max="999999999" step="0.01" required></label>
+<label class="field">本年穿着（次）<input name="wears" type="number" inputmode="numeric" min="0" max="999999" step="1" required></label>
+<label class="field">本年护理（元）<input name="care" type="number" inputmode="decimal" min="0" max="999999999" step="0.01" required value="0"></label>
+</div>
+<div class="form-bottom">
+<fieldset><legend>下季检查</legend>
+<label><input name="fits" type="checkbox" checked>尺码合身</label>
+<label><input name="repair" type="checkbox">需要修补</label>
+<label><input name="scenario" type="checkbox">下季有使用场景</label>
+</fieldset>
+<div class="actions"><button class="btn secondary" id="cancel-edit" type="button" hidden>取消编辑</button><button class="btn" id="save" type="submit">加入盘点</button></div>
+</div>
+<p class="hint" id="status" role="status">仅在当前页面处理记录，刷新后清空。请用衣物代称，避免填写个人信息。</p>
+</form>
+<div class="items" id="items"></div>
+</section>
+
+<section id="tasks">
+<div class="section-head"><div><h2>换季待办</h2><p class="hint">合身且下季有场景的衣物按修补需要分流。尺码不合身或下季无场景的衣物归入处理，可考虑转赠、转售或回收。</p></div></div>
+<div class="queue" id="queue"></div>
+</section>
+
+<section class="print-section" id="cards">
+<div class="section-head"><div><h2>打印卡片</h2><p class="hint">可打印空白卡手写，或将已填写的盘点和待办随盘点卡打印。</p></div><div class="actions"><button class="btn secondary" type="button" data-print="inventory">打印盘点卡</button><button class="btn secondary" type="button" data-print="buy">打印添衣前核对卡</button></div></div>
+<div class="print-grid">
+<article class="card" id="inventory-card">
+<h3>衣柜年终盘点卡</h3>
+<p class="hint">单次成本 = 购入价 ÷ 本年穿着次数。零次穿着标记为「零次穿着」。</p>
+<div class="lines" id="print-records">
+<p>类别 / 衣物：________________</p>
+<p>购入价：______　穿着次数：______</p>
+<p>单次穿着成本：______　护理支出：______</p>
+<p>□ 尺码合身　□ 需要修补　□ 下季有场景</p>
+<p>□ 继续穿　□ 修补　□ 处理</p>
+</div>
+</article>
+<article class="card" id="buy-card">
+<h3>添衣前核对卡</h3>
+<div class="lines"><p>拟添衣物 / 预算：________________</p></div>
+<ul>
+<li>衣柜里已有可替代的衣物吗？</li>
+<li>下季会在哪些具体场景穿？预计穿几次？</li>
+<li>试穿时尺码合适，走动、坐下也舒服吗？</li>
+<li>能和现有衣物搭配吗？写下一套。</li>
+<li>购入价和预计护理支出符合预算吗？</li>
+</ul>
+<div class="lines"><p>决定：□ 添置　□ 暂缓　□ 用现有衣物</p></div>
+</article>
+</div>
+</section>
+</main>
+<footer><div class="wrap">离线可用 · 无需账号 · 无需照片或购买凭证</div></footer>
+<script>
+'use strict';
+const form = document.querySelector('#inventory-form');
+const fields = form.elements;
+const records = [];
+const labels = { keep: '继续穿', repair: '修补', handle: '处理' };
+const currency = new Intl.NumberFormat('zh-CN', { style: 'currency', currency: 'CNY' });
+const number = new Intl.NumberFormat('zh-CN');
+const get = id => document.getElementById(id);
+const money = cents => currency.format(cents / 100);
+let nextId = 1;
+let editing = null;
+
+function node(tag, value, className) {
+  const element = document.createElement(tag);
+  element.textContent = value;
+  if (className) element.className = className;
+  return element;
+}
+
+function actionFor(record) {
+  if (!record.fits || !record.scenario) return 'handle';
+  return record.repair ? 'repair' : 'keep';
+}
+
+function nameFor(record) {
+  return record.nickname || record.category + ' ' + record.id;
+}
+
+function costFor(record) {
+  return record.wears ? money(record.price / record.wears) + '/次' : '零次穿着';
+}
+
+function resetEditor() {
+  editing = null;
+  form.reset();
+  get('save').textContent = '加入盘点';
+  get('cancel-edit').hidden = true;
+}
+
+function edit(record) {
+  editing = record.id;
+  for (const key of ['category', 'nickname', 'wears']) fields[key].value = record[key];
+  for (const key of ['price', 'care']) fields[key].value = (record[key] / 100).toFixed(2);
+  for (const key of ['fits', 'repair', 'scenario']) fields[key].checked = record[key];
+  get('save').textContent = '保存修改';
+  get('cancel-edit').hidden = false;
+  fields.nickname.focus();
+}
+
+function button(label, handler) {
+  const control = node('button', label, 'btn secondary');
+  control.type = 'button';
+  control.addEventListener('click', handler);
+  return control;
+}
+
+function renderItem(record) {
+  const item = node('article', '', 'item');
+  const name = node('div', '');
+  name.append(node('strong', nameFor(record)), node('small', record.category + ' · 购入价 ' + money(record.price)));
+  const cost = node('strong', costFor(record), record.wears ? '' : 'zero');
+  const costs = node('div', '');
+  costs.append(node('small', '单次穿着成本'), cost);
+  const actions = node('div', '', 'actions');
+  actions.append(button('编辑', () => edit(record)), button('移除', () => {
+    records.splice(records.indexOf(record), 1);
+    if (editing === record.id) resetEditor();
+    render();
+    get('status').textContent = '已移除 ' + nameFor(record) + '。';
+    get('save').focus();
+  }));
+  const care = node('div', '');
+  care.append(node('small', '本年护理支出'), node('strong', money(record.care)));
+  item.append(name, node('span', '本年 ' + number.format(record.wears) + ' 次'), costs, care, actions);
+  return item;
+}
+
+function renderQueue() {
+  const cards = Object.entries(labels).map(([key, label]) => {
+    const group = records.filter(record => actionFor(record) === key);
+    const card = node('article', '', 'card');
+    card.append(node('h3', label + ' · ' + group.length));
+    if (!group.length) {
+      card.append(node('p', '暂无待办', 'hint'));
+      return card;
+    }
+    const list = node('ul', '');
+    for (const record of group) {
+      const task = node('li', '');
+      const caption = node('label', '', record.done ? 'done' : '');
+      const check = document.createElement('input');
+      check.type = 'checkbox';
+      check.checked = record.done;
+      check.addEventListener('change', () => {
+        record.done = check.checked;
+        caption.classList.toggle('done', check.checked);
+        renderPrint();
+      });
+      caption.append(check, record.category + ' · ' + nameFor(record));
+      task.append(caption);
+      list.append(task);
+    }
+    card.append(list);
+    return card;
+  });
+  get('queue').replaceChildren(...cards);
+}
+
+const blankCard = [...get('print-records').children].map(line => line.cloneNode(true));
+
+function renderPrint() {
+  const rows = records.map(record => {
+    const checks = [
+      record.fits ? '合身' : '不合身',
+      record.repair ? '需修补' : '无需修补',
+      record.scenario ? '下季有场景' : '下季无场景'
+    ];
+    return node('p', [
+      record.category + ' / ' + nameFor(record),
+      '购入价 ' + money(record.price),
+      '本年 ' + number.format(record.wears) + ' 次',
+      costFor(record),
+      '护理 ' + money(record.care),
+      checks.join('、'),
+      labels[actionFor(record)] + (record.done ? '（已完成）' : '（待完成）')
+    ].join(' · '));
+  });
+  get('print-records').replaceChildren(...(rows.length ? rows : blankCard));
+}
+
+function render() {
+  get('total').textContent = number.format(records.length) + ' 件';
+  get('wear-total').textContent = number.format(records.reduce((sum, record) => sum + record.wears, 0)) + ' 次';
+  get('care-total').textContent = money(records.reduce((sum, record) => sum + record.care, 0));
+  get('zero-total').textContent = number.format(records.filter(record => record.wears === 0).length) + ' 件';
+  get('items').replaceChildren(...(records.length ? records.map(renderItem) : [node('p', '还没有盘点记录。填写一件衣物开始。', 'empty')]));
+  renderQueue();
+  renderPrint();
+}
+
+form.addEventListener('submit', event => {
+  event.preventDefault();
+  const previous = records.find(record => record.id === editing);
+  const record = {
+    id: previous ? previous.id : nextId++,
+    category: fields.category.value,
+    nickname: fields.nickname.value.trim(),
+    price: Math.round(fields.price.valueAsNumber * 100),
+    wears: fields.wears.valueAsNumber,
+    care: Math.round(fields.care.valueAsNumber * 100),
+    fits: fields.fits.checked,
+    repair: fields.repair.checked,
+    scenario: fields.scenario.checked,
+    done: false
+  };
+  if (previous) {
+    record.done = previous.done && actionFor(previous) === actionFor(record);
+    records[records.indexOf(previous)] = record;
+  } else {
+    records.push(record);
+  }
+  resetEditor();
+  render();
+  get('status').textContent = (previous ? '已更新 ' : '已加入 ') + nameFor(record) + '。';
+});
+get('cancel-edit').addEventListener('click', () => {
+  resetEditor();
+  get('status').textContent = '已取消编辑。';
+  fields.category.focus();
+});
+for (const control of document.querySelectorAll('button[data-print]')) {
+  control.addEventListener('click', () => {
+    document.body.dataset.print = control.dataset.print;
+    window.print();
+  });
+}
+window.addEventListener('afterprint', () => delete document.body.dataset.print);
+render();
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/guides/used-mac-buying-checklist/"><span class="ghub-tag">Guides</span><span>二手 Mac 怎么选？Intel 与苹果芯片验机清单</span></a><a class="ghub-chip" href="https://yyh12366.github.io/guides/creator-rollout-checklist/"><span class="ghub-tag">Guides</span><span>创作者平台功能核对表</span></a><a class="ghub-chip" href="https://yyh12366.github.io/guides/winter-produce-storage/"><span class="ghub-tag">Guides</span><span>冬季果蔬怎么买怎么存？一周采购清单</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>
