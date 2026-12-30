@@ -1,0 +1,243 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LLM Quantized Model Size Calculator | Bits per Weight &amp; File Size</title>
+<meta name="description" content="Estimate quantized model file size from parameter counts, bits per weight, block sizes, metadata, and unquantized tensors. Compare MB, MiB, GB, and GiB offline.">
+<link rel="icon" href="data:,">
+<style>
+:root{color-scheme:dark;--bg:#0d171b;--panel:#152328;--line:#304044;--ink:#f1f6ef;--muted:#adc0bd;--mint:#baf5c6;--blue:#8fbaf6;--gold:#efc380;--pink:#e7a8bd}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 85% 0%,#203c36,transparent 48rem),var(--bg);color:var(--ink);font:15px/1.55 system-ui,sans-serif}main{max-width:1232px;margin:auto;padding:36px 32px 42px}header{border-bottom:1px solid var(--line);padding-bottom:32px;margin-bottom:28px}.kicker,.label{font:700 .73rem/1.4 ui-monospace,monospace;letter-spacing:.12em;text-transform:uppercase;color:var(--mint)}.kicker::before{content:"";display:inline-block;width:9px;height:9px;background:var(--mint);margin-right:10px;border-radius:2px}h1,h2,p{margin:0}h1{font-size:clamp(2.25rem,6vw,4.6rem);line-height:1.01;letter-spacing:-.068em;margin:18px 0 16px;max-width:790px}header p,.muted{color:var(--muted)}.layout{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:20px;align-items:start}.panel{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:22px;min-width:0}.top,.group-head,.actions,.unit-line{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}h2{font-size:1.25rem;letter-spacing:-.025em}.top{margin-bottom:14px}button,select,input{font:inherit;color:inherit;border:1px solid #45575a;border-radius:8px;background:#101b1f}button,select{padding:7px 11px;cursor:pointer}button:hover,select:hover{border-color:var(--mint)}:focus-visible{outline:2px solid var(--mint);outline-offset:3px}.add{background:var(--mint);color:#10251a;border-color:var(--mint);font-weight:700}.group{border:1px solid var(--line);border-radius:11px;margin:0 0 10px;padding:12px;min-inline-size:0}.group-head{margin-bottom:9px}.group-head button{font-size:.8rem;padding:3px 8px}.group-head button:disabled{opacity:.45;cursor:default}.fields{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px 11px}label{display:block;color:var(--muted);font-size:.77rem;font-weight:650}input{display:block;width:100%;min-width:0;padding:7px 8px;margin-top:3px;font-family:ui-monospace,monospace}input[aria-invalid=true]{border-color:var(--pink)}.actions{margin:12px 0 18px}.extra{border-top:1px solid var(--line);padding-top:14px}.extra input{max-width:235px}.extra p,.note{font-size:.82rem;margin-top:7px}.result{background:linear-gradient(145deg,#203a33 0%,var(--panel) 62%)}.value{font-size:clamp(2rem,4vw,3.55rem);font-weight:760;line-height:1.1;letter-spacing:-.055em;color:var(--mint);margin:17px 0 4px;overflow-wrap:anywhere}.bytes,.amount{font: .79rem/1.4 ui-monospace,monospace;overflow-wrap:anywhere}.bar{display:flex;height:15px;border-radius:6px;overflow:hidden;background:#101b1f;margin:22px 0 12px}.bar span,.swatch{background:var(--tone)}.items{list-style:none;margin:0;padding:0}.items li{display:grid;grid-template-columns:10px minmax(0,1fr) minmax(0,1fr);gap:9px;align-items:baseline;padding:9px 0;border-bottom:1px solid var(--line);font-size:.84rem}.amount{text-align:right}.swatch{width:9px;height:9px;border-radius:2px}.note{margin-top:15px;color:var(--muted)}.error{color:var(--pink);margin-top:10px}.error:empty{display:none}footer{margin-top:24px;color:var(--muted);font-size:.83rem}
+@media(max-width:850px){.layout{grid-template-columns:1fr}}@media(max-width:520px){main{padding:23px 14px}.panel{padding:14px}.fields{grid-template-columns:repeat(2,minmax(0,1fr))}header{padding-bottom:21px;margin-bottom:16px}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/llm-quantization-footprint/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="LLM Quantized Model Size Calculator | Bits per Weight &amp; File Size">
+<meta property="og:description" content="Estimate quantized model file size from parameter counts, bits per weight, block sizes, metadata, and unquantized tensors. Compare MB, MiB, GB, and GiB offline.">
+<meta property="og:url" content="https://yyh12366.github.io/tools/llm-quantization-footprint/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="LLM Quantized Model Size Calculator | Bits per Weight &amp; File Size">
+<meta name="twitter:description" content="Estimate quantized model file size from parameter counts, bits per weight, block sizes, metadata, and unquantized tensors. Compare MB, MiB, GB, and GiB offline.">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<main>
+<header>
+<div class="kicker">Model storage calculator</div>
+<h1>LLM Quantized<br>Model Size Calculator</h1>
+<p>Estimate weight-file size from bits per weight, block packing, and metadata.</p>
+</header>
+<div class="layout">
+<section class="panel" aria-labelledby="inputs-title">
+<div class="top"><h2 id="inputs-title">Tensor groups</h2><button id="example" type="button">Load mixed example</button></div>
+<div id="groups"></div>
+<div class="actions"><button id="add" type="button" class="add">+ Add tensor group</button></div>
+<div class="extra">
+<label>Extra file overhead (bytes)<input id="extra" inputmode="numeric" value="0" aria-describedby="extra-help"></label>
+<p class="muted" id="extra-help">Add an allowance for container headers, alignment, and format-specific overhead.</p>
+</div>
+</section>
+<section class="panel result" aria-labelledby="result-title">
+<div class="unit-line"><h2 id="result-title">Estimated file size</h2><select id="unit" aria-label="File size unit"><option>MB</option><option>MiB</option><option>GB</option><option>GiB</option></select></div>
+<div role="status" aria-atomic="true"><p class="value" id="value"></p><p class="muted bytes" id="bytes"></p><p class="error" id="error"></p></div>
+<div id="breakdown">
+<div class="bar" id="bar" aria-hidden="true"></div>
+<ul class="items" id="items" aria-label="Estimated size breakdown"></ul>
+</div>
+<p class="note">Each group is packed as one block stream. Enter tensors separately if their final blocks are padded independently.</p>
+</section>
+</div>
+<footer>Sizes estimate weight files on disk. MB and GB use powers of 1,000. MiB and GiB use powers of 1,024.</footer>
+</main>
+<template id="group-template">
+<div class="group" role="group">
+<div class="group-head"><strong></strong><button type="button">Remove</button></div>
+<div class="fields">
+<label>Parameters<input data-key="parameters" inputmode="numeric"></label>
+<label>Bits per weight<input data-key="bits" inputmode="numeric"></label>
+<label>Weights per block<input data-key="block" inputmode="numeric"></label>
+<label>Metadata bytes / block<input data-key="metadata" inputmode="numeric"></label>
+<label>Unquantized bytes<input data-key="raw" inputmode="numeric"></label>
+</div>
+</div>
+</template>
+<script>
+"use strict";
+const byId = id => document.getElementById(id);
+const groups = byId("groups");
+const fieldNames = {
+  parameters: "Parameters", bits: "Bits per weight", block: "Weights per block",
+  metadata: "Metadata bytes per block", raw: "Unquantized bytes", extra: "Extra file overhead"
+};
+const examples = [
+  {parameters: "6000000000", bits: "4", block: "32", metadata: "2", raw: "0"},
+  {parameters: "1000000000", bits: "8", block: "32", metadata: "4", raw: "16000000"}
+];
+const divisors = {MB: 1000000n, MiB: 1048576n, GB: 1000000000n, GiB: 1073741824n};
+const categories = [
+  ["Packed weights", "--mint"], ["Block padding", "--blue"],
+  ["Block metadata", "--gold"], ["Unquantized tensors", "--pink"],
+  ["Extra file overhead", "--muted"]
+];
+
+function groupBytes({parameters, bits, block, metadata, raw}) {
+  const blocks = (parameters + block - 1n) / block;
+  const packed = (parameters * bits + 7n) / 8n;
+  const padded = blocks * ((block * bits + 7n) / 8n);
+  return [packed, padded - packed, blocks * metadata, raw];
+}
+
+function parse(input, key, errors, context = "") {
+  const value = input.value.trim();
+  const positive = key === "bits" || key === "block";
+  const valid = /^\d+$/.test(value) && (!positive || BigInt(value) > 0n);
+  if (!valid) {
+    input.setAttribute("aria-invalid", "true");
+    errors.push(context + fieldNames[key] + (positive ? " must be a positive integer." : " must be a nonnegative integer."));
+    return 0n;
+  }
+  input.removeAttribute("aria-invalid");
+  return BigInt(value);
+}
+
+function formatSize(bytes, unit) {
+  const divisor = divisors[unit];
+  const scale = 1000000n;
+  const rounded = (bytes * scale + divisor / 2n) / divisor;
+  if (bytes > 0n && rounded === 0n) return "<0.000001 " + unit;
+  const fraction = String(rounded % scale).padStart(6, "0").replace(/0+$/, "");
+  return (rounded / scale).toLocaleString("en-US") + (fraction ? "." + fraction : "") + " " + unit;
+}
+
+function render() {
+  const errors = [];
+  const totals = [0n, 0n, 0n, 0n, parse(byId("extra"), "extra", errors)];
+  Array.from(groups.children).forEach((group, index) => {
+    const fields = {};
+    const priorErrors = errors.length;
+    group.querySelectorAll("input").forEach(input => {
+      const key = input.dataset.key;
+      fields[key] = parse(input, key, errors, "Group " + (index + 1) + " · ");
+    });
+    if (errors.length === priorErrors) {
+      groupBytes(fields).forEach((bytes, category) => { totals[category] += bytes; });
+    }
+  });
+  const total = totals.reduce((sum, bytes) => sum + bytes, 0n);
+  const unit = byId("unit").value;
+  byId("value").textContent = errors.length ? "—" : formatSize(total, unit);
+  byId("bytes").textContent = errors.length ? "" : total.toLocaleString("en-US") + " bytes";
+  byId("error").textContent = errors[0] || "";
+  byId("breakdown").hidden = errors.length > 0;
+  if (errors.length) return;
+  byId("bar").replaceChildren();
+  byId("items").replaceChildren();
+  categories.forEach(([label, color], index) => {
+    const segment = document.createElement("span");
+    segment.style.setProperty("--tone", "var(" + color + ")");
+    if (total > 0n && totals[index] > 0n) {
+      segment.style.flexGrow = String(Number(totals[index] * 1000000000n / total));
+      byId("bar").append(segment);
+    }
+    const item = document.createElement("li");
+    const swatch = document.createElement("span");
+    swatch.className = "swatch";
+    swatch.style.setProperty("--tone", "var(" + color + ")");
+    swatch.setAttribute("aria-hidden", "true");
+    const name = document.createElement("span");
+    name.textContent = label;
+    const amount = document.createElement("span");
+    amount.className = "amount";
+    amount.textContent = formatSize(totals[index], unit);
+    item.append(swatch, name, amount);
+    byId("items").append(item);
+  });
+}
+
+function labelGroups() {
+  Array.from(groups.children).forEach((group, index) => {
+    const name = "Group " + (index + 1);
+    group.querySelector("strong").textContent = name;
+    group.setAttribute("aria-label", name);
+    const remove = group.querySelector("button");
+    remove.setAttribute("aria-label", "Remove " + name);
+    remove.disabled = groups.children.length === 1;
+  });
+}
+
+function addGroup(values) {
+  const group = byId("group-template").content.firstElementChild.cloneNode(true);
+  group.querySelectorAll("input").forEach(input => { input.value = values[input.dataset.key]; });
+  group.querySelector("button").addEventListener("click", () => {
+    const focusGroup = group.nextElementSibling || group.previousElementSibling;
+    group.remove();
+    labelGroups();
+    render();
+    focusGroup.querySelector("input").focus();
+  });
+  groups.append(group);
+  return group;
+}
+
+function loadExample() {
+  groups.replaceChildren();
+  examples.forEach(addGroup);
+  byId("extra").value = "4096";
+  labelGroups();
+  render();
+}
+
+byId("example").addEventListener("click", loadExample);
+byId("add").addEventListener("click", () => {
+  const group = addGroup({parameters: "0", bits: "4", block: "32", metadata: "0", raw: "0"});
+  labelGroups();
+  render();
+  group.querySelector("input").focus();
+});
+groups.addEventListener("input", render);
+byId("extra").addEventListener("input", render);
+byId("unit").addEventListener("change", render);
+loadExample();
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/critical-path-calculator/"><span class="ghub-tag">Tools</span><span>项目关键路径计算器：工期与任务浮动时间</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/screen-ppi-aspect-calculator/"><span class="ghub-tag">Tools</span><span>屏幕 PPI 与长宽比计算器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/go-channel-playground/"><span class="ghub-tag">Tools</span><span>Go Channel 可视化：缓冲、阻塞与关闭</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>
