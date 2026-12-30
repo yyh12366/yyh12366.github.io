@@ -1,0 +1,354 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SemVer 版本比较与 npm 依赖范围测试器</title>
+<meta name="description" content="在线或离线比较 SemVer 版本优先级，批量验证 npm 依赖范围，查看未命中条件和预发布排除原因，并复制通过的版本列表。">
+<style>
+:root{color-scheme:dark;--bg:#101513;--panel:#191f1b;--line:#344037;--ink:#f1f5ea;--muted:#b1c0b2;--lime:#d4fb78;--warn:#ffd298;--mono:ui-monospace,SFMono-Regular,Consolas,monospace}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 78% 0%,#293820 0%,transparent 36rem),var(--bg);color:var(--ink);font:15px/1.6 system-ui,sans-serif}main{max-width:1120px;margin:auto;padding:0 28px}.top,footer{display:flex;justify-content:space-between;gap:16px;align-items:center;color:var(--muted);font-size:.83rem}.top{padding:23px 0;border-bottom:1px solid var(--line)}.brand{color:var(--ink);font-family:var(--mono);font-weight:700;letter-spacing:.06em}.brand span{color:var(--lime);margin-right:10px}.hero{padding:52px 0 37px}.hero h1{font-size:clamp(2.25rem,5.4vw,4.3rem);letter-spacing:-.06em;line-height:1.13;margin:0}.hero h1 span{color:var(--lime)}.hero p{color:var(--muted);margin:19px 0 0}.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.55fr);gap:18px;align-items:start}.card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:24px;min-width:0}.card h2{font-size:1.22rem;margin:0 0 18px}.card h2 span{color:var(--lime);font:700 .9rem var(--mono);margin-right:10px;vertical-align:middle}label{display:block;font-size:.87rem;font-weight:650;margin-bottom:5px}input,textarea{font:inherit;font-family:var(--mono);width:100%;padding:10px 12px;background:#111713;color:var(--ink);border:1px solid var(--line);border-radius:8px;margin-bottom:13px}textarea{resize:vertical;min-height:118px;display:block}button{font:inherit;font-size:.86rem;font-weight:700;border-radius:8px;border:1px solid var(--line);color:var(--ink);background:#242e25;padding:8px 12px;cursor:pointer}button:hover{border-color:var(--lime)}button.primary{background:var(--lime);color:#17200d;border-color:var(--lime)}button:disabled{opacity:.45;cursor:default}:focus-visible{outline:2px solid var(--lime);outline-offset:3px}.actions,.examples{display:flex;gap:8px;flex-wrap:wrap}.examples{margin-top:18px}.examples button{font-family:var(--mono);font-size:.78rem}.result{margin-top:17px;background:#131a14;border:1px solid var(--line);border-radius:10px;padding:12px;color:var(--muted);overflow-wrap:anywhere}.result strong,.pass{color:var(--lime)}.fail{color:var(--warn)}.result p{margin:0}.rows{list-style:none;padding:0;margin:8px 0 0}.rows:empty{display:none}.rows li{border-top:1px solid var(--line);padding:8px 0;overflow-wrap:anywhere}.rows small{display:block;color:var(--muted)}.status{margin-top:7px;color:var(--muted);font-size:.81rem}.note{color:var(--muted);font-size:.79rem;margin:0 0 12px}footer{border-top:1px solid var(--line);margin-top:30px;padding:18px 0 26px}code{font-family:var(--mono)}@media(max-width:730px){main{padding:0 16px}.grid{grid-template-columns:1fr}.hero{padding:32px 0 24px}.card{padding:18px}footer{flex-wrap:wrap}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/semver-npm-range-matcher/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="SemVer 版本比较与 npm 依赖范围测试器">
+<meta property="og:description" content="在线或离线比较 SemVer 版本优先级，批量验证 npm 依赖范围，查看未命中条件和预发布排除原因，并复制通过的版本列表。">
+<meta property="og:url" content="https://yyh12366.github.io/tools/semver-npm-range-matcher/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="SemVer 版本比较与 npm 依赖范围测试器">
+<meta name="twitter:description" content="在线或离线比较 SemVer 版本优先级，批量验证 npm 依赖范围，查看未命中条件和预发布排除原因，并复制通过的版本列表。">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<main>
+<header class="top"><div class="brand"><span>&gt;_</span>VERSION TOOLS</div><div>浏览器本地运行</div></header>
+<div class="hero"><h1><span>SemVer</span> 版本比较<br>与 npm 范围测试器</h1><p>对比两个版本的优先级，或批量查看哪些版本满足依赖范围。</p></div>
+<div class="grid">
+<section class="card">
+<h2><span aria-hidden="true">⇄</span>比较版本</h2>
+<form id="compare" autocomplete="off">
+<label for="left">版本 A</label><input id="left" value="1.2.3-beta.2" spellcheck="false" autocapitalize="none">
+<label for="right">版本 B</label><input id="right" value="1.2.3" spellcheck="false" autocapitalize="none">
+<button class="primary">比较优先级</button>
+</form>
+<div class="result" id="comparison" role="status"></div>
+<div class="examples" aria-label="比较示例"><button type="button" id="pre">预发布版本</button><button type="button" id="build">构建元数据</button></div>
+</section>
+<section class="card">
+<h2><span aria-hidden="true">✓</span>批量测试范围</h2>
+<form id="match" autocomplete="off">
+<label for="range">npm 依赖范围</label><input id="range" value="^0.2.3 || ~1.4.0" spellcheck="false" autocapitalize="none">
+<label for="candidates">候选版本</label>
+<p class="note" id="candidate-help">每行一个版本，按原顺序输出。</p>
+<textarea id="candidates" aria-describedby="candidate-help" spellcheck="false" autocapitalize="none">0.2.5
+0.3.0
+1.4.2+build.7
+1.4.3-beta.1
+v1.4.0
+1.4</textarea>
+<div class="actions"><button class="primary">测试范围</button><button type="button" id="copy" disabled>复制通过列表</button></div>
+</form>
+<div class="examples" aria-label="范围示例"><button type="button" data-example="zero">0.x 与 ^</button><button type="button" data-example="preview">预发布范围</button><button type="button" data-example="wild">通配符与 ||</button></div>
+<div class="result"><p id="summary" role="status"></p><ul class="rows" id="rows"></ul><p id="copy-status" class="status" role="status"></p></div>
+</section>
+</div>
+<footer><span>SemVer 2.0.0 · npm 范围语法</span><span>仅处理版本与范围 · 输入不上传、不保存</span></footer>
+</main>
+<script>
+'use strict';
+const numeric = /^(0|[1-9][0-9]*)$/;
+const digits = /^[0-9]+$/;
+const identifier = /^[0-9A-Za-z-]+$/;
+const wildcard = /^(?:x|\*)$/i;
+
+function parseVersion(value, partial = false) {
+  const match = /^v?([^+\s-]+)(?:-([^+\s]+))?(?:\+([^+\s]+))?$/.exec(value);
+  if (!match) throw Error('版本格式应为 主版本.次版本.修订号，可附加 -预发布 和 +构建。');
+  const [, base, pre, build] = match;
+  const parts = base.split('.');
+  if (parts.length > 3 || (!partial && parts.length !== 3) ||
+      parts.some(part => !numeric.test(part) && !(partial && wildcard.test(part)))) {
+    throw Error('请检查版本段数、数字及前导零。');
+  }
+  const firstWildcard = parts.findIndex(part => wildcard.test(part));
+  const size = firstWildcard < 0 ? parts.length : firstWildcard;
+  if ((pre || build) && (parts.length !== 3 || (!partial && size !== 3))) {
+    throw Error('预发布与构建标识需要三段版本号。');
+  }
+  const prerelease = pre ? pre.split('.') : [];
+  if (prerelease.some(part => !identifier.test(part) || (digits.test(part) && !numeric.test(part))) ||
+      (build && build.split('.').some(part => !identifier.test(part)))) {
+    throw Error('请检查预发布或构建标识，数字预发布标识不能有前导零。');
+  }
+  const core = parts.slice(0, size);
+  while (core.length < 3) core.push('0');
+  return {core, size, prerelease: size === 3 ? prerelease : []};
+}
+
+function compareNumber(a, b) {
+  return Math.sign(a.length - b.length) || (a > b ? 1 : a < b ? -1 : 0);
+}
+
+function compare(a, b) {
+  for (let i = 0; i < 3; i++) {
+    const delta = compareNumber(a.core[i], b.core[i]);
+    if (delta) return delta;
+  }
+  const x = a.prerelease, y = b.prerelease;
+  if (!x.length || !y.length) return Math.sign(Number(!x.length) - Number(!y.length));
+  for (let i = 0; i < Math.min(x.length, y.length); i++) {
+    if (x[i] === y[i]) continue;
+    if (digits.test(x[i])) return digits.test(y[i]) ? compareNumber(x[i], y[i]) : -1;
+    if (digits.test(y[i])) return 1;
+    return x[i] > y[i] ? 1 : -1;
+  }
+  return Math.sign(x.length - y.length);
+}
+
+function upper(version, index) {
+  const core = version.core.slice(0, index + 1);
+  core[index] = String(BigInt(core[index]) + 1n);
+  while (core.length < 3) core.push('0');
+  return {core, prerelease: ['0']};
+}
+
+function expand(operator, version) {
+  const {size, core} = version;
+  if (size === 0) {
+    return operator === '>' || operator === '<' ? [['<', parseVersion('0.0.0-0')]] : [];
+  }
+  if (operator === '^' || operator === '~') {
+    const firstNonzero = core.findIndex(part => part !== '0');
+    const index = operator === '~' ? Math.min(size - 1, 1) :
+      Math.min(size - 1, firstNonzero < 0 ? 2 : firstNonzero);
+    return [['>=', version], ['<', upper(version, index)]];
+  }
+  if (size === 3) return [[operator || '=', version]];
+  if (operator === '>') return [['>=', {...upper(version, size - 1), prerelease: []}]];
+  if (operator === '<=') return [['<', upper(version, size - 1)]];
+  if (operator === '<') return [['<', {...version, prerelease: ['0']}]];
+  if (operator === '>=') return [['>=', version]];
+  return [['>=', version], ['<', upper(version, size - 1)]];
+}
+
+function parseRange(value) {
+  return value.split('||').map((raw, index) => {
+    const branch = raw.trim();
+    if (!branch) return [];
+    try {
+      const hyphen = /^(\S+)\s+-\s+(\S+)$/.exec(branch);
+      if (hyphen) {
+        const lower = parseVersion(hyphen[1], true);
+        const higher = parseVersion(hyphen[2], true);
+        return [...expand('>=', lower), ...expand('<=', higher)];
+      }
+      const tokens = branch.replace(/([<>]=?|[=~^])\s+/g, '$1').split(/\s+/);
+      return tokens.flatMap(token => {
+        const [, operator = '', version] = /^(<=|>=|<|>|=|\^|~>?)?(.+)$/.exec(token);
+        return expand(operator === '~>' ? '~' : operator, parseVersion(version, true));
+      });
+    } catch (error) {
+      throw Error('范围分支 ' + (index + 1) + ' 无效。' + error.message);
+    }
+  });
+}
+
+function meets(version, [operator, target]) {
+  const delta = compare(version, target);
+  switch (operator) {
+    case '=': return delta === 0;
+    case '>': return delta > 0;
+    case '>=': return delta >= 0;
+    case '<': return delta < 0;
+    case '<=': return delta <= 0;
+  }
+}
+
+function format([operator, version]) {
+  return operator + version.core.join('.') +
+    (version.prerelease.length ? '-' + version.prerelease.join('.') : '');
+}
+
+function testRange(version, branches) {
+  const reasons = [];
+  for (const [index, branch] of branches.entries()) {
+    const missed = branch.filter(condition => !meets(version, condition));
+    const excluded = version.prerelease.length && !branch.some(([, target]) =>
+      target.prerelease.length && target.core.every((part, i) => part === version.core[i]));
+    if (!missed.length && !excluded) return {passed: true, reason: '命中分支 ' + (index + 1)};
+    const details = [];
+    if (missed.length) details.push('未满足 ' + missed.map(format).join('、'));
+    if (excluded) details.push('预发布排除（该分支未指定相同主、次、修订号的预发布）');
+    reasons.push('分支 ' + (index + 1) + '：' + details.join('；'));
+  }
+  return {passed: false, reason: reasons.join('。')};
+}
+
+const get = id => document.getElementById(id);
+let accepted = [];
+function runCompare(event) {
+  event?.preventDefault();
+  const versions = ['left', 'right'].map((id, index) => {
+    try { return {value: parseVersion(get(id).value.trim())}; }
+    catch (error) { return {error: '版本 ' + ['A', 'B'][index] + ' 无效。' + error.message}; }
+  });
+  const errors = versions.flatMap(item => item.error ? [item.error] : []);
+  const output = get('comparison');
+  if (errors.length) {
+    output.textContent = errors.join(' ');
+    return;
+  }
+  const order = compare(versions[0].value, versions[1].value);
+  const result = document.createElement('strong');
+  result.textContent = order === 0 ? 'A = B' : order > 0 ? 'A > B' : 'A < B';
+  output.replaceChildren(result, order === 0 ? '　优先级相同，构建元数据不参与比较。' : '　' + (order > 0 ? 'A' : 'B') + ' 的优先级更高。');
+}
+
+function appendRow(container, value, label, reason, passed) {
+  const row = document.createElement('li');
+  const tag = document.createElement('strong');
+  tag.className = passed ? 'pass' : 'fail';
+  tag.textContent = label;
+  const code = document.createElement('code');
+  code.textContent = value;
+  const detail = document.createElement('small');
+  detail.textContent = reason;
+  row.append(tag, '　', code, detail);
+  container.append(row);
+}
+
+function clearMatches() {
+  accepted = [];
+  get('copy').disabled = true;
+  get('rows').replaceChildren();
+  get('copy-status').textContent = '';
+}
+
+function runMatch(event) {
+  event?.preventDefault();
+  clearMatches();
+  let branches, rangeError;
+  try { branches = parseRange(get('range').value); }
+  catch (error) { rangeError = error.message; }
+  const candidates = get('candidates').value.split(/\r\n?|\n/).map(line => line.trim()).filter(Boolean);
+  const rows = document.createDocumentFragment();
+  let invalid = 0;
+  for (const value of candidates) {
+    let version;
+    try { version = parseVersion(value); }
+    catch (error) {
+      invalid++;
+      appendRow(rows, value, '无效', error.message, false);
+      continue;
+    }
+    if (rangeError) {
+      appendRow(rows, value, '未测试', '请先修正范围。', false);
+      continue;
+    }
+    const result = testRange(version, branches);
+    if (result.passed) accepted.push(value);
+    appendRow(rows, value, result.passed ? '通过' : '未通过', result.reason, result.passed);
+  }
+  get('rows').append(rows);
+  get('summary').textContent = rangeError || (candidates.length ?
+    accepted.length + ' 通过 · ' + (candidates.length - invalid - accepted.length) + ' 未通过 · ' + invalid + ' 无效' :
+    '请输入至少一个候选版本。');
+  get('copy').disabled = !accepted.length;
+}
+
+async function copyPassed() {
+  const value = accepted.join('\n');
+  const status = get('copy-status');
+  const testedList = accepted;
+  try {
+    await navigator.clipboard.writeText(value);
+  } catch {
+    if (testedList !== accepted) return;
+    const field = document.createElement('textarea');
+    field.value = value;
+    field.readOnly = true;
+    field.setAttribute('aria-label', '通过版本');
+    status.replaceChildren(field);
+    field.select();
+    try {
+      if (!document.execCommand('copy')) return;
+    } catch { return; }
+    get('copy').focus();
+  }
+  if (testedList === accepted) status.textContent = '已复制 ' + accepted.length + ' 条版本。';
+}
+
+const examples = {
+  zero: ['^0.2.3 || ~1.4.0', '0.2.5\n0.3.0\n1.4.2+build.7\n1.4.3-beta.1\nv1.4.0\n1.4'],
+  preview: ['>=1.5.0-beta.2 <2.0.0', '1.5.0-beta.1\n1.5.0-beta.3\n1.5.0\n1.6.0-rc.1'],
+  wild: ['1.2.x || >=2.0.0 <2.2.0', '1.2.9\n1.3.0\n2.1.1\n2.2.0']
+};
+get('compare').addEventListener('submit', runCompare);
+get('match').addEventListener('submit', runMatch);
+get('copy').addEventListener('click', copyPassed);
+get('match').addEventListener('input', () => {
+  clearMatches();
+  get('summary').textContent = '输入已更新，点击“测试范围”查看结果。';
+});
+get('compare').addEventListener('input', () => {
+  get('comparison').textContent = '输入已更新，点击“比较优先级”查看结果。';
+});
+for (const [id, values] of Object.entries({
+  pre: ['1.2.3-beta.2', '1.2.3'],
+  build: ['1.2.3+linux.7', '1.2.3+win.9']
+})) {
+  get(id).addEventListener('click', () => {
+    [get('left').value, get('right').value] = values;
+    runCompare();
+  });
+}
+for (const button of document.querySelectorAll('[data-example]')) {
+  button.addEventListener('click', () => {
+    [get('range').value, get('candidates').value] = examples[button.dataset.example];
+    runMatch();
+  });
+}
+runCompare();
+runMatch();
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/obsidian-broken-link-checker/"><span class="ghub-tag">Tools</span><span>Obsidian 双链失效检查器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/wav-format-checker/"><span class="ghub-tag">Tools</span><span>WAV 采样率与位深检查器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/ci-review-timing-compare/"><span class="ghub-tag">Tools</span><span>CI 与只读代码审查并行耗时计算器</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>
