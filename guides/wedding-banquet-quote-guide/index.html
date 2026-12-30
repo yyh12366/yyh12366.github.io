@@ -1,0 +1,249 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>婚宴每桌多少钱？酒席报价与订桌清单</title>
+<meta name="description" content="对比两家婚宴的总价、折合桌价与备用桌启用前后支出，勾选订桌、付定金和结账条款，生成可打印的问价、订桌和结账图卡。">
+<style>
+:root{color-scheme:light;--ink:#262137;--muted:#645c73;--purple:#5735a1;--line:#e4deed;--paper:#fff;--wash:#f7f5fa;--lavender:#f0e9fc}
+*{box-sizing:border-box}
+body{margin:0;background:var(--wash);color:var(--ink);font:15px/1.6 system-ui,"PingFang SC",sans-serif}
+button,input{font:inherit}
+.wrap{width:min(1120px,calc(100% - 48px));margin-inline:auto}
+.top{background:#fff;border-bottom:1px solid var(--line)}
+.top .wrap{min-height:64px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:750}
+.mark{display:grid;place-items:center;background:var(--purple);color:white;border-radius:9px;width:31px;height:31px;font-size:18px}
+.privacy{font-size:13px;color:var(--muted)}
+.hero{position:relative;overflow:hidden;background:#eee6f9;border-bottom:1px solid #e2d6f3}
+.hero .wrap{position:relative;padding-block:53px 57px}
+.hero-copy{position:relative;z-index:1}
+.eyebrow{font-size:13px;letter-spacing:.17em;color:var(--purple);font-weight:750}
+h1,h2,h3,p{margin:0}
+h1{font-size:clamp(34px,5vw,62px);line-height:1.15;letter-spacing:-.055em;margin:12px 0;font-weight:850}
+.hero p{color:#524762;font-size:16px}
+.art{position:absolute;right:36px;top:50%;translate:0 -50%;width:235px;height:176px;pointer-events:none}
+.plate{position:absolute;width:142px;aspect-ratio:1;border:1px solid #a98ace;border-radius:50%;background:#f4edfc;display:grid;place-items:center;box-shadow:0 10px 22px #593c8d16}
+.plate:before,.plate:after{content:"";position:absolute;border:1px solid #c7b0e2;border-radius:50%;inset:12px}
+.plate:after{inset:19px;border-style:dashed}
+.plate span{font:italic 32px Georgia,serif;color:#6b479d}
+.plate:first-child{left:5px;top:6px}.plate:last-child{right:0;bottom:0;background:#e2d2f5}
+main{padding-block:35px 55px}
+.section{margin-bottom:38px}
+.heading{display:flex;justify-content:space-between;gap:12px;align-items:end;margin-bottom:15px}
+h2{font-size:25px;line-height:1.25;letter-spacing:-.03em}
+.hint{color:var(--muted);font-size:13px;margin-top:5px}
+.quotes,.cards,.steps{display:grid;gap:14px}
+.quotes{grid-template-columns:repeat(2,minmax(0,1fr))}
+.cards,.steps{grid-template-columns:repeat(3,minmax(0,1fr))}
+.quote,.step,.card,.comparison{background:var(--paper);border:1px solid var(--line);border-radius:16px}
+.quote{padding:19px 20px}
+.quote h3{display:flex;gap:9px;align-items:center;margin-bottom:13px}
+.badge{display:grid;place-items:center;width:30px;height:30px;border-radius:8px;background:var(--lavender);color:var(--purple);font-size:14px}
+.quote:nth-child(2) .badge{background:#fae8ef;color:#873654}
+.fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+label.field{min-width:0;display:block;font-size:13px;font-weight:650}
+.fieldbox{display:flex;align-items:center;background:#faf9fc;border:1px solid #ded7e8;border-radius:8px;margin-top:4px;padding-right:9px;gap:3px}
+.fieldbox:focus-within{outline:2px solid var(--purple);outline-offset:1px}
+.fieldbox input{width:100%;min-width:0;border:0;background:transparent;padding:8px;color:var(--ink);outline:none}
+.fieldbox span{color:var(--muted);font-size:12px;white-space:nowrap}
+input:invalid{color:#a22048}
+.comparison{margin-top:14px;overflow:hidden}
+table{width:100%;border-collapse:collapse;table-layout:fixed;font-variant-numeric:tabular-nums}
+th,td{text-align:left;padding:9px 13px;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
+th{background:var(--lavender);color:#49317b}
+th:first-child{width:36%}
+tbody th{background:#fff;color:var(--ink);font-size:13px;font-weight:650}
+td{font-weight:725}
+.delta{padding:10px 13px;color:var(--purple);font-size:13px}
+.step,.card{padding:15px}
+.step h3,.card h3{font-size:17px;margin-bottom:8px}
+.step label{display:flex;gap:7px;align-items:flex-start;padding:6px 0;font-size:14px;cursor:pointer}
+.step input{accent-color:var(--purple);width:16px;height:16px;flex:none;margin:4px 0 0}
+.card{border-top:3px solid #a58ad0;break-inside:avoid}
+.card ul{margin:0;padding-left:1.2em;font-size:14px}
+.card li+li{margin-top:5px}
+button{border:1px solid var(--purple);background:var(--purple);color:white;border-radius:8px;padding:7px 13px;cursor:pointer;white-space:nowrap}
+button.secondary{background:white;color:var(--purple);border-color:var(--line)}
+button:focus-visible{outline:2px solid var(--purple);outline-offset:3px}
+.footer{border-top:1px solid var(--line);color:var(--muted);font-size:13px;padding-block:16px}
+@media(max-width:760px){.art{right:-85px;opacity:.3}.cards,.steps{grid-template-columns:1fr}}
+@media(max-width:580px){.wrap{width:calc(100% - 28px)}.top .wrap{min-height:54px}.brand{font-size:13px}.privacy{font-size:11px}.hero .wrap{padding-block:34px}.hero p{font-size:14px}.quotes{grid-template-columns:1fr}.quote{padding:14px}.fieldbox input{font-size:16px}th,td{padding:8px 6px;font-size:13px}.heading{align-items:start}h2{font-size:21px}}
+@media print{body{background:white;color:black}.top,.hero,.footer,main>.section:not(#print-cards),#print-cards button,#print-cards .hint{display:none}.wrap{width:100%}main{padding:0}.cards{display:block}.card{border:1px solid #777;margin:0 0 12px}.section{margin:0}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/guides/wedding-banquet-quote-guide/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="婚宴每桌多少钱？酒席报价与订桌清单">
+<meta property="og:description" content="对比两家婚宴的总价、折合桌价与备用桌启用前后支出，勾选订桌、付定金和结账条款，生成可打印的问价、订桌和结账图卡。">
+<meta property="og:url" content="https://yyh12366.github.io/guides/wedding-banquet-quote-guide/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="婚宴每桌多少钱？酒席报价与订桌清单">
+<meta name="twitter:description" content="对比两家婚宴的总价、折合桌价与备用桌启用前后支出，勾选订桌、付定金和结账条款，生成可打印的问价、订桌和结账图卡。">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<header class="top"><div class="wrap"><div class="brand"><span class="mark" aria-hidden="true">囍</span>婚宴预算工具</div><div class="privacy">离线计算 · 不存储、不上传</div></div></header>
+<div class="hero"><div class="wrap">
+  <div class="hero-copy"><p class="eyebrow">酒席报价与订桌清单</p><h1>婚宴每桌多少钱？</h1><p>对比两家婚宴报价，算清备用桌启用前后的花费。</p></div>
+  <div class="art" aria-hidden="true"><div class="plate"><span>A</span></div><div class="plate"><span>B</span></div></div>
+</div></div>
+<main class="wrap">
+<section class="section" aria-labelledby="quote-title">
+<div class="heading"><div><h2 id="quote-title">两家婚宴报价</h2><p class="hint">金额均为人民币。酒水和场地服务费填写整场金额。</p></div><button type="button" class="secondary" id="example">填入示例</button></div>
+<div class="quotes" id="quotes"></div>
+<p class="hint">备用桌按全部启用、每桌同餐标估算。最低消费、开瓶费等额外费用需另行确认。明确免收填 0。</p>
+<div class="comparison"><table aria-label="备用桌启用前后报价对比">
+<thead><tr><th scope="col">费用项目</th><th scope="col">方案 A</th><th scope="col">方案 B</th></tr></thead>
+<tbody id="totals"></tbody></table><p class="delta" id="delta" aria-live="polite"></p></div>
+<p class="hint">折合桌价为整场支出除以实际用餐桌数，按分四舍五入。</p>
+</section>
+<section class="section" aria-labelledby="steps-title">
+<div class="heading"><div><h2 id="steps-title">订桌到结账清单</h2><p class="hint">勾选已确认的条款。未勾选的条款会自动进入下方图卡。</p></div></div>
+<div class="steps" id="steps"></div>
+</section>
+<section class="section" id="print-cards" aria-labelledby="cards-title">
+<div class="heading"><div><h2 id="cards-title">待确认图卡</h2><p class="hint">带着待确认的问题去问价、付定金或核账。</p></div><button type="button" id="print">打印图卡</button></div>
+<div class="cards" id="cards"></div>
+</section>
+</main>
+<footer class="footer"><div class="wrap">只填写数量和金额。刷新页面后清空填写和勾选内容。</div></footer>
+<script>
+"use strict";
+const fields = [
+  ["tables", "计划桌数", "桌", 1, 10000, 1],
+  ["rate", "每桌餐标", "元/桌", 0, 1000000, 0.01],
+  ["spares", "备用桌", "桌", 0, 10000, 1],
+  ["drinks", "整场酒水", "元", 0, 100000000, 0.01],
+  ["venue", "场地与服务费", "元", 0, 100000000, 0.01]
+];
+const checklist = [
+  ["订桌", "问价图卡", [
+    ["最低消费", "最低消费按桌数还是金额计算？酒水和场地服务费能抵扣吗？"],
+    ["开瓶费", "可以自带酒水吗？开瓶费按瓶、按桌还是按场收？"],
+    ["临时加桌", "最多可加几桌？备用桌未启用收费吗？"],
+    ["取消扣费", "取消或改期的通知期限与扣费标准是什么？"]
+  ]],
+  ["付定金", "订桌图卡", [
+    ["最低消费", "请把最低消费、计入项目及差额补足方式写进订单。"],
+    ["开瓶费", "请在订单写明自带酒水的开瓶费单价与计费单位。"],
+    ["临时加桌", "请写明启用备用桌的确认方式、临时加桌单价及最晚确认时间。"],
+    ["取消扣费", "请写明定金金额、抵扣方式及取消或改期时各期限的扣费。"]
+  ]],
+  ["结账", "结账图卡", [
+    ["最低消费", "请核对计入最低消费的实付项目与补差金额。"],
+    ["开瓶费", "请核对开瓶费单价、计费数量与实收金额。"],
+    ["临时加桌", "请核对实际用餐桌数、已启用备用桌及临时加桌单价。"],
+    ["取消扣费", "如发生取消或改期，请核对扣费依据及定金应退或应抵金额。"]
+  ]]
+];
+const quotes = document.querySelector("#quotes");
+const totals = document.querySelector("#totals");
+const delta = document.querySelector("#delta");
+const steps = document.querySelector("#steps");
+const cards = document.querySelector("#cards");
+const plans = ["A", "B"];
+const currency = new Intl.NumberFormat("zh-CN", {style:"currency", currency:"CNY"});
+const money = cents => currency.format(cents / 100);
+
+quotes.innerHTML = plans.map(plan => `
+  <div class="quote"><h3><span class="badge" aria-hidden="true">${plan}</span>方案 ${plan}</h3>
+  <div class="fields">${fields.map(([key, label, unit, min, max, step]) => `
+    <label class="field">${label}<span class="fieldbox">
+    <input id="${plan}-${key}" type="number" min="${min}" max="${max}" step="${step}" inputmode="${step === 1 ? "numeric" : "decimal"}" autocomplete="off" required>
+    <span>${unit}</span></span></label>`).join("")}</div></div>`).join("");
+
+steps.innerHTML = checklist.map(([stage,, items], index) => `
+  <div class="step"><h3>${index + 1}. ${stage}</h3>
+  ${items.map(([label], item) => `<label><input type="checkbox" id="check-${index}-${item}" autocomplete="off">${label}</label>`).join("")}</div>`).join("");
+
+function calculate(plan) {
+  const inputs = fields.map(([key]) => document.getElementById(`${plan}-${key}`));
+  if (inputs.some(input => !input.validity.valid)) return null;
+  const [tables, rate, spares, drinks, venue] = inputs.map(input => input.valueAsNumber);
+  const base = tables * Math.round(rate * 100) + Math.round(drinks * 100) + Math.round(venue * 100);
+  const extra = spares * Math.round(rate * 100);
+  return [base, Math.round(base / tables), base + extra, Math.round((base + extra) / (tables + spares)), extra];
+}
+
+function renderQuotes() {
+  const [a, b] = plans.map(calculate);
+  const rows = ["未启用 · 总支出", "未启用 · 折合桌价", "全启用 · 总支出", "全启用 · 折合桌价", "启用备用桌增支"];
+  totals.innerHTML = rows.map((label, index) => `
+    <tr><th scope="row">${label}</th><td>${a ? money(a[index]) : "—"}</td><td>${b ? money(b[index]) : "—"}</td></tr>`).join("");
+  if (!a || !b) {
+    delta.textContent = "请完整填写两家报价。计划桌数至少为 1，桌数用整数，金额最多两位小数。";
+    return;
+  }
+  const compare = (scenario, index) => {
+    const difference = a[index] - b[index];
+    if (difference === 0) return `${scenario}总支出相同`;
+    return `${scenario}方案 ${difference < 0 ? "A" : "B"} 总支出少 ${money(Math.abs(difference))}`;
+  };
+  delta.textContent = `${compare("未启用时", 0)}；${compare("全启用时", 2)}。`;
+}
+
+function renderCards() {
+  cards.innerHTML = checklist.map(([, title, items], index) => {
+    const missing = items.filter((_, item) => !document.getElementById(`check-${index}-${item}`).checked);
+    const content = missing.length
+      ? `<ul>${missing.map(([label, question]) => `<li><strong>${label}。</strong>${question}</li>`).join("")}</ul>`
+      : "<p>本阶段条款均已确认。</p>";
+    return `<article class="card"><h3>${title}</h3>${content}</article>`;
+  }).join("");
+}
+
+quotes.addEventListener("input", renderQuotes);
+steps.addEventListener("change", renderCards);
+document.querySelector("#example").addEventListener("click", () => {
+  const examples = [[20, 2688, 2, 4800, 3200], [20, 2488, 3, 6500, 5500]];
+  plans.forEach((plan, index) => fields.forEach(([key], field) => {
+    document.getElementById(`${plan}-${key}`).value = examples[index][field];
+  }));
+  renderQuotes();
+});
+document.querySelector("#print").addEventListener("click", () => window.print());
+renderQuotes();
+renderCards();
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/guides/outpatient-bill-checklist/"><span class="ghub-tag">Guides</span><span>门诊医保结算单核对清单</span></a><a class="ghub-chip" href="https://yyh12366.github.io/guides/wedding-date-booking-checklist/"><span class="ghub-tag">Guides</span><span>2027婚期怎么选？日期与订场避坑清单</span></a><a class="ghub-chip" href="https://yyh12366.github.io/guides/rail-transfer-buffer-guide/"><span class="ghub-tag">Guides</span><span>高铁换乘时间怎么算？同站与跨站核对清单</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>
