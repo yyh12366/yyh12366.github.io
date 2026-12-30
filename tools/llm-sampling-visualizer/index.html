@@ -1,0 +1,267 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Explore LLM sampling with an interactive temperature, Top-K and Top-P visualizer. Edit token logits and compare softmax probabilities before and after filtering. Works offline.">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>LLM Temperature, Top-K &amp; Top-P Visualizer | Sampling Playground</title>
+<style>
+:root{color-scheme:dark;--bg:#10151c;--panel:#171e27;--raised:#1d2631;--line:#2e3947;--ink:#f5f4ee;--muted:#aebac8;--mint:#91e7cb;--gold:#ffd37e;--blue:#829ab7;--mono:ui-monospace,SFMono-Regular,Consolas,monospace}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,sans-serif}
+main{width:min(1160px,calc(100% - 64px));margin:auto}
+header{padding:42px 0 28px}
+.eyebrow,.step,.axis,.tag,.row-number{font:11px/1.4 var(--mono);letter-spacing:.11em;text-transform:uppercase}
+.eyebrow{display:flex;align-items:center;gap:9px;color:var(--mint)}
+.eyebrow::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--mint);box-shadow:0 0 16px #91e7cb66}
+h1{margin:12px 0 8px;font-size:clamp(30px,5vw,59px);line-height:1.08;letter-spacing:-.065em;font-weight:730}
+h1 span{color:var(--mint)}
+p{margin:0;color:var(--muted)}
+.pipeline{display:flex;align-items:center;flex-wrap:wrap;gap:8px 12px;border-block:1px solid var(--line);padding:13px 0;margin-bottom:22px;font:12px var(--mono);color:var(--muted)}
+.pipeline b{color:var(--ink);font-weight:500}.pipeline i{font-style:normal;color:var(--mint)}
+.workspace{display:grid;grid-template-columns:minmax(275px,.85fr) minmax(0,1.6fr);gap:18px;align-items:start}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:21px}
+.step{color:var(--mint);margin-bottom:5px}
+h2{font-size:22px;letter-spacing:-.035em;margin:0 0 5px}
+.controls{display:grid;gap:12px;margin:17px 0}
+.control{background:var(--raised);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.control-top{display:flex;justify-content:space-between;align-items:center;gap:12px;font-weight:650}
+.control p{font-size:12px;margin-top:3px}
+input,button{font:inherit;color:inherit}
+input[type=text]{background:var(--bg);border:1px solid var(--line);border-radius:6px;text-align:right;padding:5px 7px;width:100%;font:13px var(--mono)}
+.control input[type=text]{width:84px}
+input[type=range]{display:block;width:100%;margin:9px 0 2px;accent-color:var(--mint)}
+:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+[aria-invalid=true]{border-color:#ff9d95!important}
+.tokens{margin-top:18px;border-top:1px solid var(--line);padding-top:14px}
+.token-head,.token-input{display:grid;grid-template-columns:23px 1fr minmax(75px,108px);gap:8px;align-items:center}
+.token-head{color:var(--muted);margin-bottom:5px}.token-head :last-child{text-align:right}
+.token-input{padding:3px 0}.row-number{color:var(--muted)}
+.token-name{font:13px var(--mono)}
+button{border:1px solid var(--line);background:var(--raised);border-radius:7px;padding:5px 9px;cursor:pointer;font-size:12px}
+button:hover{border-color:var(--mint)}
+.presets{display:flex;flex-wrap:wrap;gap:6px;margin-top:13px}
+.chart-panel{padding:23px}
+.legend{display:flex;flex-wrap:wrap;gap:8px 16px;margin:16px 0;color:var(--muted);font-size:12px}
+.legend span{display:inline-flex;gap:7px;align-items:center}
+.swatch{width:9px;height:9px;border-radius:2px;background:var(--blue)}
+.swatch.final{background:var(--mint)}
+.metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:19px}
+.metric{border:1px solid var(--line);background:var(--raised);border-radius:9px;padding:9px 10px}
+.metric strong{display:block;color:var(--mint);font:700 clamp(15px,3vw,22px) var(--mono);margin-bottom:3px}.metric span{color:var(--muted);font-size:11px}
+.axis,.chart-row{display:grid;grid-template-columns:minmax(53px,83px) minmax(0,1fr) minmax(57px,73px);gap:10px}
+.axis{color:var(--muted);margin-bottom:7px}.ticks{display:flex;justify-content:space-between;letter-spacing:0}
+.chart-row{padding:10px 0;border-top:1px solid var(--line);align-items:center}
+.chart-row .token-name{font-weight:700}.tag{display:block;margin-top:4px;color:var(--gold);font-size:9px;letter-spacing:0}
+.chart-row.kept .tag{color:var(--mint)}
+.track-pair{display:grid;gap:5px;background:repeating-linear-gradient(to right,var(--line) 0 1px,transparent 1px 25%);border-right:1px solid var(--line)}
+.track{height:10px}
+.bar{height:100%;border-radius:0 3px 3px 0;background:var(--blue)}
+.bar.final{background:var(--mint)}
+.values{text-align:right;font:11px/15px var(--mono);color:var(--muted)}.values span{display:block;color:var(--mint)}
+.note{margin-top:14px;padding-top:12px;border-top:1px solid var(--line);font-size:12px}
+.error{color:#ffaaa3;background:#3b2529;padding:10px;border-radius:8px}.error:empty{display:none}
+footer{padding:21px 0 30px;color:var(--muted);font-size:12px}
+@media(max-width:760px){main{width:calc(100% - 30px)}header{padding-top:28px}.workspace{grid-template-columns:1fr}.chart-panel,.panel{padding:15px}.axis,.chart-row{gap:7px}.metric{padding:7px}.pipeline{font-size:11px}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/llm-sampling-visualizer/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="LLM Temperature, Top-K &amp; Top-P Visualizer | Sampling Playground">
+<meta property="og:description" content="Explore LLM sampling with an interactive temperature, Top-K and Top-P visualizer. Edit token logits and compare softmax probabilities before and after filter…">
+<meta property="og:url" content="https://yyh12366.github.io/tools/llm-sampling-visualizer/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="LLM Temperature, Top-K &amp; Top-P Visualizer | Sampling Playground">
+<meta name="twitter:description" content="Explore LLM sampling with an interactive temperature, Top-K and Top-P visualizer. Edit token logits and compare softmax probabilities before and after filter…">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<main>
+<header>
+<div class="eyebrow">Sampling playground</div>
+<h1>LLM Sampling <span>Visualizer</span></h1>
+<p>Adjust temperature, Top-K and Top-P to see how they change the next-token distribution.</p>
+</header>
+<div class="pipeline" aria-label="Processing order"><b>Logits</b><i aria-hidden="true">→</i><b>Temperature</b><i aria-hidden="true">→</i><b>Softmax</b><i aria-hidden="true">→</i><b>Top-K</b><i aria-hidden="true">→</i><b>Renormalize</b><i aria-hidden="true">→</i><b>Top-P</b><i aria-hidden="true">→</i><b>Renormalize</b></div>
+<div class="workspace">
+<section class="panel" aria-labelledby="settings-title">
+<div class="step">Inputs</div>
+<h2 id="settings-title">Sampling controls</h2>
+<div class="controls">
+<div class="control"><div class="control-top"><label for="temperature">Temperature</label><input id="temperature" type="text" inputmode="decimal" value="0.85"></div><input type="range" id="temperature-range" aria-label="Temperature slider" min="0.1" max="3" step="0.01" value="0.85"><p>Lower values sharpen the distribution.</p></div>
+<div class="control"><div class="control-top"><label for="top-k">Top-K</label><input id="top-k" type="text" inputmode="numeric" value="5"></div><input type="range" id="top-k-range" aria-label="Top-K slider" min="1" max="6" step="1" value="5"><p>Keep at most this many tokens.</p></div>
+<div class="control"><div class="control-top"><label for="top-p">Top-P</label><input id="top-p" type="text" inputmode="decimal" value="0.85"></div><input type="range" id="top-p-range" aria-label="Top-P slider" min="0.01" max="1" step="0.01" value="0.85"><p>Keep the shortest prefix that reaches this mass.</p></div>
+</div>
+<div class="tokens">
+<div class="token-head axis"><span>#</span><span>Fictional token</span><span>Logit</span></div>
+<div id="token-inputs"></div>
+<div class="presets" aria-label="Examples"><button type="button" data-preset="default">Reset</button><button type="button" data-preset="equal">Equal logits</button><button type="button" data-preset="boundary">Exact cutoff</button><button type="button" data-preset="extreme">Extreme logits</button></div>
+</div>
+</section>
+<section class="panel chart-panel" aria-labelledby="chart-title">
+<div class="step">Distribution</div>
+<h2 id="chart-title">Token probabilities</h2>
+<p>Compare softmax with the final sampling distribution.</p>
+<div id="error" class="error" role="alert"></div>
+<div id="results">
+<div class="legend"><span><i class="swatch" aria-hidden="true"></i> After softmax</span><span><i class="swatch final" aria-hidden="true"></i> After Top-K and Top-P</span></div>
+<div class="metrics">
+<div class="metric"><strong id="kept"></strong><span>Tokens in final prefix</span></div>
+<div class="metric"><strong id="mass"></strong><span>Mass at Top-P cutoff</span></div>
+<div class="metric"><strong id="total"></strong><span>Final probability sum</span></div>
+</div>
+<div class="axis" aria-hidden="true"><span>Token</span><div class="ticks"><span>0</span><span>25</span><span>50</span><span>75</span><span>100%</span></div><span></span></div>
+<div id="chart"></div>
+</div>
+<p class="note">Tokens rank by descending logit. Ties keep their input order. Top-P measures mass after Top-K renormalization and includes the token that reaches or crosses the threshold.</p>
+</section>
+</div>
+<footer>Bars use a fixed 0–100% scale. Labels round for display only.</footer>
+</main>
+<script>
+'use strict';
+
+const tokenNames = ['mivo', 'zurin', 'pelka', 'navax', 'tessiq', 'orvyn'];
+const presets = {
+  default: { controls: [0.85, 5, 0.85], logits: [2.4, 1.9, 1.45, 0.8, 0.35, -0.5] },
+  equal: { controls: [1, 6, 1], logits: [0, 0, 0, 0, 0, 0] },
+  boundary: { controls: [1, 4, 0.5], logits: [0, 0, 0, 0, 0, 0] },
+  extreme: { controls: [1e308, 6, 0.9], logits: [1e308, 0, -1e308, -1e308, -1e308, -1e308] }
+};
+
+function distribution(logits, temperature, k, p) {
+  const ranked = logits.map((logit, index) => ({ logit, index, name: tokenNames[index] }));
+  ranked.sort((a, b) => b.logit - a.logit || a.index - b.index);
+  const peak = ranked[0].logit;
+  const weights = ranked.map(({ logit }) => {
+    const difference = logit - peak;
+    const scaled = Number.isFinite(difference) ? difference / temperature : logit / temperature - peak / temperature;
+    return Math.exp(scaled);
+  });
+  const sum = values => values.reduce((total, value) => total + value, 0);
+  const softmaxTotal = sum(weights);
+  const kTotal = sum(weights.slice(0, k));
+  let count = 0;
+  let prefixWeight = 0;
+  while (count < k) {
+    prefixWeight += weights[count];
+    count += 1;
+    if (p < 1 && prefixWeight / kTotal >= p) break;
+  }
+  const rows = ranked.map((token, rank) => ({
+    ...token,
+    before: weights[rank] / softmaxTotal,
+    after: rank < count ? weights[rank] / prefixWeight : 0,
+    status: rank < count ? 'Kept' : rank >= k ? 'Top-K cut' : 'Top-P cut'
+  }));
+  return { rows, count, cutoff: prefixWeight / kTotal, finalSum: sum(rows.map(row => row.after)) };
+}
+
+const byId = id => document.getElementById(id);
+const controlFields = ['temperature', 'top-k', 'top-p'].map(byId);
+const sliders = controlFields.map(field => byId(field.id + '-range'));
+byId('token-inputs').innerHTML = tokenNames.map((name, index) =>
+  '<div class="token-input"><span class="row-number">' + (index + 1) +
+  '</span><label class="token-name" for="logit-' + index + '">' + name +
+  '</label><input id="logit-' + index + '" type="text" inputmode="decimal"></div>'
+).join('');
+const logitFields = tokenNames.map((_, index) => byId('logit-' + index));
+const fields = [...controlFields, ...logitFields];
+const decimals = /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i;
+const rules = [
+  [value => value > 0, 'Temperature must be a finite number greater than 0.'],
+  [value => Number.isInteger(value) && value >= 1 && value <= tokenNames.length, 'Top-K must be an integer from 1 to 6.'],
+  [value => value > 0 && value <= 1, 'Top-P must be greater than 0 and at most 1.'],
+  ...tokenNames.map(name => [() => true, 'Enter a finite decimal logit for ' + name + '.'])
+];
+const percent = value => (value * 100).toFixed(2) + '%';
+
+function render() {
+  const errors = [];
+  const values = fields.map((field, index) => {
+    const raw = field.value.trim();
+    const value = Number(raw);
+    const [test, message] = rules[index];
+    const valid = decimals.test(raw) && Number.isFinite(value) && test(value);
+    field.setAttribute('aria-invalid', String(!valid));
+    if (!valid) errors.push(message);
+    else if (index < sliders.length) sliders[index].value = value;
+    return value;
+  });
+  byId('error').textContent = errors.join(' ');
+  byId('results').hidden = errors.length > 0;
+  if (errors.length) return;
+
+  const [temperature, k, p, ...logits] = values;
+  const result = distribution(logits, temperature, k, p);
+  byId('kept').textContent = result.count + ' / ' + tokenNames.length;
+  byId('mass').textContent = percent(result.cutoff);
+  byId('total').textContent = percent(result.finalSum);
+  byId('chart').innerHTML = result.rows.map(row =>
+    '<div class="chart-row ' + (row.status === 'Kept' ? 'kept' : '') + '">' +
+    '<div><div class="token-name">' + row.name + '</div><span class="tag">' + row.status + '</span></div>' +
+    '<div class="track-pair" aria-hidden="true"><div class="track"><div class="bar" style="width:' + row.before * 100 + '%"></div></div>' +
+    '<div class="track"><div class="bar final" style="width:' + row.after * 100 + '%"></div></div></div>' +
+    '<div class="values"><div aria-label="After softmax">' + percent(row.before) +
+    '</div><span aria-label="After Top-K and Top-P">' + percent(row.after) + '</span></div></div>'
+  ).join('');
+}
+
+function applyPreset(name) {
+  const preset = presets[name];
+  const values = [...preset.controls, ...preset.logits];
+  fields.forEach((field, index) => { field.value = values[index]; });
+  render();
+}
+
+fields.forEach(field => field.addEventListener('input', render));
+sliders.forEach((slider, index) => slider.addEventListener('input', () => {
+  controlFields[index].value = slider.value;
+  render();
+}));
+document.querySelectorAll('[data-preset]').forEach(button =>
+  button.addEventListener('click', () => applyPreset(button.dataset.preset))
+);
+applyPreset('default');
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/meeting-action-item-checker/"><span class="ghub-tag">Tools</span><span>会议纪要待办与截止日期检查器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/cad-format-migration-checklist/"><span class="ghub-tag">Tools</span><span>CAD换软件前的DWG与STEP兼容自检</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/carton-pallet-fit-calculator/"><span class="ghub-tag">Tools</span><span>纸箱托盘码放与载重计算器</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>

@@ -1,0 +1,236 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<meta name="description" content="Calculate queue wait time with the M/M/c Erlang C model. Estimate server utilization, the probability of waiting, and average wait and total time, then compare staffing levels.">
+<title>Queue Wait Time Calculator | M/M/c Erlang C &amp; Staffing Comparison</title>
+<style>
+:root{font-family:system-ui,sans-serif;color:#172c30;background:#f3f6f4;line-height:1.5;--teal:#006858;--muted:#4b6264;--line:#d7e3df}
+*{box-sizing:border-box}
+body{margin:0}
+.wrap{width:min(1120px,calc(100% - 40px));margin:auto}
+header{color:#f7fffc;background:radial-gradient(ellipse at 95% 0%,#215e56,transparent 66%),#102f33;padding:20px 0 66px}
+.brand{font-size:.82rem;font-weight:700;display:flex;align-items:center;gap:10px;color:#cce9e0}
+.mark{display:inline-grid;place-items:center;width:29px;height:29px;border:1px solid #6ca498;border-radius:8px;color:#a5eed4}
+.hero{margin-top:36px}
+h1,h2,p{margin:0}
+h1{font-size:clamp(2.25rem,5vw,3.85rem);letter-spacing:-.055em;line-height:1.05}
+.hero p{margin-top:14px;color:#cce3de;max-width:610px}
+main{margin-top:-32px!important;padding-bottom:42px}
+.grid{display:grid;grid-template-columns:minmax(235px,.72fr) minmax(0,1.65fr);gap:18px}
+.panel{padding:23px;background:white;border:1px solid var(--line);border-radius:17px;box-shadow:0 8px 24px #113b3010;min-width:0}
+h2{font-size:1.17rem;letter-spacing:-.02em}
+.sub{font-size:.86rem;color:var(--muted);margin-top:3px}
+label{display:block;font-size:.86rem;font-weight:650;margin-top:15px}
+.field{display:flex;align-items:center;border:1px solid #b9ccc7;border-radius:8px;margin-top:5px;padding-right:11px;gap:5px}
+.field:focus-within{outline:2px solid var(--teal);outline-offset:2px}
+input{font:inherit;font-weight:650;border:0;background:transparent;min-width:0;width:100%;color:inherit;padding:8px 10px;outline:none}
+.unit{white-space:nowrap;color:var(--muted);font-size:.78rem}
+.status{margin:14px 0;padding:8px 11px;border-radius:8px;background:#e8f6ef;color:#145344;font-size:.86rem;font-weight:650}
+.status.warn{background:#fff1d8;color:#754000}
+.metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.metric{padding:11px 13px;min-width:0;background:#f5f8f7;border:1px solid #e1ebe7;border-radius:10px}
+.metric strong{display:block;font-size:clamp(1.1rem,3vw,1.65rem);line-height:1.2;margin-top:5px;letter-spacing:-.035em;overflow-wrap:anywhere}
+.metric span{font-size:.78rem;color:var(--muted)}
+.track{height:5px;background:#dceae4;border-radius:6px;overflow:hidden;margin-top:13px}
+.fill{height:100%;background:#00866c;width:0}
+.comparison{margin-top:18px}
+.scenarios{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:14px}
+.scenario{border:1px solid var(--line);border-radius:11px;padding:13px;min-width:0}
+.scenario.current{border-color:#4e9f8a;background:#eff8f4}
+.scenario h3{font-size:.95rem;margin:0}
+.scenario dl{margin:9px 0 0}
+.scenario dl div{display:flex;justify-content:space-between;gap:4px;padding:5px 0;border-bottom:1px solid var(--line);font-size:.82rem}
+.scenario dl div:last-child{border:0}
+dt{color:var(--muted)}
+dd{margin:0;font-weight:650;text-align:right;overflow-wrap:anywhere;min-width:0}
+footer{font-size:.83rem;color:var(--muted);margin-top:16px}
+@media(max-width:720px){.grid{grid-template-columns:1fr}.wrap{width:calc(100% - 28px)}.panel{padding:16px}}
+@media(max-width:540px){.scenarios{gap:5px}.scenario{padding:7px}.scenario dl div{display:block}.scenario dd{text-align:left}.scenario h3{font-size:.83rem}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/queue-wait-calculator/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="Queue Wait Time Calculator | M/M/c Erlang C &amp; Staffing Comparison">
+<meta property="og:description" content="Calculate queue wait time with the M/M/c Erlang C model. Estimate server utilization, the probability of waiting, and average wait and total time, then compa…">
+<meta property="og:url" content="https://yyh12366.github.io/tools/queue-wait-calculator/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="Queue Wait Time Calculator | M/M/c Erlang C &amp; Staffing Comparison">
+<meta name="twitter:description" content="Calculate queue wait time with the M/M/c Erlang C model. Estimate server utilization, the probability of waiting, and average wait and total time, then compa…">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <div class="brand"><span class="mark" aria-hidden="true">≡</span> M/M/c · Erlang C</div>
+    <div class="hero">
+      <h1>Queue Wait Time Calculator</h1>
+      <p>Estimate how long customers wait and see how adding or removing a service window changes the queue.</p>
+    </div>
+  </div>
+</header>
+<main class="wrap">
+  <div class="grid">
+    <section class="panel" aria-labelledby="inputs">
+      <h2 id="inputs">Queue inputs</h2>
+      <p class="sub">Results update as you type.</p>
+      <label for="arrival">Arrival rate</label>
+      <div class="field"><input id="arrival" type="number" inputmode="decimal" min="0" step="any" value="24" required><span class="unit">per hour</span></div>
+      <label for="service">Mean service time per customer</label>
+      <div class="field"><input id="service" type="number" inputmode="decimal" min="0" step="any" value="5" required><span class="unit">minutes</span></div>
+      <label for="windows">Service windows</label>
+      <div class="field"><input id="windows" type="number" inputmode="numeric" min="1" max="10000" step="1" value="3" required><span class="unit">windows</span></div>
+    </section>
+    <section class="panel" aria-labelledby="results">
+      <h2 id="results">Current queue</h2>
+      <p class="sub">Steady-state averages at the selected staffing level.</p>
+      <p id="status" class="status" role="status"></p>
+      <div class="metrics">
+        <div class="metric"><span>Utilization</span><strong id="utilization">—</strong><div class="track" aria-hidden="true"><div id="fill" class="fill"></div></div></div>
+        <div class="metric"><span>Probability of waiting</span><strong id="probability">—</strong></div>
+        <div class="metric"><span>Mean queue wait</span><strong id="wait">—</strong></div>
+        <div class="metric"><span>Mean total time</span><strong id="total">—</strong></div>
+      </div>
+    </section>
+  </div>
+  <section class="panel comparison" aria-labelledby="staffing">
+    <h2 id="staffing">Staffing comparison</h2>
+    <p class="sub">Same arrival rate and service time across all three scenarios.</p>
+    <div class="scenarios" id="scenarios"></div>
+  </section>
+  <footer>Assumes Poisson arrivals, exponential service times, identical windows, and a single first-come, first-served queue with unlimited capacity and no abandonment. Times are in minutes and include customers who get served immediately.</footer>
+  <noscript>Enable JavaScript to calculate queue estimates.</noscript>
+</main>
+<script>
+'use strict';
+
+function calculate(arrival, service, windows) {
+  const load = arrival * (service / 60);
+  const utilization = load / windows;
+  if (utilization >= 1) return { utilization };
+
+  // Erlang B recurrence avoids factorials and large powers.
+  let blocking = 1;
+  for (let i = 1; i <= windows; i++) {
+    const weighted = load * blocking;
+    blocking = weighted / (i + weighted);
+  }
+  const spare = (windows - load) / windows;
+  const probability = blocking / (spare + utilization * blocking);
+  const wait = probability === 0 ? 0 : (probability / (windows - load)) * service;
+  return { utilization, probability, wait, total: wait + service };
+}
+
+const get = id => document.getElementById(id);
+const inputs = ['arrival', 'service', 'windows'].map(get);
+const metrics = ['utilization', 'probability', 'wait', 'total'];
+const labels = ['Utilization', 'Wait probability', 'Queue wait', 'Total time'];
+const number = new Intl.NumberFormat('en', { maximumFractionDigits: 2 });
+const percent = new Intl.NumberFormat('en', { style: 'percent', maximumFractionDigits: 2 });
+const scientific = new Intl.NumberFormat('en', { notation: 'scientific', maximumFractionDigits: 2 });
+
+function format(value, key) {
+  if (value === undefined) return '—';
+  if (!Number.isFinite(value)) return 'Above range';
+  if (key === 'utilization' || key === 'probability') {
+    if (value > 0 && value < 0.00005) return '<0.01%';
+    if (value < 1 && value >= 0.99995) return '<100%';
+    return value >= 100 ? scientific.format(value * 100) + '%' : percent.format(value);
+  }
+  if (value > 0 && value < 0.005) return '<0.01 min';
+  return (value >= 10000 ? scientific : number).format(value) + ' min';
+}
+
+function scenario(label, windows, result) {
+  const card = document.createElement('article');
+  card.className = label === 'Current' ? 'scenario current' : 'scenario';
+  const heading = document.createElement('h3');
+  heading.textContent = label;
+  const detail = document.createElement('p');
+  detail.className = 'sub';
+  if (windows < 1) detail.textContent = 'At least 1 window required';
+  else if (windows > 10000) detail.textContent = '10,000 window limit';
+  else if (!result) detail.textContent = 'Enter valid inputs';
+  else {
+    const count = number.format(windows) + (windows === 1 ? ' window' : ' windows');
+    detail.textContent = result.utilization >= 1 ? count + ' · No steady state' : count;
+  }
+  const list = document.createElement('dl');
+  metrics.forEach((key, index) => {
+    const row = document.createElement('div');
+    const term = document.createElement('dt');
+    const value = document.createElement('dd');
+    term.textContent = labels[index];
+    value.textContent = format(result?.[key], key);
+    row.append(term, value);
+    list.append(row);
+  });
+  card.append(heading, detail, list);
+  return card;
+}
+
+function update() {
+  const [arrival, service, windows] = inputs.map(input => input.valueAsNumber);
+  const valid = inputs.every(input => input.validity.valid) && service > 0;
+  const result = valid ? calculate(arrival, service, windows) : undefined;
+  const unstable = result?.utilization >= 1;
+  const status = get('status');
+  status.classList.toggle('warn', !valid || unstable);
+  if (!valid) status.textContent = 'Enter arrivals ≥ 0, service time > 0, and 1–10,000 whole windows.';
+  else if (unstable) status.textContent = 'No steady state. Arrivals meet or exceed service capacity.';
+  else if (arrival === 0) status.textContent = 'No arrivals. A hypothetical customer would start service immediately.';
+  else status.textContent = 'Steady state · Arrival rate is below service capacity.';
+  metrics.forEach(key => { get(key).textContent = format(result?.[key], key); });
+  get('fill').style.width = Math.min(100, (result?.utilization ?? 0) * 100) + '%';
+  get('scenarios').replaceChildren(...['One fewer', 'Current', 'One more'].map((label, index) => {
+    const count = windows + index - 1;
+    const estimate = valid && count >= 1 && count <= 10000 ? calculate(arrival, service, count) : undefined;
+    return scenario(label, count, estimate);
+  }));
+}
+
+inputs.forEach(input => input.addEventListener('input', update));
+update();
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/llm-rate-limit-calculator/"><span class="ghub-tag">Tools</span><span>大模型 API 限流计算器：RPM 与 TPM</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/shift-coverage-checker/"><span class="ghub-tag">Tools</span><span>员工排班自检：缺岗、重班与休息间隔</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/scan-ocr-dpi-calculator/"><span class="ghub-tag">Tools</span><span>扫描件 OCR 分辨率计算器：像素与 DPI 换算</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>
