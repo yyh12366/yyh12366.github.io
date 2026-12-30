@@ -1,0 +1,274 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>当前浏览器 CSS 兼容性自检 | CSS 支持实验室</title>
+<meta name="description" content="在当前浏览器离线检测 CSS 容器查询、子网格、:has() 和嵌套规则，分别查看语法支持和真实渲染结果，并获取最小复现与降级写法。">
+<style>
+:root{color-scheme:dark;--bg:#101318;--panel:#181d25;--line:#303744;--ink:#f1f3f6;--muted:#aab4c2;--accent:#e2fb75;--mono:ui-monospace,SFMono-Regular,Consolas,monospace}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.65 system-ui,sans-serif}
+header{border-bottom:1px solid var(--line)}
+.wrap{width:min(1120px,calc(100% - 48px));margin-inline:auto}
+.nav{min-height:65px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.brand,.local{display:flex;gap:10px;align-items:center;font:600 12px var(--mono);letter-spacing:.04em}
+.mark{display:grid;place-items:center;background:var(--accent);color:#161a10;width:29px;height:29px;border-radius:7px;font-weight:900}
+.local{color:var(--muted)}.local::before{content:'';width:7px;height:7px;border-radius:50%;background:var(--accent)}
+.hero{background-color:#141920;background-image:linear-gradient(90deg,#141920 8%,transparent),repeating-linear-gradient(90deg,transparent 0 31px,#252c36 31px 32px),repeating-linear-gradient(0deg,transparent 0 31px,#252c36 31px 32px);border-bottom:1px solid var(--line)}
+.hero-inner{padding-block:49px;display:flex;align-items:center;justify-content:space-between;gap:28px}
+.kicker{margin:0;color:var(--accent);font:600 12px var(--mono);letter-spacing:.13em}
+h1{font-size:clamp(29px,5vw,54px);letter-spacing:-.055em;line-height:1.16;margin:13px 0}
+.hero p:last-child{margin:0;color:var(--muted)}
+.score{min-width:174px;background:#191f27;border:1px solid #3d4754;border-radius:14px;padding:15px 20px}
+.score strong{color:var(--accent);font:700 38px/1.15 var(--mono)}.score span{color:var(--muted);font:600 16px var(--mono)}.score small{display:block;color:var(--muted)}
+main{padding-block:27px 32px}
+.toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px}
+h2{margin:0;font-size:20px}
+.filters{display:flex;gap:4px;padding:4px;border:1px solid var(--line);border-radius:10px;background:#151920}
+button{font:inherit;cursor:pointer;border:0;border-radius:6px;padding:5px 13px;background:transparent;color:var(--muted)}
+button[aria-pressed=true]{background:var(--accent);color:#13180b;font-weight:700}
+button:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.card{min-width:0;border:1px solid var(--line);background:var(--panel);border-radius:14px;padding:17px 19px 0}
+.head{display:flex;justify-content:space-between;gap:12px;align-items:center}
+h3{margin:0;font-size:20px}.tag{color:var(--muted);border:1px solid var(--line);border-radius:5px;padding:1px 7px;font-size:12px;white-space:nowrap}
+.feature{margin:0 0 11px;color:var(--muted);font:12px/1.5 var(--mono)}
+.status{display:flex;flex-wrap:wrap;gap:6px 16px;margin-bottom:11px;color:var(--muted);font-size:13px}
+.status b{margin-left:5px}.pass{color:var(--accent)}.fail{color:#ffb090}
+.stage{min-height:92px;display:grid;align-items:center;padding:10px 12px;border:1px solid #2b3340;border-radius:8px;background:#11151c;color:#c7d1dc;font:12px/1.35 var(--mono)}
+.stage small{font-size:10px;color:var(--muted)}.pair{display:flex;flex-wrap:wrap;align-items:start;gap:8px 12px}
+.cq{container-type:inline-size}.cq-narrow{width:72px}.cq-wide{width:134px}
+.cq-parts{display:grid;gap:3px}.cq-parts i,.sg-row i{display:block;height:12px;border-radius:3px;background:#596b82}.cq-parts i:first-child,.sg-row i:first-child{background:#bed65e}
+.sg{display:grid;grid-template-columns:46px 94px;gap:4px}.sg-row{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:4px}
+.sample{display:block;border:1px solid #485568;border-radius:5px;padding:6px 8px;background:#232c3a;color:#d8e0eb}
+.sample input{accent-color:#bed65e;vertical-align:middle;margin:0 5px 0 0}
+details{margin-top:10px;border-top:1px solid var(--line)}
+summary{cursor:pointer;padding:9px 0;color:#d6deea;font-size:13px}
+details p{margin:5px 0 12px;color:var(--muted)}h4{margin:12px 0 5px;font-size:13px}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#11151c;border:1px solid var(--line);border-radius:7px;padding:10px;color:#dce9b8;font:12px/1.55 var(--mono)}
+footer{border-top:1px solid var(--line);padding-block:16px 23px;color:var(--muted);font-size:13px}
+@media(max-width:650px){.wrap{width:calc(100% - 28px)}.hero-inner{padding-block:28px;align-items:start;flex-direction:column;gap:16px}.score{min-width:0;padding:8px 12px}.score strong{font-size:24px}.score small{display:inline;margin-left:9px}.cards{grid-template-columns:1fr}.toolbar{flex-wrap:wrap}.card{padding-inline:14px}}
+</style>
+<style id="cq-css">
+.cq { container-type: inline-size; }
+@container (min-width: 100px) {
+  .cq-parts { grid-template-columns: 1fr 1fr; }
+}
+</style>
+<style id="sg-css">
+.sg-row { grid-template-columns: subgrid; }
+</style>
+<style id="has-css">
+.has-pick:has(input:checked) {
+  background-color: rgb(57, 71, 34);
+}
+</style>
+<style id="nest-css">
+.nest {
+  & > .nest-target { background-color: rgb(57, 71, 34); }
+}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/browser-css-support-test/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="当前浏览器 CSS 兼容性自检 | CSS 支持实验室">
+<meta property="og:description" content="在当前浏览器离线检测 CSS 容器查询、子网格、:has() 和嵌套规则，分别查看语法支持和真实渲染结果，并获取最小复现与降级写法。">
+<meta property="og:url" content="https://yyh12366.github.io/tools/browser-css-support-test/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="当前浏览器 CSS 兼容性自检 | CSS 支持实验室">
+<meta name="twitter:description" content="在当前浏览器离线检测 CSS 容器查询、子网格、:has() 和嵌套规则，分别查看语法支持和真实渲染结果，并获取最小复现与降级写法。">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<header><div class="wrap nav"><div class="brand"><span class="mark" aria-hidden="true">{ }</span> CSS 支持实验室</div><div class="local">本地检测</div></div></header>
+<div class="hero"><div class="wrap hero-inner">
+  <div><p class="kicker">CSS COMPATIBILITY</p><h1>当前浏览器 CSS 自检</h1><p>四项现代 CSS 特性，逐项对照语法支持与实际渲染。</p></div>
+  <div class="score" role="status"><strong id="score">—</strong><span> / 4</span><small>样例渲染通过</small></div>
+</div></div>
+<main class="wrap">
+  <div class="toolbar"><h2>检测项目</h2><div class="filters" role="group" aria-label="筛选检测项目"><button type="button" data-filter="all" aria-pressed="true">全部</button><button type="button" data-filter="layout" aria-pressed="false">布局</button><button type="button" data-filter="selector" aria-pressed="false">选择器</button></div></div>
+  <noscript><p>启用 JavaScript 后可查看自动检测结果，仍可直接观察下方样例。</p></noscript>
+  <div class="cards">
+    <article class="card" data-kind="layout" id="cq">
+      <div class="head"><h3>容器查询</h3><span class="tag">布局</span></div><p class="feature">@container</p>
+      <div class="status"><span>语法<b data-syntax>待检测</b></span><span>渲染<b data-render>待检测</b></span></div>
+      <div class="stage"><div class="pair">
+        <div><small>窄 · 72px</small><div class="cq cq-narrow"><div class="cq-parts"><i></i><i></i></div></div></div>
+        <div><small>宽 · 134px</small><div class="cq cq-wide"><div class="cq-parts"><i></i><i></i></div></div></div>
+      </div></div>
+      <details><summary>预期效果与代码</summary><p>容器宽度达到 100px 时，两块并排。窄容器中的两块保持上下排列。</p><h4>最小复现</h4><pre><code data-repro></code></pre><h4>降级写法</h4><p>保留单列布局，使任意宽度的容器都能容纳内容。</p><pre><code>.cq-parts { display: grid; grid-template-columns: 1fr; }</code></pre></details>
+    </article>
+    <article class="card" data-kind="layout" id="sg">
+      <div class="head"><h3>子网格</h3><span class="tag">布局</span></div><p class="feature">grid-template-columns: subgrid</p>
+      <div class="status"><span>语法<b data-syntax>待检测</b></span><span>渲染<b data-render>待检测</b></span></div>
+      <div class="stage"><div><div class="sg"><span>列 1</span><span>列 2</span><div class="sg-row"><i></i><i></i></div></div><small>父网格轨道 · 46px / 94px</small></div></div>
+      <details><summary>预期效果与代码</summary><p>子网格继承父网格的列宽，两个色块分别与列标题的起点对齐。</p><h4>最小复现</h4><pre><code data-repro></code></pre><h4>降级写法</h4><p>父子网格共用一组明确的列宽与间距。</p><pre><code>.sg { --cols: 46px 94px; --gap: 4px; }
+.sg, .sg-row {
+  display: grid;
+  grid-template-columns: var(--cols);
+  gap: var(--gap);
+}
+.sg-row { grid-column: 1 / -1; }</code></pre></details>
+    </article>
+    <article class="card" data-kind="selector" id="has">
+      <div class="head"><h3>关系伪类</h3><span class="tag">选择器</span></div><p class="feature">:has()</p>
+      <div class="status"><span>语法<b data-syntax>待检测</b></span><span>渲染<b data-render>待检测</b></span></div>
+      <div class="stage"><div class="pair"><label class="sample has-pick"><input type="checkbox" autocomplete="off" checked>已选样例</label><label class="sample has-pick"><input type="checkbox" autocomplete="off">对照样例</label></div></div>
+      <details><summary>预期效果与代码</summary><p>勾选时标签底色变绿，取消勾选后恢复。检测读取页面初始状态，可手动切换观察。</p><h4>最小复现</h4><pre><code data-repro></code></pre><h4>降级写法</h4><p>用相邻兄弟选择器高亮复选框后的文字。</p><pre><code>&lt;label&gt;&lt;input type="checkbox"&gt;&lt;span&gt;选项&lt;/span&gt;&lt;/label&gt;
+&lt;style&gt;
+input:checked + span { background-color: #394722; }
+&lt;/style&gt;</code></pre></details>
+    </article>
+    <article class="card" data-kind="selector" id="nest">
+      <div class="head"><h3>嵌套规则</h3><span class="tag">选择器</span></div><p class="feature">&amp; &gt; .nest-target</p>
+      <div class="status"><span>语法<b data-syntax>待检测</b></span><span>渲染<b data-render>待检测</b></span></div>
+      <div class="stage"><div class="pair"><div class="nest"><span class="sample nest-target">匹配样例</span></div><span class="sample nest-target">对照样例</span></div></div>
+      <details><summary>预期效果与代码</summary><p>只有位于 <code>.nest</code> 内的直接子元素呈绿色。</p><h4>最小复现</h4><pre><code data-repro></code></pre><h4>降级写法</h4><p>将嵌套选择器展开为普通选择器。</p><pre><code>.nest &gt; .nest-target { background-color: #394722; }</code></pre></details>
+    </article>
+  </div>
+</main>
+<footer><div class="wrap">结果仅适用于当前浏览器和本页用例。离线可用，检测结果只在页面内显示。</div></footer>
+<script>
+(function () {
+  'use strict';
+  var green = 'rgb(57, 71, 34)';
+  var neutral = 'rgb(35, 44, 58)';
+  var checks = {
+    cq: {
+      base: '.cq-narrow { width: 72px; }\n.cq-wide { width: 134px; }\n.cq-parts { display: grid; gap: 3px; }\n.cq-parts i { height: 12px; background: #bed65e; }',
+      syntax: function (rules) {
+        return CSS.supports('container-type', 'inline-size') &&
+          rules[1] && rules[1].conditionText === '(min-width: 100px)';
+      },
+      render: function (stage) {
+        var parts = stage.querySelectorAll('.cq-parts');
+        return parts[0].children[1].offsetTop > parts[0].children[0].offsetTop &&
+          parts[1].children[1].offsetTop === parts[1].children[0].offsetTop &&
+          parts[1].children[1].offsetLeft > parts[1].children[0].offsetLeft;
+      }
+    },
+    sg: {
+      base: '.sg { display: grid; grid-template-columns: 46px 94px; gap: 4px; }\n.sg-row { grid-column: 1 / -1; display: grid; gap: 4px; }\n.sg-row i { height: 12px; background: #bed65e; }',
+      syntax: function () { return CSS.supports('grid-template-columns', 'subgrid'); },
+      render: function (stage) {
+        var grid = stage.querySelector('.sg');
+        var cells = grid.lastElementChild.children;
+        return Array.prototype.every.call(cells, function (cell, index) {
+          var bounds = cell.getBoundingClientRect();
+          var track = grid.children[index].getBoundingClientRect();
+          return bounds.height > 0 && bounds.left === track.left && bounds.width === track.width;
+        });
+      }
+    },
+    has: {
+      base: '.sample { display: block; padding: 6px; background-color: #232c3a; color: white; }',
+      syntax: function () { return CSS.supports('selector(:has(input:checked))'); },
+      render: function (stage) { return pairedColors(stage, '.has-pick'); }
+    },
+    nest: {
+      base: '.sample { display: block; padding: 6px; background-color: #232c3a; color: white; }',
+      syntax: function (rules) {
+        var children = rules[0] && rules[0].cssRules;
+        return children && children.length === 1 && children[0].selectorText === '& > .nest-target';
+      },
+      render: function (stage) { return pairedColors(stage, '.nest-target'); }
+    }
+  };
+
+  function pairedColors(stage, selector) {
+    var samples = stage.querySelectorAll(selector);
+    return getComputedStyle(samples[0]).backgroundColor === green &&
+      getComputedStyle(samples[1]).backgroundColor === neutral;
+  }
+
+  function displayStatus(node, test, success, failure) {
+    try {
+      var passed = Boolean(test());
+      node.textContent = passed ? success : failure;
+      node.className = passed ? 'pass' : 'fail';
+      return passed;
+    } catch (error) {
+      node.textContent = '无法检测';
+      return false;
+    }
+  }
+
+  var total = 0;
+  Object.keys(checks).forEach(function (id) {
+    var check = checks[id];
+    var card = document.getElementById(id);
+    var style = document.getElementById(id + '-css');
+    var stage = card.querySelector('.stage');
+    displayStatus(card.querySelector('[data-syntax]'), function () {
+      return typeof CSS !== 'undefined' && check.syntax(style.sheet.cssRules);
+    }, '支持', '未通过');
+    if (displayStatus(card.querySelector('[data-render]'), function () {
+      return check.render(stage);
+    }, '通过', '未通过')) total += 1;
+    var examples = {
+      cq: '<div class="cq cq-narrow"><div class="cq-parts"><i></i><i></i></div></div>\n<div class="cq cq-wide"><div class="cq-parts"><i></i><i></i></div></div>',
+      sg: '<div class="sg">\n  <span>列 1</span><span>列 2</span>\n  <div class="sg-row"><i></i><i></i></div>\n</div>',
+      has: '<label class="sample has-pick"><input type="checkbox" autocomplete="off" checked>已选样例</label>\n<label class="sample has-pick"><input type="checkbox" autocomplete="off">对照样例</label>',
+      nest: '<div class="nest"><span class="sample nest-target">匹配样例</span></div>\n<span class="sample nest-target">对照样例</span>'
+    };
+    card.querySelector('[data-repro]').textContent = examples[id] +
+      '\n<style>\n' + check.base + '\n' + style.textContent.trim() + '\n</style>';
+  });
+  document.getElementById('score').textContent = total;
+
+  var filters = document.querySelectorAll('[data-filter]');
+  var cards = document.querySelectorAll('[data-kind]');
+  Array.prototype.forEach.call(filters, function (button) {
+    button.addEventListener('click', function () {
+      var filter = button.getAttribute('data-filter');
+      Array.prototype.forEach.call(filters, function (control) {
+        control.setAttribute('aria-pressed', String(control === button));
+      });
+      Array.prototype.forEach.call(cards, function (card) {
+        card.hidden = filter !== 'all' && card.getAttribute('data-kind') !== filter;
+      });
+    });
+  });
+}());
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/mysql-index-leftmost-prefix/"><span class="ghub-tag">Tools</span><span>MySQL 联合索引最左前缀自检</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/url-percent-encoder/"><span class="ghub-tag">Tools</span><span>URL 百分号编码解码器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/json-schema-playground/"><span class="ghub-tag">Tools</span><span>JSON Schema 结构校验器</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>
