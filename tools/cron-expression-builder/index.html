@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>Crontab Expression Generator | Five-Field Linux Cron Builder</title>
+<meta name="description" content="Build, validate, and copy five-field Linux crontab expressions with an offline cron generator. Includes weekday, weekend, monthly, and daily presets and Vixie cron matching rules.">
+<style>
+:root{font-family:system-ui,sans-serif;color:#1d2040;background:#f5f4ef;line-height:1.55;--ink:#1d2040;--muted:#55586f;--accent:#4d3bc4;--line:#dedce7}
+*{box-sizing:border-box}
+body{margin:0}
+.wrap{width:min(1080px,calc(100% - 36px));margin:auto}
+header{background:#fff;border-bottom:1px solid var(--line)}
+header .wrap{min-height:64px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:750;letter-spacing:-.02em}
+.mark{display:grid;place-items:center;width:32px;height:32px;border-radius:9px;background:var(--accent);color:white;font-family:monospace;font-size:20px}
+a{color:#4535ae;text-underline-offset:3px}
+.hero{padding:54px 0 30px}
+h1,h2,p{margin:0}
+h1{font-size:clamp(2.2rem,5.4vw,4.4rem);letter-spacing:-.065em;line-height:1.04}
+.hero p{margin-top:14px;color:var(--muted);font-size:1.06rem;max-width:60ch}
+.builder,.reference{background:white;border:1px solid var(--line);border-radius:20px;overflow:hidden}
+.editor,.reference{padding:clamp(18px,4vw,32px)}
+h2{font-size:1.22rem;letter-spacing:-.025em}
+.presets{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0 26px}
+button{font:inherit;font-weight:650;cursor:pointer;border:1px solid #d9d5ee;border-radius:9px;padding:8px 13px;color:#392b9b;background:#f4f1ff}
+button:hover{background:#e9e3ff}
+button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #836bf4;outline-offset:3px}
+button:disabled{opacity:.55;cursor:default}
+.fields{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px;margin-top:12px}
+label{display:block;font-weight:700;font-size:.92rem}
+input{display:block;width:100%;min-width:0;border:1px solid #cbc8da;border-radius:9px;background:#faf9ff;color:var(--ink);padding:10px 11px;margin:5px 0;font:1rem ui-monospace,monospace}
+input[aria-invalid=true]{border-color:#a82245}
+.hint,.error{display:block;font-size:.79rem;color:var(--muted)}
+.error{color:#a82245}
+.result{background:#242047;color:#fff;padding:22px clamp(18px,4vw,32px)}
+.result label{color:#ddd6ff}
+.result-row{display:flex;align-items:center;gap:12px;margin-top:6px}
+.result input{background:#181531;color:#fff;border-color:#625a85;margin:0;font-size:1.15rem}
+.result button{flex:none;background:#ded5ff;color:#231656;border:0}
+#status{min-height:1.4em;margin-top:7px;color:#e0dafa;font-size:.83rem}
+.reference{margin:20px 0 34px}
+.syntax{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:12px 0 16px}
+.syntax div{background:#f5f3fb;border-radius:10px;padding:10px 12px;font-size:.87rem}
+.syntax code{display:block;color:#4231a0;font-size:1rem;font-weight:700}
+.reference p{color:var(--muted);font-size:.92rem;margin-top:8px}
+code{overflow-wrap:anywhere}
+@media(max-width:680px){.hero{padding-top:34px}.fields,.syntax{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:350px){.result-row{align-items:stretch;flex-direction:column}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/cron-expression-builder/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="Crontab Expression Generator | Five-Field Linux Cron Builder">
+<meta property="og:description" content="Build, validate, and copy five-field Linux crontab expressions with an offline cron generator. Includes weekday, weekend, monthly, and daily presets and Vixi…">
+<meta property="og:url" content="https://yyh12366.github.io/tools/cron-expression-builder/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="Crontab Expression Generator | Five-Field Linux Cron Builder">
+<meta name="twitter:description" content="Build, validate, and copy five-field Linux crontab expressions with an offline cron generator. Includes weekday, weekend, monthly, and daily presets and Vixi…">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<header><div class="wrap"><span class="brand"><span class="mark" aria-hidden="true">⌁</span> Cron Builder</span><a href="#syntax">Syntax guide</a></div></header>
+<main class="wrap">
+  <div class="hero">
+    <h1>Crontab Expression Generator</h1>
+    <p>Build a five-field Linux cron schedule, validate it as you type, and copy it into your crontab.</p>
+  </div>
+  <section class="builder" aria-labelledby="schedule">
+    <div class="editor">
+      <h2 id="schedule">Schedule templates</h2>
+      <div class="presets">
+        <button type="button" data-cron="0 9 * * 1-5">Weekdays · 09:00</button>
+        <button type="button" data-cron="0 10 * * 6,0">Weekends · 10:00</button>
+        <button type="button" data-cron="0 0 1 * *">Month start · 00:00</button>
+        <button type="button" data-cron="30 14 * * *">Daily · 14:30</button>
+      </div>
+      <h2>Schedule fields</h2>
+      <div class="fields">
+        <label>Minute<input id="minute" value="0" aria-describedby="minute-hint minute-error"><span class="hint" id="minute-hint">0–59 · Minute of the hour</span><span class="error" id="minute-error"></span></label>
+        <label>Hour<input id="hour" value="9" aria-describedby="hour-hint hour-error"><span class="hint" id="hour-hint">0–23 · 24-hour clock</span><span class="error" id="hour-error"></span></label>
+        <label>Day of month<input id="day" value="*" aria-describedby="day-hint day-error"><span class="hint" id="day-hint">1–31 · Calendar date</span><span class="error" id="day-error"></span></label>
+        <label>Month<input id="month" value="*" aria-describedby="month-hint month-error"><span class="hint" id="month-hint">1–12 · January is 1</span><span class="error" id="month-error"></span></label>
+        <label>Day of week<input id="weekday" value="1-5" aria-describedby="weekday-hint weekday-error"><span class="hint" id="weekday-hint">0–7 · Sunday is 0 or 7</span><span class="error" id="weekday-error"></span></label>
+      </div>
+    </div>
+    <div class="result">
+      <label for="expression">Crontab expression</label>
+      <div class="result-row"><input id="expression" readonly spellcheck="false"><button id="copy" type="button">Copy expression</button></div>
+      <p id="status" role="status"></p>
+      <noscript>Enable JavaScript to validate and copy expressions.</noscript>
+    </div>
+  </section>
+  <section class="reference" id="syntax" aria-labelledby="syntax-heading">
+    <h2 id="syntax-heading">Syntax guide</h2>
+    <div class="syntax">
+      <div><code>*</code>Every value</div>
+      <div><code>1,3,5</code>List of values</div>
+      <div><code>1-5</code>Inclusive range</div>
+      <div><code>*/15</code>Positive step</div>
+    </div>
+    <p>Steps work with wildcards and ranges, such as <code>10-50/10</code> in the minute field.</p>
+    <p><strong>Vixie cron day matching.</strong> If neither day field starts with <code>*</code>, either day field can match. Otherwise both must match. Minute, hour, and month must always match.</p>
+    <p><code>0 9 1 * 1</code> runs at 09:00 on the first of each month and every Monday.</p>
+  </section>
+</main>
+<script>
+'use strict';
+const fields = [
+  ['minute', 0, 59], ['hour', 0, 23], ['day', 1, 31],
+  ['month', 1, 12], ['weekday', 0, 7]
+].map(([id, min, max]) => ({
+  input: document.getElementById(id), error: document.getElementById(id + '-error'), min, max
+}));
+const expression = document.getElementById('expression');
+const copy = document.getElementById('copy');
+const status = document.getElementById('status');
+
+function validate(value, min, max) {
+  if (!value) return 'Enter a value or *.';
+  for (const item of value.split(',')) {
+    const match = /^(\*|\d+(?:-\d+)?)(?:\/(\d+))?$/.exec(item);
+    if (!match) return 'Use numbers, *, lists, ranges, or steps.';
+    const [, base, step] = match;
+    if (step !== undefined) {
+      if (Number(step) < 1 || Number(step) > 2147483647) return 'Use a step from 1 to 2147483647.';
+      if (base !== '*' && !base.includes('-')) return 'Apply steps to * or a range.';
+    }
+    if (base === '*') continue;
+    const [start, end = start] = base.split('-').map(Number);
+    if (start < min || start > max || end < min || end > max) return 'Use values from ' + min + ' to ' + max + '.';
+    if (start > end) return 'Put the smaller value first.';
+  }
+  return '';
+}
+
+function update() {
+  let valid = true;
+  const values = fields.map(({input, error, min, max}) => {
+    const value = input.value.trim();
+    const problem = validate(value, min, max);
+    error.textContent = problem;
+    input.setAttribute('aria-invalid', String(Boolean(problem)));
+    if (problem) valid = false;
+    return value;
+  });
+  expression.value = valid ? values.join(' ') : '';
+  copy.disabled = !valid;
+  if (!valid) {
+    status.textContent = 'Fix the highlighted fields to generate an expression.';
+  } else {
+    status.textContent = values[2].startsWith('*') || values[4].startsWith('*')
+      ? 'Day matching: both day fields must match.'
+      : 'Day matching: either day field can match.';
+  }
+}
+
+for (const {input} of fields) {
+  input.spellcheck = false;
+  input.autocomplete = 'off';
+  input.addEventListener('input', update);
+}
+for (const button of document.querySelectorAll('[data-cron]')) {
+  button.addEventListener('click', () => {
+    button.dataset.cron.split(' ').forEach((value, index) => {
+      fields[index].input.value = value;
+    });
+    update();
+  });
+}
+copy.addEventListener('click', async () => {
+  const value = expression.value;
+  if (!value) return;
+  try {
+    await navigator.clipboard.writeText(value);
+    if (expression.value === value) status.textContent = 'Expression copied.';
+  } catch {
+    if (expression.value !== value) return;
+    expression.focus();
+    expression.select();
+    let copied = false;
+    try {
+      copied = document.execCommand('copy');
+    } catch {}
+    status.textContent = copied ? 'Expression copied.' : 'Expression selected. Use your device’s Copy command.';
+  }
+});
+update();
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/rag-context-pack/"><span class="ghub-tag">Tools</span><span>RAG 检索结果装填模拟器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/ai-agent-team-cost-calculator/"><span class="ghub-tag">Tools</span><span>AI Agent 并行与单会话成本计算器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/semver-npm-range-matcher/"><span class="ghub-tag">Tools</span><span>SemVer 版本比较与 npm 依赖范围测试器</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>

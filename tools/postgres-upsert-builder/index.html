@@ -1,0 +1,288 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>PostgreSQL UPSERT Builder — Generate INSERT ON CONFLICT SQL</title>
+<meta name="description" content="Build and copy parameterized PostgreSQL INSERT ON CONFLICT SQL with composite conflict targets, DO NOTHING, EXCLUDED updates, and a positional parameter table. Works offline.">
+<style>
+:root{color-scheme:light;--ink:#17243b;--muted:#4d5e76;--blue:#234ec6;--paper:#f3f5fa;--line:#d7deea;--mono:ui-monospace,SFMono-Regular,Consolas,monospace}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
+.wrap{width:min(1160px,calc(100% - 48px));margin:auto}
+header{background:#12213e;color:white;border-bottom:5px solid #698bf8}
+.top{display:flex;align-items:center;gap:12px;padding:21px 0;border-bottom:1px solid #ffffff30;font:700 .78rem var(--mono);letter-spacing:.11em;text-transform:uppercase}
+.mark{display:grid;place-items:center;width:35px;height:29px;border-radius:6px;background:#a9bbff;color:#12213e;letter-spacing:0}
+.hero{padding:37px 0 42px}
+h1{font-size:clamp(2rem,5vw,3.9rem);letter-spacing:-.06em;line-height:1.06;margin:0 0 14px}
+.hero p{color:#d4dffa;margin:0;max-width:680px}
+main{padding:28px 0 40px}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.13fr);gap:20px;align-items:start}
+.panel{background:white;border:1px solid var(--line);border-radius:15px;overflow:hidden;box-shadow:0 7px 20px #12213e0a}
+.head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:16px 20px;border-bottom:1px solid var(--line)}
+h2,h3,p{margin:0}
+h2{font-size:1.13rem;letter-spacing:-.02em}
+h3{font-size:.95rem}
+form,.body{padding:20px}
+.fields{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+label{display:block;font-size:.85rem;font-weight:700}
+.optional{color:var(--muted);font-weight:400}
+input,textarea,select{display:block;width:100%;margin-top:5px;padding:9px 10px;border:1px solid #aebbd0;border-radius:7px;background:#f8faff;color:var(--ink);font: .875rem/1.5 var(--mono)}
+textarea{resize:vertical;min-height:82px}
+.field{margin-top:14px}
+.hint{font-size:.82rem;color:var(--muted);margin-top:7px}
+button{cursor:pointer;font:700 .8rem system-ui;border:1px solid #aebbd0;background:white;color:var(--blue);padding:8px 11px;border-radius:7px;min-height:36px}
+button.primary{background:var(--blue);border-color:var(--blue);color:white}
+button:disabled{opacity:.5;cursor:default}
+:focus-visible{outline:3px solid #5276e8;outline-offset:2px}
+pre{margin:0;padding:16px;background:#12213e;color:#ecf1ff;border-radius:9px;overflow:auto;font:.86rem/1.65 var(--mono);min-height:145px}
+.kw{color:#b3c4ff;font-weight:700}.param{color:#9ff0da}
+.table-wrap{overflow:auto}
+table{width:100%;border-collapse:collapse;font-size:.85rem}
+th,td{text-align:left;border-bottom:1px solid var(--line);padding:7px 9px;overflow-wrap:anywhere}
+th{color:var(--muted);font-size:.75rem}
+td{font-family:var(--mono)}
+.result-title{margin:16px 0 4px}
+.note{margin-top:16px;background:#eaf0ff;border-left:3px solid #6384ec;padding:10px 12px;border-radius:0 7px 7px 0;font-size:.82rem;color:#31456c}
+.status{font-size:.82rem;color:var(--muted);margin-top:8px}
+.status:empty{display:none}
+.error{color:#a32632}
+[hidden]{display:none!important}
+@media(max-width:780px){.grid{grid-template-columns:1fr}.wrap{width:calc(100% - 28px)}.hero{padding:28px 0 30px}}
+@media(max-width:370px){.fields{grid-template-columns:1fr}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/postgres-upsert-builder/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="PostgreSQL UPSERT Builder — Generate INSERT ON CONFLICT SQL">
+<meta property="og:description" content="Build and copy parameterized PostgreSQL INSERT ON CONFLICT SQL with composite conflict targets, DO NOTHING, EXCLUDED updates, and a positional parameter tabl…">
+<meta property="og:url" content="https://yyh12366.github.io/tools/postgres-upsert-builder/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="PostgreSQL UPSERT Builder — Generate INSERT ON CONFLICT SQL">
+<meta name="twitter:description" content="Build and copy parameterized PostgreSQL INSERT ON CONFLICT SQL with composite conflict targets, DO NOTHING, EXCLUDED updates, and a positional parameter tabl…">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <div class="top"><span class="mark" aria-hidden="true">SQL</span> PostgreSQL / Query tools</div>
+    <div class="hero">
+      <h1>PostgreSQL UPSERT Builder</h1>
+      <p>Generate parameterized <code>INSERT … ON CONFLICT</code> SQL and see exactly which value to bind to each placeholder.</p>
+    </div>
+  </div>
+</header>
+<main class="wrap grid">
+  <section class="panel" aria-labelledby="config">
+    <div class="head"><h2 id="config">Configure UPSERT</h2><button id="example" type="button">Load example</button></div>
+    <form id="builder">
+      <div class="fields">
+        <label>Schema <span class="optional">(optional)</span><input id="schema" spellcheck="false" autocomplete="off"></label>
+        <label>Table<input id="relation" spellcheck="false" autocomplete="off" value="inventory"></label>
+      </div>
+      <p id="identifier-hint" class="hint">Enter raw names as stored in PostgreSQL, preserving case. Use the Schema field for qualification. Enter one column per line.</p>
+      <div class="fields field">
+        <label>Insert columns<textarea id="insert" spellcheck="false" aria-describedby="identifier-hint">warehouse_id
+sku
+quantity</textarea></label>
+        <label>Conflict columns<textarea id="conflict" spellcheck="false" aria-describedby="identifier-hint">warehouse_id
+sku</textarea></label>
+      </div>
+      <label class="field">Conflict action<select id="action"><option value="update">DO UPDATE</option><option value="nothing">DO NOTHING</option></select></label>
+      <label class="field" id="updates-field">Update columns<textarea id="updates" spellcheck="false" aria-describedby="update-hint">quantity</textarea></label>
+      <p id="update-hint" class="hint">Update columns must also appear in Insert columns. Their values come from <code>EXCLUDED</code>.</p>
+    </form>
+  </section>
+  <section class="panel" aria-labelledby="output">
+    <div class="head"><h2 id="output">Generated SQL</h2><button class="primary" id="copy" type="button">Copy SQL</button></div>
+    <div class="body">
+      <pre tabindex="0" aria-label="Generated SQL"><code id="sql"></code></pre>
+      <p id="error" class="status error" role="alert"></p>
+      <p id="copy-status" class="status" role="status"></p>
+      <div id="parameters">
+        <h3 class="result-title" id="parameter-title">Parameter order</h3>
+        <div class="table-wrap"><table aria-labelledby="parameter-title"><thead><tr><th scope="col">Placeholder</th><th scope="col">Insert column</th></tr></thead><tbody id="bindings"></tbody></table></div>
+      </div>
+      <p class="note"><strong>Conflict target:</strong> The columns must match a usable unique index or non-deferrable unique constraint. A partial unique index that requires a predicate cannot be targeted here. With DO NOTHING, leave Conflict columns blank to omit the target.</p>
+    </div>
+  </section>
+</main>
+<script>
+"use strict";
+const byId = id => document.getElementById(id);
+const quote = name => '"' + name.replaceAll('"', '""') + '"';
+const columns = id => byId(id).value.split(/\r?\n/).filter(name => name.trim());
+const encoder = new TextEncoder();
+let generated = "";
+
+function checkName(name, label) {
+  if (name.includes("\0") || encoder.encode(name).length > 63) {
+    throw new Error(label + " contains a NUL character or exceeds 63 UTF-8 bytes.");
+  }
+}
+
+function checkColumns(names, label) {
+  const seen = new Set();
+  for (const name of names) {
+    checkName(name, label);
+    if (seen.has(name)) throw new Error(label + " contains a duplicate: " + quote(name) + ".");
+    seen.add(name);
+  }
+}
+
+function build() {
+  const table = byId("relation").value;
+  const schema = byId("schema").value;
+  const insert = columns("insert");
+  const conflict = columns("conflict");
+  const updating = byId("action").value === "update";
+  const updates = updating ? columns("updates") : [];
+  byId("updates-field").hidden = byId("update-hint").hidden = !updating;
+
+  if (!table.trim()) throw new Error("Enter a table name.");
+  checkName(table, "Table name");
+  checkName(schema, "Schema name");
+  if (!insert.length) throw new Error("Enter at least one insert column.");
+  if (updating && !conflict.length) throw new Error("DO UPDATE requires at least one conflict column.");
+  if (updating && !updates.length) throw new Error("Enter at least one update column.");
+  checkColumns(insert, "Insert columns");
+  checkColumns(conflict, "Conflict columns");
+  checkColumns(updates, "Update columns");
+  for (const name of updates) {
+    if (!insert.includes(name)) throw new Error("Update column " + quote(name) + " is missing from Insert columns.");
+  }
+
+  const relation = schema ? quote(schema) + "." + quote(table) : quote(table);
+  const alias = updating && table === "excluded" ? ' AS "target"' : "";
+  const placeholders = insert.map((_, index) => "$" + (index + 1));
+  const target = conflict.length ? " (" + conflict.map(quote).join(", ") + ")" : "";
+  const action = updating
+    ? "DO UPDATE SET\n  " + updates.map(name => quote(name) + " = EXCLUDED." + quote(name)).join(",\n  ")
+    : "DO NOTHING";
+  const query = "INSERT INTO " + relation + alias + " (" + insert.map(quote).join(", ") + ")\n"
+    + "VALUES (" + placeholders.join(", ") + ")\nON CONFLICT" + target + " " + action + ";";
+  return {query, insert, placeholders};
+}
+
+function render() {
+  const sql = byId("sql");
+  const bindings = byId("bindings");
+  const error = byId("error");
+  byId("copy-status").textContent = "";
+  error.textContent = "";
+  bindings.replaceChildren();
+  generated = "";
+  try {
+    const {query, insert, placeholders} = build();
+    generated = query;
+    const tokens = /"(?:""|[^"])*"|\$\d+|\b(?:INSERT INTO|VALUES|ON CONFLICT|DO UPDATE SET|DO NOTHING|EXCLUDED)\b/g;
+    sql.replaceChildren();
+    let end = 0;
+    for (const match of query.matchAll(tokens)) {
+      const token = match[0];
+      sql.append(query.slice(end, match.index));
+      const span = document.createElement("span");
+      span.className = token.startsWith("$") ? "param" : token.startsWith('"') ? "" : "kw";
+      span.textContent = token;
+      sql.append(span);
+      end = match.index + token.length;
+    }
+    sql.append(query.slice(end));
+    insert.forEach((name, index) => {
+      const row = bindings.insertRow();
+      row.insertCell().textContent = placeholders[index];
+      row.insertCell().textContent = quote(name);
+    });
+  } catch (problem) {
+    sql.textContent = "SQL will appear when the configuration is valid.";
+    error.textContent = problem.message;
+  }
+  byId("copy").disabled = byId("parameters").hidden = !generated;
+}
+
+function fallbackCopy(query) {
+  const field = document.createElement("textarea");
+  field.value = query;
+  field.readOnly = true;
+  field.style.cssText = "position:fixed;top:0;left:0;opacity:0";
+  document.body.append(field);
+  field.select();
+  try {
+    return document.execCommand("copy");
+  } finally {
+    field.remove();
+    byId("copy").focus();
+  }
+}
+
+byId("builder").addEventListener("input", render);
+byId("builder").addEventListener("submit", event => event.preventDefault());
+byId("example").addEventListener("click", () => {
+  byId("builder").reset();
+  render();
+});
+byId("copy").addEventListener("click", async () => {
+  const query = generated;
+  try {
+    if (!navigator.clipboard?.writeText) throw new Error("Clipboard API unavailable");
+    await navigator.clipboard.writeText(query);
+  } catch {
+    let copied = false;
+    try { copied = fallbackCopy(query); } catch {}
+    if (!copied) {
+      if (generated === query) {
+        const range = document.createRange();
+        range.selectNodeContents(byId("sql"));
+        const selection = window.getSelection();
+        selection.removeAllRanges();
+        selection.addRange(range);
+        byId("copy-status").textContent = "SQL selected. Use your browser’s Copy command.";
+      }
+      return;
+    }
+  }
+  if (generated === query) byId("copy-status").textContent = "SQL copied.";
+});
+render();
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/responsive-srcset-calculator/"><span class="ghub-tag">Tools</span><span>响应式图片 srcset 尺寸计算器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/title-length-preview/"><span class="ghub-tag">Tools</span><span>SEO标题长度检测器：字符计数与截断预览</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/c-struct-padding-calculator/"><span class="ghub-tag">Tools</span><span>C语言结构体大小计算器：对齐与填充</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>
