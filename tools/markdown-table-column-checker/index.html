@@ -1,0 +1,498 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="粘贴脱敏的 PDF 转 Markdown 表格，在本地即时检查列数、表头分隔行和疑似误拆的竖线，逐格修正并复制 Markdown。">
+<title>PDF 转 Markdown 表格错列自检工具</title>
+<style>
+:root{color-scheme:light;--ink:#20203a;--muted:#63647d;--line:#e4e3ef;--violet:#593bc2;--soft:#f0ebff;--paper:#fff;--warn:#8a4518;--warm:#fff4e6}
+*{box-sizing:border-box}body{margin:0;background:#f7f7fc;color:var(--ink);font:15px/1.6 system-ui,sans-serif}button,textarea,input{font:inherit}button{cursor:pointer}button:disabled{cursor:default;opacity:.45}button:focus-visible,textarea:focus-visible,input:focus-visible{outline:2px solid var(--violet);outline-offset:2px}
+.wrap{width:min(1140px,calc(100% - 48px));margin:auto}.top{background:#fff;border-bottom:1px solid var(--line)}.top .wrap{height:66px;display:flex;align-items:center;justify-content:space-between;gap:10px}.brand,.privacy{display:flex;align-items:center;gap:9px;font-weight:700}.mark{width:32px;height:32px;display:grid;place-items:center;border-radius:9px;background:var(--violet);color:white}.mark svg,.tool-icon svg,.privacy svg,.hint svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}.privacy{font-size:12px;color:#526259;background:#edf7ef;border:1px solid #daeade;border-radius:30px;padding:4px 10px}.privacy svg{width:13px;height:13px}
+main{padding-bottom:35px}.hero{padding:40px 0 29px;position:relative;overflow:hidden}.hero:after{content:"";position:absolute;z-index:-1;right:-35px;top:-90px;width:540px;height:310px;background:radial-gradient(ellipse,#e9dfff 0%,transparent 69%)}.eyebrow{color:var(--violet);font-size:12px;font-weight:800;letter-spacing:.13em;display:flex;align-items:center;gap:8px}.eyebrow:before{content:"";width:17px;height:2px;background:var(--violet)}h1{font-size:clamp(29px,4vw,48px);letter-spacing:-.045em;line-height:1.19;margin:8px 0 11px}h1 span{color:var(--violet)}p{margin:0}.hero p,.sub,.foot{color:var(--muted)}
+.samples{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:16px}.samples strong{font-size:13px;margin-right:5px}.btn{background:white;color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:6px 11px;font-size:13px;font-weight:650}.btn:hover:not(:disabled),.btn[aria-pressed=true]{color:var(--violet);background:var(--soft);border-color:#d9cff9}.primary,.primary:hover:not(:disabled){background:var(--violet);color:white;border-color:var(--violet)}.primary:hover:not(:disabled){filter:brightness(.92)}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:start}.card{background:white;border:1px solid var(--line);border-radius:15px;box-shadow:0 4px 16px #27204a08;min-width:0}.card-head{min-height:68px;padding:13px 16px;display:flex;align-items:center;justify-content:space-between;gap:9px;border-bottom:1px solid var(--line)}.heading{display:flex;align-items:center;gap:10px;min-width:0}.tool-icon{display:grid;place-items:center;flex:none;width:34px;height:34px;border-radius:9px;background:var(--soft);color:var(--violet)}h2{font-size:16px;margin:0;line-height:1.35}.sub{font-size:12px}.body{padding:14px 16px}.source{display:block;width:100%;min-height:256px;resize:vertical;border:1px solid var(--line);background:#faf9fe;border-radius:9px;padding:12px;color:var(--ink);font:13px/1.8 ui-monospace,monospace;tab-size:4}.meta{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px;margin-top:8px;font-size:12px;color:var(--muted)}.status{font-size:12px;font-weight:750;border-radius:20px;padding:4px 9px;background:var(--warm);color:var(--warn);white-space:nowrap}.status.ok{background:#edf7ef;color:#356048}.hint{display:flex;align-items:flex-start;gap:8px;background:#f4f0ff;color:#4f3a92;padding:9px 11px;border-radius:8px;font-size:12px;margin-bottom:10px}.hint svg{flex:none;margin-top:1px}.scroll{overflow:auto;border:1px solid var(--line);border-radius:8px}table{width:100%;border-collapse:collapse;font-size:13px;text-align:left}th,td{padding:7px 9px;border-bottom:1px solid var(--line);overflow-wrap:anywhere}thead th{background:#f7f5fc;font-weight:750}tbody tr:last-child>*{border-bottom:0}.line{color:var(--muted);width:48px;white-space:nowrap;font-variant-numeric:tabular-nums}.bad>*{background:#fff5ea}.extra{background:#ffe6cb;color:#73380c}.missing{color:var(--warn);background:#fff0df}.findings{list-style:none;margin:9px 0 0;padding:0;display:grid;gap:5px}.findings li{font-size:12px;line-height:1.45}.jump{color:var(--warn);background:var(--warm);border:0;border-radius:5px;padding:2px 6px;margin-right:5px;font:inherit;font-weight:750;white-space:nowrap}.table-group+.table-group{margin-top:15px}.table-label{font-size:12px;color:var(--muted);margin-bottom:5px}.editor{margin-top:16px}.actions,.editor-tools{display:flex;flex-wrap:wrap;gap:6px}.editor-tools{margin-bottom:9px}.editor .scroll{max-height:320px}.editor td{min-width:105px;padding:4px}.cell{width:100%;min-width:90px;border:1px solid transparent;color:inherit;background:#ffffffa8;border-radius:5px;padding:5px 7px;font-size:13px}.cell:hover{border-color:var(--line)}.cell.selected{border-color:var(--violet)}.empty{color:var(--muted);padding:16px 0}.foot{font-size:12px;margin-top:14px;text-align:center}.fallback{margin-top:10px}.fallback textarea{min-height:100px}.fallback label{display:block;margin-bottom:5px;font-size:13px}
+@media(max-width:760px){.wrap{width:calc(100% - 28px)}.grid{grid-template-columns:1fr}.hero{padding:26px 0 21px}.top .wrap{height:55px}.body,.card-head{padding-left:12px;padding-right:12px}.editor .card-head{flex-wrap:wrap}.source{min-height:220px}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/markdown-table-column-checker/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="PDF 转 Markdown 表格错列自检工具">
+<meta property="og:description" content="粘贴脱敏的 PDF 转 Markdown 表格，在本地即时检查列数、表头分隔行和疑似误拆的竖线，逐格修正并复制 Markdown。">
+<meta property="og:url" content="https://yyh12366.github.io/tools/markdown-table-column-checker/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="PDF 转 Markdown 表格错列自检工具">
+<meta name="twitter:description" content="粘贴脱敏的 PDF 转 Markdown 表格，在本地即时检查列数、表头分隔行和疑似误拆的竖线，逐格修正并复制 Markdown。">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<header class="top"><div class="wrap">
+<div class="brand"><span class="mark" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M9 9v11M15 9v11M3 14h18"/></svg></span>表格自检工具</div>
+<div class="privacy"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 4v3"/></svg>仅在本页处理</div>
+</div></header>
+<main class="wrap">
+<div class="hero"><div class="eyebrow">PDF 转 MARKDOWN</div><h1>Markdown 表格<span>错列自检</span></h1><p>粘贴脱敏后的 Markdown，定位转换时的错列，逐格修正后复制。</p></div>
+<nav class="samples" aria-label="内置示例"><strong>试用示例</strong><button class="btn" data-sample="page">跨页错列</button><button class="btn" data-sample="escape">转义竖线</button><button class="btn" data-sample="code">代码跨度</button></nav>
+<div class="grid">
+<section class="card" aria-labelledby="input-title">
+<div class="card-head"><div class="heading"><span class="tool-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m8 6-5 6 5 6m8-12 5 6-5 6m-3-14-2 16"/></svg></span><div><h2 id="input-title">Markdown 输入</h2><p class="sub">请先移除个人信息及敏感内容</p></div></div><button class="btn" id="clear">清空</button></div>
+<div class="body"><textarea class="source" id="source" aria-labelledby="input-title" spellcheck="false" autocomplete="off" autocapitalize="off" placeholder="在这里粘贴脱敏后的 Markdown 表格"></textarea><div class="meta"><span id="counts"></span><span>支持粘贴多张表格</span></div></div>
+</section>
+<section class="card" aria-labelledby="preview-title">
+<div class="card-head"><div class="heading"><span class="tool-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M2 12s4-6 10-6 10 6 10 6-4 6-10 6S2 12 2 12Z"/><circle cx="12" cy="12" r="2.5"/></svg></span><div><h2 id="preview-title">即时预览与诊断</h2><p class="sub">以表头列数为诊断基准</p></div></div><span class="status" id="status" role="status"></span></div>
+<div class="body"><div class="hint" id="hint"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-8h.01"/></svg><span></span></div><div id="preview"></div></div>
+</section>
+</div>
+<section class="card editor" aria-labelledby="editor-title">
+<div class="card-head"><div class="heading"><span class="tool-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m5 15-1 5 5-1L20 8l-4-4L5 15Zm8-8 4 4M4 20h16"/></svg></span><div><h2 id="editor-title">行列编辑</h2><p class="sub">点选单元格后可调整行列，编辑会同步到预览</p></div></div><div class="actions"><button class="btn primary" id="copy">复制 Markdown</button></div></div>
+<div class="body"><div class="editor-tools" id="tools"><button class="btn" id="fix">修复表头分隔行</button><button class="btn" id="merge">与右格合并</button><button class="btn" id="add-column">增列</button><button class="btn" id="remove-column">删所选列</button><button class="btn" id="add-row">增行</button><button class="btn" id="remove-row">删所选行</button></div><div id="editor"></div><div class="meta" id="feedback" role="status"></div><div class="fallback" id="fallback" hidden><label for="copy-text">已选中 Markdown，可手动复制</label><textarea class="source" id="copy-text" readonly></textarea></div></div>
+</section>
+<p class="foot">离线可用 · 本工具不上传或保存输入</p>
+</main>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const source = $('source');
+const samples = {
+  page: {
+    text: ['| 项目 | 规格 | 备注 |','| --- | :---: | --- |','| A01 | 标准 | 第 1 页末行 |','| A02 | 加强 | 第 2 页 | 续表 |','| A03 | 标准 |'].join('\n'),
+    hint: '跨页示例：点第 4 行定位多出的列，在编辑区选中「第 2 页」并与右格合并。第 5 行缺少备注，可在空格补填，或清空该格内容以保留空单元格。'
+  },
+  escape: {
+    text: ['| 项目 | 备注 |','| --- | --- |','| A01 | 左侧 \\| 右侧 |','| A02 | 左侧 | 右侧 |'].join('\n'),
+    hint: '第 3 行用 \\| 表示单元格里的竖线。第 4 行未转义，选中「左侧」并与右格合并可修正。'
+  },
+  code: {
+    text: ['| 项目 | 表达式 |','| --- | --- |','| A01 | `甲|乙` |','| A02 | `甲\\|乙` |'].join('\n'),
+    hint: '自检将配对反引号内的竖线视为单元格内容。复制时会转义裸竖线，以兼容 GitHub 风格的 Markdown 表格。'
+  }
+};
+let tables = [];
+let active = '';
+let selection = null;
+
+function slashEscapes(text, index) {
+  let count = 0;
+  while (index > 0 && text[--index] === '\\') count++;
+  return count % 2 === 1;
+}
+
+function scan(line) {
+  const pipes = [], codePipes = [];
+  const ticks = Array.from(line.matchAll(/`+/g));
+  let cursor = 0, codeEnd = -1;
+  for (let index = 0; index < line.length; index++) {
+    if (ticks[cursor]?.index === index) {
+      const tick = ticks[cursor++];
+      if (index >= codeEnd && !slashEscapes(line, index)) {
+        const end = ticks.slice(cursor).find(next => next[0].length === tick[0].length);
+        codeEnd = end ? end.index + end[0].length : -1;
+      }
+    }
+    if (line[index] !== '|' || slashEscapes(line, index)) continue;
+    (index < codeEnd ? codePipes : pipes).push(index);
+  }
+  return {pipes, codePipes};
+}
+
+function parseRow(line, index) {
+  const {pipes, codePipes} = scan(line);
+  if (!pipes.length) return null;
+  const first = line.search(/\S/), last = line.trimEnd().length - 1;
+  const leading = pipes[0] === first, trailing = pipes.at(-1) === last;
+  const cuts = pipes.slice(leading ? 1 : 0, trailing ? -1 : undefined);
+  let start = leading ? first + 1 : 0;
+  const stop = trailing ? last : line.length;
+  const cells = [];
+  for (const end of [...cuts, stop]) {
+    cells.push(line.slice(start, end).trim());
+    start = end + 1;
+  }
+  return {index, cells, cuts, codePipes, edge: leading || trailing};
+}
+
+const delimiter = /^:?-{3,}:?$/;
+function readTables(lines) {
+  const found = [];
+  let block = [], fence = null;
+  function flush() {
+    if (!block.length) return;
+    if (block.length >= 2 || block[0].edge) found.push({rows: block});
+    block = [];
+  }
+  lines.forEach((line, index) => {
+    const marker = line.match(/^ {0,3}(`{3,}|~{3,})(.*)$/);
+    if (fence) {
+      if (marker && marker[1][0] === fence[0] && marker[1].length >= fence.length && !marker[2].trim()) fence = null;
+      return;
+    }
+    if (marker) {
+      flush();
+      fence = marker[1];
+      return;
+    }
+    const row = parseRow(line, index);
+    if (row) block.push(row);
+    else flush();
+  });
+  flush();
+  return found;
+}
+
+function node(tag, content, className) {
+  const element = document.createElement(tag);
+  if (content !== undefined) element.textContent = content;
+  if (className) element.className = className;
+  return element;
+}
+
+function escapePipes(value) {
+  return value.replace(/\|/g, (pipe, index) => slashEscapes(value, index) ? pipe : '\\|');
+}
+
+function formatRow(cells) {
+  return '| ' + cells.map(escapePipes).join(' | ') + ' |';
+}
+
+function jump(row, column) {
+  const lines = source.value.split('\n');
+  const start = lines.slice(0, row.index).reduce((sum, line) => sum + line.length + 1, 0);
+  source.focus();
+  source.setSelectionRange(start + (column ?? 0), start + (column === undefined ? lines[row.index].length : column + 1));
+  const ratio = row.index / Math.max(1, lines.length - 1);
+  source.scrollTop = ratio * Math.max(0, source.scrollHeight - source.clientHeight);
+}
+
+function inspect(rows) {
+  const width = rows[0].cells.length;
+  const separator = rows[1];
+  const separatorValid = separator && separator.cells.length === width && separator.cells.every(cell => delimiter.test(cell));
+  const issues = [];
+  if (!separatorValid) {
+    issues.push([separator || rows[0], separator
+      ? '表头分隔行无效。每列应使用至少三个短横线，可在两端加冒号。'
+      : '缺少表头分隔行。']);
+  }
+  for (const [index, row] of rows.entries()) {
+    if (index && row.cells.length !== width) {
+      const surplus = row.cells.length > width;
+      issues.push([row, '应有 ' + width + ' 列，实际 ' + row.cells.length + ' 列。' +
+        (surplus && index !== 1 ? ' 以下竖线可能误拆单元格。' : ''),
+        surplus && index !== 1 ? row.cuts : []]);
+    }
+    if (row.codePipes.length) issues.push([row, '代码跨度内有裸竖线，复制时会将其转义。']);
+  }
+  return {width, separatorValid, issues};
+}
+
+function paintPreview() {
+  const preview = $('preview');
+  preview.replaceChildren();
+  let issueCount = 0;
+  for (const [index, {rows}] of tables.entries()) {
+    const {width, separatorValid, issues} = inspect(rows);
+    issueCount += issues.length;
+    const group = node('div', undefined, 'table-group');
+    if (tables.length > 1) group.append(node('div', '表格 ' + (index + 1), 'table-label'));
+    const scroll = node('div', undefined, 'scroll');
+    const table = node('table');
+    table.setAttribute('aria-label', '表格 ' + (index + 1) + ' 预览');
+    const head = node('thead'), body = node('tbody');
+    table.append(head, body);
+    const max = rows.reduce((max, row) => Math.max(max, row.cells.length), 0);
+    for (const [rowIndex, row] of rows.entries()) {
+      if (rowIndex === 1 && separatorValid) continue;
+      const tr = node('tr', undefined, issues.some(([target]) => target === row) ? 'bad' : '');
+      const line = node('th', rowIndex === 0 ? '行号 ' + (row.index + 1) : String(row.index + 1), 'line');
+      line.scope = rowIndex === 0 ? 'col' : 'row';
+      tr.append(line);
+      for (let column = 0; column < max; column++) {
+        const missing = column < width && column >= row.cells.length;
+        const extra = column >= width && column < row.cells.length;
+        const value = row.cells[column];
+        const cell = node(rowIndex === 0 ? 'th' : 'td',
+          missing ? '缺列' : value?.replace(/\\\|/g, '|'), missing ? 'missing' : extra ? 'extra' : '');
+        if (rowIndex === 0) cell.scope = 'col';
+        tr.append(cell);
+      }
+      (rowIndex === 0 ? head : body).append(tr);
+    }
+    scroll.append(table);
+    group.append(scroll);
+    if (issues.length) {
+      const list = node('ul', undefined, 'findings');
+      for (const [row, message, candidates = []] of issues) {
+        const item = node('li');
+        const button = node('button', '第 ' + (row.index + 1) + ' 行', 'jump');
+        button.onclick = () => jump(row);
+        item.append(button, message);
+        for (const column of candidates) {
+          const pipe = node('button', '| 字符 ' + (column + 1), 'jump');
+          pipe.setAttribute('aria-label', '定位第 ' + (row.index + 1) + ' 行第 ' + (column + 1) + ' 个字符的竖线');
+          pipe.onclick = () => jump(row, column);
+          item.append(' ', pipe);
+        }
+        list.append(item);
+      }
+      group.append(list);
+    }
+    preview.append(group);
+  }
+  if (!tables.length) preview.append(node('p', '粘贴带竖线的表格或选择上方示例。', 'empty'));
+  const status = $('status');
+  status.textContent = !tables.length ? '等待表格' : issueCount ? issueCount + ' 项待检查' : '检查通过';
+  status.classList.toggle('ok', tables.length > 0 && !issueCount);
+}
+
+function syncSource() {
+  const lines = source.value.split('\n');
+  for (const {rows} of tables) {
+    for (const row of rows) {
+      if (row.changed) {
+        lines[row.index] = formatRow(row.cells);
+        row.cuts = parseRow(lines[row.index], row.index).cuts;
+        row.codePipes = [];
+      }
+    }
+  }
+  source.value = lines.join('\n');
+  $('fallback').hidden = true;
+  $('copy-text').value = '';
+  $('feedback').textContent = '';
+  updateMeta();
+  paintPreview();
+}
+
+function updateMeta() {
+  $('counts').textContent = (source.value ? source.value.split('\n').length : 0) + ' 行 · ' + tables.length + ' 张表格';
+  $('copy').disabled = !source.value.trim();
+}
+
+function selectCell(table, row, column, cell) {
+  selection = {table, row, column};
+  $('editor').querySelector('.selected')?.classList.remove('selected');
+  cell.classList.add('selected');
+  updateControls();
+}
+
+function updateControls() {
+  const selected = selection?.table || tables[0];
+  const {row, column} = selection || {};
+  for (const id of ['fix', 'add-row', 'add-column']) $(id).disabled = !selected;
+  $('merge').disabled = !row || column + 1 >= row.cells.length;
+  $('remove-column').disabled = !row || selected.rows[0].cells.length <= 1;
+  $('remove-row').disabled = !row || selected.rows.indexOf(row) < 2;
+}
+
+function paintEditor() {
+  const editor = $('editor');
+  editor.replaceChildren();
+  updateControls();
+  if (!tables.length) editor.append(node('p', '识别到表格后即可编辑单元格。', 'empty'));
+  for (const [index, table] of tables.entries()) {
+    const {rows} = table;
+    const group = node('div', undefined, 'table-group');
+    group.append(node('div', '表格 ' + (index + 1) + ' · 从第 ' + (rows[0].index + 1) + ' 行开始', 'table-label'));
+    const scroll = node('div', undefined, 'scroll');
+    const grid = node('table');
+    grid.setAttribute('aria-label', '编辑表格 ' + (index + 1));
+    const head = node('thead'), body = node('tbody'), headings = node('tr');
+    const width = rows.reduce((max, row) => Math.max(max, row.cells.length), 0);
+    for (let column = -1; column < width; column++) {
+      const heading = node('th', column < 0 ? '行号' : '第 ' + (column + 1) + ' 列', column < 0 ? 'line' : '');
+      heading.scope = 'col';
+      headings.append(heading);
+    }
+    head.append(headings);
+    grid.append(head, body);
+    for (const row of rows) {
+      const tr = node('tr');
+      const line = node('th', String(row.index + 1), 'line');
+      line.scope = 'row';
+      tr.append(line);
+      for (let column = 0; column < width; column++) {
+        const td = node('td');
+        const input = node('input', undefined, 'cell');
+        input.type = 'text';
+        input.autocomplete = 'off';
+        input.spellcheck = false;
+        input.value = row.cells[column] ?? '';
+        input.placeholder = column >= row.cells.length ? '补填单元格' : '';
+        input.setAttribute('aria-label', '第 ' + (row.index + 1) + ' 行第 ' + (column + 1) + ' 列');
+        input.onfocus = () => selectCell(table, row, column, input);
+        input.onclick = input.onfocus;
+        input.oninput = () => {
+          while (row.cells.length <= column) row.cells.push('');
+          row.cells[column] = input.value;
+          row.changed = true;
+          input.placeholder = '';
+          syncSource();
+          updateControls();
+        };
+        td.append(input);
+        tr.append(td);
+      }
+      body.append(tr);
+    }
+    scroll.append(grid);
+    group.append(scroll);
+    editor.append(group);
+  }
+}
+
+function refresh() {
+  selection = null;
+  tables = readTables(source.value.split('\n'));
+  document.querySelectorAll('[data-sample]').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.sample === active)));
+  $('hint').lastElementChild.textContent = samples[active]?.hint || '点诊断里的行号回到原文。浅橙色标出待检查行，缺列和超出的单元格会单独着色。';
+  $('feedback').textContent = '';
+  $('fallback').hidden = true;
+  $('copy-text').value = '';
+  updateMeta();
+  paintPreview();
+  paintEditor();
+}
+
+function replaceRows(table, rows, message) {
+  const lines = source.value.split('\n');
+  lines.splice(table.rows[0].index, table.rows.length, ...rows.map(formatRow));
+  source.value = lines.join('\n');
+  refresh();
+  $('feedback').textContent = message;
+}
+
+$('fix').onclick = () => {
+  const table = selection?.table || tables[0];
+  const rows = table.rows.map(row => row.cells);
+  const existing = rows[1];
+  const separator = rows[0].map((_, index) => delimiter.test(existing?.[index] ?? '') ? existing[index] : '---');
+  // Preserve an ambiguous second row as data to avoid discarding content.
+  const replace = existing && existing.some(cell => /-/.test(cell)) && existing.every(cell => /^[:\-\s]*$/.test(cell));
+  rows.splice(1, replace ? 1 : 0, separator);
+  replaceRows(table, rows, '已修复表头分隔行。');
+};
+
+$('merge').onclick = () => {
+  const {table, row, column} = selection;
+  const rows = table.rows.map(item => item.cells.slice());
+  const cells = rows[table.rows.indexOf(row)];
+  cells.splice(column, 2, cells[column] + ' \\| ' + cells[column + 1]);
+  replaceRows(table, rows, '已合并相邻单元格。');
+};
+
+$('add-column').onclick = () => {
+  const table = selection?.table || tables[0];
+  const {width, separatorValid} = inspect(table.rows);
+  const rows = table.rows.map((row, index) => {
+    const cells = row.cells.slice();
+    while (cells.length < width) cells.push('');
+    cells.splice(width, 0, index === 1 && separatorValid ? '---' : '');
+    return cells;
+  });
+  replaceRows(table, rows, '已增加一列。');
+};
+
+$('remove-column').onclick = () => {
+  const {table, column} = selection;
+  const rows = table.rows.map(row => row.cells.filter((_, index) => index !== column));
+  replaceRows(table, rows.map(cells => cells.length ? cells : ['']), '已删除所选列。');
+};
+
+$('add-row').onclick = () => {
+  const table = selection?.table || tables[0];
+  const rows = table.rows.map(row => row.cells);
+  if (rows.length === 1) rows.push(rows[0].map(() => '---'));
+  rows.push(rows[0].map(() => ''));
+  replaceRows(table, rows, '已增加一行。');
+};
+
+$('remove-row').onclick = () => {
+  const {table, row} = selection;
+  replaceRows(table, table.rows.filter(item => item !== row).map(item => item.cells), '已删除所选行。');
+};
+
+$('copy').onclick = async () => {
+  const lines = source.value.split('\n');
+  for (const {rows} of tables) {
+    for (const row of rows) {
+      if (row.changed || row.codePipes.length) lines[row.index] = formatRow(row.cells);
+    }
+  }
+  const markdown = lines.join('\n');
+  try {
+    await navigator.clipboard.writeText(markdown);
+    $('fallback').hidden = true;
+    $('copy-text').value = '';
+    $('feedback').textContent = '已复制 Markdown。';
+  } catch {
+    $('fallback').hidden = false;
+    $('copy-text').value = markdown;
+    $('copy-text').focus();
+    $('copy-text').select();
+    $('feedback').textContent = '请手动复制选中的内容。';
+  }
+};
+
+source.addEventListener('input', () => {
+  active = '';
+  refresh();
+});
+$('clear').onclick = () => {
+  active = '';
+  source.value = '';
+  refresh();
+  source.focus();
+};
+for (const button of document.querySelectorAll('[data-sample]')) {
+  button.onclick = () => {
+    active = button.dataset.sample;
+    source.value = samples[active].text;
+    source.scrollTop = 0;
+    refresh();
+  };
+}
+active = 'page';
+source.value = samples[active].text;
+refresh();
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/tts-reading-time-estimator/"><span class="ghub-tag">Tools</span><span>中英配音时长与语速计算器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/git-revision-range-visualizer/"><span class="ghub-tag">Tools</span><span>Git 提交范围可视化工具</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/json-schema-form-previewer/"><span class="ghub-tag">Tools</span><span>JSON Schema 表单预览与必填校验工具</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>
