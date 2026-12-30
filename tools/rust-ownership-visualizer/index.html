@@ -1,0 +1,304 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="离线交互式 Rust 所有权与借用练习器。逐行观察 String 移动、Copy 赋值、不可变借用和可变借用，并比较编译错误与最小修复。">
+<title>Rust 所有权与借用练习器 · Rust Lab</title>
+<style>
+:root{color-scheme:light;--paper:#f8f6f0;--card:#fffdf8;--ink:#282721;--muted:#655e54;--line:#e5dfd3;--rust:#a23d25;--peach:#f8e5da;--green:#28614e;--mono:ui-monospace,SFMono-Regular,Consolas,monospace}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.55 system-ui,sans-serif}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:2px solid #b34e34;outline-offset:3px}
+.shell{width:min(1160px,calc(100% - 64px));margin:auto}
+header{border-bottom:1px solid var(--line)}
+.bar{height:62px;display:flex;align-items:center;justify-content:space-between}
+.brand{display:flex;align-items:center;gap:11px;font:700 15px var(--mono);letter-spacing:.03em}
+.mark{display:grid;place-items:center;width:32px;height:32px;border-radius:8px;background:var(--rust);color:white;font-size:18px}
+.offline{font-size:12px;color:var(--muted);display:flex;align-items:center;gap:8px}
+.offline::before{content:"";width:7px;height:7px;border-radius:50%;background:#48846a}
+.hero{display:flex;justify-content:space-between;align-items:center;padding:39px 0 31px;gap:20px}
+.eyebrow{font:700 12px var(--mono);letter-spacing:.15em;color:var(--rust);display:flex;align-items:center;gap:10px}
+.eyebrow::before{content:"";width:20px;height:1px;background:currentColor}
+h1{font-size:clamp(30px,4.1vw,52px);letter-spacing:-.055em;line-height:1.2;margin:11px 0}
+.hero p{margin:0;color:var(--muted)}
+.illustration{width:205px;height:107px;border:1px solid #ecded1;border-radius:16px;background:radial-gradient(#d9c4b5 1px,transparent 1px) 0 0/11px 11px;display:flex;align-items:center;justify-content:center;gap:10px;color:var(--rust);transform:rotate(-4deg);margin:0 14px}
+.illustration span{font:700 21px var(--mono);background:var(--card);border:1px solid #e7bdab;border-radius:8px;padding:10px 15px;box-shadow:3px 3px #edcabc}
+.tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:9px;margin-bottom:22px}
+.tab{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px;text-align:left;display:flex;align-items:center;gap:10px;font-weight:700}
+.tab[aria-pressed=true]{border-color:#cf907a;background:var(--peach);color:#812e1a}
+.tab span{font:12px var(--mono);color:var(--muted)}
+.workspace{display:grid;grid-template-columns:1.15fr 1fr;gap:17px;align-items:start}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden;min-width:0}
+.panel-head{min-height:62px;padding:13px 17px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+h2{font-size:16px;margin:0}
+.segment{display:flex;background:#f0ebe2;border-radius:8px;padding:3px;gap:2px}
+.segment button{border:0;background:transparent;border-radius:5px;font-size:12px;padding:4px 8px}
+.segment button[aria-pressed=true]{background:white;color:var(--rust);box-shadow:0 1px 3px #32211219;font-weight:700}
+.editor{background:#242421;color:#f5eee3;padding:13px 0 14px}
+.filename{color:#bbb2a4;font:12px var(--mono);padding:0 16px 10px;display:flex;gap:8px;align-items:center}
+.filename::before{content:"";width:7px;height:7px;border-radius:50%;background:#e68c6e}
+.line{display:flex;align-items:flex-start;gap:11px;width:100%;border:0;border-left:3px solid transparent;background:transparent;color:inherit;text-align:left;padding:6px 11px;font:13px/1.45 var(--mono)}
+.line:hover,.line[aria-current=step]{background:#40332e}
+.line[aria-current=step]{border-left-color:#f29170}
+.line:focus-visible{outline-offset:-3px}
+.num{flex:0 0 21px;text-align:center;color:#b9aea1;user-select:none}
+.line code{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit}
+.kw{color:#f5a48e}.str{color:#b9d899}.macro{color:#f0ce96}
+.controls{padding:12px 15px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.controls button{background:var(--card);border:1px solid var(--line);border-radius:7px;padding:6px 10px;font-size:13px}
+.controls button:disabled{opacity:.45;cursor:default}
+#count,.small{font:12px var(--mono);color:var(--muted)}
+.state-head{border-bottom:1px solid var(--line)}
+.state-body{padding:14px 17px}
+.graph{min-height:74px;display:flex;align-items:center;flex-wrap:wrap;gap:8px;padding:10px;background:#f6f2e9;border-radius:9px}
+.chip{font-size:12px;border:1px solid #d9d0c0;border-radius:7px;background:var(--card);padding:6px 8px;display:inline-flex;gap:6px;align-items:center}
+.chip b{font-family:var(--mono)}
+.owner{color:var(--rust);background:#fae8dd;border-color:#ecc3af}
+.borrow{color:#28584c;background:#e7f2ea;border-color:#b9d7c8}
+.inactive{color:var(--muted)}
+[hidden]{display:none!important}
+#explain{margin:11px 0 0;font-size:13px}
+.result{margin:0 17px 15px;border:1px solid #d3e2d5;background:#eff6ec;border-radius:9px;padding:10px 12px}
+.result.error{border-color:#edcbbc;background:#fcf0e9}
+.result h3{font-size:13px;color:var(--green);margin:0}
+.result.error h3{color:var(--rust)}
+.result p{font-size:12px;margin:4px 0 0}
+footer{margin:20px 0 0;padding:14px 0 22px;border-top:1px solid var(--line);color:var(--muted);font-size:12px}
+@media(max-width:780px){.workspace{grid-template-columns:1fr}.shell{width:calc(100% - 36px)}.hero{padding:28px 0 23px}.tabs{gap:7px}.tab{padding:10px;gap:6px;font-size:13px}.illustration{margin:0;width:145px}}
+@media(max-width:540px){.illustration{display:none}.tabs{grid-template-columns:repeat(2,1fr)}.hero p{font-size:14px}.panel-head{padding-inline:13px}.line{font-size:12px}.state-body{padding-inline:13px}.result{margin-inline:13px}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/rust-ownership-visualizer/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="Rust 所有权与借用练习器 · Rust Lab">
+<meta property="og:description" content="离线交互式 Rust 所有权与借用练习器。逐行观察 String 移动、Copy 赋值、不可变借用和可变借用，并比较编译错误与最小修复。">
+<meta property="og:url" content="https://yyh12366.github.io/tools/rust-ownership-visualizer/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="Rust 所有权与借用练习器 · Rust Lab">
+<meta name="twitter:description" content="离线交互式 Rust 所有权与借用练习器。逐行观察 String 移动、Copy 赋值、不可变借用和可变借用，并比较编译错误与最小修复。">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<header><div class="shell bar"><div class="brand"><span class="mark" aria-hidden="true">R</span>Rust Lab</div><div class="offline">离线练习</div></div></header>
+<main class="shell">
+<section class="hero"><div><div class="eyebrow" lang="en">OWNERSHIP LAB</div><h1>Rust 所有权与借用练习器</h1><p>点击代码行，观察值归谁所有、引用何时结束。</p></div><div class="illustration" aria-hidden="true"><span>s</span>⟶<span>&amp;s</span></div></section>
+<nav class="tabs" aria-label="练习示例" id="tabs"></nav>
+<div class="workspace">
+<section class="panel" aria-labelledby="code-title">
+<div class="panel-head"><h2 id="code-title">示例代码</h2><div class="segment" id="variants" role="group"></div></div>
+<div class="editor"><div class="filename">main.rs</div><div id="lines"></div></div>
+<div class="controls"><button id="prev" type="button">← 上一步</button><span id="count"></span><button id="next" type="button">下一步 →</button></div>
+</section>
+<section class="panel" aria-labelledby="state-title">
+<div class="panel-head state-head"><h2 id="state-title">所有权与借用</h2><span class="small" id="line-label"></span></div>
+<div class="state-body" aria-live="polite"><div class="graph" id="graph"></div><p id="explain"></p></div>
+<div class="result" id="result" aria-live="polite"><h3 id="verdict"></h3><p id="reason"></p><p id="fix"></p></div>
+</section>
+</div>
+<footer>状态按所选行结束时显示。遇到错误时保留冲突现场，编译结果来自内置示例。</footer>
+</main>
+<script>
+"use strict";
+const owner=(name,detail="持有 String")=>[name,detail,"owner"];
+const shared=(name,detail)=>[name,detail,"borrow"];
+const inactive=(name,detail)=>[name,detail,"inactive"];
+const row=(code,note,...nodes)=>({code,note,nodes});
+const start=row("fn main() {","进入作用域，局部变量尚未初始化。");
+const end=row("}","离开作用域，仍持有的 String 在此释放。");
+const string=row('    let s = String::from("rust");',"s 持有一个 String，负责在作用域结束时释放它。",owner("s"));
+const mutableString=row('    let mut s = String::from("rust");',"s 是可变绑定，并持有 String。",owner("s"));
+const sharedRead='    println!("{r}");';
+const borrowRow=row("    let r = &s;","r 从 s 借用 String。所有权仍由 s 持有。",owner("s"),shared("r","共享借用 s"));
+const scenarios=[
+{
+ title:"String 移动", setting:"赋值方式", options:["移动","克隆"], initial:2,
+ build(clone){
+ const nodes=clone?[owner("s","原 String"),owner("t","独立副本")]:[inactive("s","已移动"),owner("t")];
+ return {
+ rows:[start,string,
+ row(clone?"    let t = s.clone();":"    let t = s;",clone?"clone 创建独立的 String，s 和 t 各自持有自己的值。":"String 的所有权从 s 转给 t，s 随即失效。",...nodes),
+ row('    println!("{s}");',clone?"s 仍有效，可以读取原 String。":"此行尝试读取已移动的 s，编译器拒绝该访问。",...nodes),
+ row('    println!("{t}");',"此行读取 t 持有的 String。",...nodes),end],
+ failure:clone?null:3, error:"E0382 · 值移动后被借用", reason:clone?"s 与 t 都可读取，依次输出 rust、rust。":"println! 尝试借用已经移给 t 的 s。",
+ fix:"保留两个绑定时，将 let t = s; 改为 let t = s.clone();。"
+ };
+ }
+},
+{
+ title:"Copy 赋值", initial:2,
+ build(){
+ const both=[owner("x","i32 · 7"),owner("y","i32 · 7")];
+ return {rows:[start,row("    let x = 7_i32;","x 保存一个 i32 值。",owner("x","i32 · 7")),row("    let y = x;","i32 实现了 Copy。赋值后 x 与 y 分别保存自己的值。",...both),row('    println!("{x}, {y}");',"x 依然可用，两者都可以读取。",...both),row("}","离开作用域，两个局部绑定都结束。")],failure:null,reason:"x 和 y 都有效，输出 7, 7。"};
+ }
+},
+{
+ title:"不可变借用", setting:"共享引用最后一次使用",options:["写入前","写入后"],initial:3,
+ build(late){
+ const read=row(sharedRead,"这一行读取 r，随后共享借用结束。",owner("s"),inactive("r","借用已结束"));
+ const write=row("    s.push('!');",late?"r 在下一行仍会被读取，共享借用与此处的可变访问冲突。":"r 的共享借用已结束，s 可以追加字符。",owner("s"),late?shared("r","共享借用仍有效"):inactive("r","借用已结束"));
+ return {rows:[start,mutableString,borrowRow,...(late?[write,read]:[read,write]),row('    println!("{s}");',"此行读取更新后的 String。",owner("s")),end],failure:late?3:null,error:"E0502 · 共享借用期间尝试可变借用",reason:late?"push 需要可变借用，而后续 println! 仍需要共享引用 r。":"先读取 r，再修改 s，依次输出 rust、rust!。",fix:"把 println!(\"{r}\"); 移到 s.push('!'); 前面。"};
+ }
+},
+{
+ title:"可变借用", setting:"可变引用最后一次使用",options:["读取 s 前","读取 s 后"],initial:3,
+ build(late){
+ const write=row("    r.push('!');","通过 r 修改 String。这是 r 的最后一次使用，可变借用随后结束。",owner("s"),inactive("r","借用已结束"));
+ const read=row('    println!("{s}");',late?"下一行仍需通过 r 修改 String，因此此处不能共享借用 s。":"r 的可变借用已结束，可以直接读取 s。",owner("s"),late?shared("r","独占借用仍有效"):inactive("r","借用已结束"));
+ return {rows:[start,mutableString,row("    let r = &mut s;","r 独占借用 String，s 仍持有所有权。",owner("s"),shared("r","独占借用 s")),...(late?[read,write]:[write,read]),end],failure:late?3:null,error:"E0502 · 可变借用期间尝试共享借用",reason:late?"读取 s 需要共享借用，但 r 的独占借用持续到下一行。":"通过 r 修改后再读取 s，输出 rust!。",fix:"把 r.push('!'); 移到 println!(\"{s}\"); 前面。"};
+ }
+}
+];
+const byId=id=>document.getElementById(id);
+let lesson=0;
+let step=scenarios[0].initial;
+let example;
+const choices=scenarios.map(()=>0);
+function makeButton(label,action){
+ const button=document.createElement("button");
+ button.type="button";
+ button.textContent=label;
+ button.addEventListener("click",action);
+ return button;
+}
+function highlight(code,source){
+ const pattern=/("(?:[^"\\]|\\.)*"|'[^']*'|\b(?:fn|let|mut)\b|println!)/g;
+ let offset=0;
+ for(const match of source.matchAll(pattern)){
+  code.append(source.slice(offset,match.index));
+  const token=document.createElement("span");
+  token.className=match[0]==="println!"?"macro":/^["']/.test(match[0])?"str":"kw";
+  token.textContent=match[0];
+  code.append(token);
+  offset=match.index+match[0].length;
+ }
+ code.append(source.slice(offset));
+}
+const tabButtons=scenarios.map((scenario,index)=>{
+ const button=makeButton(scenario.title,()=>{
+  lesson=index;
+  step=scenario.initial;
+  renderExample();
+ });
+ button.className="tab";
+ const number=document.createElement("span");
+ number.textContent=String(index+1).padStart(2,"0");
+ number.setAttribute("aria-hidden","true");
+ button.prepend(number);
+ byId("tabs").append(button);
+ return button;
+});
+const variants=byId("variants"), lines=byId("lines"), prev=byId("prev"), next=byId("next");
+let lineButtons=[];
+function renderExample(){
+ const scenario=scenarios[lesson];
+ example=scenario.build(choices[lesson]===1);
+ tabButtons.forEach((button,index)=>button.setAttribute("aria-pressed",index===lesson));
+ variants.replaceChildren();
+ variants.hidden=!scenario.options;
+ if(scenario.options){
+  variants.setAttribute("aria-label",scenario.setting);
+  scenario.options.forEach((option,index)=>{
+   const button=makeButton(option,()=>{
+    choices[lesson]=index;
+    renderExample();
+    variants.children[index].focus();
+   });
+   button.setAttribute("aria-pressed",choices[lesson]===index);
+   variants.append(button);
+  });
+ }else{
+  variants.removeAttribute("aria-label");
+ }
+ lines.replaceChildren();
+ lineButtons=example.rows.map((item,index)=>{
+  const button=makeButton("",()=>selectStep(index));
+  button.className="line";
+  button.setAttribute("aria-label",`第 ${index+1} 行 ${item.code.trim()}`);
+  const number=document.createElement("span");
+  number.className="num";
+  number.textContent=index+1;
+  const code=document.createElement("code");
+  highlight(code,item.code);
+  button.append(number,code);
+  lines.append(button);
+  return button;
+ });
+ const failed=example.failure!==null;
+ byId("result").classList.toggle("error",failed);
+ byId("verdict").textContent=failed?`编译失败 · 第 ${example.failure+1} 行 · ${example.error}`:"编译通过";
+ byId("reason").textContent=example.reason;
+ byId("fix").textContent=failed?"最小修改："+example.fix:"";
+ byId("fix").hidden=!failed;
+ selectStep(step);
+}
+function selectStep(index){
+ step=index;
+ lineButtons.forEach((button,i)=>{
+  if(i===step)button.setAttribute("aria-current","step");
+  else button.removeAttribute("aria-current");
+ });
+ byId("count").textContent=`${step+1} / ${example.rows.length}`;
+ byId("line-label").textContent=`第 ${step+1} 行`;
+ prev.disabled=step===0;
+ next.disabled=step===example.rows.length-1;
+ const graph=byId("graph");
+ graph.replaceChildren();
+ const afterError=example.failure!==null&&step>example.failure;
+ const item=example.rows[afterError?example.failure:step];
+ for(const [name,detail,style] of item.nodes){
+  const chip=document.createElement("span");
+  chip.className="chip "+style;
+  const label=document.createElement("b");
+  label.textContent=name;
+  chip.append(label,detail);
+  graph.append(chip);
+ }
+ if(!item.nodes.length)graph.textContent="当前没有活跃绑定";
+ byId("explain").textContent=afterError?`第 ${example.failure+1} 行发生编译错误。此处保留冲突时的状态。`:item.note;
+}
+prev.addEventListener("click",()=>selectStep(step-1));
+next.addEventListener("click",()=>selectStep(step+1));
+renderExample();
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/css-easing-editor/"><span class="ghub-tag">Tools</span><span>CSS 贝塞尔缓动曲线编辑器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/sql-case-builder/"><span class="ghub-tag">Tools</span><span>SQL CASE 分段表达式生成器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/json-patch-preview/"><span class="ghub-tag">Tools</span><span>JSON Patch 应用结果预览器</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>
