@@ -1,0 +1,290 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="旧家电上门回收怕临时压价？按独立回收或以旧换新勾选估价、上门复核与交接清单，核对成交价、拆运费、缺失配件和交接凭证，离线生成并复制匿名交接总结。">
+<title>旧家电上门回收防压价清单｜估价、拆运费、临时改价与交接凭证</title>
+<style>
+:root{color-scheme:light;--paper:#f6f5ed;--ink:#172f24;--muted:#4d6054;--line:#d6ddd1;--green:#214c38;--lime:#e1efaa;--white:#fffefa}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.6 system-ui,"PingFang SC",sans-serif}
+main,footer{width:min(1120px,calc(100% - 44px));margin:auto}
+button,input,select,textarea{font:inherit}
+button,select,input[type=checkbox]{cursor:pointer}
+:focus-visible{outline:3px solid #658129;outline-offset:3px}
+.mast{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:22px 0;font-size:.84rem;font-weight:750}
+.mast b::before{content:"";display:inline-block;background:#7d9a32;width:10px;height:10px;border-radius:50%;margin-right:8px}
+.mast span{color:var(--muted)}
+.hero{background:var(--green);color:white;border-radius:26px;display:grid;grid-template-columns:1.6fr 1fr;min-height:300px;overflow:hidden}
+.hero-copy{padding:clamp(24px,5vw,56px);align-self:center}
+.hero small{color:var(--lime);font-weight:750;letter-spacing:.12em}
+h1{font-size:clamp(2.1rem,5vw,4rem);line-height:1.13;margin:12px 0 16px;letter-spacing:-.045em}
+.hero p{margin:0;color:#eef2e8}
+.art{display:grid;place-items:center;position:relative;overflow:hidden;background:repeating-radial-gradient(circle at 54% 53%,transparent 0 33px,#ffffff20 34px 35px,transparent 36px 57px);min-height:190px}
+.machine{width:128px;height:151px;background:var(--lime);border-radius:13px;position:relative;transform:rotate(-10deg);box-shadow:12px 13px 0 #122f23;border:3px solid #122f23}
+.machine::before{content:"••";display:block;border-bottom:3px solid #214c38;padding:0 13px;color:var(--green);letter-spacing:4px}
+.machine::after{content:"";position:absolute;left:22px;top:47px;width:71px;height:71px;border:6px solid #36604a;border-radius:50%;background:linear-gradient(155deg,#adc675 0 46%,#4b7355 47%)}
+.tag{position:absolute;top:56%;left:54%;background:#f8d493;color:#242e1d;border:2px solid #182e23;padding:4px 14px;border-radius:8px;transform:rotate(10deg);font-size:1.2rem;font-weight:850}
+.toolbar{margin:22px 0 16px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.tabs{display:flex;gap:4px;background:#e9ece1;border-radius:14px;padding:4px}
+button{border:0;border-radius:10px;font-weight:750;padding:9px 16px}
+.tabs button{background:transparent;color:var(--green)}
+.tabs button[aria-pressed=true],#copy{background:var(--green);color:white}
+#progress{font-weight:750;color:var(--muted)}
+.mode-note{margin:0 0 17px;color:var(--muted)}
+.stages{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.card,.panel{border:1px solid var(--line);background:var(--white);border-radius:18px;padding:20px}
+.card h2,.panel h2{margin:0 0 6px;font-size:1.35rem}
+.card h2 span{display:inline-grid;place-items:center;margin-right:8px;width:32px;height:32px;border-radius:9px;background:var(--lime);font-size:.8rem;vertical-align:2px}
+.card p,.panel p{color:var(--muted);margin:0 0 12px}
+.check{display:flex;gap:9px;align-items:flex-start;padding:10px 0;border-top:1px solid var(--line);cursor:pointer}
+.check input{width:18px;height:18px;flex:none;margin:4px 0;accent-color:var(--green)}
+.panel{margin-top:16px}
+.fields{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:14px 0}
+.fields label{display:grid;gap:5px;font-weight:650;align-content:start}
+input:not([type=checkbox]),select,textarea{min-width:0;width:100%;background:white;color:var(--ink);border:1px solid #a8b7aa;border-radius:9px;padding:8px}
+textarea{display:block;resize:vertical;margin-top:6px}
+.actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:12px}
+#status{color:var(--muted);font-size:.9rem}
+footer{padding:20px 0 28px;color:var(--muted);font-size:.85rem}
+@media(max-width:760px){.stages{grid-template-columns:1fr}.fields{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:490px){main,footer{width:calc(100% - 28px)}.hero{grid-template-columns:1fr}.art{min-height:172px}.mast{padding:15px 0}.card,.panel{padding:16px}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/guides/used-appliance-recycling/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="旧家电上门回收防压价清单｜估价、拆运费、临时改价与交接凭证">
+<meta property="og:description" content="旧家电上门回收怕临时压价？按独立回收或以旧换新勾选估价、上门复核与交接清单，核对成交价、拆运费、缺失配件和交接凭证，离线生成并复制匿名交接总结。">
+<meta property="og:url" content="https://yyh12366.github.io/guides/used-appliance-recycling/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="旧家电上门回收防压价清单｜估价、拆运费、临时改价与交接凭证">
+<meta name="twitter:description" content="旧家电上门回收怕临时压价？按独立回收或以旧换新勾选估价、上门复核与交接清单，核对成交价、拆运费、缺失配件和交接凭证，离线生成并复制匿名交接总结。">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<main>
+<header class="mast"><b>家庭回收指南</b><span>离线可用 · 无需登录</span></header>
+<section class="hero" aria-labelledby="title">
+<div class="hero-copy"><small>估价 → 上门复核 → 交接</small><h1 id="title">旧家电上门回收<br>防压价清单</h1><p>预约前问清报价和费用，上门后先确认实收或抵扣，再交机。</p></div>
+<div class="art" aria-hidden="true"><div class="machine"></div><span class="tag">¥</span></div>
+</section>
+<div class="toolbar">
+<div class="tabs" role="group" aria-label="回收情形">
+<button type="button" data-mode="independent" aria-pressed="true">独立回收</button>
+<button type="button" data-mode="trade" aria-pressed="false">以旧换新</button>
+</div>
+<output id="progress" aria-live="polite"></output>
+</div>
+<p id="mode-note" class="mode-note"></p>
+<section class="stages" aria-label="三阶段回收清单"></section>
+<section class="panel" aria-labelledby="summary-title">
+<h2 id="summary-title">匿名交接总结</h2>
+<p>金额可留空，填 0 表示已确认无此金额。只填金额和选项，刷新页面会清空内容。</p>
+<div class="fields">
+<label><span id="estimate-label">预估回收价（元）</span><input id="estimate" type="number" min="0" step="0.01" inputmode="decimal" placeholder="待确认"></label>
+<label><span id="deal-label">成交回收价（元）</span><input id="deal" type="number" min="0" step="0.01" inputmode="decimal" placeholder="待确认"></label>
+<label>另付拆运费（元）<input id="fee" type="number" min="0" step="0.01" inputmode="decimal" placeholder="待确认"></label>
+<label>临时改价处理<select id="decision">
+<option value="待确认">待确认</option><option>报价未变，按原约定交接</option><option>认可改价，确认金额后交接</option><option>暂缓交接，要求书面拆项复核</option><option>不接受改价，拒绝交机并保留凭证</option>
+</select></label>
+</div>
+<label for="summary">总结预览（可手动选中复制）</label>
+<textarea id="summary" rows="10" readonly spellcheck="false"></textarea>
+<div class="actions"><button type="button" id="copy">一键复制总结</button><span id="status" role="status"></span></div>
+</section>
+<noscript><p>请在浏览器中启用 JavaScript，以便勾选清单与生成总结。</p></noscript>
+</main>
+<footer>勾选和金额仅保留在当前页面。</footer>
+<script>
+const stages = [
+  ['估价', '预约前把报价条件写清楚。'],
+  ['上门复核', '拆机搬运前，逐项核对差异。'],
+  ['交接', '确认金额和凭证，再交出旧机。']
+];
+const modes = {
+  independent: {
+    name: '独立回收',
+    note: '适合单独处理旧机。重点核对上门成交价减去另付拆运费后的实收。',
+    estimate: '预估回收价',
+    deal: '成交回收价',
+    items: [
+      ['已核对品类、型号、能否开机，并说明外观和故障。',
+       '已说明遥控器、电源线、底座等配件是否缺失，并确认各项影响。',
+       '已留存预估回收价、有效期及可能扣价的条件。',
+       '已问清拆机、楼层搬运、运输是否收费，费用是否另付。'],
+      ['已对照预约记录核验机况、型号和实际配件。',
+       '已对照预估价核对成交价，并要求说明每项扣减及依据。',
+       '已确认拆运费用和承担方，避免同一费用被重复扣除。',
+       '若临时改价，已决定接受、要求书面复核或拒绝交机。'],
+      ['已确认成交价及另付拆运费，核对实际到账或收款安排。',
+       '已取得交接凭证，核对旧机及随附配件、费用和收款状态。',
+       '如未谈妥，已保留报价记录并确认取消条件，旧机暂不交出。']
+    ]
+  },
+  trade: {
+    name: '以旧换新',
+    note: '适合通过换新订单交旧机。把旧机回收抵扣、换新补贴和拆运费分开核对。',
+    estimate: '预估旧机抵扣',
+    deal: '成交旧机抵扣',
+    items: [
+      ['已核对活动允许的旧机品类、型号和机况。',
+       '已说明遥控器、电源线、底座等配件缺失情况，并询问资格或估价是否受影响。',
+       '已分别留存预估旧机抵扣、换新补贴和新机订单应付额。',
+       '已问清拆机、搬运、运输费由谁付，以及交旧和送新的时间。'],
+      ['已按活动条件复核旧机和配件，并核对预估与成交抵扣。',
+       '已要求逐项说明扣减，确认是否联动影响补贴或新机应付额。',
+       '已确认现场拆运费是否另付，并核对订单已含的费用。',
+       '若临时改价，已决定接受、要求书面复核或暂停交旧并核对订单影响。'],
+      ['已在订单或书面记录中确认最终抵扣、补贴及新机应付额。',
+       '已取得旧机交接凭证，核对旧机及配件、抵扣金额和入账状态。',
+       '如未谈妥，已保留记录并核对暂停交旧对配送、退款或补贴的影响。']
+    ]
+  }
+};
+
+const get = id => document.getElementById(id);
+const fields = ['estimate', 'deal', 'fee', 'decision'];
+const buttons = [...document.querySelectorAll('[data-mode]')];
+const stageList = document.querySelector('.stages');
+const summary = get('summary');
+const status = get('status');
+const states = {};
+for (const [key, mode] of Object.entries(modes)) {
+  states[key] = {
+    checked: mode.items.map(items => items.map(() => false)),
+    values: {estimate: '', deal: '', fee: '', decision: '待确认'}
+  };
+}
+let active = 'independent';
+
+function renderSummary() {
+  const mode = modes[active];
+  const state = states[active];
+  const {estimate, deal, fee, decision} = state.values;
+  const amount = value => value === '' ? '待确认' : `${value} 元`;
+  const netLabel = active === 'independent' ? '实收估算' : '旧机净抵扣（补贴另计）';
+  const difference = deal !== '' && fee !== ''
+    ? netLabel + '：' + ((Math.round(deal * 100) - Math.round(fee * 100)) / 100).toFixed(2) + ' 元'
+    : '';
+  const lines = [`旧家电回收交接核对｜${mode.name}`,
+    `${mode.estimate}：${amount(estimate)}`,
+    `${mode.deal}：${amount(deal)}`,
+    `另付拆运费：${amount(fee)}`,
+    difference,
+    `临时改价处理：${decision}`, '', '已核对事项：'];
+  let completed = 0;
+  let total = 0;
+  state.checked.forEach((checks, index) => {
+    const selected = mode.items[index].filter((item, itemIndex) => checks[itemIndex]);
+    completed += selected.length;
+    total += checks.length;
+    lines.push(`${stages[index][0]}：${selected.length ? '\n' + selected.map(item => '・' + item).join('\n') : '暂无勾选'}`);
+  });
+  if (!difference) lines.splice(4, 1);
+  summary.value = lines.join('\n');
+  get('progress').textContent = `已核对 ${completed} / ${total} 项`;
+  status.textContent = '';
+}
+
+function renderMode() {
+  const mode = modes[active];
+  const state = states[active];
+  buttons.forEach(button => button.setAttribute('aria-pressed', String(button.dataset.mode === active)));
+  get('mode-note').textContent = mode.note;
+  get('estimate-label').textContent = mode.estimate + '（元）';
+  get('deal-label').textContent = mode.deal + '（元）';
+  fields.forEach(field => { get(field).value = state.values[field]; });
+  stageList.replaceChildren();
+  stages.forEach(([title, description], index) => {
+    const card = document.createElement('article');
+    card.className = 'card';
+    const heading = document.createElement('h2');
+    const number = document.createElement('span');
+    number.textContent = String(index + 1).padStart(2, '0');
+    number.setAttribute('aria-hidden', 'true');
+    heading.append(number, title);
+    const lead = document.createElement('p');
+    lead.textContent = description;
+    card.append(heading, lead);
+    mode.items[index].forEach((item, itemIndex) => {
+      const label = document.createElement('label');
+      label.className = 'check';
+      const checkbox = document.createElement('input');
+      checkbox.type = 'checkbox';
+      checkbox.checked = state.checked[index][itemIndex];
+      checkbox.addEventListener('change', () => {
+        state.checked[index][itemIndex] = checkbox.checked;
+        renderSummary();
+      });
+      label.append(checkbox, item);
+      card.append(label);
+    });
+    stageList.append(card);
+  });
+  renderSummary();
+}
+buttons.forEach(button => button.addEventListener('click', () => {
+  if (active === button.dataset.mode) return;
+  active = button.dataset.mode;
+  renderMode();
+}));
+fields.forEach(field => get(field).addEventListener('input', event => {
+  const control = event.currentTarget;
+  states[active].values[field] = control.validity.valid ? control.value : '';
+  renderSummary();
+  if (!control.validity.valid) status.textContent = '金额请填非负数，最多保留两位小数。';
+}));
+get('copy').addEventListener('click', async () => {
+  try {
+    await navigator.clipboard.writeText(summary.value);
+    status.textContent = '已复制匿名交接总结。';
+  } catch {
+    summary.focus();
+    summary.select();
+    summary.setSelectionRange(0, summary.value.length);
+    status.textContent = '已选中总结，请按 Ctrl+C / ⌘C，或在手机上长按选择「复制」。';
+  }
+});
+renderMode();
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/guides/first-ski-trip-cost-checklist/"><span class="ghub-tag">Guides</span><span>第一次滑雪怎么选票？费用核对与避坑清单</span></a><a class="ghub-chip" href="https://yyh12366.github.io/guides/usb-c-desktop-charger-guide/"><span class="ghub-tag">Guides</span><span>USB-C桌面充电器选购：多口功率怎么分</span></a><a class="ghub-chip" href="https://yyh12366.github.io/guides/dental-quote-checklist/"><span class="ghub-tag">Guides</span><span>补牙报价与收费项目核对清单</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>

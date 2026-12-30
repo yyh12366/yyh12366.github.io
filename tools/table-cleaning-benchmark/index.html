@@ -1,0 +1,438 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI 表格清洗盲测评分台</title>
+<meta name="description" content="用合成样表离线盲测两版 AI 表格清洗结果，预先锁定去重、日期和金额规则，逐项核对并复制脱敏报告。">
+<style>
+:root{color-scheme:light;--ink:#172c24;--muted:#50645a;--line:#dce5dd;--green:#1c5541;--paper:#f5f7f2;--white:#fff;--rust:#87391e}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.55 system-ui,sans-serif}
+header{background:#14382c;color:#f5fbf5}
+.wrap{max-width:1200px;margin:auto;padding-inline:clamp(16px,4vw,54px)}
+.hero{padding-block:42px 45px;display:grid;grid-template-columns:minmax(0,1fr) 180px;gap:24px;align-items:end}
+.brand{font-size:13px;font-weight:750;letter-spacing:.12em;color:#b9d5c4;display:flex;align-items:center;gap:10px}
+.brand::before{content:"";width:15px;height:15px;border:1px solid #b9d5c4;background:linear-gradient(90deg,transparent 45%,#b9d5c4 45% 53%,transparent 53%),linear-gradient(transparent 45%,#b9d5c4 45% 53%,transparent 53%)}
+h1{font-size:clamp(28px,5.2vw,54px);line-height:1.13;letter-spacing:-.045em;margin:14px 0}
+.hero p{margin:0;color:#cfdfd4}
+.privacy{justify-self:end;border-left:1px solid #719082;padding-left:15px;font-size:13px;line-height:1.8;color:#d0e5d7}
+main.wrap{padding-block:28px 44px;display:grid;gap:18px}
+.card{background:var(--white);border:1px solid var(--line);border-radius:15px;padding:clamp(15px,2.4vw,26px);min-width:0}
+.section-head{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:14px}
+h2,h3,p{margin:0}
+h2{font-size:21px;letter-spacing:-.02em}
+h3{font-size:16px}
+small,.muted,.hint{color:var(--muted)}
+.hint{font-size:13px;margin-top:8px}
+.status{padding:4px 11px;border-radius:20px;background:#e8f1e9;color:#23533e;font-size:12px;font-weight:750}
+.fields{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+label{display:block;font-weight:650;font-size:13px}
+select,textarea,button{font:inherit}
+select,textarea{width:100%;background:#fafbf9;color:var(--ink);border:1px solid #cfdad1;border-radius:8px;padding:8px 10px}
+select{margin-top:4px}
+select:disabled{opacity:.72}
+:focus-visible{outline:3px solid #358268;outline-offset:2px}
+.keep{display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:8px 10px;margin:8px 0 14px}
+.scroll{overflow:auto;border:1px solid var(--line);border-radius:9px}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th,td{padding:8px 11px;text-align:left;white-space:nowrap}
+thead{background:#eaf0e9;color:#294838}
+tbody tr:nth-child(even){background:#f7f9f6}
+tbody tr+tr{border-top:1px solid #ecf0eb}
+.actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:14px}
+button{cursor:pointer;border:1px solid #c5d4c9;border-radius:8px;padding:8px 13px;color:var(--green);background:#f8fbf8;font-weight:700;font-size:13px}
+button:hover:not(:disabled){filter:brightness(.94)}
+button.primary{background:var(--green);border-color:var(--green);color:white}
+button:disabled{opacity:.55;cursor:default}
+.twocol{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}
+.panel{border:1px solid var(--line);border-radius:10px;padding:13px;min-width:0}
+textarea{min-height:112px;resize:vertical;margin-top:6px;font:13px/1.6 ui-monospace,monospace}
+.validation{font-size:13px;color:var(--rust);overflow-wrap:anywhere;margin-top:6px}
+.metric{font-weight:750;font-variant-numeric:tabular-nums}
+details{margin-top:10px;overflow-wrap:anywhere;font-size:13px}
+summary{cursor:pointer;color:var(--green);font-weight:700}
+ul{padding-left:20px;margin:6px 0}
+dialog{border:1px solid var(--line);border-radius:12px;width:min(90vw,580px);padding:20px}
+dialog::backdrop{background:#10251bbb}
+footer{padding-bottom:25px;color:var(--muted);font-size:12px}
+@media(max-width:700px){.fields{grid-template-columns:repeat(2,minmax(0,1fr))}.hero{grid-template-columns:1fr;padding-block:26px}.privacy{justify-self:start}.twocol{grid-template-columns:1fr}}
+@media(max-width:360px){.fields{grid-template-columns:1fr}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/table-cleaning-benchmark/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="AI 表格清洗盲测评分台">
+<meta property="og:description" content="用合成样表离线盲测两版 AI 表格清洗结果，预先锁定去重、日期和金额规则，逐项核对并复制脱敏报告。">
+<meta property="og:url" content="https://yyh12366.github.io/tools/table-cleaning-benchmark/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="AI 表格清洗盲测评分台">
+<meta name="twitter:description" content="用合成样表离线盲测两版 AI 表格清洗结果，预先锁定去重、日期和金额规则，逐项核对并复制脱敏报告。">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<header><div class="wrap hero"><div><div class="brand">表格质量实验室</div><h1>AI 表格清洗盲测评分台</h1><p>同一份原始数据，两版清洗结果，逐项对照。</p></div><div class="privacy">合成样表 · 本地计算<br>无需联网 · 不留历史</div></div></header>
+<main class="wrap">
+<section class="card" aria-labelledby="setup-title">
+<div class="section-head"><h2 id="setup-title">配置盲测</h2><span class="status" id="state">规则未锁定</span></div>
+<div class="fields">
+<label>合成样表<select id="sample"></select></label>
+<label>匿名行号<select id="prefix"><option value="R">R01、R02…</option><option value="X">X01、X02…</option></select></label>
+<label>目标日期格式<select id="format"><option value="dash">YYYY-MM-DD</option><option value="slash">YYYY/MM/DD</option><option value="compact">YYYYMMDD</option></select></label>
+<label>金额分组<select id="group"><option>类别</option><option>渠道</option></select></label>
+</div>
+<p class="hint">每个重复组只保留所选行。无重复的行全部保留。金额列使用数值，按分核对。</p>
+<div class="keep" id="keep"></div>
+<div class="scroll" tabindex="0" aria-label="原始样表，可横向滚动"><table id="preview"></table></div>
+<div class="actions"><button class="primary" id="lock">锁定规则与答案</button><button id="packet" disabled>复制盲测包</button><button id="reset" disabled>解锁并清空结果</button></div>
+</section>
+<section class="card" aria-labelledby="input-title">
+<div class="section-head"><h2 id="input-title">粘贴清洗结果</h2></div>
+<p class="hint">支持带表头的 TSV 或 CSV，列顺序不限。必填列为「行号、日期、金额」及所选分组列。粘贴明细即可，合计由评分台计算。</p>
+<div class="twocol" style="margin-top:12px">
+<div class="panel"><label for="a">版本 A</label><textarea id="a" disabled autocomplete="off" spellcheck="false" placeholder="锁定规则后粘贴带表头的明细"></textarea><p class="validation" id="checkA" aria-live="polite"></p></div>
+<div class="panel"><label for="b">版本 B</label><textarea id="b" disabled autocomplete="off" spellcheck="false" placeholder="锁定规则后粘贴带表头的明细"></textarea><p class="validation" id="checkB" aria-live="polite"></p></div>
+</div>
+</section>
+<section class="card" aria-labelledby="score-title">
+<div class="section-head"><h2 id="score-title">评分对照</h2><button id="report" disabled>复制脱敏报告</button></div>
+<div class="scroll" tabindex="0" aria-label="评分对照，可横向滚动"><table><thead><tr><th scope="col">评分项</th><th scope="col">A 通过 / 分母</th><th scope="col">B 通过 / 分母</th><th scope="col">通过数 A − B</th></tr></thead><tbody id="scores"></tbody></table></div>
+<p class="hint">分母来自锁定答案。每个正确保留的明细行分别核对日期和金额。分组合计同时核对分组成员和金额。</p>
+<div class="twocol" id="details"></div>
+</section>
+<p class="hint" id="notice" role="status"></p>
+</main>
+<footer class="wrap">请只粘贴合成或已脱敏的数据。关闭或刷新页面会清空本轮内容。</footer>
+<dialog id="copyDialog"><form method="dialog"><label for="copyText">复制以下内容</label><textarea id="copyText" readonly></textarea><button>关闭</button></form></dialog>
+<script>
+'use strict';
+const samples = [
+  {name:'零售对账', rows:[
+    ['D1','2026/1/5','2026-01-05','¥1,280.50',128050,'办公','线上'],
+    ['D1','2026年1月5日','2026-01-05','1280.50',128050,'办公','线上'],
+    ['','2026.01.08','2026-01-08','¥86',8600,'物流','线下'],
+    ['D2','2026/2/03','2026-02-03','(24.90)',-2490,'办公','线下'],
+    ['D2','2026-2-3','2026-02-03','-24.9',-2490,'办公','线下'],
+    ['','2026年2月9日','2026-02-09',' 230.00 ',23000,'物流','线上']
+  ]},
+  {name:'活动报销', rows:[
+    ['D1','2028年2月29日','2028-02-29','￥2,450',245000,'场地','预付'],
+    ['D1','2028/02/29','2028-02-29','2450.00',245000,'场地','预付'],
+    ['D1','2028.2.29','2028-02-29','2450',245000,'场地','预付'],
+    ['','2028-3-01','2028-03-01','¥0.10',10,'物料','实付'],
+    ['D2','2028/03/02','2028-03-02','0.20',20,'物料','实付'],
+    ['D2','2028年3月2日','2028-03-02','¥0.2',20,'物料','实付'],
+    ['','2028.3.04','2028-03-04','(120.00)',-12000,'场地','实付']
+  ]}
+];
+const byId = id => document.getElementById(id);
+const headers = ['行号','重复组','日期','金额','类别','渠道'];
+const metrics = ['重复组','日期单元格','逐笔金额','分组合计'];
+const controls = ['sample','prefix','format','group'].map(byId);
+let rows = [], groups = new Map(), locked = null, results = {};
+function node(tag, value) {
+  const element = document.createElement(tag);
+  if (value !== undefined) element.textContent = value;
+  return element;
+}
+function option(value, label = value) {
+  const element = node('option', label);
+  element.value = value;
+  return element;
+}
+samples.forEach((sample,index) => byId('sample').append(option(index,sample.name)));
+function rawCells(row) {
+  return [row.id,row.duplicate,row.rawDate,row.rawAmount,row.category,row.channel];
+}
+function renderSample() {
+  rows = samples[byId('sample').value].rows.map(([duplicate,rawDate,date,rawAmount,cents,category,channel],index) => ({
+    id:byId('prefix').value + String(index+1).padStart(2,'0'),
+    duplicate,rawDate,date,rawAmount,cents,category,channel
+  }));
+  groups = new Map();
+  for (const row of rows) {
+    if (!row.duplicate) continue;
+    if (!groups.has(row.duplicate)) groups.set(row.duplicate, []);
+    groups.get(row.duplicate).push(row.id);
+  }
+  const keep = byId('keep');
+  keep.replaceChildren();
+  for (const [group,ids] of groups) {
+    const label = node('label', '重复组 '+group+' 保留行');
+    const select = node('select');
+    select.dataset.group = group;
+    ids.forEach(id => select.append(option(id)));
+    label.append(select);
+    keep.append(label);
+  }
+  const head = node('thead'), body = node('tbody'), headRow = node('tr');
+  headers.forEach(header => {
+    const cell = node('th',header);
+    cell.scope = 'col';
+    headRow.append(cell);
+  });
+  head.append(headRow);
+  rows.forEach(row => {
+    const line = node('tr');
+    rawCells(row).forEach(value => line.append(node('td',value)));
+    body.append(line);
+  });
+  byId('preview').replaceChildren(head,body);
+}
+const datePatterns = {dash:'YYYY-MM-DD',slash:'YYYY/MM/DD',compact:'YYYYMMDD'};
+function formatDate(date, format) {
+  return date.replace(/-/g,{dash:'-',slash:'/',compact:''}[format]);
+}
+function lock() {
+  const choice = new Map([...byId('keep').querySelectorAll('select')].map(select => [select.dataset.group,select.value]));
+  const group = byId('group').value;
+  const format = byId('format').value;
+  const expected = rows.filter(row => !row.duplicate || choice.get(row.duplicate) === row.id).map(row => ({
+    id:row.id,date:formatDate(row.date,format),cents:row.cents,group:group === '类别' ? row.category : row.channel
+  }));
+  const totals = new Map();
+  for (const row of expected) {
+    const bucket = totals.get(row.group) || {ids:[],sum:0n};
+    bucket.ids.push(row.id);
+    bucket.sum += BigInt(row.cents);
+    totals.set(row.group,bucket);
+  }
+  locked = {choice,group,format,expected,totals,groups:new Map(groups),ids:new Set(rows.map(row => row.id)),
+    sample:samples[byId('sample').value].name,packet:[headers,...rows.map(rawCells)].map(row => row.join('\t')).join('\n')};
+  updateState();
+}
+function updateState() {
+  for (const control of [...controls,...byId('keep').querySelectorAll('select'),byId('lock')]) control.disabled = Boolean(locked);
+  for (const id of ['a','b','packet','reset']) byId(id).disabled = !locked;
+  byId('state').textContent = locked ? '规则与答案已锁定' : '规则未锁定';
+  refresh();
+}
+function parseTable(text) {
+  const normalized = text.replace(/^\uFEFF/,'').replace(/\r\n?/g,'\n').replace(/^\n+/,'');
+  const header = normalized.split('\n',1)[0];
+  const delimiter = header.includes('\t') ? '\t' : ',';
+  const table = [];
+  let row = [], field = '', quoted = false, closed = false;
+  for (let index=0; index<normalized.length; index++) {
+    const char = normalized[index];
+    if (quoted) {
+      if (char !== '"') field += char;
+      else if (normalized[index+1] === '"') {field += '"'; index++;}
+      else {quoted = false; closed = true;}
+    } else if (char === delimiter || char === '\n') {
+      row.push(field.trim());
+      field = '';
+      closed = false;
+      if (char === '\n') {table.push(row); row = [];}
+    } else if (closed && char === ' ') {
+      continue;
+    } else if (char === '"' && !field.trim() && !closed) {
+      field = '';
+      quoted = true;
+    } else if (char === '"' || closed) {
+      throw new Error('引号或分隔符位置有误。');
+    } else {
+      field += char;
+    }
+  }
+  if (quoted) throw new Error('有引号未闭合。');
+  table.push([...row,field.trim()]);
+  return table.filter(line => line.some(Boolean));
+}
+function centsOf(value) {
+  if (!/^[+-]?(?:\d{1,12}(?:\.\d{1,2})?|\.\d{1,2})$/.test(value)) return null;
+  const [whole,fraction=''] = value.replace(/^[+-]/,'').split('.');
+  const cents = BigInt(whole || '0')*100n+BigInt(fraction.padEnd(2,'0'));
+  return value.startsWith('-') ? -cents : cents;
+}
+function displayMoney(cents) {
+  const absolute = (cents < 0n ? -cents : cents).toString().padStart(3,'0');
+  return (cents < 0n ? '-' : '')+absolute.slice(0,-2)+'.'+absolute.slice(-2);
+}
+function validDate(value) {
+  const regex = {dash:/^(\d{4})-(\d{2})-(\d{2})$/,slash:/^(\d{4})\/(\d{2})\/(\d{2})$/,compact:/^(\d{4})(\d{2})(\d{2})$/}[locked.format];
+  const parts = regex.exec(value);
+  if (!parts) return false;
+  const [,year,month,day] = parts;
+  const date = new Date(year+'-'+month+'-'+day+'T00:00:00Z');
+  return !Number.isNaN(+date) && date.toISOString().slice(0,10) === year+'-'+month+'-'+day;
+}
+function assess(text) {
+  if (!text.trim()) return null;
+  let table;
+  try {table = parseTable(text);} catch (error) {return {error:error.message};}
+  const [header,...body] = table;
+  const required = ['行号','日期','金额',locked.group];
+  const missing = required.filter(name => !header?.includes(name));
+  if (missing.length) return {error:'缺少表头 '+missing.join('、')+'。'};
+  if (new Set(header).size !== header.length || header.some(name => !name)) return {error:'表头含重复列名或空列名。'};
+  const [idIndex,dateIndex,amountIndex,groupIndex] = required.map(name => header.indexOf(name));
+  const byRow = new Map(), observed = new Map(), issues = [], differences = metrics.map(() => []);
+  const passes = metrics.map(() => 0);
+  body.forEach((cells,index) => {
+    const id = cells[idIndex];
+    const known = locked.ids.has(id);
+    const label = known ? id : '第 '+(index+1)+' 条明细';
+    const group = cells[groupIndex];
+    const cents = centsOf(cells[amountIndex] || '');
+    const date = cells[dateIndex] || '';
+    const validWidth = cells.length === header.length;
+    if (!validWidth) issues.push(label+'：列数与表头不符');
+    if (!id) issues.push(label+'：缺失行号');
+    else if (!known) issues.push(label+'：未知行号');
+    if (!validDate(date)) issues.push(label+'：日期格式或日历日期异常');
+    if (cents === null) issues.push(label+'：金额须为最多两位小数的数值');
+    if (!locked.totals.has(group)) issues.push(label+'：缺失或未知分组值');
+    if (known) {
+      const entries = byRow.get(id) || [];
+      entries.push({date,cents,validWidth});
+      byRow.set(id,entries);
+    }
+    if (locked.totals.has(group)) {
+      const bucket = observed.get(group) || {ids:[],sum:0n,valid:true};
+      bucket.ids.push(known ? id : null);
+      bucket.sum += cents ?? 0n;
+      bucket.valid &&= validWidth && cents !== null;
+      observed.set(group,bucket);
+    }
+  });
+  for (const [id,entries] of byRow) {
+    if (entries.length > 1) issues.push(id+'：行号出现 '+entries.length+' 次');
+  }
+  for (const [group,ids] of locked.groups) {
+    const target = locked.choice.get(group);
+    const found = ids.flatMap(id => (byRow.get(id) || []).map(() => id));
+    if (found.length === 1 && found[0] === target) passes[0]++;
+    else differences[0].push(group+'：应仅保留 '+target+'，实见 '+(found.join('、') || '无'));
+  }
+  for (const row of locked.expected) {
+    const entries = byRow.get(row.id) || [];
+    if (!entries.length) issues.push(row.id+'：缺失应保留行号');
+    const single = entries.length === 1 && entries[0].validWidth;
+    if (single && entries[0].date === row.date) passes[1]++;
+    else differences[1].push(row.id+'：应为 '+row.date+'，'+(single && validDate(entries[0].date) ? '实见 '+entries[0].date : '缺失、重复或字段异常'));
+    if (single && entries[0].cents === BigInt(row.cents)) passes[2]++;
+    else differences[2].push(row.id+'：应为 '+displayMoney(BigInt(row.cents))+'，'+(single && entries[0].cents !== null ? '差额 '+displayMoney(entries[0].cents-BigInt(row.cents)) : '缺失、重复或字段异常'));
+  }
+  for (const [group,target] of locked.totals) {
+    const actual = observed.get(group);
+    const sameMembers = actual && actual.ids.length === target.ids.length && target.ids.every(id => actual.ids.includes(id));
+    if (actual?.valid && sameMembers && actual.sum === target.sum) passes[3]++;
+    else differences[3].push(group+'：应合计 '+displayMoney(target.sum)+'，'+(actual?.valid ? '差额 '+displayMoney(actual.sum-target.sum) : '缺失或字段异常')+(sameMembers ? '' : '，分组成员不符'));
+  }
+  return {issues,passes,differences};
+}
+function refresh() {
+  const scores = byId('scores'), details = byId('details');
+  scores.replaceChildren();
+  details.replaceChildren();
+  results = {};
+  for (const key of ['A','B']) {
+    const result = locked && assess(byId(key.toLowerCase()).value);
+    results[key] = result;
+    const issues = result?.issues || [];
+    byId('check'+key).textContent = result?.error || (result ? (issues.length ? '发现 '+issues.length+' 项异常，见下方明细。' : '行号及字段格式校验通过。') : '');
+    if (!result) continue;
+    const block = node('details');
+    const lines = result.error ? [result.error] : [...issues,...result.differences.flatMap((items,index) => items.map(item => metrics[index]+'｜'+item))];
+    block.append(node('summary','版本 '+key+' 明细（'+lines.length+'）'));
+    const list = node('ul');
+    (lines.length ? lines : ['各项均通过']).forEach(line => list.append(node('li',line)));
+    block.append(list);
+    details.append(block);
+  }
+  const denominator = locked && [locked.groups.size,locked.expected.length,locked.expected.length,locked.totals.size];
+  metrics.forEach((metric,index) => {
+    const row = node('tr'), label = node('th',metric);
+    label.scope = 'row';
+    row.append(label);
+    const a = results.A?.passes?.[index], b = results.B?.passes?.[index];
+    for (const value of [a,b]) {
+      const cell = node('td',denominator ? (value ?? '—')+' / '+denominator[index] : '—');
+      cell.className = 'metric';
+      row.append(cell);
+    }
+    row.append(node('td',a === undefined || b === undefined ? '—' : (a > b ? '+' : '')+String(a-b)));
+    scores.append(row);
+  });
+  byId('report').disabled = !results.A?.passes || !results.B?.passes;
+}
+function reportText() {
+  const counts = [locked.groups.size,locked.expected.length,locked.expected.length,locked.totals.size];
+  const lines = ['AI 表格清洗盲测｜脱敏报告','合成样表：'+locked.sample,'日期格式：'+datePatterns[locked.format]+'；金额分组：'+locked.group,'评分项\tA 通过/分母\tB 通过/分母\t通过数差（A−B）'];
+  metrics.forEach((label,index) => {
+    const a = results.A.passes[index], b = results.B.passes[index];
+    lines.push([label,a+'/'+counts[index],b+'/'+counts[index],a-b].join('\t'));
+  });
+  for (const key of ['A','B']) lines.push('版本 '+key+' 校验异常：'+results[key].issues.length+' 项');
+  return lines.join('\n');
+}
+async function copy(value,label) {
+  try {
+    if (!navigator.clipboard) throw new Error();
+    await navigator.clipboard.writeText(value);
+  } catch {
+    const field = byId('copyText'), dialog = byId('copyDialog');
+    field.value = value;
+    dialog.showModal();
+    field.select();
+    byId('notice').textContent = '请手动复制'+label+'。';
+    return;
+  }
+  byId('notice').textContent = '已复制'+label+'。';
+}
+byId('copyDialog').addEventListener('close',() => {byId('copyText').value = '';});
+byId('sample').addEventListener('change',renderSample);
+byId('prefix').addEventListener('change',renderSample);
+byId('lock').addEventListener('click',lock);
+byId('packet').addEventListener('click',() => copy(locked.packet,'盲测包'));
+byId('report').addEventListener('click',() => copy(reportText(),'脱敏报告'));
+byId('reset').addEventListener('click',() => {
+  locked = null;
+  byId('a').value = byId('b').value = byId('notice').textContent = '';
+  updateState();
+});
+for (const id of ['a','b']) byId(id).addEventListener('input',refresh);
+renderSample();
+updateState();
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/json-deep-diff/"><span class="ghub-tag">Tools</span><span>JSON 深度差异对比器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/sql-in-builder/"><span class="ghub-tag">Tools</span><span>SQL IN 参数列表生成器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/http-cookie-checker/"><span class="ghub-tag">Tools</span><span>HTTP Cookie 属性检查器</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>
