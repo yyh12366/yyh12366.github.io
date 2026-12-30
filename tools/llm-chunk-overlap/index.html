@@ -1,0 +1,304 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RAG Chunk Size and Overlap Calculator | Token Chunking</title>
+<meta name="description" content="Calculate RAG chunk count, final chunk length, duplicate tokens, and total indexing tokens from document length, chunk size, and overlap. Visualize fixed sliding-window boundaries and copy your settings.">
+<style>
+:root{color-scheme:light;--ink:#20213b;--muted:#585971;--line:#e1dfed;--accent:#4e3bcc;--paper:#fff;--wash:#f7f6fb;font-family:system-ui,sans-serif;color:var(--ink);background:var(--wash)}
+*{box-sizing:border-box}
+body{margin:0}
+.shell{max-width:1160px;margin:auto;padding:0 32px}
+header{border-bottom:1px solid var(--line);background:#fff}
+.brand{display:flex;align-items:center;gap:10px;min-height:65px;font-weight:750;font-size:.95rem}
+.mark{width:29px;height:29px;border-radius:8px;background:var(--accent);display:grid;place-items:center}
+.mark::before{content:"";width:12px;height:9px;border:1.5px solid white;border-radius:2px;box-shadow:3px 3px 0 -1px #bcb2ff}
+.hero{padding:52px 0 34px}
+h1,h2,p{margin:0}
+h1{font-size:clamp(2.25rem,5vw,3.8rem);line-height:1.02;letter-spacing:-.065em;max-width:820px}
+.hero p{margin-top:16px;color:var(--muted);line-height:1.6;max-width:650px}
+.workspace{display:grid;grid-template-columns:minmax(245px, .7fr) minmax(0, 1.8fr);gap:20px;align-items:start}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:18px;box-shadow:0 5px 20px #29204408}
+.settings,.results{padding:24px;min-width:0}
+h2{font-size:1.2rem;letter-spacing:-.025em}
+.field{margin-top:22px}
+label{display:block;font-size:.88rem;font-weight:700;margin-bottom:7px}
+.input-wrap{position:relative}
+input{width:100%;min-width:0;padding:11px 65px 11px 12px;border:1px solid #d6d2e6;border-radius:8px;background:#fdfcff;color:var(--ink);font:inherit;font-variant-numeric:tabular-nums}
+input[aria-invalid=true]{border-color:#ad2440}
+.unit{position:absolute;right:12px;top:50%;transform:translateY(-50%);color:var(--muted);font-size:.77rem;pointer-events:none}
+.hint,.status,.chart-note{color:var(--muted);font-size:.79rem;line-height:1.5}
+.hint{margin-top:6px}
+.stride{margin-top:23px;padding:12px;background:#f1edff;border-radius:8px;color:#3e2eaa;font-size:.84rem;font-weight:700}
+.error{margin-top:10px;color:#9a1733;font-size:.83rem}
+.error:empty,.status:empty{display:none}
+.barhead{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+button{background:var(--accent);color:white;border:0;border-radius:8px;padding:9px 13px;font:inherit;font-size:.8rem;font-weight:700;cursor:pointer}
+button:hover{background:#3c2aaa}
+button:disabled{opacity:.55;cursor:default}
+:focus-visible{outline:3px solid #7965f2;outline-offset:3px}
+.metrics{margin:18px 0 0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px}
+.metric{background:#f7f5ff;border:1px solid #eeebfa;border-radius:10px;padding:13px 10px}
+.metric dt{font-size:.75rem;color:var(--muted);font-weight:650}
+.metric dd{margin:7px 0 0;font-size:clamp(1.12rem,2.6vw,1.8rem);letter-spacing:-.045em;font-weight:770;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.diagram{border-top:1px solid var(--line);margin-top:23px;padding-top:19px}
+.legend{display:flex;gap:12px;flex-wrap:wrap;color:var(--muted);font-size:.73rem}
+.key{display:inline-flex;gap:5px;align-items:center}
+.chip{width:12px;height:10px;border-radius:2px;background:#a99afa}
+.shared{background:repeating-linear-gradient(135deg,#5542c9 0 3px,#7260e1 3px 6px)}
+.chart{margin-top:15px}
+.axis,.row{display:grid;grid-template-columns:4.1rem minmax(0,1fr);gap:8px;align-items:center}
+.axis{font-size:.7rem;color:var(--muted);margin-bottom:5px}
+.ticks{display:flex;justify-content:space-between;gap:8px}
+.row{margin-top:7px;font-size:.73rem;font-variant-numeric:tabular-nums}
+.row-label{overflow-wrap:anywhere}
+.track{position:relative;height:18px;border-radius:4px;background:repeating-linear-gradient(to right,#f2f0f8 0 calc(25% - 1px),#e4e0ef calc(25% - 1px) 25%)}
+.window{position:absolute;height:100%;background:#a99afa;border-radius:4px;overflow:hidden}
+.repeat{position:absolute;top:0;bottom:0}
+.chart-note,.status{margin-top:10px}
+.manual{width:100%;margin-top:8px;font:inherit;font-size:.8rem}
+footer{padding:22px 0 30px;color:var(--muted);font-size:.8rem;line-height:1.5}
+@media(max-width:760px){.workspace{grid-template-columns:1fr}.hero{padding-top:34px}}
+@media(max-width:480px){.shell{padding:0 15px}.settings,.results{padding:16px}.metrics{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/llm-chunk-overlap/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="RAG Chunk Size and Overlap Calculator | Token Chunking">
+<meta property="og:description" content="Calculate RAG chunk count, final chunk length, duplicate tokens, and total indexing tokens from document length, chunk size, and overlap. Visualize fixed sli…">
+<meta property="og:url" content="https://yyh12366.github.io/tools/llm-chunk-overlap/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="RAG Chunk Size and Overlap Calculator | Token Chunking">
+<meta name="twitter:description" content="Calculate RAG chunk count, final chunk length, duplicate tokens, and total indexing tokens from document length, chunk size, and overlap. Visualize fixed sli…">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<header><div class="shell brand"><span class="mark" aria-hidden="true"></span>RAG Tools</div></header>
+<main class="shell">
+<section class="hero">
+<h1>RAG Chunk Size and<br> Overlap Calculator</h1>
+<p>See where a fixed sliding window splits your document and how much token overlap adds to your indexing input.</p>
+</section>
+<div class="workspace">
+<section class="card settings" aria-labelledby="settings-title">
+<h2 id="settings-title">Chunk settings</h2>
+<div class="field"><label for="total">Document length</label><div class="input-wrap"><input id="total" inputmode="numeric" value="2200" aria-describedby="total-hint"><span class="unit">tokens</span></div><p class="hint" id="total-hint">Total tokens in the source document.</p></div>
+<div class="field"><label for="size">Chunk size</label><div class="input-wrap"><input id="size" inputmode="numeric" value="800" aria-describedby="size-hint"><span class="unit">tokens</span></div><p class="hint" id="size-hint">Maximum tokens in each chunk.</p></div>
+<div class="field"><label for="overlap">Overlap</label><div class="input-wrap"><input id="overlap" inputmode="numeric" value="160" aria-describedby="overlap-hint"><span class="unit">tokens</span></div><p class="hint" id="overlap-hint">Shared with the previous chunk. Use less than the chunk size.</p></div>
+<p class="stride" id="stride"></p>
+<p class="error" id="error" role="alert"></p>
+</section>
+<section class="card results" aria-labelledby="results-title">
+<div class="barhead"><h2 id="results-title">Indexing results</h2><button id="copy" type="button">Copy summary</button></div>
+<p class="status" id="status" role="status"></p>
+<textarea class="manual" id="manual" hidden readonly aria-label="Summary to copy manually"></textarea>
+<dl class="metrics" aria-live="polite">
+<div class="metric"><dt>Chunks</dt><dd id="chunks"></dd></div>
+<div class="metric"><dt>Last chunk tokens</dt><dd id="last"></dd></div>
+<div class="metric"><dt>Duplicate tokens</dt><dd id="duplicates"></dd></div>
+<div class="metric"><dt>Index input tokens</dt><dd id="indexed"></dd></div>
+</dl>
+<section class="diagram" aria-labelledby="diagram-title">
+<div class="barhead"><h2 id="diagram-title">Chunk intervals</h2><div class="legend"><span class="key"><span class="chip"></span>New tokens</span><span class="key"><span class="chip shared"></span>Overlap with previous chunk</span></div></div>
+<div class="chart" id="chart" role="list" aria-label="Chunk token ranges"></div>
+<p class="chart-note" id="chart-note"></p>
+</section>
+</section>
+</div>
+<footer>Token offsets are zero-based and end-exclusive. The window stops as soon as a chunk reaches the end of the document.</footer>
+</main>
+<script>
+"use strict";
+const get = (id) => document.getElementById(id);
+const fields = ["total", "size", "overlap"].map(get);
+const outputs = ["chunks", "last", "duplicates", "indexed"].map(get);
+const format = (value) => value.toLocaleString("en-US");
+let summary = "";
+let revision = 0;
+
+function calculate(total, size, overlap) {
+  const stride = size - overlap;
+  const remaining = total > size ? total - size : 0n;
+  const chunks = total === 0n ? 0n : 1n + (remaining + stride - 1n) / stride;
+  const last = chunks === 0n ? 0n : total - (chunks - 1n) * stride;
+  const duplicates = chunks === 0n ? 0n : (chunks - 1n) * overlap;
+  return {stride, chunks, last, duplicates, indexed: total + duplicates};
+}
+
+function element(tag, className, text) {
+  const node = document.createElement(tag);
+  node.className = className;
+  if (text !== undefined) node.textContent = text;
+  return node;
+}
+
+function draw(total, size, overlap, stride, chunks) {
+  const chart = get("chart");
+  const note = get("chart-note");
+  if (!chunks) {
+    note.textContent = "An empty document produces no chunks.";
+    return;
+  }
+  const axis = element("div", "axis");
+  const ticks = element("div", "ticks");
+  ticks.append(element("span", "", "0"), element("span", "", format(total) + " tokens"));
+  axis.append(element("span", "", "Chunk"), ticks);
+  axis.setAttribute("aria-hidden", "true");
+  chart.append(axis);
+  const percent = (part, whole) => (Number(part) / Number(whole) * 100) + "%";
+  for (let index = 0n; index < chunks; index++) {
+    if (chunks > 8n && index === 7n) {
+      const gap = element("div", "row");
+      gap.setAttribute("role", "listitem");
+      gap.append(element("span", "", "…"), element("span", "", format(chunks - 8n) + " intervening chunks"));
+      chart.append(gap);
+      index = chunks - 1n;
+    }
+    const start = index * stride;
+    const end = start + size < total ? start + size : total;
+    const row = element("div", "row");
+    row.setAttribute("role", "listitem");
+    const label = "Chunk " + format(index + 1n) + " [" + format(start) + ", " + format(end) + ")";
+    const shared = index > 0n && overlap > 0n;
+    const range = label + (shared ? ", overlap [" + format(start) + ", " + format(start + overlap) + ")" : "");
+    row.setAttribute("aria-label", range);
+    row.title = range;
+    const track = element("div", "track");
+    const windowBar = element("div", "window");
+    windowBar.style.left = percent(start, total);
+    windowBar.style.width = percent(end - start, total);
+    if (shared) {
+      const repeat = element("span", "repeat shared");
+      repeat.style.width = percent(overlap, end - start);
+      windowBar.append(repeat);
+    }
+    track.append(windowBar);
+    row.append(element("span", "row-label", format(index + 1n)), track);
+    chart.append(row);
+  }
+  note.textContent = "Last interval [" + format((chunks - 1n) * stride) + ", " + format(total) + ")";
+}
+
+function update() {
+  revision++;
+  summary = "";
+  get("copy").disabled = true;
+  get("status").textContent = "";
+  get("manual").hidden = true;
+  get("manual").value = "";
+  get("chart").replaceChildren();
+  get("chart-note").textContent = "";
+  fields.forEach((field) => field.removeAttribute("aria-invalid"));
+  const values = fields.map((field) => {
+    const value = field.value.trim();
+    return /^[0-9]{1,15}$/.test(value) ? BigInt(value) : null;
+  });
+  const [total, size, overlap] = values;
+  let invalid = values.indexOf(null);
+  let error = "";
+  if (invalid !== -1) {
+    const name = fields[invalid].labels[0].textContent;
+    error = name + " must be a whole number with up to 15 digits.";
+  } else if (size === 0n) {
+    invalid = 1;
+    error = "Chunk size must be at least 1 token.";
+  } else if (overlap >= size) {
+    invalid = 2;
+    error = "Overlap must be smaller than chunk size.";
+  }
+  get("error").textContent = error;
+  if (error) {
+    fields[invalid].setAttribute("aria-invalid", "true");
+    outputs.forEach((output) => { output.textContent = "—"; });
+    get("stride").textContent = "Window step · —";
+    get("chart-note").textContent = "Enter valid settings to see the intervals.";
+    return;
+  }
+  const result = calculate(total, size, overlap);
+  const {stride, chunks, last, duplicates, indexed} = result;
+  get("stride").textContent = "Window step · " + format(stride) + " tokens";
+  [chunks, last, duplicates, indexed].forEach((value, index) => {
+    outputs[index].textContent = format(value);
+  });
+  summary = [
+    "RAG chunking summary",
+    "Document length: " + format(total) + " tokens",
+    "Chunk size: " + format(size) + " tokens",
+    "Overlap: " + format(overlap) + " tokens",
+    "Window step: " + format(stride) + " tokens",
+    "Chunks: " + format(chunks),
+    "Last chunk: " + format(last) + " tokens",
+    "Duplicate tokens: " + format(duplicates),
+    "Index input: " + format(indexed) + " tokens"
+  ].join("\n");
+  get("copy").disabled = false;
+  draw(total, size, overlap, stride, chunks);
+}
+
+get("copy").addEventListener("click", async () => {
+  const value = summary;
+  const current = revision;
+  let copied = false;
+  try {
+    await navigator.clipboard.writeText(value);
+    copied = true;
+  } catch {
+    if (current !== revision) return;
+    const manual = get("manual");
+    manual.value = value;
+    manual.hidden = false;
+    manual.select();
+    try { copied = document.execCommand("copy"); } catch {}
+    if (copied) {
+      manual.hidden = true;
+      get("copy").focus();
+    }
+  }
+  if (current === revision) {
+    get("status").textContent = copied ? "Summary copied." : "Copy the selected summary using your device’s copy command.";
+  }
+});
+fields.forEach((field) => field.addEventListener("input", update));
+update();
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/local-llm-vram-calculator/"><span class="ghub-tag">Tools</span><span>本地大模型显存计算器：量化与上下文估算</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/mysql-explain-index-check/"><span class="ghub-tag">Tools</span><span>MySQL EXPLAIN 索引自检与慢查询练习台</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/reward-verifier-calculator/"><span class="ghub-tag">Tools</span><span>验证器误放与正奖励污染计算器</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>
