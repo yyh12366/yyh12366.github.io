@@ -1,0 +1,241 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RGB-D 深度相机带宽与录像容量计算器</title>
+<meta name="description" content="按彩色流与深度流规格、压缩比、相机数量和预留比例，离线估算 RGB-D 相机的原始吞吐、写入速率、录像容量与最长录制时间。">
+<style>
+:root{color-scheme:dark;--bg:#0c141a;--panel:#121e26;--line:#2a3d48;--text:#edf4f6;--muted:#a9bdc8;--mint:#9af2cd;--blue:#9acaff;font-family:system-ui,sans-serif}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(ellipse at 78% 0%,#17343a 0%,transparent 48%),var(--bg);color:var(--text);line-height:1.5}
+main{max-width:1240px;margin:auto;padding:48px 32px 28px}
+header{margin-bottom:34px}
+.kicker{color:var(--mint);font:700 .8rem ui-monospace,monospace;letter-spacing:.14em}
+h1{font-size:clamp(1.9rem,4.3vw,3.45rem);letter-spacing:-.045em;line-height:1.15;margin:12px 0}
+header p,.note,footer{color:var(--muted)}
+header p{margin:0}
+.layout{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:18px;align-items:start}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:22px;min-width:0}
+.bar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+h2{font-size:1.15rem;margin:0}
+button,select,input{font:inherit;color:inherit}
+button,select,input{border:1px solid var(--line);border-radius:8px;background:#0d181f}
+button,select{padding:7px 10px;cursor:pointer}
+button{color:var(--mint);border-color:#3c655f}
+button:hover{background:#223b3c}
+:focus-visible{outline:2px solid var(--mint);outline-offset:2px}
+.streams,.fields,.metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+fieldset{min-width:0;margin:0;padding:12px;border:1px solid var(--line);border-radius:12px}
+legend{padding:0 5px;font-weight:700;color:var(--mint)}
+.depth legend{color:var(--blue)}
+.record{margin-top:16px}
+.record legend{color:var(--text)}
+label,.label{display:block;color:var(--muted);font-size:.83rem}
+input{width:100%;min-width:0;margin-top:4px;padding:8px;font-variant-numeric:tabular-nums}
+input[aria-invalid=true]{border-color:#ffaaa0}
+.capacity{display:flex;gap:6px;align-items:end}
+.capacity label{min-width:0;flex:1}
+.capacity select{padding:8px}
+.note{font-size:.81rem;margin:14px 0 0}
+.result{border-color:#38635d}
+.total{padding:17px;background:linear-gradient(120deg,#1e3e3d,#182d35);border:1px solid #3b6860;border-radius:13px;margin-bottom:12px}
+output{display:block;font:700 clamp(1.35rem,3vw,2.15rem)/1.2 ui-monospace,monospace;letter-spacing:-.055em;margin:5px 0;overflow-wrap:anywhere}
+.total output{color:var(--mint);font-size:clamp(1.85rem,4.5vw,3rem)}
+.metric{border:1px solid var(--line);border-radius:12px;padding:12px;min-width:0}
+.metric output{font-size:clamp(1.15rem,2.25vw,1.6rem)}
+.unit{font-size:.76rem;color:var(--muted)}
+#error{color:#ffbcb4;margin:12px 0 0;font-size:.88rem}
+details{margin-top:18px}
+summary{cursor:pointer;color:var(--mint);font-weight:700}
+details p{color:var(--muted);margin-bottom:0}
+footer{font-size:.8rem;margin-top:20px}
+@media(max-width:820px){.layout{grid-template-columns:1fr}main{padding:30px 18px 22px}}
+@media(max-width:440px){.panel{padding:14px}.streams{grid-template-columns:1fr}.fields,.metrics{gap:8px}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/rgbd-camera-bandwidth-calculator/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="RGB-D 深度相机带宽与录像容量计算器">
+<meta property="og:description" content="按彩色流与深度流规格、压缩比、相机数量和预留比例，离线估算 RGB-D 相机的原始吞吐、写入速率、录像容量与最长录制时间。">
+<meta property="og:url" content="https://yyh12366.github.io/tools/rgbd-camera-bandwidth-calculator/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="RGB-D 深度相机带宽与录像容量计算器">
+<meta name="twitter:description" content="按彩色流与深度流规格、压缩比、相机数量和预留比例，离线估算 RGB-D 相机的原始吞吐、写入速率、录像容量与最长录制时间。">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<main>
+<header>
+<div class="kicker">RGB-D / 采集规划</div>
+<h1>深度相机带宽与录像容量计算器</h1>
+<p>按彩色流与深度流规格，估算持续写入速率和录制所需容量。</p>
+</header>
+<div class="layout">
+<section class="panel" aria-labelledby="settings">
+<div class="bar"><h2 id="settings">采集规格</h2><button type="reset" form="inputs">载入 30 Hz 示例</button></div>
+<form id="inputs" autocomplete="off">
+<div class="streams">
+<fieldset>
+<legend>彩色流</legend>
+<div class="fields">
+<label>宽度（px）<input id="cw" type="number" min="1" max="1000000" value="1280" required></label>
+<label>高度（px）<input id="ch" type="number" min="1" max="1000000" value="720" required></label>
+<label>位深（bit/像素）<input id="cb" type="number" min="1" max="1024" value="24" required></label>
+<label>帧率（Hz）<input id="cf" type="number" min="0" max="1000000" step="any" value="30" required></label>
+<label>压缩比（原始 ÷ 写入）<input id="cr" type="number" min="1" max="1000000" step="any" value="4" required></label>
+</div>
+</fieldset>
+<fieldset class="depth">
+<legend>深度流</legend>
+<div class="fields">
+<label>宽度（px）<input id="dw" type="number" min="1" max="1000000" value="640" required></label>
+<label>高度（px）<input id="dh" type="number" min="1" max="1000000" value="480" required></label>
+<label>位深（bit/像素）<input id="db" type="number" min="1" max="1024" value="16" required></label>
+<label>帧率（Hz）<input id="df" type="number" min="0" max="1000000" step="any" value="30" required></label>
+<label>压缩比（原始 ÷ 写入）<input id="dr" type="number" min="1" max="1000000" step="any" value="2" required></label>
+</div>
+</fieldset>
+</div>
+<fieldset class="record">
+<legend>录制与存储</legend>
+<div class="fields">
+<label>相机数量<input id="count" type="number" min="1" max="1000000" value="2" required></label>
+<label>录制时长（小时）<input id="hours" type="number" min="0" max="1000000" step="any" value="2" required></label>
+<label>额外预留（%）<input id="reserve" type="number" min="0" max="1000000" step="any" value="20" required></label>
+<div class="capacity">
+<label>给定容量<input id="budget" type="number" min="0" max="1000000000000" step="any" value="500" required></label>
+<select id="budget-unit" aria-label="给定容量单位">
+<option value="1000000000">GB</option><option value="1073741824">GiB</option>
+<option value="1000000000000">TB</option><option value="1099511627776">TiB</option>
+</select>
+</div>
+</div>
+</fieldset>
+<p class="note">压缩比 1 表示原样写入。帧率设为 0 可停用该路。</p>
+</form>
+</section>
+<section class="panel result" aria-labelledby="estimate">
+<div class="bar">
+<h2 id="estimate">实时估算</h2>
+<select id="display" aria-label="结果显示单位">
+<option value="mb">MB · MB/s</option><option value="mib">MiB · MiB/s</option><option value="mbps">Mbps · Mb</option>
+</select>
+</div>
+<div class="total"><span class="label">总容量 · 含预留</span><output id="storage">—</output><span class="unit" id="storage-unit">MB</span></div>
+<div class="metrics">
+<div class="metric"><span class="label">合计写入速率</span><output id="write">—</output><span class="unit" data-rate>MB/s</span></div>
+<div class="metric"><span class="label">最长录制时间 · 含预留</span><output id="limit">—</output><span class="unit" id="limit-unit">小时</span></div>
+<div class="metric"><span class="label">彩色流原始吞吐 · 单台</span><output id="color">—</output><span class="unit" data-rate>MB/s</span></div>
+<div class="metric"><span class="label">深度流原始吞吐 · 单台</span><output id="depth">—</output><span class="unit" data-rate>MB/s</span></div>
+</div>
+<p id="error" role="alert" hidden></p>
+<p class="note">写入速率已计入相机数量和两路压缩比；预留只用于容量和时长估算。</p>
+</section>
+</div>
+<details class="panel">
+<summary>计算口径与适用范围</summary>
+<p>单路原始吞吐（B/s）= 宽 × 高 × 每像素位数 × 帧率 ÷ 8。合计写入速率 = 两路各自除以压缩比后求和 × 相机数量。</p>
+<p>总容量 = 合计写入速率 × 录制秒数 ×（1 + 预留比例）。最长录制时间 = 给定容量 ÷ 含预留的每秒容量需求。</p>
+<p>RGB8 三通道通常输入 24 bit/像素，Z16 输入 16 bit/像素。估算基于紧凑像素和平均压缩比，行填充、协议开销、元数据和压缩波动可按实测另计。</p>
+<p>1 MB = 10⁶ B，1 MiB = 2²⁰ B，1 Mbps = 10⁶ bit/s。使用 Mbps 时，容量显示为 Mb（兆比特）。</p>
+</details>
+<footer>离线计算 · 仅处理规格数值</footer>
+</main>
+<script>
+'use strict';
+const byId = id => document.getElementById(id);
+const form = byId('inputs');
+const inputs = Array.from(form.querySelectorAll('input'));
+const display = byId('display');
+const error = byId('error');
+const units = {
+  mb: { divisor: 1e6, rate: 'MB/s', capacity: 'MB' },
+  mib: { divisor: 2 ** 20, rate: 'MiB/s', capacity: 'MiB' },
+  mbps: { divisor: 1e6 / 8, rate: 'Mbps', capacity: 'Mb' }
+};
+const formatter = new Intl.NumberFormat('zh-CN', {maximumFractionDigits: 3});
+function format(value) {
+  return value !== 0 && (value < 0.001 || value >= 1e12)
+    ? value.toExponential(3)
+    : formatter.format(value);
+}
+function raw(stream) {
+  return byId(stream + 'w').valueAsNumber * byId(stream + 'h').valueAsNumber
+    * byId(stream + 'b').valueAsNumber * byId(stream + 'f').valueAsNumber / 8;
+}
+function update() {
+  const unit = units[display.value];
+  document.querySelectorAll('[data-rate]').forEach(element => { element.textContent = unit.rate; });
+  byId('storage-unit').textContent = unit.capacity;
+  byId('limit-unit').textContent = '小时';
+  const invalid = inputs.filter(input => {
+    input.setAttribute('aria-invalid', String(!input.validity.valid));
+    return !input.validity.valid;
+  });
+  error.hidden = invalid.length === 0;
+  error.textContent = invalid.length ? '请补全或修正标出的数值。像素宽高、位深和相机数量须为正整数，压缩比至少为 1。' : '';
+  if (invalid.length) {
+    for (const id of ['color', 'depth', 'write', 'storage', 'limit']) byId(id).textContent = '—';
+    return;
+  }
+  const color = raw('c');
+  const depth = raw('d');
+  const write = (color / byId('cr').valueAsNumber + depth / byId('dr').valueAsNumber)
+    * byId('count').valueAsNumber;
+  const hourly = write * (1 + byId('reserve').valueAsNumber / 100) * 3600;
+  const budget = byId('budget').valueAsNumber * Number(byId('budget-unit').value);
+  byId('color').textContent = format(color / unit.divisor);
+  byId('depth').textContent = format(depth / unit.divisor);
+  byId('write').textContent = format(write / unit.divisor);
+  byId('storage').textContent = format(hourly * byId('hours').valueAsNumber / unit.divisor);
+  byId('limit').textContent = hourly > 0 ? format(budget / hourly) : '无数据写入';
+  if (hourly === 0) byId('limit-unit').textContent = '';
+}
+form.addEventListener('input', update);
+form.addEventListener('change', update);
+form.addEventListener('reset', () => { display.value = 'mb'; setTimeout(update, 0); });
+form.addEventListener('submit', event => event.preventDefault());
+display.addEventListener('change', update);
+update();
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/http-cache-timeline/"><span class="ghub-tag">Tools</span><span>HTTP 缓存新鲜度时间轴</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/hdr-playback-checker/"><span class="ghub-tag">Tools</span><span>4K HDR 播放兼容性自检：黑屏、偏灰与无声</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/sse-stream-playground/"><span class="ghub-tag">Tools</span><span>SSE 流式响应调试器：分包、空行与结束标记</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>
