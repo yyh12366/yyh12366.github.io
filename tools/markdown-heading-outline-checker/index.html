@@ -1,0 +1,387 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="在浏览器离线检查 Markdown 标题层级、同名标题和空标题，预览可折叠目录，定位原文行并复制纯文本目录。">
+<link rel="icon" href="data:,">
+<title>Markdown 标题层级检查与目录预览</title>
+<style>
+:root{color-scheme:light;--ink:#202b29;--muted:#50645c;--accent:#165947;--line:#d8e2db;--paper:#f5f7f2;--white:#fff;--issue:#824421;--issue-bg:#fff0e1}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.6 system-ui,-apple-system,"Segoe UI",sans-serif}
+button,textarea{font:inherit}
+button{cursor:pointer}
+button:focus-visible,summary:focus-visible,textarea:focus-visible{outline:3px solid #39876f;outline-offset:3px}
+header,main,footer{width:min(1200px,calc(100% - 64px));margin-inline:auto}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:22px 0;border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:10px;font-weight:750}
+.mark{display:grid;place-items:center;width:32px;height:32px;background:var(--accent);color:white;border-radius:8px;font:700 21px/1 ui-monospace,monospace}
+.privacy{color:var(--accent);font-size:13px}
+.privacy::before{content:"";display:inline-block;width:7px;height:7px;margin-right:7px;border-radius:50%;background:#39876f;vertical-align:1px}
+.hero{padding:clamp(30px,5vw,62px) 0 28px}
+h1,h2,p{margin:0}
+h1{font-size:clamp(29px,4.5vw,51px);line-height:1.2;letter-spacing:-.055em}
+.hero p{margin-top:13px;color:var(--muted)}
+.workspace{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:18px}
+.panel{display:flex;flex-direction:column;min-width:0;background:var(--white);border:1px solid var(--line);border-radius:16px;box-shadow:0 5px 18px #1e4e3410}
+.panel-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;padding:16px 18px;border-bottom:1px solid var(--line)}
+h2{font-size:17px}
+.actions{display:flex;flex-wrap:wrap;gap:7px}
+.action{border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:8px;padding:6px 10px;font-size:13px;font-weight:650}
+.action:hover{background:#eaf2eb}
+.primary{background:var(--accent);color:white;border-color:var(--accent)}
+.primary:hover{background:#114736}
+.action:disabled{opacity:.48;cursor:default}
+.editor{display:block;flex:1;width:100%;min-height:485px;padding:15px 17px;border:0;resize:vertical;background:#f9fbf8;color:#263c34;font:14px/24px ui-monospace,SFMono-Regular,Consolas,monospace;tab-size:4}
+.stats,.panel-foot{padding:9px 17px;color:var(--muted);font-size:13px;background:#f9fbf8}
+.stats{border-bottom:1px solid var(--line)}
+.panel-foot{border-top:1px solid var(--line);border-radius:0 0 16px 16px;min-height:40px}
+.tree{flex:1;min-height:0;max-height:450px;overflow:auto;padding:10px 12px 15px}
+.tree ul{list-style:none;margin:0;padding:0}
+.tree ul ul{margin-left:clamp(7px,1vw,15px);padding-left:5px;border-left:1px solid var(--line)}
+.tree summary{list-style:none;display:flex;align-items:center;gap:5px;border-radius:7px;cursor:pointer}
+.tree summary::-webkit-details-marker{display:none}
+.tree summary::before{content:"▸";width:13px;flex:none;text-align:center;color:var(--accent)}
+.tree details[open]>summary::before{content:"▾"}
+.leaf{padding-left:18px}
+.jump{display:flex;align-items:center;flex-wrap:wrap;gap:5px 7px;width:100%;min-width:0;min-height:39px;padding:5px 6px;border:0;border-radius:7px;background:transparent;color:var(--ink);text-align:left}
+.jump:hover,.jump[aria-current="true"]{background:#e8f2eb}
+.jump.flagged{box-shadow:inset 2px 0 #ce8a4e}
+.level,.line{font:11px/1.4 ui-monospace,monospace;white-space:nowrap}
+.level{border-radius:4px;padding:2px 5px;background:#e9f2ec;color:var(--accent)}
+.label{flex:1;min-width:35px;overflow-wrap:anywhere;font-weight:650}
+.line{color:var(--muted)}
+.flags{display:flex;flex-wrap:wrap;gap:4px}
+.flag{padding:1px 5px;border-radius:5px;background:var(--issue-bg);color:var(--issue);font-size:11px;white-space:nowrap}
+.empty{padding:21px 12px;color:var(--muted)}
+footer{padding:18px 0 30px;color:var(--muted);font-size:13px}
+@media(max-width:760px){header,main,footer{width:calc(100% - 28px)}.workspace{grid-template-columns:1fr}.editor{min-height:270px}.tree{min-height:120px;max-height:420px}.hero{padding-bottom:21px}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/markdown-heading-outline-checker/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="Markdown 标题层级检查与目录预览">
+<meta property="og:description" content="在浏览器离线检查 Markdown 标题层级、同名标题和空标题，预览可折叠目录，定位原文行并复制纯文本目录。">
+<meta property="og:url" content="https://yyh12366.github.io/tools/markdown-heading-outline-checker/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="Markdown 标题层级检查与目录预览">
+<meta name="twitter:description" content="在浏览器离线检查 Markdown 标题层级、同名标题和空标题，预览可折叠目录，定位原文行并复制纯文本目录。">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<header>
+  <div class="brand"><span class="mark" aria-hidden="true">#</span> Markdown 工具</div>
+  <div class="privacy">本地运行 · 支持离线</div>
+</header>
+<main>
+  <div class="hero">
+    <h1>Markdown 标题层级检查</h1>
+    <p>粘贴脱敏 Markdown，预览可折叠目录，检查跳级、同名和空标题。</p>
+  </div>
+  <div class="workspace">
+    <section class="panel" aria-labelledby="source-title">
+      <div class="panel-head">
+        <h2 id="source-title"><label for="source">Markdown 原文</label></h2>
+        <div class="actions">
+          <button type="button" class="action" id="sample">载入 PDF 转换样例</button>
+          <button type="button" class="action" id="clear">清空</button>
+        </div>
+      </div>
+      <textarea id="source" class="editor" wrap="off" spellcheck="false" autocomplete="off" autocapitalize="off" placeholder="在此粘贴脱敏后的 Markdown"></textarea>
+      <div class="panel-foot" id="cursor" role="status">点击目录标题可定位到原文行</div>
+    </section>
+    <section class="panel" aria-labelledby="outline-title">
+      <div class="panel-head">
+        <h2 id="outline-title">目录预览</h2>
+        <button type="button" class="action primary" id="copy">复制纯文本目录</button>
+      </div>
+      <div class="stats" id="stats"></div>
+      <div class="tree" id="tree"></div>
+      <div class="panel-foot" id="status" role="status">点击箭头展开或折叠小节</div>
+    </section>
+  </div>
+</main>
+<footer>输入仅在当前页面内存中处理，工具不会收集、保存或上传内容。</footer>
+<script>
+"use strict";
+
+const sampleText = [
+  "纸质资料数字化指南",
+  "==================",
+  "",
+  "以下内容为 PDF 转 Markdown 的合成样例。",
+  "",
+  "## 扫描前准备",
+  "检查页面顺序，移除空白夹页。",
+  "",
+  "#### 图像校正",
+  "修正倾斜、裁切边缘并保留页码。",
+  "",
+  "文字识别",
+  "--------",
+  "抽查段落断行与标点。",
+  "",
+  "### 常见问题",
+  "核对表格标题是否完整。",
+  "",
+  "### 常见问题",
+  "确认目录层级与原文一致。",
+  "",
+  "###",
+  "",
+  "~~~markdown",
+  "# 围栏内的标题示例",
+  "~~~",
+  "",
+  "## 交付检查",
+  "确认文件顺序与命名。"
+].join("\n");
+
+const source = document.getElementById("source");
+const tree = document.getElementById("tree");
+const stats = document.getElementById("stats");
+const status = document.getElementById("status");
+const cursor = document.getElementById("cursor");
+const copy = document.getElementById("copy");
+const foldHint = "点击箭头展开或折叠小节";
+const jumpHint = "点击目录标题可定位到原文行";
+let headings = [];
+
+function analyze(value) {
+  const lines = value.split("\n");
+  const result = [];
+  const names = new Map();
+  let offset = 0;
+  let fence = null;
+  let paragraph = [];
+
+  function add(level, title, start, end) {
+    const previous = result.at(-1)?.level ?? 0;
+    const heading = {level, title, ...start, end, skipped: level > previous + 1, duplicate: false, children: [], depth: 0};
+    result.push(heading);
+    if (title) {
+      const key = title.replace(/\s+/gu, " ").toLowerCase();
+      const first = names.get(key);
+      if (first) {
+        first.duplicate = true;
+        heading.duplicate = true;
+      } else {
+        names.set(key, heading);
+      }
+    }
+  }
+
+  for (const [index, line] of lines.entries()) {
+    const start = {line: index + 1, offset};
+    const end = offset + line.length;
+    offset = end + 1;
+
+    if (fence) {
+      const closing = /^ {0,3}(`{3,}|~{3,})[ \t]*$/.exec(line);
+      if (closing && closing[1][0] === fence[0] && closing[1].length >= fence.length) fence = null;
+      continue;
+    }
+
+    const opening = /^ {0,3}(`{3,}|~{3,})(.*)$/.exec(line);
+    if (opening && (opening[1][0] === "~" || !opening[2].includes("`"))) {
+      fence = opening[1];
+      paragraph = [];
+      continue;
+    }
+
+    const atx = /^ {0,3}(#{1,6})(?:([ \t].*)|$)/.exec(line);
+    if (atx) {
+      const title = (atx[2] ?? "").replace(/[ \t]+#+[ \t]*$/, "").trim();
+      add(atx[1].length, title, start, end);
+      paragraph = [];
+      continue;
+    }
+
+    const underline = /^ {0,3}(=+|-+)[ \t]*$/.exec(line);
+    if (underline && paragraph.length) {
+      add(underline[1][0] === "=" ? 1 : 2, paragraph.map(item => item.text).join(" "), paragraph[0], paragraph[0].end);
+      paragraph = [];
+      continue;
+    }
+
+    const block = /^(?: {4}| {0,3}\t| {0,3}(?:>|<|(?:[-+*]|\d{1,9}[.)])(?:[ \t]|$)|(?:\*[ \t]*){3,}$|(?:_[ \t]*){3,}$|(?:-[ \t]*){3,}$|\[[^\]]+\]:))/;
+    if (!line.trim() || block.test(line)) {
+      paragraph = [];
+    } else {
+      paragraph.push({...start, end, text: line.trim()});
+    }
+  }
+  return result;
+}
+
+function buildTree(items) {
+  const roots = [];
+  const parents = [];
+  for (const item of items) {
+    while (parents.length && parents.at(-1).level >= item.level) parents.pop();
+    item.depth = parents.length;
+    (parents.at(-1)?.children ?? roots).push(item);
+    parents.push(item);
+  }
+  return roots;
+}
+
+function element(tag, className, content) {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (content !== undefined) node.textContent = content;
+  return node;
+}
+
+function jumpTo(item, button) {
+  tree.querySelector('[aria-current="true"]')?.removeAttribute("aria-current");
+  button.setAttribute("aria-current", "true");
+  source.focus();
+  source.setSelectionRange(item.offset, item.end);
+  source.scrollTop = (item.line - 1) * parseFloat(getComputedStyle(source).lineHeight) - source.clientHeight / 3;
+  source.scrollLeft = 0;
+  cursor.textContent = "已定位到第 " + item.line + " 行";
+}
+
+function renderList(items) {
+  const list = element("ul");
+  for (const item of items) {
+    const entry = element("li");
+    const issues = [
+      item.skipped && "跳级",
+      item.duplicate && "同名",
+      !item.title && "空标题"
+    ].filter(Boolean);
+    const button = element("button", "jump" + (issues.length ? " flagged" : ""));
+    button.type = "button";
+    button.append(element("span", "level", "H" + item.level), element("span", "label", item.title || "（空标题）"));
+    if (issues.length) {
+      const flags = element("span", "flags");
+      for (const issue of issues) flags.append(element("span", "flag", issue));
+      button.append(flags);
+    }
+    const line = element("span", "line", "第 " + item.line + " 行");
+    button.append(line);
+    button.addEventListener("click", () => jumpTo(item, button));
+
+    if (item.children.length) {
+      const details = element("details");
+      details.open = true;
+      const summary = element("summary");
+      summary.append(button);
+      details.append(summary, renderList(item.children));
+      entry.append(details);
+    } else {
+      entry.className = "leaf";
+      entry.append(button);
+    }
+    list.append(entry);
+  }
+  return list;
+}
+
+function update() {
+  headings = analyze(source.value);
+  const skipped = headings.filter(item => item.skipped).length;
+  const duplicate = headings.filter(item => item.duplicate).length;
+  const empty = headings.filter(item => !item.title).length;
+  stats.textContent = `${headings.length} 个标题 · ${skipped} 处跳级 · ${duplicate} 个同名 · ${empty} 个空标题`;
+  tree.replaceChildren(headings.length ? renderList(buildTree(headings)) : element("p", "empty", source.value.trim() ? "未识别到标题。请检查标题语法。" : "粘贴 Markdown 后，目录将在此显示。"));
+  copy.disabled = headings.length === 0;
+  status.textContent = foldHint;
+  cursor.textContent = jumpHint;
+}
+
+function loadSample() {
+  source.value = sampleText;
+  source.scrollTop = 0;
+  update();
+}
+
+source.addEventListener("input", update);
+document.getElementById("sample").addEventListener("click", loadSample);
+document.getElementById("clear").addEventListener("click", () => {
+  source.value = "";
+  update();
+  source.focus();
+});
+function copyWithSelection(text) {
+  const field = element("textarea");
+  field.value = text;
+  field.readOnly = true;
+  field.style.cssText = "position:fixed;top:0;left:0;opacity:0";
+  document.body.append(field);
+  try {
+    field.select();
+    if (!document.execCommand("copy")) throw new Error("copy");
+  } finally {
+    field.remove();
+    copy.focus();
+  }
+}
+
+copy.addEventListener("click", async () => {
+  const text = headings.map(item => "  ".repeat(item.depth) + "- " + (item.title || "（空标题）")).join("\n");
+  try {
+    try {
+      await navigator.clipboard.writeText(text);
+    } catch {
+      copyWithSelection(text);
+    }
+    status.textContent = "已复制纯文本目录";
+  } catch {
+    status.textContent = "浏览器限制了自动复制。请复制下方选中的目录。";
+    const field = element("textarea", "editor");
+    field.readOnly = true;
+    field.setAttribute("aria-label", "可手动复制的纯文本目录");
+    field.value = text;
+    tree.querySelector("textarea")?.remove();
+    tree.prepend(field);
+    field.focus();
+    field.select();
+  }
+});
+
+loadSample();
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/embedding-storage-calculator/"><span class="ghub-tag">Tools</span><span>向量嵌入存储容量计算器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/annual-bonus-tax-calculator/"><span class="ghub-tag">Tools</span><span>年终奖个税计算器：单独计税还是并入综合所得</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/design-token-reference-checker/"><span class="ghub-tag">Tools</span><span>设计变量引用检查器：缺失、循环与主题覆盖</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>
