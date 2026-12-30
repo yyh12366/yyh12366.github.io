@@ -1,0 +1,296 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Java CompletableFuture 并发编排演练器 | 双任务时间轴</title>
+<meta name="description" content="用双任务时间轴逐步模拟 Java CompletableFuture 的 thenCompose、thenCombine、allOf 与 anyOf，观察结果和异常何时可用，并复制可运行的 Java 示例。">
+<style>
+:root{color-scheme:dark;--bg:#0b101a;--panel:#111a29;--edge:#28364c;--muted:#a3b1c7;--ink:#eef5ff;--mint:#61edce;--violet:#bfadff;--pink:#ff9eb0}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 80% 0,#17233b,transparent 50%),var(--bg);color:var(--ink);font:15px/1.55 system-ui,sans-serif}button,input,select{font:inherit}button,select,input{border:1px solid var(--edge);border-radius:8px;background:#0d1523;color:var(--ink);min-height:42px}button{padding:0 14px;cursor:pointer}button:hover:not(:disabled){border-color:var(--mint)}button:disabled{opacity:.48;cursor:default}:focus-visible{outline:2px solid var(--mint);outline-offset:3px}code,pre,.mono{font-family:ui-monospace,Consolas,monospace}
+main{max-width:1220px;margin:auto;padding:0 30px 36px}.top{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:22px 0;border-bottom:1px solid var(--edge);font-weight:700}.brand{display:flex;align-items:center;gap:10px}.mark{display:grid;place-items:center;width:32px;height:32px;border-radius:9px;background:#203d40;color:var(--mint)}.offline{color:var(--muted);font-size:13px}.offline::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--mint);margin-right:7px}.hero{padding:37px 0 29px}.hero code{color:var(--mint);font-size:14px}h1{font-size:clamp(28px,5vw,54px);line-height:1.15;letter-spacing:-.045em;margin:8px 0 10px}p{margin:0;color:var(--muted)}.modes{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:16px}.modes button{text-align:left;padding:10px 14px;background:var(--panel)}.modes button[aria-pressed=true]{border-color:var(--mint);background:#152c32;color:var(--mint)}.modes code{font-weight:700}.modes span{display:block;font-size:12px;color:var(--muted)}
+.grid{display:grid;grid-template-columns:284px minmax(0,1fr);gap:16px}.panel{background:var(--panel);border:1px solid var(--edge);border-radius:15px;padding:20px;min-width:0}h2{font-size:17px;margin:0 0 12px}.task{border-top:1px solid var(--edge);padding:12px 0}.task:last-child{padding-bottom:0}.task strong{display:block;margin-bottom:8px}.a{color:var(--mint)}.b{color:var(--violet)}.fields{display:grid;grid-template-columns:1fr 1fr;gap:8px}label{display:block;color:var(--muted);font-size:12px}input,select{display:block;width:100%;padding:0 8px;margin-top:4px}.presets{margin-bottom:12px}
+.head,.controls,.codehead{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}.head h2,.codehead h2{margin:0}.clock{color:var(--mint);background:#0c2026;border-radius:7px;padding:4px 10px}.hint{font-size:13px;margin:7px 0 16px}.chart{display:grid;grid-template-columns:47px minmax(0,1fr);padding:0 10px 0 0;row-gap:9px}.row{height:34px;display:flex;align-items:center;font-size:12px}.track{height:34px;position:relative;border-radius:6px;background:repeating-linear-gradient(90deg,#172338 0,#172338 calc(25% - 1px),#304059 calc(25% - 1px),#304059 25%)}.bar{position:absolute;top:8px;height:18px;border-radius:4px;min-width:3px;background:currentColor;opacity:.23}.bar.live{opacity:.88}.pin{position:absolute;width:2px;top:0;bottom:0;background:#f5fffc;z-index:2;pointer-events:none}.resultpoint{position:absolute;top:10px;width:14px;height:14px;border:2px solid currentColor;border-radius:3px;transform:translateX(-50%) rotate(45deg);background:#172338;color:var(--mint)}.resultpoint.ready{background:currentColor}.resultpoint.error{color:var(--pink)}.axis{display:flex;justify-content:space-between;color:var(--muted);font-size:10px;white-space:nowrap}.lane-text{position:absolute;inset:0;display:grid;place-items:center;color:var(--muted);font-size:11px}.status{margin:13px 0;padding:9px 11px;background:#0d1523;border-radius:8px;border-left:2px solid var(--mint);min-height:44px;font-size:13px}.controls{justify-content:flex-start}.primary{background:var(--mint);color:#09251f;border-color:var(--mint);font-weight:750}.source{margin-top:16px}.source p{margin-top:6px;font-size:13px}pre{margin:12px 0 0;background:#0a111d;border:1px solid var(--edge);border-radius:9px;padding:15px;overflow:auto;max-height:300px;font-size:13px;color:#c9dcf7}footer{margin-top:19px;color:var(--muted);font-size:12px}
+@media(max-width:760px){main{padding-inline:15px}.grid{grid-template-columns:1fr}.panel{padding:15px}.hero{padding-top:26px}.modes{grid-template-columns:repeat(2,1fr)}.top{padding-block:15px}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/completablefuture-composition-playground/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="Java CompletableFuture 并发编排演练器 | 双任务时间轴">
+<meta property="og:description" content="用双任务时间轴逐步模拟 Java CompletableFuture 的 thenCompose、thenCombine、allOf 与 anyOf，观察结果和异常何时可用，并复制可运行的 Java 示例。">
+<meta property="og:url" content="https://yyh12366.github.io/tools/completablefuture-composition-playground/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="Java CompletableFuture 并发编排演练器 | 双任务时间轴">
+<meta name="twitter:description" content="用双任务时间轴逐步模拟 Java CompletableFuture 的 thenCompose、thenCombine、allOf 与 anyOf，观察结果和异常何时可用，并复制可运行的 Java 示例。">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<main>
+<header class="top"><div class="brand"><span class="mark" aria-hidden="true">↳</span> Java 并发实验室</div><span class="offline">离线模拟</span></header>
+<section class="hero"><code>java.util.concurrent.CompletableFuture</code><h1>CompletableFuture 编排演练器</h1><p>调整两个任务的耗时和完成状态，逐步观察结果何时可用。</p></section>
+<nav class="modes" aria-label="编排方式">
+<button type="button" data-mode="thenCompose" aria-pressed="true"><code>thenCompose</code><span>串行依赖</span></button>
+<button type="button" data-mode="thenCombine" aria-pressed="false"><code>thenCombine</code><span>并行合并结果</span></button>
+<button type="button" data-mode="allOf" aria-pressed="false"><code>allOf</code><span>等待全部完成</span></button>
+<button type="button" data-mode="anyOf" aria-pressed="false"><code>anyOf</code><span>采用首个完成</span></button>
+</nav>
+<div class="grid">
+<section class="panel" aria-labelledby="configTitle">
+<h2 id="configTitle">任务配置</h2>
+<label class="presets">示例场景<select id="preset">
+<option value="compose">串行依赖 · B 等待 A</option><option value="combine">并行汇合 · A 与 B 均成功</option><option value="all">全部完成 · A 提前失败</option><option value="any">首个完成 · B 抢先成功</option><option value="raceError">首个完成 · B 抢先失败</option><option value="skip">异常传播 · A 失败后跳过 B</option><option value="custom">自定义</option>
+</select></label>
+<div class="task"><strong class="a">● 任务 A</strong><div class="fields"><label>耗时（ms）<input id="aTime" type="number" min="0" max="10000" step="1" value="800"></label><label>完成状态<select id="aState"><option value="ok">成功</option><option value="fail">异常</option></select></label></div></div>
+<div class="task"><strong class="b">● 任务 B</strong><div class="fields"><label>耗时（ms）<input id="bTime" type="number" min="0" max="10000" step="1" value="1200"></label><label>完成状态<select id="bState"><option value="ok">成功</option><option value="fail">异常</option></select></label></div></div>
+</section>
+<section class="panel" aria-labelledby="timelineTitle">
+<div class="head"><h2 id="timelineTitle">双任务时间轴</h2><output aria-live="off" id="clock" class="clock mono"></output></div>
+<p class="hint" id="hint"></p>
+<div class="chart">
+<div class="row a">任务 A</div><div class="track" id="laneA"></div>
+<div class="row b">任务 B</div><div class="track" id="laneB"></div>
+<div class="row">结果</div><div class="track" id="laneResult"></div>
+<div></div><div class="axis mono" id="axis" aria-hidden="true"></div>
+</div>
+<div class="status" id="status" role="status" aria-atomic="true"></div>
+<div class="controls"><button type="button" class="primary" id="play">▶ 播放</button><button type="button" id="step">下一步 →</button><button type="button" id="reset">↺ 重置</button></div>
+</section>
+</div>
+<section class="panel source" aria-labelledby="codeTitle"><div class="codehead"><h2 id="codeTitle">Java 示例</h2><button type="button" id="copy">复制 Java 代码</button></div><p id="codeNote" role="status">保存为 Demo.java，运行 javac Demo.java 后执行 java Demo。</p><pre tabindex="0"><code id="java"></code></pre></section>
+<footer>浏览器按预设语义运行。参数只在当前页面内存中使用。</footer>
+</main>
+<script>
+'use strict';
+const get = id => document.getElementById(id);
+const modes = Array.from(document.querySelectorAll('[data-mode]'));
+const presets = {
+  compose: ['thenCompose',800,1200,'ok','ok'],
+  combine: ['thenCombine',800,1200,'ok','ok'],
+  all: ['allOf',450,1200,'fail','ok'],
+  any: ['anyOf',1400,550,'ok','ok'],
+  raceError: ['anyOf',1400,550,'ok','fail'],
+  skip: ['thenCompose',650,1000,'fail','ok']
+};
+const hints = {
+  thenCompose: 'A 成功后启动 B；A 异常时，结果立即异常，B 不启动。',
+  thenCombine: 'A 和 B 并行运行。两者完成后，成功时合并结果，否则传播异常。',
+  allOf: 'A 和 B 并行运行。全部完成后，成功时返回 null（Void），否则传播异常。',
+  anyOf: '首个完成的任务决定结果，成功或异常均可；另一任务继续运行。同刻完成时模拟按 A 优先。'
+};
+let mode = 'thenCompose';
+let plan;
+let tick = -1;
+let timer = null;
+function duration(id) {
+  return Math.max(0, Math.min(10000, Math.round(get(id).valueAsNumber || 0)));
+}
+function simulate(kind, aTime, bTime, aFailed, bFailed) {
+  const a = {name:'A', start:0, end:aTime, failed:aFailed};
+  const bStart = kind === 'thenCompose' ? aTime : 0;
+  const b = kind === 'thenCompose' && aFailed ? null :
+    {name:'B', start:bStart, end:bStart + bTime, failed:bFailed};
+  const last = Math.max(a.end, b?.end ?? 0);
+  const first = !b || a.end <= b.end ? a : b;
+  const failed = a.failed || Boolean(b?.failed);
+  const messages = {
+    thenCompose: a.failed ? 'A 异常' : bFailed ? 'B 异常' : 'B',
+    thenCombine: failed ? '依赖任务异常' : 'A + B',
+    allOf: failed ? '依赖任务异常' : 'null（Void）',
+    anyOf: first.name + (first.failed ? ' 异常' : '')
+  };
+  const at = kind === 'anyOf' ? first.end : last;
+  const times = [...new Set([0, a.end, ...(b ? [b.start,b.end] : []), at])].sort((x,y) => x-y);
+  return {a,b,last,at,failed:kind === 'anyOf' ? first.failed : failed,message:messages[kind],times};
+}
+function javaExample(aTime, bTime, aFailed, bFailed) {
+  const operation = {
+    thenCompose: `      CompletableFuture<?> result =
+          a.thenCompose(value -> task(timer, "B", ${bTime}, ${bFailed}));`,
+    thenCombine: '      CompletableFuture<?> result = a.thenCombine(b, (x, y) -> x + " + " + y);',
+    allOf: '      CompletableFuture<?> result = CompletableFuture.allOf(a, b);',
+    anyOf: '      CompletableFuture<?> result = CompletableFuture.anyOf(a, b);'
+  };
+  const second = mode === 'thenCompose' ? '' :
+    `      CompletableFuture<String> b = task(timer, "B", ${bTime}, ${bFailed});\n`;
+  return `import java.util.concurrent.*;
+
+public class Demo {
+  static CompletableFuture<String> task(ScheduledExecutorService timer,
+      String name, int millis, boolean fail) {
+    CompletableFuture<String> future = new CompletableFuture<>();
+    timer.schedule(() -> {
+      if (fail) future.completeExceptionally(new IllegalStateException(name));
+      else future.complete(name);
+    }, millis, TimeUnit.MILLISECONDS);
+    return future;
+  }
+
+  public static void main(String[] args) {
+    ScheduledExecutorService timer = Executors.newScheduledThreadPool(2);
+    try {
+      CompletableFuture<String> a = task(timer, "A", ${aTime}, ${aFailed});
+${second}${operation[mode]}
+      System.out.println(result.join());
+    } catch (CompletionException error) {
+      System.out.println("异常: " + error.getCause());
+    } finally {
+      timer.shutdown();
+    }
+  }
+}`;
+}
+function pause() {
+  clearTimeout(timer);
+  timer = null;
+  get('play').textContent = '▶ 播放';
+}
+function rebuild() {
+  pause();
+  tick = -1;
+  const aTime = duration('aTime');
+  const bTime = duration('bTime');
+  const aFailed = get('aState').value === 'fail';
+  const bFailed = get('bState').value === 'fail';
+  plan = simulate(mode,aTime,bTime,aFailed,bFailed);
+  modes.forEach(button => button.setAttribute('aria-pressed', String(button.dataset.mode === mode)));
+  get('hint').textContent = hints[mode];
+  get('java').textContent = javaExample(aTime,bTime,aFailed,bFailed);
+  render();
+}
+function render() {
+  const now = plan.times[tick] ?? 0;
+  const scale = Math.max(4, Math.ceil(plan.last * 1.1 / 4) * 4);
+  const position = ms => (3 + 94 * ms / scale) + '%';
+  const seen = at => tick >= 0 && now >= at;
+  function lane(id, task, color) {
+    const element = get(id);
+    if (!task) {
+      element.innerHTML = '<span class="lane-text">未启动</span>';
+      element.setAttribute('aria-label','任务 B 未启动');
+      return;
+    }
+    const state = seen(task.end) ? (task.failed ? '异常' : '成功') : seen(task.start) ? '运行中' : '待启动';
+    element.setAttribute('aria-label', `任务 ${task.name}，${task.start} 至 ${task.end} 毫秒，${state}`);
+    const width = 94 * (task.end-task.start) / scale;
+    const elapsed = 94 * Math.max(0, Math.min(now,task.end) - task.start) / scale;
+    const bar = (size, active) => `<span class="bar ${color}${active ? ' live' : ''}" style="left:${position(task.start)};width:${size}%"></span>`;
+    element.innerHTML = bar(width,false) + (seen(task.start) ? bar(elapsed,true) : '') +
+      `<span class="pin" style="left:${position(now)}"></span>`;
+  }
+  lane('laneA',plan.a,'a');
+  lane('laneB',plan.b,'b');
+  get('laneResult').innerHTML = `<span class="resultpoint${seen(plan.at) ? ' ready' : ''}${plan.failed ? ' error' : ''}" style="left:${position(plan.at)}"></span><span class="pin" style="left:${position(now)}"></span>`;
+  get('laneResult').setAttribute('aria-label',`结果可用时刻 ${plan.at} 毫秒`);
+  get('axis').innerHTML = [0,1,2,3,4].map(n => `<span>${scale*n/4}${n===4 ? ' ms' : ''}</span>`).join('');
+  get('clock').textContent = now + ' ms';
+  const events = [];
+  for (const task of [plan.a,plan.b]) {
+    if (!task || tick < 0) continue;
+    if (task.start === now) events.push(task.name + ' 启动');
+    if (task.end === now) events.push(task.name + (task.failed ? ' 异常完成' : ' 成功完成'));
+  }
+  const result = seen(plan.at) ? '结果已可用 · ' + plan.message : '结果预计在 ' + plan.at + ' ms 可用';
+  get('status').textContent = events.length ? now + ' ms · ' + events.join('，') + '。' + result : result;
+  get('step').disabled = tick >= plan.times.length - 1;
+}
+function advance() {
+  if (tick < plan.times.length - 1) tick++;
+  render();
+}
+function playNext() {
+  advance();
+  if (tick >= plan.times.length - 1) {
+    pause();
+    return;
+  }
+  const interval = plan.times[tick+1] - plan.times[tick];
+  timer = setTimeout(playNext, Math.max(450,Math.min(1600,interval)));
+}
+get('play').addEventListener('click', () => {
+  if (timer !== null) { pause(); return; }
+  if (tick >= plan.times.length - 1) tick = -1;
+  get('play').textContent = 'Ⅱ 暂停';
+  playNext();
+});
+get('step').addEventListener('click', () => { pause(); advance(); });
+get('reset').addEventListener('click', rebuild);
+modes.forEach(button => button.addEventListener('click', () => {
+  if (mode === button.dataset.mode) return;
+  mode = button.dataset.mode;
+  get('preset').value = 'custom';
+  rebuild();
+}));
+get('preset').addEventListener('change', event => {
+  const preset = presets[event.target.value];
+  if (!preset) return;
+  const [kind,aTime,bTime,aState,bState] = preset;
+  mode = kind;
+  get('aTime').value = aTime;
+  get('bTime').value = bTime;
+  get('aState').value = aState;
+  get('bState').value = bState;
+  rebuild();
+});
+for (const id of ['aTime','bTime','aState','bState']) {
+  get(id).addEventListener('input', () => { get('preset').value = 'custom'; rebuild(); });
+}
+for (const id of ['aTime','bTime']) {
+  get(id).addEventListener('change', () => { get(id).value = duration(id); });
+}
+get('copy').addEventListener('click', async () => {
+  const code = get('java');
+  try {
+    await navigator.clipboard.writeText(code.textContent);
+    get('codeNote').textContent = '代码已复制。保存为 Demo.java 后即可编译运行。';
+  } catch {
+    const range = document.createRange();
+    range.selectNodeContents(code);
+    const selection = window.getSelection();
+    selection.removeAllRanges();
+    selection.addRange(range);
+    const copied = document.execCommand('copy');
+    get('codeNote').textContent = copied ? '代码已复制。' : '代码已选中，请使用系统复制命令。';
+  }
+});
+rebuild();
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/rust-proc-macro-crate-check/"><span class="ghub-tag">Tools</span><span>Rust 过程宏找不到 crate 排查器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/json-deep-diff/"><span class="ghub-tag">Tools</span><span>JSON 深度差异对比器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/sql-in-builder/"><span class="ghub-tag">Tools</span><span>SQL IN 参数列表生成器</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>

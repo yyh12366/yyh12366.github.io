@@ -1,0 +1,244 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CSS Grid 响应式列数计算器｜auto-fit 与 auto-fill 实时预览</title>
+<meta name="description" content="输入容器宽度、卡片最小宽度、列间距和卡片数量，对比 auto-fit 与 auto-fill 的实际列数、轨道宽度和空轨道，并复制可用的 CSS。">
+<style>
+:root{color-scheme:dark;--bg:#11111a;--panel:#191923;--line:#333344;--text:#f5f2ff;--muted:#b5b1c8;--accent:#c6b6ff;--orange:#ffc08b;--mono:ui-monospace,SFMono-Regular,Consolas,monospace}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(ellipse at 82% 0%,#262039 0%,transparent 48%),var(--bg);color:var(--text);font:15px/1.55 system-ui,sans-serif}
+main{max-width:1240px;margin:auto;padding:34px clamp(16px,4vw,56px) 44px}
+.brand{display:flex;align-items:center;gap:11px;font:700 13px var(--mono);letter-spacing:.11em;color:var(--accent)}
+.mark{width:25px;height:25px;display:grid;grid-template-columns:repeat(2,1fr);gap:3px;transform:rotate(-9deg)}
+.mark i{background:var(--accent);border-radius:2px}.mark i:last-child{background:var(--orange)}
+header{padding:37px 0 26px}h1,h2,p{margin:0}
+h1{font-size:clamp(29px,5vw,57px);letter-spacing:-.055em;line-height:1.14}
+header p{margin-top:13px;color:var(--muted)}
+.workspace{display:grid;grid-template-columns:278px minmax(0,1fr);gap:16px;align-items:start}
+.panel{border:1px solid var(--line);border-radius:16px;background:var(--panel);min-width:0}
+.controls,.output{padding:19px}
+h2{font-size:16px}
+.fields{display:grid;gap:12px;margin:15px 0}
+label{display:block}
+.field{display:grid;grid-template-columns:1fr 92px;align-items:center;gap:8px}
+.unit{position:relative}.unit span{position:absolute;right:8px;top:8px;font:12px var(--mono);color:var(--muted);pointer-events:none}
+input[type=number]{appearance:textfield;width:100%;border:1px solid var(--line);border-radius:7px;padding:7px 25px 7px 8px;background:#12121b;color:var(--text);font:14px var(--mono)}
+input[type=number]::-webkit-inner-spin-button{appearance:none}
+fieldset{border:0;margin:0;padding:0;min-width:0}legend{padding:0;margin-bottom:7px}
+.modes{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border:1px solid var(--line);border-radius:9px;background:#12121b}
+.modes label{position:relative;text-align:center;cursor:pointer}
+.modes input{position:absolute;opacity:0}
+.modes span{display:block;padding:8px 3px;border-radius:5px;font:13px var(--mono)}
+.modes input:checked+span{background:var(--accent);color:#1e1536;font-weight:bold}
+:focus-visible,.modes input:focus-visible+span{outline:2px solid var(--orange);outline-offset:3px}
+.hint{margin-top:10px;color:var(--muted);font-size:13px;min-height:42px}
+.preview-head,.output-head,.range-label{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.preview-head{padding:16px 18px}.width-tag{color:var(--accent);font:13px var(--mono)}
+.stage{padding:18px;background-color:#12121b;background-image:radial-gradient(#383349 1px,transparent 1px);background-size:14px 14px;border-block:1px solid var(--line);overflow:auto}
+.grid{display:grid;min-height:110px;align-content:start;outline:1px solid #8272af;outline-offset:3px}
+.tile,.ghost{height:72px;border-radius:7px;display:grid;place-items:center;font:700 14px var(--mono);min-width:0;overflow:hidden}
+.tile{color:#231938;background:linear-gradient(148deg,#e1d6ff,#ae98ed);border:1px solid #e0d5ff}
+.ghost{grid-row:1;border:1px dashed #a592cd;color:var(--muted);background:#292239}
+.range-box{padding:12px 18px 15px}.range-label{font-size:13px;color:var(--muted)}
+input[type=range]{display:block;width:100%;margin:8px 0 0;accent-color:var(--accent);cursor:ew-resize}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px;background:var(--line);border-top:1px solid var(--line);border-radius:0 0 15px 15px;overflow:hidden;margin:0}
+.stats div{background:var(--panel);padding:11px 14px}.stats dt{color:var(--muted);font-size:12px}.stats dd{margin:3px 0 0;font:700 clamp(14px,2.7vw,23px) var(--mono);overflow-wrap:anywhere}
+.alert{padding:10px 18px;color:var(--orange);border-top:1px solid var(--line);font-size:13px}.alert[hidden]{display:none}
+.output{grid-column:1/-1}.output-head{margin-bottom:10px}
+button{background:var(--accent);color:#241837;border:0;border-radius:7px;padding:8px 13px;font:700 13px system-ui;cursor:pointer}
+button:hover{background:#dfd3ff}
+textarea{display:block;width:100%;min-height:76px;resize:vertical;background:#12121b;border:1px solid var(--line);border-radius:8px;color:#e4d8ff;padding:12px;font:13px/1.55 var(--mono);white-space:pre;overflow:auto}
+#copy-status{font-size:13px;color:var(--muted)}#copy-status:empty{display:none}
+footer{margin-top:16px;color:var(--muted);font-size:12px}
+@media(max-width:680px){main{padding-top:23px}header{padding-top:25px}.workspace{grid-template-columns:minmax(0,1fr)}.fields{grid-template-columns:repeat(2,minmax(0,1fr))}.field{grid-template-columns:1fr;gap:3px}.hint{min-height:0}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/css-grid-column-calculator/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="CSS Grid 响应式列数计算器｜auto-fit 与 auto-fill 实时预览">
+<meta property="og:description" content="输入容器宽度、卡片最小宽度、列间距和卡片数量，对比 auto-fit 与 auto-fill 的实际列数、轨道宽度和空轨道，并复制可用的 CSS。">
+<meta property="og:url" content="https://yyh12366.github.io/tools/css-grid-column-calculator/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="CSS Grid 响应式列数计算器｜auto-fit 与 auto-fill 实时预览">
+<meta name="twitter:description" content="输入容器宽度、卡片最小宽度、列间距和卡片数量，对比 auto-fit 与 auto-fill 的实际列数、轨道宽度和空轨道，并复制可用的 CSS。">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<main>
+<div class="brand"><span class="mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>CSS GRID LAB</div>
+<header><h1>CSS Grid 响应式列数计算器</h1><p>拖动容器宽度，对比两种自动重复模式下的列数与空轨道。</p></header>
+<div class="workspace">
+<section class="panel controls" aria-labelledby="settings">
+<h2 id="settings">布局参数</h2>
+<div class="fields">
+<label class="field">容器宽度<span class="unit"><input id="width" type="number" min="1" max="2400" value="640"><span aria-hidden="true">px</span></span></label>
+<label class="field">卡片最小宽度<span class="unit"><input id="minimum" type="number" min="1" max="2400" value="148"><span aria-hidden="true">px</span></span></label>
+<label class="field">列间距<span class="unit"><input id="gap" type="number" min="0" max="2400" value="12"><span aria-hidden="true">px</span></span></label>
+<label class="field">卡片数量<span class="unit"><input id="count" type="number" min="0" max="100" value="3"><span aria-hidden="true">张</span></span></label>
+</div>
+<fieldset><legend>重复模式</legend><div class="modes">
+<label><input type="radio" name="mode" value="auto-fit" checked><span>auto-fit</span></label>
+<label><input type="radio" name="mode" value="auto-fill"><span>auto-fill</span></label>
+</div></fieldset>
+<p class="hint" id="mode-note"></p>
+</section>
+<section class="panel" aria-labelledby="preview">
+<div class="preview-head"><h2 id="preview">实时预览</h2><span class="width-tag" id="width-tag"></span></div>
+<div class="stage" id="stage" tabindex="0" aria-label="网格预览，可在溢出时横向滚动"><div class="grid" id="grid"></div></div>
+<div class="range-box"><label class="range-label" for="resize"><span>拖动调整容器宽度</span><span>1–2400 px</span></label><input id="resize" type="range" min="1" max="2400" value="640"></div>
+<dl class="stats" aria-live="polite">
+<div><dt>实际列数</dt><dd id="columns"></dd></div>
+<div><dt>轨道宽度</dt><dd id="track"></dd></div>
+<div><dt>空轨道</dt><dd id="empty"></dd></div>
+</dl>
+<p class="alert" id="overflow" role="status" hidden></p>
+</section>
+<section class="panel output" aria-labelledby="css-title">
+<div class="output-head"><h2 id="css-title">CSS 代码</h2><button type="button" id="copy">复制 CSS</button></div>
+<textarea id="code" aria-label="生成的 CSS" readonly spellcheck="false"></textarea>
+<p id="copy-status" role="status"></p>
+</section>
+</div>
+<footer>布局参数仅在当前页面计算 · 无采集、无上传、无存储</footer>
+</main>
+<script>
+'use strict';
+const byId = id => document.getElementById(id);
+const widthInput = byId('width');
+const minimumInput = byId('minimum');
+const gapInput = byId('gap');
+const countInput = byId('count');
+const resize = byId('resize');
+const grid = byId('grid');
+const stage = byId('stage');
+const code = byId('code');
+const copyStatus = byId('copy-status');
+const inputs = [widthInput, minimumInput, gapInput, countInput];
+function read(input) {
+  const value = Number.isFinite(input.valueAsNumber) ? input.valueAsNumber : Number(input.defaultValue);
+  return Math.min(Number(input.max), Math.max(Number(input.min), Math.round(value)));
+}
+function fitPreview() {
+  const styles = getComputedStyle(stage);
+  const space = stage.clientWidth - parseFloat(styles.paddingLeft) - parseFloat(styles.paddingRight);
+  grid.style.zoom = Math.min(1, Math.max(1, space) / read(widthInput));
+}
+function render() {
+  const [width, minimum, gap, count] = inputs.map(read);
+  const mode = document.querySelector('input[name="mode"]:checked').value;
+  const capacity = Math.max(1, Math.floor((width + gap) / (minimum + gap)));
+  const columns = mode === 'auto-fit' ? Math.min(count, capacity) : capacity;
+  const empty = Math.max(0, columns - count);
+  const track = columns ? Math.max(minimum, (width - (columns - 1) * gap) / columns) : 0;
+  const template = 'repeat(' + mode + ', minmax(' + minimum + 'px, 1fr))';
+  const tiles = document.createDocumentFragment();
+  for (let index = 1; index <= count; index++) {
+    const tile = document.createElement('div');
+    tile.className = 'tile';
+    tile.textContent = String(index).padStart(2, '0');
+    tiles.append(tile);
+  }
+  grid.replaceChildren(tiles);
+  grid.style.width = width + 'px';
+  grid.style.gridTemplateColumns = template;
+  grid.style.gap = gap + 'px';
+  // Draw retained empty tracks in an overlay so markers never affect placement.
+  if (empty) {
+    const overlay = document.createElement('div');
+    overlay.setAttribute('aria-hidden', 'true');
+    overlay.style.cssText = 'position:absolute;inset:0;display:grid;pointer-events:none';
+    overlay.style.gridTemplateColumns = 'repeat(' + columns + ', minmax(' + minimum + 'px, 1fr))';
+    overlay.style.columnGap = gap + 'px';
+    for (let column = count + 1; column <= columns; column++) {
+      const marker = document.createElement('div');
+      marker.className = 'ghost';
+      marker.style.gridColumn = column;
+      marker.textContent = '·';
+      overlay.append(marker);
+    }
+    grid.style.position = 'relative';
+    grid.append(overlay);
+  }
+  resize.value = width;
+  byId('width-tag').textContent = width + ' px';
+  byId('columns').textContent = columns;
+  byId('track').textContent = columns ? Number(track.toFixed(2)) + ' px' : '—';
+  byId('empty').textContent = empty + (mode === 'auto-fit' && capacity > columns ? '（折叠 ' + (capacity - columns) + '）' : '');
+  byId('mode-note').textContent = mode === 'auto-fit' ? '折叠空轨道，把空间分给有卡片的列。' : '保留能容纳的空轨道，预览以虚线标示。';
+  const overflow = byId('overflow');
+  overflow.hidden = !columns || width >= minimum;
+  overflow.textContent = overflow.hidden ? '' : '单列溢出 · 最小轨道比容器宽 ' + (minimum - width) + ' px';
+  code.value = 'display: grid;\ngrid-template-columns: ' + template + ';\ngap: ' + gap + 'px;';
+  copyStatus.textContent = '';
+  fitPreview();
+}
+for (const input of inputs) {
+  input.addEventListener('input', render);
+  input.addEventListener('change', () => {
+    input.value = read(input);
+    render();
+  });
+}
+for (const radio of document.querySelectorAll('input[name="mode"]')) radio.addEventListener('change', render);
+resize.addEventListener('input', () => {
+  widthInput.value = resize.value;
+  render();
+});
+byId('copy').addEventListener('click', async () => {
+  try {
+    await navigator.clipboard.writeText(code.value);
+  } catch {
+    code.focus();
+    code.select();
+    if (!document.execCommand('copy')) {
+      copyStatus.textContent = '代码已选中，可手动复制。';
+      return;
+    }
+  }
+  copyStatus.textContent = '已复制 CSS。';
+});
+render();
+new ResizeObserver(fitPreview).observe(stage);
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/unit-test-assertion-checker/"><span class="ghub-tag">Tools</span><span>单元测试断言自检台：找出会假通过的测试</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/http-range-calculator/"><span class="ghub-tag">Tools</span><span>HTTP Range 字节区间计算器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/lora-parameter-calculator/"><span class="ghub-tag">Tools</span><span>LoRA 可训练参数量计算器</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>
