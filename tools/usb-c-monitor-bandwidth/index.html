@@ -1,0 +1,245 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>USB-C 外接显示器带宽计算器 | DisplayPort 双／四通道对比</title>
+<meta name="description" content="离线估算 USB-C DisplayPort 外接显示器的视频带宽和链路余量，对比扩展坞双通道与四通道，并按预设排查 4K 60Hz 黑屏。">
+<style>
+:root{color-scheme:dark;--bg:#101815;--panel:#17221d;--ink:#f0f4ee;--muted:#a9bbb0;--line:#35453a;--lime:#dcfa89;--danger:#ffad92;--mono:ui-monospace,Consolas,monospace}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 system-ui,sans-serif}
+main{max-width:1160px;margin:auto;padding:0 36px 48px}
+header{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:22px 0;border-bottom:1px solid var(--line)}
+.brand,.offline,.kicker,.unit,.step,.chart-label{font:12px/1.5 var(--mono);letter-spacing:.075em}
+.brand{display:flex;gap:10px;align-items:center;color:var(--lime);font-weight:bold}
+.mark{width:23px;height:16px;border:1px solid currentColor;border-radius:4px;display:grid;place-items:center}
+.mark::after{content:"";width:11px;height:4px;border-block:1px solid currentColor}
+.offline{color:var(--muted);white-space:nowrap}.offline::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--lime);margin-right:8px}
+.hero{padding:39px 0 28px}.kicker{color:var(--lime);margin:0 0 10px}
+h1,h2,h3,p{margin:0}h1{font-size:clamp(28px,5vw,55px);letter-spacing:-.052em;line-height:1.15;font-weight:780}
+.hero p:last-child{color:var(--muted);margin-top:12px}
+.presets{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:16px}
+.presets strong{font-size:13px;margin-right:6px}
+button,select{font:inherit;color:inherit}
+button{padding:6px 12px;border-radius:999px;background:transparent;border:1px solid var(--line);cursor:pointer;font-size:13px}
+button:hover,select:hover{border-color:var(--lime)}
+button[aria-pressed="true"]{background:var(--lime);border-color:var(--lime);color:#172113;font-weight:700}
+:focus-visible{outline:2px solid var(--lime);outline-offset:3px}
+.grid{display:grid;grid-template-columns:minmax(0, .84fr) minmax(0,1.16fr);gap:16px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:22px;min-width:0}
+h2{font-size:20px;letter-spacing:-.025em}
+.sub{font-size:13px;color:var(--muted);margin-top:4px}
+.fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 12px;margin-top:18px}
+label{display:grid;gap:6px;font-size:13px}
+select{width:100%;min-width:0;background:#111a15;border:1px solid var(--line);border-radius:8px;padding:8px 6px}
+.note{border-top:1px solid var(--line);padding-top:12px;margin-top:16px;color:var(--muted);font-size:12px}
+.heading{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.badge{font-size:12px;color:var(--lime);border:1px solid #66784a;border-radius:999px;padding:3px 9px}
+.badge[data-over="true"],[data-over="true"] .number,.delta[data-over="true"]{color:var(--danger)}
+.badge[data-over="true"]{border-color:#996454}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:15px 0 16px}
+.stat{background:#111a15;border-radius:9px;padding:9px 8px;min-width:0}
+.stat span{display:block}.stat .caption{font-size:12px;color:var(--muted)}
+.number{font:700 clamp(19px,3.1vw,32px)/1.25 var(--mono);white-space:nowrap;color:var(--lime);letter-spacing:-.075em}
+.unit{color:var(--muted);font-size:10px}
+.compare{border-top:1px solid var(--line);padding-top:12px}
+.compare h3{font-size:14px}
+.legend{font-size:11px;color:var(--muted);margin-top:2px}
+.row{margin-top:8px}.row-head{display:flex;justify-content:space-between;gap:6px;flex-wrap:wrap;font-size:12px}
+.delta{color:var(--lime);font-family:var(--mono)}
+.track{height:8px;background:#101815;border-radius:3px;position:relative;margin:5px 2px 0}
+.fill{height:100%;border-radius:3px;background:#94af65}.fill[data-over="true"]{background:#bc806e}
+.threshold{position:absolute;top:-3px;bottom:-3px;width:2px;background:#f4f7ed;transform:translateX(-50%)}
+.guide{margin-top:16px}
+.guide ol{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;padding:0;margin:14px 0 0;list-style:none}
+.guide li{border-top:1px solid var(--line);padding-top:10px}
+.step{color:var(--lime)}.guide h3{font-size:14px;margin:4px 0}.guide li p{font-size:13px;color:var(--muted)}
+details{margin-top:16px;color:var(--muted);font-size:13px}
+summary{cursor:pointer;color:var(--ink);font-weight:650}
+details p{margin-top:9px}
+@media(max-width:780px){main{padding-inline:20px}.grid{grid-template-columns:1fr}.hero{padding-top:30px}.guide ol{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:390px){main{padding-inline:12px}.panel{padding:14px}.stats{gap:5px}.stat{padding-inline:5px}.guide ol{grid-template-columns:1fr}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/usb-c-monitor-bandwidth/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="USB-C 外接显示器带宽计算器 | DisplayPort 双／四通道对比">
+<meta property="og:description" content="离线估算 USB-C DisplayPort 外接显示器的视频带宽和链路余量，对比扩展坞双通道与四通道，并按预设排查 4K 60Hz 黑屏。">
+<meta property="og:url" content="https://yyh12366.github.io/tools/usb-c-monitor-bandwidth/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="USB-C 外接显示器带宽计算器 | DisplayPort 双／四通道对比">
+<meta name="twitter:description" content="离线估算 USB-C DisplayPort 外接显示器的视频带宽和链路余量，对比扩展坞双通道与四通道，并按预设排查 4K 60Hz 黑屏。">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<main>
+<header><span class="brand"><span class="mark" aria-hidden="true"></span>DISPLAY LINK</span><span class="offline">离线计算</span></header>
+<section class="hero" aria-labelledby="title">
+<p class="kicker">USB-C / DISPLAYPORT ALT MODE</p>
+<h1 id="title">USB-C 显示器带宽计算器</h1>
+<p>估算视频带宽，比较扩展坞双通道与四通道的余量。</p>
+</section>
+<nav class="presets" aria-label="计算预设">
+<strong>快速预设</strong>
+<button type="button" data-preset="blackout" aria-pressed="true">4K 60 Hz 黑屏</button>
+<button type="button" data-preset="lower" aria-pressed="false">4K 30 Hz 降档</button>
+<button type="button" data-preset="lanes" aria-pressed="false">4K 60 Hz 四通道</button>
+</nav>
+<div class="grid">
+<section class="panel" aria-labelledby="input-heading">
+<h2 id="input-heading">信号与链路</h2>
+<p class="sub">按当前输出模式和实际协商的链路填写。</p>
+<div class="fields">
+<label>分辨率<select id="resolution"><option value="1920x1080">1920 × 1080</option><option value="2560x1440">2560 × 1440</option><option value="3440x1440">3440 × 1440</option><option value="3840x2160" selected>3840 × 2160</option><option value="5120x2880">5120 × 2880</option><option value="7680x4320">7680 × 4320</option></select></label>
+<label>刷新率<select id="refresh"><option>24</option><option>30</option><option>50</option><option>59.94</option><option selected>60</option><option>75</option><option>100</option><option>120</option><option>144</option><option>165</option><option>240</option></select></label>
+<label>色深（每分量）<select id="depth"><option value="6">6 bit</option><option value="8" selected>8 bit</option><option value="10">10 bit</option><option value="12">12 bit</option><option value="16">16 bit</option></select></label>
+<label>色度采样<select id="chroma"><option value="3">RGB / YCbCr 4:4:4</option><option value="2">YCbCr 4:2:2</option><option value="1.5">YCbCr 4:2:0</option></select></label>
+<label>DP 链路速率（每通道）<select id="rate"><option value="rbr">RBR · 1.62 Gbps</option><option value="hbr">HBR · 2.7 Gbps</option><option value="hbr2" selected>HBR2 · 5.4 Gbps</option><option value="hbr3">HBR3 · 8.1 Gbps</option><option value="uhbr10">UHBR10 · 10 Gbps</option><option value="uhbr135">UHBR13.5 · 13.5 Gbps</option><option value="uhbr20">UHBR20 · 20 Gbps</option></select></label>
+<label>DP 通道数<select id="lanes"><option value="1">1 通道</option><option value="2" selected>2 通道</option><option value="4">4 通道</option></select></label>
+<label>时序开销<select id="overhead"><option value="0">0%（有效像素下限）</option><option value="0.05">5%（估算）</option><option value="0.1" selected>10%（默认估算）</option><option value="0.2">20%（估算）</option><option value="0.1935763888888889">19.36%（4K60 CTA 示例）</option></select></label>
+</div>
+<p class="note">刷新率单位为 Hz。默认在有效像素带宽上加 10% 估算消隐开销。实际值随显示时序变化。</p>
+</section>
+<section class="panel" aria-labelledby="result-heading">
+<div class="heading"><h2 id="result-heading">带宽预算</h2><span class="badge" id="status"></span></div>
+<p class="sub" id="mode"></p>
+<div class="stats" aria-live="polite" aria-atomic="true">
+<div class="stat"><span class="caption">视频需求</span><span class="number" id="demand"></span><span class="unit">Gbps</span></div>
+<div class="stat"><span class="caption">链路容量</span><span class="number" id="capacity"></span><span class="unit">Gbps</span></div>
+<div class="stat" id="margin-card"><span class="caption">链路余量</span><span class="number" id="margin"></span><span class="unit">Gbps</span></div>
+</div>
+<div class="compare">
+<h3>扩展坞通道对比</h3><p class="legend">色条为链路容量，白线为视频需求。两行共用刻度。</p>
+<div class="row"><div class="row-head"><strong>双通道</strong><span id="capacity2"></span><span id="delta2" class="delta"></span></div><div class="track" aria-hidden="true"><div class="fill" id="fill2"></div><span class="threshold" id="threshold2"></span></div></div>
+<div class="row"><div class="row-head"><strong>四通道</strong><span id="capacity4"></span><span id="delta4" class="delta"></span></div><div class="track" aria-hidden="true"><div class="fill" id="fill4"></div><span class="threshold" id="threshold4"></span></div></div>
+</div>
+<p class="note">容量已扣线路编码开销。单屏、未压缩估算，未计入音频、传输管理及 FEC 等额外开销。</p>
+</section>
+</div>
+<section class="panel guide" aria-labelledby="guide-heading">
+<h2 id="guide-heading">4K 60 Hz 黑屏排查</h2>
+<p class="sub">预设使用 8 bit RGB、HBR2 和 10% 时序开销。按顺序切换顶部预设并实测。</p>
+<ol>
+<li><span class="step">01</span><h3>复现并核对模式</h3><p>选「4K 60 Hz 黑屏」。约需 13.14 Gbps，HBR2 双通道仅 8.64 Gbps。确认系统实际输出为 4K 60 Hz。</p></li>
+<li><span class="step">02</span><h3>降到 30 Hz</h3><p>选「4K 30 Hz 降档」，约需 6.57 Gbps。先用 8 bit、关闭 HDR 实测，确认当前连接能否出画。</p></li>
+<li><span class="step">03</span><h3>切四通道再试 60 Hz</h3><p>选「4K 60 Hz 四通道」，容量 17.28 Gbps。实测可启用扩展坞高分辨率模式，或用支持 DP Alt Mode 的线直连。四通道模式可能让扩展坞 USB 数据降至 USB 2.0。</p></li>
+<li><span class="step">04</span><h3>核对设备规格</h3><p>确认主机端口视频能力、线缆速率、坞站通道分配、显示器输入与时序。经过 HDMI 转接时也要核对转接器及 HDMI 端上限。</p></li>
+</ol>
+<details><summary>公式与适用范围</summary>
+<p>需求 = 宽 × 高 × 刷新率 × 每分量色深 × 采样系数 ×（1 + 时序开销）÷ 10⁹。RGB / 4:4:4 为 3，4:2:2 为 2，4:2:0 为 1.5。开销可用总像素周期 ÷ 有效像素数 − 1 计算。4K 60 Hz CTA 示例取 4400 × 2250 总时序，仅适用于采用该总时序的模式。</p>
+<p>容量 = 标称每通道速率 × 通道数 × 编码效率。RBR 至 HBR3 为 8/10，UHBR 为 128/132。余量 = 容量 − 需求。结果按原值判断，显示保留两位小数。</p>
+<p>实际可用模式需核对各端支持的刷新率、色深、色度采样、实际链路速率及通道数。USB4／Thunderbolt 的 DP 隧道、多屏 MST 共享和 DSC 压缩需按设备实现另行核对。余量较小时，应以实际时序和连接测试为准。</p>
+</details>
+</section>
+<noscript><p class="note">启用浏览器 JavaScript 即可在离线状态下计算。</p></noscript>
+</main>
+<script>
+"use strict";
+const byId = (id) => document.getElementById(id);
+const inputIds = ["resolution", "refresh", "depth", "chroma", "rate", "lanes", "overhead"];
+const inputs = Object.fromEntries(inputIds.map((id) => [id, byId(id)]));
+const rates = {
+  rbr: 1.62 * 8 / 10,
+  hbr: 2.7 * 8 / 10,
+  hbr2: 5.4 * 8 / 10,
+  hbr3: 8.1 * 8 / 10,
+  uhbr10: 10 * 128 / 132,
+  uhbr135: 13.5 * 128 / 132,
+  uhbr20: 20 * 128 / 132
+};
+const presets = {
+  blackout: ["3840x2160", "60", "8", "3", "hbr2", "2", "0.1"],
+  lower: ["3840x2160", "30", "8", "3", "hbr2", "2", "0.1"],
+  lanes: ["3840x2160", "60", "8", "3", "hbr2", "4", "0.1"]
+};
+const presetButtons = document.querySelectorAll("[data-preset]");
+const format = (value) => value.toFixed(2);
+const signed = (value) => value < 0 ? "−" + format(-value) : "+" + format(value);
+function render() {
+  const [width, height] = inputs.resolution.value.split("x").map(Number);
+  const refresh = Number(inputs.refresh.value);
+  const depth = Number(inputs.depth.value);
+  const overhead = Number(inputs.overhead.value);
+  const demand = width * height * refresh * depth * Number(inputs.chroma.value) * (1 + overhead) / 1e9;
+  const perLane = rates[inputs.rate.value];
+  const capacity = perLane * Number(inputs.lanes.value);
+  const margin = capacity - demand;
+  const scale = Math.max(demand, perLane * 4);
+  const over = margin < 0;
+  byId("status").textContent = over ? "超出链路容量" : "估算带宽可容纳";
+  byId("status").dataset.over = over;
+  byId("mode").textContent = width + " × " + height + " · " + refresh + " Hz · " + depth + " bit · " + inputs.rate.value.toUpperCase() + " × " + inputs.lanes.value;
+  byId("demand").textContent = format(demand);
+  byId("capacity").textContent = format(capacity);
+  byId("margin").textContent = signed(margin);
+  byId("margin-card").dataset.over = over;
+  for (const lanes of [2, 4]) {
+    const rowCapacity = perLane * lanes;
+    const delta = rowCapacity - demand;
+    byId("capacity" + lanes).textContent = format(rowCapacity) + " Gbps 容量";
+    byId("delta" + lanes).textContent = signed(delta) + " Gbps 余量";
+    byId("delta" + lanes).dataset.over = delta < 0;
+    byId("fill" + lanes).dataset.over = delta < 0;
+    byId("fill" + lanes).style.width = (100 * rowCapacity / scale) + "%";
+    byId("threshold" + lanes).style.left = (100 * demand / scale) + "%";
+  }
+  for (const button of presetButtons) {
+    const preset = presets[button.dataset.preset];
+    const matches = inputIds.every((id, index) => inputs[id].value === preset[index]);
+    button.setAttribute("aria-pressed", String(matches));
+  }
+}
+for (const input of Object.values(inputs)) {
+  input.addEventListener("change", render);
+}
+for (const button of presetButtons) {
+  button.addEventListener("click", () => {
+    const preset = presets[button.dataset.preset];
+    inputIds.forEach((id, index) => { inputs[id].value = preset[index]; });
+    render();
+  });
+}
+render();
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/json-to-jsonl/"><span class="ghub-tag">Tools</span><span>JSON 与 JSONL 双向转换器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/markdown-reference-checker/"><span class="ghub-tag">Tools</span><span>Markdown 引用式链接检查器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/css-transform-playground/"><span class="ghub-tag">Tools</span><span>CSS 变换顺序演示器</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>

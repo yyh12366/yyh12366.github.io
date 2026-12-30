@@ -1,0 +1,291 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="离线估算 AI 视频生成的首轮费用、重试费用、可用素材成本和预算上界，并排比较全程高价与低价草稿加高价成片。">
+<title>AI 视频生成费用与重试预算计算器</title>
+<style>
+:root{color-scheme:light;--ink:#172b24;--muted:#50645b;--line:#d9e4dc;--paper:#fbfdf9;--green:#256345;--mint:#e6f2df;--dark:#163a2c}
+*{box-sizing:border-box}
+body{margin:0;background:#f0f4ed;color:var(--ink);font:15px/1.55 system-ui,sans-serif}
+main{max-width:1240px;margin:auto;padding:34px 32px 28px}
+.hero{position:relative;overflow:hidden;padding:36px 40px 40px;background:var(--dark);color:#fff;border-radius:24px;margin-bottom:24px}
+.hero::after{content:"";position:absolute;right:-94px;top:-215px;width:490px;height:490px;border:1px solid #699078;border-radius:50%;box-shadow:0 0 0 34px #ffffff09,0 0 0 68px #ffffff08,0 0 0 102px #ffffff08;pointer-events:none}
+.hero>*{position:relative;z-index:1}
+.tag{color:#d5efae;font-size:13px;font-weight:700;letter-spacing:.12em}
+h1{font-size:clamp(28px,4.5vw,50px);letter-spacing:-.045em;line-height:1.18;margin:12px 0}
+.hero p{color:#ebf5e9;margin:0;max-width:35em}
+.workspace{display:grid;grid-template-columns:minmax(275px,.77fr) minmax(0,1.65fr);gap:20px;align-items:start}
+.panel{border:1px solid var(--line);background:var(--paper);border-radius:19px;padding:23px;min-width:0}
+h2{font-size:22px;margin:0 0 12px;letter-spacing:-.035em}
+h3{font-size:17px;margin:0}
+p{margin:0 0 12px}
+.small{font-size:13px;color:var(--muted)}
+fieldset{padding:0;border:0;margin:17px 0 0;min-width:0}
+legend{font-weight:750;padding:0;margin-bottom:8px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+label{display:grid;gap:4px;font-size:13px;color:var(--muted);min-width:0}
+input,select,button,textarea{font:inherit}
+input,select,textarea{width:100%;min-width:0;border:1px solid #bdcec2;border-radius:8px;padding:7px 9px;background:white;color:var(--ink)}
+:focus-visible{outline:2px solid var(--green);outline-offset:3px}
+#shots{max-height:180px;overflow:auto;padding:4px;margin:6px -4px 0}
+.rule{border-top:1px solid var(--line);margin-top:16px;padding-top:14px}
+.heading{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+.heading h2{margin:0}
+button{border:0;border-radius:9px;padding:8px 13px;background:var(--dark);color:white;cursor:pointer;font-weight:700}
+button:disabled{opacity:.46;cursor:default}
+.comparison{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:15px 0 13px}
+.card{min-width:0;border-radius:13px;background:#edf2eb;border:1px solid var(--line);padding:15px}
+.card:nth-child(2){background:var(--mint)}
+.card header{min-height:66px}
+.card header p{margin-top:3px}
+dl{margin:0}
+.metric{padding:9px 0;border-top:1px solid #cad9cd}
+dt{font-size:13px;color:var(--muted)}
+dd{margin:0;font-size:clamp(17px,2.3vw,27px);font-weight:750;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.emphasis dd{color:var(--green)}
+details{border-top:1px solid var(--line);padding-top:11px;margin-top:12px}
+summary{cursor:pointer;font-weight:700}
+details p{margin:8px 0 0}
+#status{min-height:1.55em;margin:0}
+footer{margin:16px 0 0}
+@media(max-width:820px){.workspace{grid-template-columns:1fr}}
+@media(max-width:480px){main{padding:14px 10px}.hero{padding:24px 17px;border-radius:16px}.panel{padding:14px}.card{padding:9px}.comparison{gap:7px}.card header{min-height:83px}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/ai-video-retry-budget/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="AI 视频生成费用与重试预算计算器">
+<meta property="og:description" content="离线估算 AI 视频生成的首轮费用、重试费用、可用素材成本和预算上界，并排比较全程高价与低价草稿加高价成片。">
+<meta property="og:url" content="https://yyh12366.github.io/tools/ai-video-retry-budget/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="AI 视频生成费用与重试预算计算器">
+<meta name="twitter:description" content="离线估算 AI 视频生成的首轮费用、重试费用、可用素材成本和预算上界，并排比较全程高价与低价草稿加高价成片。">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<main>
+<header class="hero">
+<div class="tag">生成成本 · 制作预算</div>
+<h1>AI 视频生成费用与重试预算计算器</h1>
+<p>按镜头估算生成开销，对比直接出片与先做草稿的预算。</p>
+</header>
+<div class="workspace">
+<form class="panel" id="inputs" autocomplete="off">
+<h2>预算参数</h2>
+<div class="grid">
+<label>镜头数<input id="count" type="number" min="1" max="100" step="1" value="4" required></label>
+<label>计费方式<select id="mode"><option value="attempt">每次生成</option><option value="second">每秒生成</option></select></label>
+</div>
+<fieldset>
+<legend>各镜头时长（秒）</legend>
+<div id="shots" class="grid"></div>
+</fieldset>
+<fieldset class="rule">
+<legend>高价档</legend>
+<div class="grid">
+<label><span class="price-label">每次费用</span><input id="high" type="number" min="0" max="1000000000" step="any" value="12" required></label>
+<label>单次通过率（%）<input id="hp" type="number" min="0" max="100" step="any" value="55" required></label>
+</div>
+</fieldset>
+<fieldset>
+<legend>草稿低价档</legend>
+<div class="grid">
+<label><span class="price-label">每次费用</span><input id="low" type="number" min="0" max="1000000000" step="any" value="2" required></label>
+<label>单次通过率（%）<input id="lp" type="number" min="0" max="100" step="any" value="75" required></label>
+</div>
+</fieldset>
+<div class="rule">
+<label>每镜头、每阶段最多重试<input id="retries" type="number" min="0" max="100" step="1" value="2" required></label>
+<p class="small">金额使用同一币种。重试上限不含首次生成。</p>
+</div>
+</form>
+<section class="panel" aria-labelledby="result-title">
+<div class="heading"><h2 id="result-title">两种流程的预算</h2><button type="button" id="copy">复制结果</button></div>
+<p class="small" id="context"></p>
+<div class="comparison" id="comparison"></div>
+<p class="small" id="status" role="status"></p>
+<textarea id="fallback" rows="6" aria-label="可手动复制的预算结果" readonly hidden></textarea>
+<details>
+<summary>计算口径与假设</summary>
+<p class="small">通过率是估算假设。模型假定同一档每次生成的通过率恒定，各次尝试独立，每次尝试均收费，两种流程的高价档使用相同通过率。草稿通过后才进入高价成片阶段。</p>
+<p class="small">首轮费用是各阶段首次尝试的期望费用，草稿流程中的成片首次费用按草稿在上限内通过的概率加权。预计重试费用是总期望费用减去首轮费用。每条可用素材成本是总期望费用除以预计可用条数。</p>
+<p class="small">预算上界按各镜头的各适用阶段都用满尝试次数计算。若通过率设为 0%，相应阶段之后的费用仍计入保守预算上界。</p>
+</details>
+</section>
+</div>
+<footer class="small">计算在本页完成 · 数字无需上传，关闭或刷新页面后恢复默认示例</footer>
+</main>
+<script>
+"use strict";
+const byId = id => document.getElementById(id);
+const form = byId("inputs");
+const shots = byId("shots");
+const savedDurations = [];
+const number = id => byId(id).valueAsNumber;
+const format = new Intl.NumberFormat("zh-CN", { maximumFractionDigits: 2, minimumFractionDigits: 2 });
+const metrics = ["首轮费用（期望）", "预计重试费用", "每条可用素材成本", "预算上界", "预计可用条数"];
+const flows = [
+  ["全程高价", "每个镜头直接用高价档生成"],
+  ["低价草稿 + 高价成片", "草稿通过后进入成片阶段"]
+];
+let report = "";
+byId("comparison").innerHTML = flows.map(([title, subtitle], index) =>
+  '<article class="card"><header><h3>' + title + '</h3><p class="small">' + subtitle +
+  '</p></header><dl>' + metrics.map((label, row) =>
+    '<div class="metric' + (row === 2 || row === 3 ? ' emphasis' : '') + '"><dt>' +
+    label + '</dt><dd id="metric-' + index + '-' + row + '">—</dd></div>'
+  ).join("") + '</dl></article>'
+).join("");
+
+function syncShots(count) {
+  while (shots.children.length > count) {
+    const label = shots.lastElementChild;
+    savedDurations[shots.children.length - 1] = label.lastElementChild.value;
+    label.remove();
+  }
+  while (shots.children.length < count) {
+    const index = shots.children.length;
+    const label = document.createElement("label");
+    label.textContent = "镜头 " + (index + 1);
+    const input = document.createElement("input");
+    Object.assign(input, { type: "number", min: "0.01", max: "3600", step: "any", required: true,
+      value: savedDurations[index] ?? [4, 6, 5, 5][index % 4] });
+    label.append(input);
+    shots.append(label);
+  }
+}
+
+function stage(p, limit) {
+  let reach = 1;
+  let attempts = 0;
+  let pass = 0;
+  for (let i = 0; i < limit; i++) {
+    attempts += reach;
+    pass += reach * p;
+    reach *= 1 - p;
+  }
+  return { attempts, pass: Math.min(1, pass) };
+}
+
+function calculate() {
+  const mode = byId("mode").value;
+  const perSecond = mode === "second";
+  document.querySelectorAll(".price-label").forEach(label => {
+    label.textContent = perSecond ? "每秒费用" : "每次费用";
+  });
+  const count = number("count");
+  if (byId("count").validity.valid) syncShots(count);
+  byId("fallback").hidden = true;
+  byId("status").textContent = "";
+  const invalid = Array.from(form.elements).find(field => field.validity && !field.validity.valid);
+  byId("copy").disabled = Boolean(invalid);
+  if (invalid) {
+    byId("context").textContent = "请检查输入 · " + invalid.labels[0].textContent.trim() + " · " + invalid.validationMessage;
+    document.querySelectorAll("dd").forEach(value => { value.textContent = "—"; });
+    report = "";
+    return;
+  }
+  const durations = Array.from(shots.querySelectorAll("input"), input => input.valueAsNumber);
+  const duration = durations.reduce((sum, value) => sum + value, 0);
+  const units = perSecond ? duration : count;
+  const high = number("high") * units;
+  const low = number("low") * units;
+  const limit = number("retries") + 1;
+  const h = stage(number("hp") / 100, limit);
+  const l = stage(number("lp") / 100, limit);
+  const mixedFinal = l.pass * high;
+  const directUsable = count * h.pass;
+  const mixedUsable = directUsable * l.pass;
+  const directTotal = high * h.attempts;
+  const mixedTotal = low * l.attempts + mixedFinal * h.attempts;
+  const mixedFirst = low + mixedFinal;
+  const values = [
+    [high, directTotal - high, directUsable ? directTotal / directUsable : null, high * limit, directUsable],
+    [mixedFirst, mixedTotal - mixedFirst, mixedUsable ? mixedTotal / mixedUsable : null, (low + high) * limit, mixedUsable]
+  ];
+  const context = count + " 个镜头 · " + format.format(duration) + " 秒 · 每阶段最多尝试 " + limit + " 次";
+  byId("context").textContent = context + " · 通过率为假设";
+  const display = values.map((row, column) => row.map((value, index) => {
+    const result = value === null ? "—（预计零条可用）" :
+      !Number.isFinite(value) ? "超出显示范围" :
+      value > 0 && value < 0.005 ? "< 0.01" : format.format(value);
+    byId("metric-" + column + "-" + index).textContent = result;
+    return metrics[index] + "：" + result;
+  }));
+  report = [
+    "AI 视频生成费用与重试预算",
+    context,
+    "各镜头时长（秒）：" + durations.join("、"),
+    "计费：" + (perSecond ? "每秒" : "每次生成") + "，高价 " + number("high") + "，草稿 " + number("low"),
+    "单次通过率（假设）：高价 " + number("hp") + "%，草稿 " + number("lp") + "%",
+    ...display.map((rows, index) => "\n" + flows[index][0] + "\n" + rows.join("\n"))
+  ].join("\n");
+}
+
+form.addEventListener("submit", event => event.preventDefault());
+form.addEventListener("input", calculate);
+byId("copy").addEventListener("click", async () => {
+  const copyText = report;
+  const status = byId("status");
+  const fallback = byId("fallback");
+  fallback.hidden = true;
+  status.textContent = "";
+  try {
+    await navigator.clipboard.writeText(copyText);
+    status.textContent = "预算结果已复制。";
+  } catch {
+    fallback.value = copyText;
+    fallback.hidden = false;
+    fallback.focus();
+    fallback.select();
+    let copied = false;
+    try { copied = document.execCommand("copy"); } catch {}
+    fallback.hidden = copied;
+    status.textContent = copied ? "预算结果已复制。" : "结果已选中，可手动复制。";
+    if (copied) byId("copy").focus();
+  }
+});
+calculate();
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/regex-replace-preview/"><span class="ghub-tag">Tools</span><span>正则替换结果预览器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/etag-condition-checker/"><span class="ghub-tag">Tools</span><span>HTTP ETag 条件请求判断器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/layoff-severance-calculator/"><span class="ghub-tag">Tools</span><span>裁员经济补偿怎么算？N与代通知金核算器</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>
