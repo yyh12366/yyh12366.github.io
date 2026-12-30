@@ -1,0 +1,253 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Unicode Normalizer &amp; Code Point Compare | NFC, NFD, NFKC, NFKD</title>
+<meta name="description" content="Normalize Unicode text to NFC, NFD, NFKC, or NFKD. Compare original and normalized U+ code points side by side and copy the result with this free offline tool.">
+<style>
+:root{color-scheme:light;--paper:#f6f2e8;--ink:#252b25;--muted:#565e52;--line:#d8d2c4;--orange:#a23820;--white:#fffdf7;--mono:ui-monospace,SFMono-Regular,Consolas,monospace}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:1rem/1.5 system-ui,sans-serif}
+header,main,footer{width:min(1120px,calc(100% - 40px));margin-inline:auto}
+header{min-height:66px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line);gap:12px}
+.brand{font-weight:760;letter-spacing:-.025em}.brand span{display:inline-grid;place-items:center;margin-right:8px;width:30px;height:30px;background:var(--ink);color:white;border-radius:8px;font:700 .95rem var(--mono)}
+.offline{color:var(--muted);font: .72rem var(--mono);text-transform:uppercase;letter-spacing:.09em}.offline::before{content:'';display:inline-block;width:7px;height:7px;border-radius:50%;background:#497248;margin-right:8px}
+.hero{display:flex;align-items:center;justify-content:space-between;gap:24px;padding:46px 0 38px}
+h1{font:normal clamp(2.7rem,7vw,5.65rem)/.98 Georgia,serif;letter-spacing:-.062em;margin:0}
+h1 em{font-weight:normal;color:var(--orange)}
+.hero p{margin:19px 0 0;color:var(--muted);max-width:52ch}
+.mark{display:flex;align-items:center;gap:13px;color:var(--orange);font:2rem var(--mono);padding-right:16px}
+.mark b{display:grid;place-items:center;width:78px;height:78px;border:1px solid #e0b6a4;border-radius:16px;background:#f8e9df;font:normal 2.7rem Georgia,serif}
+.workspace{border:1px solid var(--line);border-radius:20px;background:var(--white);overflow:hidden;box-shadow:0 12px 30px #2921130a}
+.controls{padding:20px 24px;background:#eeeadf;border-bottom:1px solid var(--line)}
+.controls p{margin:9px 0 0;color:var(--muted);font-size:.84rem}
+fieldset{border:0;padding:0;margin:0;display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+legend{padding:0;margin-bottom:8px}.label,th{font:700 .73rem var(--mono);letter-spacing:.08em;text-transform:uppercase}
+.choice{position:relative;display:inline-flex}.choice input{position:absolute;opacity:0}
+.choice span,button{padding:7px 13px;border:1px solid var(--line);border-radius:7px;background:var(--white);color:var(--ink);font:600 .83rem system-ui,sans-serif;cursor:pointer}
+.choice span{font-family:var(--mono)}
+.choice input:checked+span,.copy{background:var(--ink);color:white;border-color:var(--ink)}
+.choice input:focus-visible+span,button:focus-visible,textarea:focus-visible{outline:2px solid var(--orange);outline-offset:2px}
+button:hover:not(:disabled),.choice:hover span{border-color:var(--orange)}button:disabled{opacity:.5;cursor:default}
+.examples{display:flex;align-items:center;flex-wrap:wrap;gap:7px;padding:15px 24px;border-bottom:1px solid var(--line)}
+.examples .label{margin-right:4px}
+.panels{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+.panel{padding:20px 24px;min-width:0}.panel+.panel{border-left:1px solid var(--line);background:#fbf8ef}
+.panel-head{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:34px;margin-bottom:8px}
+textarea{display:block;width:100%;min-height:116px;resize:vertical;border:1px solid var(--line);border-radius:10px;background:var(--white);padding:12px;color:var(--ink);font:1.05rem/1.45 var(--mono)}
+.panel small{display:block;color:var(--muted);margin-top:8px;font-family:var(--mono)}
+.comparison{border-top:1px solid var(--line);padding:18px 24px 22px}
+.compare-head{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:8px;margin-bottom:13px}
+h2{font:normal 1.65rem Georgia,serif;margin:0}
+#summary,#copy-status{font-size:.82rem;color:var(--muted);margin:0}
+.table-wrap{border:1px solid var(--line);border-radius:10px;overflow:hidden}
+table{border-collapse:collapse;width:100%;table-layout:fixed;text-align:left}
+th,td{padding:7px 10px;border-bottom:1px solid var(--line);overflow-wrap:anywhere}th{background:#eeeadf}
+th:last-child{width:25%}tr:last-child td{border-bottom:0}
+td{font:.81rem/1.4 var(--mono)}td code{font:inherit}.glyph{display:inline-block;min-width:1.5em;margin-right:.4em;font-weight:700}.changed td{background:#fcf0e8}.changed td:last-child{color:var(--orange)}.empty{text-align:center;color:var(--muted)}
+footer{padding:20px 0 28px;color:var(--muted);font-size:.83rem}
+@media(max-width:650px){header,main,footer{width:calc(100% - 24px)}.hero{padding:30px 0 25px}.mark{display:none}.panels{grid-template-columns:1fr}.panel+.panel{border-left:0;border-top:1px solid var(--line)}.controls,.examples,.panel,.comparison{padding-inline:13px}th,td{padding-inline:5px}.glyph{min-width:1em}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/unicode-normalization-viewer/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="Unicode Normalizer &amp; Code Point Compare | NFC, NFD, NFKC, NFKD">
+<meta property="og:description" content="Normalize Unicode text to NFC, NFD, NFKC, or NFKD. Compare original and normalized U+ code points side by side and copy the result with this free offline tool.">
+<meta property="og:url" content="https://yyh12366.github.io/tools/unicode-normalization-viewer/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="Unicode Normalizer &amp; Code Point Compare | NFC, NFD, NFKC, NFKD">
+<meta name="twitter:description" content="Normalize Unicode text to NFC, NFD, NFKC, or NFKD. Compare original and normalized U+ code points side by side and copy the result with this free offline tool.">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<header><div class="brand"><span aria-hidden="true">U</span>Unicode Normalizer</div><div class="offline">Works offline</div></header>
+<main>
+<section class="hero">
+<div><h1>Unicode <em>Normalizer</em></h1><p>Convert text between Unicode normalization forms and see exactly which code points change.</p></div>
+<div class="mark" aria-hidden="true"><b>é</b><span>⇄</span><b>é</b></div>
+</section>
+<section class="workspace" aria-label="Normalization workspace">
+<div class="controls">
+<fieldset>
+<legend class="label">Normalization form</legend>
+<label class="choice"><input type="radio" name="form" value="NFC" checked><span>NFC</span></label>
+<label class="choice"><input type="radio" name="form" value="NFD"><span>NFD</span></label>
+<label class="choice"><input type="radio" name="form" value="NFKC"><span>NFKC</span></label>
+<label class="choice"><input type="radio" name="form" value="NFKD"><span>NFKD</span></label>
+</fieldset>
+<p id="form-description"></p>
+</div>
+<div class="examples"><span class="label">Try an example</span><button type="button" data-example="accent">Combining accent</button><button type="button" data-example="width">Fullwidth</button><button type="button" data-example="ligature">Ligature</button><button type="button" data-example="emoji">Emoji</button></div>
+<div class="panels">
+<div class="panel">
+<div class="panel-head"><label class="label" for="original">Original text</label><button type="button" id="clear">Clear</button></div>
+<textarea id="original" spellcheck="false" placeholder="Type or paste Unicode text…" dir="auto"></textarea>
+<small id="original-count"></small>
+</div>
+<div class="panel">
+<div class="panel-head"><label class="label" for="normalized">Normalized text</label><button type="button" class="copy" id="copy">Copy result</button></div>
+<textarea id="normalized" readonly placeholder="Normalized text appears here" dir="auto"></textarea>
+<small id="normalized-count"></small>
+<p id="copy-status" role="status"></p>
+</div>
+</div>
+<section class="comparison" aria-labelledby="compare-title">
+<div class="compare-head"><h2 id="compare-title">Code points by position</h2><p id="summary" role="status"></p></div>
+<div class="table-wrap"><table aria-labelledby="compare-title">
+<thead><tr><th scope="col">Original</th><th scope="col">Normalized</th><th scope="col">Change</th></tr></thead>
+<tbody id="rows"></tbody>
+</table></div>
+</section>
+</section>
+</main>
+<footer>Text is processed locally in your browser.</footer>
+<script>
+'use strict';
+const examples = {
+  accent: { value: 'Cafe\u0301', form: 'NFC' },
+  width: { value: 'ＡＢＣ１２３', form: 'NFKC' },
+  ligature: { value: 'oﬃce', form: 'NFKC' },
+  emoji: { value: '😀e\u0301', form: 'NFC' }
+};
+const descriptions = {
+  NFC: 'Canonical composition · combines equivalent sequences where possible.',
+  NFD: 'Canonical decomposition · breaks precomposed characters into canonical parts.',
+  NFKC: 'Compatibility composition · folds forms such as fullwidth letters and ligatures, then composes.',
+  NFKD: 'Compatibility decomposition · folds compatibility forms and keeps canonical parts decomposed.'
+};
+const original = document.getElementById('original');
+const normalized = document.getElementById('normalized');
+const rows = document.getElementById('rows');
+const copy = document.getElementById('copy');
+const clear = document.getElementById('clear');
+const copyStatus = document.getElementById('copy-status');
+const visible = { ' ': '␠', '\t': '⇥', '\n': '↵', '\r': '␍' };
+const fragment = /\p{Mark}/u;
+const invisible = /[\p{Control}\p{Format}\p{Separator}]/u;
+let revision = 0;
+
+function addPoint(cell, point) {
+  if (point === undefined) {
+    cell.textContent = '—';
+    return;
+  }
+  const glyph = document.createElement('bdi');
+  glyph.className = 'glyph';
+  glyph.textContent = visible[point] ?? (fragment.test(point) ? '◌' + point : invisible.test(point) ? '⟦ ⟧' : point);
+  const number = document.createElement('code');
+  number.textContent = 'U+' + point.codePointAt(0).toString(16).toUpperCase().padStart(4, '0');
+  cell.append(glyph, number);
+}
+
+function render() {
+  revision += 1;
+  const form = document.querySelector('input[name=form]:checked').value;
+  document.getElementById('form-description').textContent = descriptions[form];
+  const value = original.value;
+  const result = value.normalize(form);
+  normalized.value = result;
+  const before = Array.from(value);
+  const after = Array.from(result);
+  const count = length => length + (length === 1 ? ' code point' : ' code points');
+  document.getElementById('original-count').textContent = count(before.length);
+  document.getElementById('normalized-count').textContent = count(after.length);
+  document.getElementById('summary').textContent = !value ? 'Awaiting input' : value === result ? 'Already in ' + form : 'Changed by ' + form;
+  copy.disabled = !result;
+  clear.disabled = !value;
+  copyStatus.textContent = '';
+  const output = document.createDocumentFragment();
+  if (!value) {
+    const cell = output.appendChild(document.createElement('tr')).insertCell();
+    cell.colSpan = 3;
+    cell.className = 'empty';
+    cell.textContent = 'Enter text or choose an example.';
+  }
+
+  // Compare the same code point positions in the two strings.
+  for (let index = 0; index < Math.max(before.length, after.length); index += 1) {
+    const left = before[index];
+    const right = after[index];
+    const row = output.appendChild(document.createElement('tr'));
+    addPoint(row.insertCell(), left);
+    addPoint(row.insertCell(), right);
+    row.insertCell().textContent = left === right ? 'Same' : left === undefined ? 'Added' : right === undefined ? 'Removed' : 'Changed';
+    row.classList.toggle('changed', left !== right);
+  }
+  rows.replaceChildren(output);
+}
+
+original.addEventListener('input', render);
+document.querySelectorAll('input[name=form]').forEach(input => input.addEventListener('change', render));
+document.querySelectorAll('[data-example]').forEach(button => button.addEventListener('click', () => {
+  const example = examples[button.dataset.example];
+  original.value = example.value;
+  document.querySelector('input[value=' + example.form + ']').checked = true;
+  render();
+}));
+clear.addEventListener('click', () => {
+  original.value = '';
+  render();
+  original.focus();
+});
+copy.addEventListener('click', async () => {
+  const currentRevision = revision;
+  try {
+    await navigator.clipboard.writeText(normalized.value);
+  } catch {
+    if (currentRevision !== revision) return;
+    normalized.focus();
+    normalized.select();
+    let copied = false;
+    try { copied = document.execCommand('copy'); } catch {}
+    if (!copied) {
+      copyStatus.textContent = 'Result selected. Use your device’s Copy command.';
+      return;
+    }
+    copy.focus();
+  }
+  if (currentRevision === revision) copyStatus.textContent = 'Copied.';
+});
+original.value = examples.accent.value;
+render();
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/svg-viewbox-calculator/"><span class="ghub-tag">Tools</span><span>SVG ViewBox 缩放预览器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/docker-size-converter/"><span class="ghub-tag">Tools</span><span>Docker 容量单位换算器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/http-retry-after/"><span class="ghub-tag">Tools</span><span>HTTP Retry-After 时间计算器</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>
