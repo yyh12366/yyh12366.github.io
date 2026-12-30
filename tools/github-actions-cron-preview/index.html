@@ -1,0 +1,281 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GitHub Actions Cron 预览器｜定时任务工具</title>
+<meta name="description" content="离线预览 GitHub Actions 五段 Cron 的后续十次计划时间，对照 UTC 和查看时区，检查跨日并复制工作流 YAML。">
+<style>
+:root{color-scheme:dark;--bg:#101318;--panel:#191e25;--line:#343d48;--muted:#a9b6c5;--text:#f0f4f8;--accent:#c4f68b;--err:#ffadad;font-family:system-ui,sans-serif}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 80% 0,#253329 0,transparent 42%),var(--bg);color:var(--text);min-height:100vh}main{max-width:1160px;margin:auto;padding:38px 24px 48px}.brand{display:flex;gap:10px;align-items:center;color:var(--muted);font-size:.85rem}.brand b{display:grid;place-items:center;width:30px;height:30px;background:var(--accent);color:#142019;border-radius:8px;font:700 20px ui-monospace,monospace}header{margin:43px 0 28px}h1{font-size:clamp(2rem,5vw,3.6rem);line-height:1.12;letter-spacing:-.04em;margin:0 0 13px}h1 span{color:var(--accent)}p{line-height:1.65;margin:0;color:var(--muted)}.layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.35fr);gap:16px;align-items:start}.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:22px}.stack{display:grid;gap:16px}h2{font-size:1.08rem;margin:0 0 14px}.hint,footer{font-size:.83rem}label{display:block;font-size:.84rem;font-weight:650;margin:16px 0 7px}input,select,textarea,button{font:inherit;color:inherit;border:1px solid var(--line);border-radius:8px}input,select,textarea{background:#11161d;width:100%;min-width:0;padding:10px}#cron,textarea,td.time,.zone-preview{font-family:ui-monospace,monospace;font-variant-numeric:tabular-nums}#cron{font-size:1.2rem;color:var(--accent)}button{background:#242c36;padding:7px 11px;cursor:pointer;font-size:.84rem}button:hover{border-color:var(--accent)}:focus-visible{outline:2px solid var(--accent);outline-offset:2px}.examples,.section-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.examples{margin-top:12px}.section-head{justify-content:space-between;margin-bottom:12px}.section-head h2{margin:0}.primary{width:100%;margin-top:18px;background:var(--accent);color:#172317;border-color:transparent;font-weight:750;padding:11px}.fields{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;margin:8px 0}.field{background:#222a33;border-radius:6px;padding:6px 3px;text-align:center;color:var(--muted);font-size:.72rem;overflow-wrap:anywhere}.field b{display:block;color:var(--text);font:600 .78rem ui-monospace,monospace}.field.bad{outline:1px solid var(--err)}.field.bad b,.error{color:var(--err)}.error:empty{display:none}textarea{height:86px;resize:vertical;font-size:.84rem}textarea:disabled,button:disabled{opacity:.55;cursor:default}.table-wrap{margin-top:12px}table{width:100%;border-collapse:collapse;text-align:left;font-size:.83rem}th,td{padding:10px 5px;border-bottom:1px solid var(--line);vertical-align:top}th{color:var(--muted);font-weight:650}td:first-child{color:var(--muted)}tr:last-child td{border-bottom:0}.date,.clock,.day{display:inline-block}.clock{white-space:nowrap}.day{color:var(--accent);font:650 .72rem system-ui,sans-serif;margin-left:5px}footer{margin-top:22px}#copy-status{min-height:1.4em}
+@media(max-width:860px){.layout{grid-template-columns:1fr}header{margin-top:30px}}@media(max-width:480px){main{padding:20px 12px 32px}.card{padding:15px}th,td{padding-inline:3px}.date,.clock{display:block}.day{margin-left:0}table{font-size:.76rem}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/github-actions-cron-preview/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="GitHub Actions Cron 预览器｜定时任务工具">
+<meta property="og:description" content="离线预览 GitHub Actions 五段 Cron 的后续十次计划时间，对照 UTC 和查看时区，检查跨日并复制工作流 YAML。">
+<meta property="og:url" content="https://yyh12366.github.io/tools/github-actions-cron-preview/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="GitHub Actions Cron 预览器｜定时任务工具">
+<meta name="twitter:description" content="离线预览 GitHub Actions 五段 Cron 的后续十次计划时间，对照 UTC 和查看时区，检查跨日并复制工作流 YAML。">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<main>
+<div class="brand"><b aria-hidden="true">⌚</b> GitHub Actions 工具</div>
+<header><h1><span>Cron</span> 定时任务预览器</h1><p>查看接下来十次计划运行时间，对照 UTC 与你选择的时区。</p></header>
+<div class="layout">
+<div class="stack">
+<section class="card" aria-labelledby="config-heading">
+<h2 id="config-heading">定时设置</h2>
+<form id="config" autocomplete="off">
+<label for="cron">Cron 表达式（UTC）</label>
+<input id="cron" value="0 9 * * 1-5" maxlength="160" spellcheck="false" autocapitalize="off" aria-describedby="cron-help errors">
+<div class="fields" id="fields"></div>
+<p class="hint" id="cron-help">支持列表、范围和步长，月份与星期也可用英文缩写。工作流调度的最短间隔为 5 分钟。</p>
+<p class="hint error" id="errors" role="status"></p>
+<div class="examples"><button type="button" data-cron="0 9 * * 1-5">工作日 · 09:00</button><button type="button" data-cron="0 0 1 * *">月初 · 00:00</button></div>
+<label for="start">起算时间（UTC）</label>
+<input type="datetime-local" id="start" required min="0001-01-01T00:00" max="9999-12-31T23:59" aria-describedby="start-help">
+<p class="hint" id="start-help">从这个时间之后的第一个匹配分钟开始。</p>
+<label for="zone">查看时区</label>
+<select id="zone"></select>
+<button class="primary" type="submit">预览计划时间</button>
+</form>
+</section>
+<section class="card" aria-labelledby="yaml-heading">
+<div class="section-head"><h2 id="yaml-heading">工作流 YAML</h2><button id="copy" type="button">复制 YAML</button></div>
+<textarea id="yaml" aria-label="工作流 YAML" readonly spellcheck="false" rows="3"></textarea>
+<p class="hint" id="copy-status" role="status"></p>
+</section>
+</div>
+<section class="card" aria-labelledby="runs-heading">
+<div class="section-head"><h2 id="runs-heading">后续计划时间</h2><span class="hint zone-preview" id="zone-name"></span></div>
+<p class="hint">预览仅表示 Cron 计划时间。GitHub Actions 实际运行可能延迟，繁忙时也可能跳过。跨日标记以同一行的 UTC 日期为基准。</p>
+<p class="hint error" id="result-status" role="status"></p>
+<div class="table-wrap" id="table-wrap"><table>
+<thead><tr><th scope="col">序号</th><th scope="col">UTC</th><th scope="col">查看时区</th></tr></thead>
+<tbody id="runs"></tbody>
+</table></div>
+</section>
+</div>
+<footer><p>所有计算均在当前页面完成。无需仓库地址或凭据，输入不会上传或保存。</p></footer>
+</main>
+<script>
+'use strict';
+const byId = id => document.getElementById(id);
+const cron = byId('cron');
+const start = byId('start');
+const zone = byId('zone');
+const yaml = byId('yaml');
+const rules = [
+  {label:'分钟', min:0, max:59},
+  {label:'小时', min:0, max:23},
+  {label:'日期', min:1, max:31},
+  {label:'月份', min:1, max:12, aliases:'JAN FEB MAR APR MAY JUN JUL AUG SEP OCT NOV DEC'},
+  {label:'星期', min:0, max:6, aliases:'SUN MON TUE WED THU FRI SAT'}
+];
+
+function parseField(raw, rule) {
+  if (!raw) throw Error('缺少值');
+  const aliases = rule.aliases?.split(' ') || [];
+  const parseValue = value => {
+    const alias = aliases.indexOf(value.toUpperCase());
+    const number = alias >= 0 ? alias + rule.min : /^\d+$/.test(value) ? Number(value) : NaN;
+    if (!Number.isInteger(number)) throw Error('格式无效');
+    if (number < rule.min || number > rule.max) throw Error('范围应为 ' + rule.min + '–' + rule.max);
+    return number;
+  };
+  const values = new Set();
+  for (const item of raw.split(',')) {
+    const [range, stepText, ...extra] = item.split('/');
+    const step = stepText === undefined ? 1 : Number(stepText);
+    if (extra.length || (stepText !== undefined && !/^\d+$/.test(stepText)) ||
+        !Number.isSafeInteger(step) || step < 1 || step > rule.max) throw Error('步长应为 1–' + rule.max);
+    let low = rule.min;
+    let high = rule.max;
+    if (range !== '*') {
+      const bounds = range.split('-');
+      if (bounds.length > 2) throw Error('范围格式无效');
+      low = parseValue(bounds[0]);
+      high = bounds.length === 2 ? parseValue(bounds[1]) : stepText === undefined ? low : rule.max;
+      if (low > high) throw Error('范围起点大于终点');
+    }
+    for (let n = low; n <= high; n += step) values.add(n);
+  }
+  return {values, wildcard:raw.startsWith('*')};
+}
+
+function nextRuns(fields, from) {
+  const [minute,hour,dom,month,dow] = fields;
+  const sorted = field => [...field.values].sort((a,b) => a-b);
+  const offsets = sorted(hour).flatMap(h => sorted(minute).map(m => (h * 60 + m) * 60000));
+  const date = new Date(from);
+  date.setUTCHours(0,0,0,0);
+  const limitYear = Math.min(9999, date.getUTCFullYear() + 80);
+  const result = [];
+  while (date.getUTCFullYear() <= limitYear && result.length < 10) {
+    const dateMatch = dom.values.has(date.getUTCDate());
+    const weekdayMatch = dow.values.has(date.getUTCDay());
+    const dayMatches = dom.wildcard || dow.wildcard ? dateMatch && weekdayMatch : dateMatch || weekdayMatch;
+    if (month.values.has(date.getUTCMonth()+1) && dayMatches) {
+      for (const offset of offsets) {
+        const candidate = date.getTime() + offset;
+        if (candidate > from) result.push(new Date(candidate));
+        if (result.length === 10) break;
+      }
+    }
+    date.setUTCDate(date.getUTCDate()+1);
+  }
+  return result;
+}
+
+function formatLocal(formatter, date) {
+  const parts = Object.fromEntries(formatter.formatToParts(date).map(part => [part.type, part.value]));
+  return [parts.year.padStart(4,'0') + '-' + parts.month + '-' + parts.day,
+          parts.hour + ':' + parts.minute + ' ' + parts.timeZoneName];
+}
+
+function timeCell(row, date, clock, day) {
+  const cell = row.insertCell();
+  cell.className = 'time';
+  for (const [name,value] of [['date',date],['clock',clock],['day',day]]) {
+    if (!value) continue;
+    const span = document.createElement('span');
+    span.className = name;
+    span.textContent = value;
+    if (cell.childNodes.length) cell.append(' ');
+    cell.append(span);
+  }
+}
+
+function render() {
+  const parts = cron.value.trim().split(/\s+/);
+  const errors = [];
+  const fieldNodes = byId('fields');
+  fieldNodes.replaceChildren();
+  const fields = rules.map((rule,i) => {
+    const item = document.createElement('div');
+    item.className = 'field';
+    const token = document.createElement('b');
+    token.textContent = parts[i] || '—';
+    item.append(rule.label, token);
+    fieldNodes.append(item);
+    try {
+      return parseField(parts[i],rule);
+    } catch (error) {
+      errors.push(rule.label + '：' + error.message);
+      item.classList.add('bad');
+      item.append(error.message);
+      return null;
+    }
+  });
+  if (parts.length > 5) errors.push('只接受五段 Cron，多余 ' + (parts.length - 5) + ' 段');
+  byId('errors').textContent = errors.join('；');
+  cron.setAttribute('aria-invalid', String(errors.length > 0));
+  const validCron = errors.length === 0;
+  yaml.value = validCron ? "on:\n  schedule:\n    - cron: '" + parts.join(' ') + "'" : '';
+  byId('copy').disabled = !validCron;
+  byId('copy-status').textContent = '';
+  byId('zone-name').textContent = zone.value;
+  const runs = byId('runs');
+  const status = byId('result-status');
+  runs.replaceChildren();
+  byId('table-wrap').hidden = true;
+  status.textContent = '';
+  if (!validCron) {
+    status.textContent = '修正标出的 Cron 字段后即可预览。';
+    return;
+  }
+  const from = new Date(start.value + 'Z').getTime();
+  if (!start.validity.valid || !Number.isFinite(from)) {
+    status.textContent = '请输入有效的 UTC 起算时间。';
+    return;
+  }
+  const formatter = new Intl.DateTimeFormat('en-GB', {
+    timeZone:zone.value, year:'numeric', month:'2-digit', day:'2-digit',
+    hour:'2-digit', minute:'2-digit', hourCycle:'h23', timeZoneName:'shortOffset'
+  });
+  const dates = nextRuns(fields, from);
+  dates.forEach((date,i) => {
+    const [utcDate,utcTime] = date.toISOString().slice(0,16).split('T');
+    const [localDate,localTime] = formatLocal(formatter,date);
+    const row = runs.insertRow();
+    row.insertCell().textContent = i+1;
+    timeCell(row,utcDate,utcTime);
+    timeCell(row,localDate,localTime,localDate === utcDate ? '' : localDate > utcDate ? '次日' : '前日');
+  });
+  byId('table-wrap').hidden = dates.length === 0;
+  if (dates.length < 10) status.textContent = '搜索范围内找到 ' + dates.length + ' 次计划时间（最多搜索 80 年，截止年份不超过 9999）。';
+}
+
+const browserZone = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
+const zones = Intl.supportedValuesOf?.('timeZone') || [
+  'Asia/Shanghai','Asia/Tokyo','Asia/Kolkata','Europe/London','Europe/Paris',
+  'America/New_York','America/Los_Angeles','Australia/Sydney','Pacific/Auckland'
+];
+for (const name of new Set(['UTC',browserZone,...zones])) zone.add(new Option(name,name));
+zone.value = browserZone;
+start.value = new Date().toISOString().slice(0,16);
+byId('config').addEventListener('submit',event => { event.preventDefault(); render(); });
+cron.addEventListener('input',render);
+start.addEventListener('input',render);
+zone.addEventListener('change',render);
+document.querySelectorAll('[data-cron]').forEach(button => button.addEventListener('click',() => {
+  cron.value = button.dataset.cron;
+  render();
+}));
+byId('copy').addEventListener('click',async () => {
+  const status = byId('copy-status');
+  try {
+    await navigator.clipboard.writeText(yaml.value);
+    status.textContent = '已复制 YAML。';
+  } catch {
+    yaml.focus();
+    yaml.select();
+    status.textContent = document.execCommand('copy') ? '已复制 YAML。' : '已选中 YAML，请手动复制。';
+  }
+});
+render();
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/reward-verifier-calculator/"><span class="ghub-tag">Tools</span><span>验证器误放与正奖励污染计算器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/http-404-triage/"><span class="ghub-tag">Tools</span><span>网站404处置决策台</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/url-publish-preview/"><span class="ghub-tag">Tools</span><span>网址编码与发布预检工具</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>
