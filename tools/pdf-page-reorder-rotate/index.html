@@ -1,0 +1,345 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="离线整理 PDF 页面，拖拽或按键调整顺序、批量旋转、撤销修改，并在核对页码和角度后导出新文件。PDF 仅在当前页面内存中处理。">
+<title>PDF 页面整理｜离线排序与批量旋转</title>
+<style>
+:root{color-scheme:light;--ink:#182c26;--muted:#475d54;--line:#d7e1d7;--paper:#fcfdfa;--accent:#225642;--soft:#e7f1e6}
+*{box-sizing:border-box}body{margin:0;background:#eff3eb;color:var(--ink);font:15px/1.6 system-ui,sans-serif}button,input{font:inherit}button{cursor:pointer}button:disabled{cursor:default;opacity:.48}button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid #a46b24;outline-offset:3px}[hidden]{display:none!important}
+header{background:#163f32;color:#fff}nav{max-width:1120px;margin:auto;padding:18px 24px;display:flex;justify-content:space-between;align-items:center;gap:12px}nav strong{letter-spacing:.08em}nav span{font-size:13px;color:#e0efdf;border:1px solid #648c76;border-radius:20px;padding:2px 12px}
+main{max-width:1120px;margin:auto;padding:40px 24px 56px}.hero{display:grid;grid-template-columns:1fr 220px;align-items:center;gap:20px;margin-bottom:30px}.hero h1{font-size:clamp(34px,6vw,62px);letter-spacing:-.06em;line-height:1.1;margin:0 0 14px}.hero p{color:var(--muted);margin:0;max-width:42ch}.art{position:relative;height:140px;justify-self:center;width:180px}.art i{display:block;position:absolute;top:14px;left:44px;width:88px;height:108px;border-radius:12px;border:1px solid #385f4e;background:#e4eddb;transform:rotate(-19deg);box-shadow:0 8px 18px #1b372519}.art i:nth-child(2){left:62px;background:#bcd8bf;transform:rotate(14deg)}.art i:nth-child(3){left:51px;top:10px;background:#fffdf5;transform:rotate(-4deg);display:grid;place-items:center;font:normal 38px Georgia,serif;color:#285b46}
+.layout{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(255px,1fr);gap:18px;align-items:start}.panel{background:var(--paper);border:1px solid var(--line);border-radius:20px;padding:22px;box-shadow:0 8px 28px #21372a08}.panel h2{margin:0;font-size:21px;letter-spacing:-.035em}.hint{color:var(--muted);font-size:13px;margin:6px 0 14px}.upload{border:1px dashed #829e8a;background:#f3f7ef;border-radius:13px;padding:16px;display:flex;flex-wrap:wrap;align-items:center;gap:9px}.upload strong{width:100%;overflow-wrap:anywhere}.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.bar{margin:15px 0}.btn,.icon{border:1px solid #b9cbbd;border-radius:9px;background:#fff;color:var(--ink);padding:7px 11px;min-height:40px}.primary{background:var(--accent);color:#fff;border-color:var(--accent);font-weight:700}.btn:hover:not(:disabled),.icon:hover:not(:disabled){box-shadow:inset 0 0 0 1px #789782}.wide{width:100%;margin-top:14px}.cards{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(145px,1fr));gap:10px}.card{min-width:0;border:1px solid var(--line);border-radius:13px;background:#f9fbf7;padding:9px}.card:has(input:checked){background:var(--soft);border-color:#718f77}.card.target{outline:2px solid #a46b24}.card-head,.card-foot{display:flex;justify-content:space-between;align-items:center;gap:4px;font-size:12px}.card input{accent-color:var(--accent);width:18px;height:18px}.card-foot{margin-top:7px}.tile{height:66px;display:grid;place-items:center;background:#eaf0e7;border-radius:8px;font:28px Georgia,serif;margin-top:5px}.icon{min-width:34px;padding:2px 6px}.handle{touch-action:none;cursor:grab}.empty{padding:21px 0 5px;color:var(--muted);margin:0}.table-wrap{max-height:355px;overflow:auto;margin-top:12px}table{border-collapse:collapse;width:100%;text-align:left;font-variant-numeric:tabular-nums}th,td{padding:8px 5px;border-bottom:1px solid var(--line)}th{position:sticky;top:0;background:var(--paper);font-size:13px}.status{min-height:24px;margin:9px 0 0;overflow-wrap:anywhere}.error{color:#a12824}footer{color:var(--muted);font-size:13px;margin-top:22px}
+@media(max-width:730px){.layout{grid-template-columns:1fr}.hero{grid-template-columns:1fr 100px}.art{transform:scale(.63);transform-origin:center right;justify-self:end}main{padding:26px 14px 38px}nav{padding:13px 14px}.panel{padding:15px}}
+@media(max-width:385px){.hero{grid-template-columns:1fr}.art{display:none}.cards{grid-template-columns:repeat(auto-fill,minmax(125px,1fr))}}
+</style>
+<script defer src="./pdf-lib.min.js"></script>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/pdf-page-reorder-rotate/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="PDF 页面整理｜离线排序与批量旋转">
+<meta property="og:description" content="离线整理 PDF 页面，拖拽或按键调整顺序、批量旋转、撤销修改，并在核对页码和角度后导出新文件。PDF 仅在当前页面内存中处理。">
+<meta property="og:url" content="https://yyh12366.github.io/tools/pdf-page-reorder-rotate/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="PDF 页面整理｜离线排序与批量旋转">
+<meta name="twitter:description" content="离线整理 PDF 页面，拖拽或按键调整顺序、批量旋转、撤销修改，并在核对页码和角度后导出新文件。PDF 仅在当前页面内存中处理。">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<header><nav><strong>PDF 页面整理</strong><span>离线 · 本机处理</span></nav></header>
+<main>
+<section class="hero"><div><h1>把 PDF 排成你想要的顺序</h1><p>拖动页码卡片调整顺序，勾选多页一起旋转，核对后导出新的 PDF。</p></div><div class="art" aria-hidden="true"><i></i><i></i><i>03</i></div></section>
+<div class="layout">
+<section class="panel" aria-labelledby="edit-title">
+<h2 id="edit-title">整理页面</h2>
+<p class="hint">选择一个 PDF 开始，也可以先用三页合成样张试操作。</p>
+<div class="upload">
+<strong id="filename">尚未选择文件</strong>
+<input type="file" id="file" accept=".pdf,application/pdf" hidden>
+<button class="btn primary" id="pick" type="button">选择 PDF</button>
+<button class="btn" id="demo" type="button">打开合成样张</button>
+<button class="btn" id="clear" type="button" hidden>清除文件</button>
+</div>
+<p id="status" class="status" role="status" aria-live="polite"></p>
+<div id="editor" hidden>
+<p class="hint">拖动 ⋮⋮ 手柄，或用 ↑ / ↓ 按钮移动页面。聚焦手柄时也可按方向键。</p>
+<div class="row bar">
+<button class="btn" id="select" type="button">全选</button>
+<button class="btn" id="left" type="button">↶ 左转 90°</button>
+<button class="btn" id="right" type="button">↷ 右转 90°</button>
+<button class="btn" id="undo" type="button">撤销</button>
+</div>
+<ol class="cards" id="cards" aria-label="页面顺序"></ol>
+</div>
+</section>
+<section class="panel" aria-labelledby="review-title">
+<h2 id="review-title">导出核对</h2>
+<p class="hint">角度为导出后页面的顺时针方向，包含原文件的旋转。</p>
+<p id="empty" class="empty">打开 PDF 后，这里会显示页码和旋转角度。</p>
+<div id="review" hidden>
+<div class="table-wrap" tabindex="0" role="region" aria-label="导出页码与角度">
+<table><thead><tr><th scope="col">原页码</th><th scope="col">新页码</th><th scope="col">旋转角度</th></tr></thead><tbody id="mapping"></tbody></table>
+</div>
+<button class="btn primary wide" id="export" type="button">导出新 PDF</button>
+</div>
+</section>
+</div>
+<footer>文件仅在当前页面内存中处理。导出的文件由浏览器下载到本机。</footer>
+<noscript><p>请启用 JavaScript 以在本机处理 PDF。</p></noscript>
+</main>
+<script>
+const byId = id => document.getElementById(id);
+const cards = byId('cards');
+const selected = new Set();
+const history = [];
+const fullTurn = angle => ((angle % 360) + 360) % 360;
+let source = null;
+let name = '';
+let pages = [];
+let busy = false;
+let drag = null;
+const downloads = new Set();
+
+function status(message, error = false) {
+  byId('status').textContent = message;
+  byId('status').classList.toggle('error', error);
+}
+
+function controls() {
+  byId('editor').hidden = !source;
+  byId('review').hidden = !source;
+  byId('empty').hidden = Boolean(source);
+  byId('clear').hidden = !source;
+  for (const id of ['pick', 'demo', 'clear', 'export', 'select']) byId(id).disabled = busy;
+  byId('undo').disabled = busy || !history.length;
+  byId('left').disabled = byId('right').disabled = busy || !selected.size;
+  byId('select').textContent = selected.size === pages.length ? '取消全选' : '全选';
+  cards.inert = busy;
+}
+
+function render(focus) {
+  byId('filename').textContent = source ? `${name} · ${pages.length} 页` : '尚未选择文件';
+  cards.innerHTML = pages.map(({ index, angle }, position) => `
+    <li class="card" data-page="${index}">
+      <div class="card-head"><input type="checkbox" aria-label="选择原第 ${index + 1} 页" ${selected.has(index) ? 'checked' : ''}>
+      <span>原第 ${index + 1} 页</span><button type="button" class="icon handle" data-action="drag" aria-label="移动原第 ${index + 1} 页">⋮⋮</button></div>
+      <div class="tile"><span style="transform:rotate(${angle}deg)">${index + 1}</span></div>
+      <div class="card-foot"><span>第 ${position + 1} 位</span><div>
+      <button type="button" class="icon" data-action="up" aria-label="上移原第 ${index + 1} 页" ${position === 0 ? 'disabled' : ''}>↑</button>
+      <button type="button" class="icon" data-action="down" aria-label="下移原第 ${index + 1} 页" ${position === pages.length - 1 ? 'disabled' : ''}>↓</button></div></div>
+    </li>`).join('');
+  byId('mapping').innerHTML = pages.map(({ index, angle }, position) =>
+    `<tr><td>${index + 1}</td><td>${position + 1}</td><td>${angle}°</td></tr>`).join('');
+  controls();
+  if (focus) {
+    const card = cards.querySelector(`[data-page="${focus.index}"]`);
+    (card?.querySelector(`[data-action="${focus.action}"]:not(:disabled)`) ||
+      card?.querySelector('.handle'))?.focus({ preventScroll: true });
+  }
+}
+
+function reset() {
+  source = null;
+  name = '';
+  pages = [];
+  selected.clear();
+  history.length = 0;
+}
+
+async function openPdf(readBytes, filename) {
+  busy = true;
+  reset();
+  render();
+  status('正在读取 PDF…');
+  try {
+    const doc = await PDFLib.PDFDocument.load(await readBytes(), {
+      updateMetadata: false, throwOnInvalidObject: true
+    });
+    const entries = doc.getPages().map((page, index) => ({
+      index, angle: fullTurn(page.getRotation().angle)
+    }));
+    if (!entries.length) throw new Error('empty');
+    source = doc;
+    name = filename;
+    pages = entries;
+    status(`已打开 ${pages.length} 页。`);
+  } catch (error) {
+    status(error?.constructor === window.PDFLib?.EncryptedPDFError || /encrypted/i.test(error?.message || '')
+      ? '此 PDF 已加密。请先在本机解除加密，再打开解密后的副本。'
+      : '无法解析此 PDF。请确认文件完整且格式有效，或从原软件重新导出。', true);
+  } finally {
+    busy = false;
+    render();
+    byId('pick').focus();
+  }
+}
+
+function move(from, to, action) {
+  if (busy || from < 0 || to < 0 || to >= pages.length || from === to) return;
+  history.push(pages);
+  pages = [...pages];
+  const [page] = pages.splice(from, 1);
+  pages.splice(to, 0, page);
+  render({ index: page.index, action });
+  status(`原第 ${page.index + 1} 页已移到第 ${to + 1} 位。`);
+}
+
+function rotate(amount) {
+  if (busy || !selected.size) return;
+  history.push(pages);
+  pages = pages.map(page => selected.has(page.index)
+    ? { ...page, angle: fullTurn(page.angle + amount) } : page);
+  render();
+  status(`已将 ${selected.size} 页${amount > 0 ? '右' : '左'}转 90°。`);
+}
+
+byId('pick').onclick = () => byId('file').click();
+byId('file').onchange = event => {
+  const file = event.target.files[0];
+  event.target.value = '';
+  if (file && !busy) openPdf(() => file.arrayBuffer(), file.name);
+};
+byId('demo').onclick = () => openPdf(async () => {
+  const doc = await PDFLib.PDFDocument.create();
+  const font = await doc.embedFont(PDFLib.StandardFonts.Helvetica);
+  const colors = [[.14,.35,.27], [.22,.34,.49], [.49,.27,.15]];
+  for (const [index, color] of colors.entries()) {
+    const page = doc.addPage([430, 560]);
+    page.drawRectangle({ x: 25, y: 25, width: 380, height: 510, color: PDFLib.rgb(...color) });
+    page.drawText(`0${index + 1}`, { x: 54, y: 260, size: 104, font, color: PDFLib.rgb(1, 1, 1) });
+    page.drawText('SYNTHETIC SAMPLE', { x: 57, y: 220, size: 16, font, color: PDFLib.rgb(1, 1, 1) });
+  }
+  return doc.save();
+}, '合成样张.pdf');
+byId('clear').onclick = () => {
+  reset();
+  render();
+  status('已清除当前文件。');
+  byId('pick').focus();
+};
+byId('select').onclick = () => {
+  if (selected.size === pages.length) selected.clear();
+  else pages.forEach(page => selected.add(page.index));
+  render();
+};
+byId('left').onclick = () => rotate(-90);
+byId('right').onclick = () => rotate(90);
+byId('undo').onclick = () => {
+  if (!history.length) return;
+  pages = history.pop();
+  render();
+  if (!history.length) byId('select').focus();
+  status('已撤销上一步。');
+};
+
+cards.onchange = event => {
+  if (event.target.type !== 'checkbox') return;
+  const index = Number(event.target.closest('.card').dataset.page);
+  if (event.target.checked) selected.add(index);
+  else selected.delete(index);
+  controls();
+};
+cards.onclick = event => {
+  const action = event.target.dataset.action;
+  if (action !== 'up' && action !== 'down') return;
+  const from = pages.findIndex(page => page.index === Number(event.target.closest('.card').dataset.page));
+  move(from, from + (action === 'up' ? -1 : 1), action);
+};
+cards.onkeydown = event => {
+  if (event.target.dataset.action !== 'drag' || !['ArrowUp', 'ArrowDown'].includes(event.key)) return;
+  event.preventDefault();
+  const from = pages.findIndex(page => page.index === Number(event.target.closest('.card').dataset.page));
+  move(from, from + (event.key === 'ArrowUp' ? -1 : 1), 'drag');
+};
+cards.onpointerdown = event => {
+  const handle = event.target.closest('.handle');
+  if (!handle || !event.isPrimary || event.button !== 0 || busy) return;
+  handle.setPointerCapture(event.pointerId);
+  drag = { pointer: event.pointerId, from: handle.closest('.card'), target: null };
+};
+function pointTarget(event) {
+  const card = document.elementFromPoint(event.clientX, event.clientY)?.closest('.card');
+  return cards.contains(card) ? card : null;
+}
+cards.onpointermove = event => {
+  if (drag?.pointer !== event.pointerId) return;
+  drag.target?.classList.remove('target');
+  drag.target = pointTarget(event);
+  if (drag.target !== drag.from) drag.target?.classList.add('target');
+};
+function finishDrag(event) {
+  if (drag?.pointer !== event.pointerId) return;
+  const target = event.type === 'pointerup' ? pointTarget(event) : null;
+  const fromCard = drag.from;
+  drag.target?.classList.remove('target');
+  drag = null;
+  if (!target || target === fromCard) return;
+  const position = card => pages.findIndex(page => page.index === Number(card.dataset.page));
+  move(position(fromCard), position(target), 'drag');
+}
+cards.onpointerup = cards.onpointercancel = cards.onlostpointercapture = finishDrag;
+
+byId('export').onclick = async () => {
+  if (!source || busy) return;
+  busy = true;
+  controls();
+  status('正在生成新 PDF…');
+  try {
+    const output = await PDFLib.PDFDocument.create();
+    const copies = await output.copyPages(source, pages.map(page => page.index));
+    copies.forEach((copy, position) => {
+      copy.setRotation(PDFLib.degrees(pages[position].angle));
+      output.addPage(copy);
+    });
+    const bytes = await output.save();
+    const url = URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' }));
+    downloads.add(url);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `${name.replace(/\.pdf$/i, '')}-已整理.pdf`;
+    document.body.append(link);
+    link.click();
+    link.remove();
+    setTimeout(() => {
+      URL.revokeObjectURL(url);
+      downloads.delete(url);
+    }, 1000);
+    status('新 PDF 已生成，下载已发起。');
+  } catch {
+    status('导出失败。请重新打开原文件，或从原软件重新导出后再试。', true);
+  } finally {
+    busy = false;
+    controls();
+    byId('export').focus();
+  }
+};
+window.addEventListener('pagehide', () => {
+  downloads.forEach(url => URL.revokeObjectURL(url));
+  downloads.clear();
+  reset();
+  render();
+  status('');
+});
+render();
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/css-border-radius/"><span class="ghub-tag">Tools</span><span>CSS 圆角生成器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/classification-threshold-sweep/"><span class="ghub-tag">Tools</span><span>AI 分类阈值与误判成本计算器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/container-probe-timeline/"><span class="ghub-tag">Tools</span><span>Kubernetes 探针时序模拟器</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>

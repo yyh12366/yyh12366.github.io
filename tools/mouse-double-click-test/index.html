@@ -1,0 +1,324 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>鼠标双击与拖拽断触在线测试 · 鼠标自检台</title>
+<meta name="description" content="在线自检鼠标左键、中键和右键，自定义双击间隔，实时查看按下与松开次数、相邻点击间隔及拖拽结束位置。纯静态，支持离线使用。">
+<style>
+:root{color-scheme:dark;--bg:#0c1014;--panel:#151c22;--line:#2b363e;--text:#edf4f2;--muted:#a4b5bb;--mint:#99f4cc;--amber:#ffba7c}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(ellipse at 50% 0,#192a2a,transparent 55%),var(--bg);color:var(--text);font:15px/1.6 system-ui,sans-serif}
+main,footer{width:min(1120px,calc(100% - 40px));margin:auto}
+header{padding:44px 0 24px}
+.brand{display:flex;align-items:center;gap:10px;color:var(--mint);font-weight:700;letter-spacing:.12em}
+.brand-mark{width:15px;height:22px;border:1px solid currentColor;border-radius:8px;position:relative}
+.brand-mark::before{content:"";position:absolute;left:6px;top:4px;height:5px;border-left:1px solid currentColor}
+h1{font-size:clamp(28px,5vw,54px);line-height:1.15;margin:16px 0 10px;letter-spacing:-.035em}
+h2,p{margin:0}h2{font-size:17px}p,small{color:var(--muted)}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:20px}
+.controls{display:flex;flex-wrap:wrap;align-items:end;gap:16px 24px;padding:16px 20px;margin-bottom:14px}
+fieldset{margin:0;padding:0;border:0;min-width:0}legend,label[for]{display:block;color:var(--muted);font-size:13px;margin-bottom:5px}
+.segments,.actions{display:flex;gap:6px}.actions{margin-left:auto;flex-wrap:wrap}
+.segments input{position:absolute;opacity:0;width:1px;height:1px}
+button,.segments label,.number{border:1px solid var(--line);border-radius:9px;background:#10171c;color:var(--text);font:inherit;padding:7px 12px}
+button,.segments label{cursor:pointer;white-space:nowrap}
+button:hover,.segments label:hover{border-color:var(--mint)}
+.segments input:checked+label,.primary{background:var(--mint);border-color:var(--mint);color:#10251d;font-weight:700}
+:focus-visible,.segments input:focus-visible+label{outline:2px solid var(--amber);outline-offset:3px}
+.number{display:flex;align-items:center;gap:5px;color:var(--muted)}
+.number input{width:66px;background:transparent;border:0;color:var(--text);font:inherit}
+.layout{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(275px,1fr);gap:14px}
+.work,.side{padding:18px}.head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px}
+.status{color:var(--mint);font-size:12px;text-align:right}.status::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:currentColor;margin-right:7px}
+#area{position:relative;min-height:330px;display:grid;place-items:center;padding:20px;text-align:center;overflow:hidden;border:1px solid #37504d;border-radius:14px;background:radial-gradient(circle,#344b4a 1px,transparent 1.3px) 0 0/18px 18px,#101b20;touch-action:none;user-select:none;cursor:crosshair}
+#area.held{border-color:var(--mint)}canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.prompt{pointer-events:none;position:relative;padding:14px 18px;border-radius:12px;background:#101b20e8}
+#area.used .prompt{display:none}
+.target{display:grid;place-items:center;width:48px;height:48px;margin:0 auto 10px;border:1px solid #51766b;border-radius:50%;color:var(--mint);font:25px monospace}
+.prompt strong{display:block;font-size:19px}.prompt small{display:block;margin-top:4px}
+.hint{margin-top:10px;font-size:12px}.hint b{color:var(--amber)}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 16px}
+.stats div{padding:8px 11px;border:1px solid var(--line);border-radius:10px;background:#10171c;min-width:0}
+dt{color:var(--muted);font-size:12px}dd{margin:0;color:var(--mint);font:600 clamp(18px,3vw,25px)/1.45 ui-monospace,monospace;overflow-wrap:anywhere}
+h3{font-size:14px;margin:0 0 6px}
+#log{list-style:none;margin:0;padding:0;max-height:160px;overflow:auto;color:var(--muted);font-size:12px;overflow-wrap:anywhere}
+#log li{padding:6px 0;border-top:1px solid var(--line)}#log .mark{color:var(--amber)}
+footer{padding:18px 0 26px;font-size:12px;color:var(--muted)}
+@media(max-width:720px){header{padding-top:26px}.layout{grid-template-columns:1fr}.actions{margin-left:0}#area{min-height:250px}}
+@media(max-width:390px){main,footer{width:calc(100% - 24px)}.controls,.work,.side{padding:12px}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/mouse-double-click-test/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="鼠标双击与拖拽断触在线测试 · 鼠标自检台">
+<meta property="og:description" content="在线自检鼠标左键、中键和右键，自定义双击间隔，实时查看按下与松开次数、相邻点击间隔及拖拽结束位置。纯静态，支持离线使用。">
+<meta property="og:url" content="https://yyh12366.github.io/tools/mouse-double-click-test/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="鼠标双击与拖拽断触在线测试 · 鼠标自检台">
+<meta name="twitter:description" content="在线自检鼠标左键、中键和右键，自定义双击间隔，实时查看按下与松开次数、相邻点击间隔及拖拽结束位置。纯静态，支持离线使用。">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<main>
+<header>
+<div class="brand"><span class="brand-mark" aria-hidden="true"></span>鼠标自检台</div>
+<h1>鼠标双击与拖拽断触测试</h1>
+<p>连续单击、快速双击，或按住拖动，观察鼠标是否出现意外连点和松开。</p>
+</header>
+<section class="controls panel" aria-label="测试设置">
+<fieldset>
+<legend>测试按键</legend>
+<div class="segments">
+<input type="radio" id="left" name="button" value="0" checked><label for="left">左键</label>
+<input type="radio" id="middle" name="button" value="1"><label for="middle">中键</label>
+<input type="radio" id="right" name="button" value="2"><label for="right">右键</label>
+</div>
+</fieldset>
+<div><label for="threshold">双击间隔上限</label><div class="number"><input id="threshold" type="number" min="1" max="5000" step="1" value="300"><span>ms</span></div></div>
+<div class="actions"><button id="repeat" class="primary" type="button">重复测试</button><button id="clear" type="button">清零</button></div>
+</section>
+<div class="layout">
+<section class="work panel" aria-labelledby="test-title">
+<div class="head"><h2 id="test-title">测试区</h2><span class="status" id="status" role="status">等待左键</span></div>
+<div id="area" aria-label="鼠标与触控测试区">
+<canvas id="trace" aria-hidden="true"></canvas>
+<div class="prompt"><span class="target" aria-hidden="true">+</span><strong>在这里点击或拖动</strong><small>触屏可用单指模拟左键</small></div>
+</div>
+<p class="hint"><b>橙点</b>标记拖拽松开或中断位置。若手仍按住时出现橙点，可重复同一动作复核。</p>
+</section>
+<section class="side panel" aria-labelledby="stats-title">
+<div class="head"><h2 id="stats-title">实时读数</h2><small id="round">第 1 轮</small></div>
+<dl class="stats">
+<div><dt>按下次数</dt><dd id="downs">0</dd></div>
+<div><dt>松开次数</dt><dd id="ups">0</dd></div>
+<div><dt>相邻点击间隔</dt><dd id="gap">—</dd></div>
+<div><dt>双击次数</dt><dd id="doubles">0</dd></div>
+</dl>
+<h3>最近事件</h3><ol id="log"><li>等待测试事件</li></ol>
+</section>
+</div>
+</main>
+<footer>仅处理测试区内开始的操作。记录只在当前页面内存中保留，刷新即清除。</footer>
+<script>
+'use strict';
+const get = id => document.getElementById(id);
+const area = get('area');
+const canvas = get('trace');
+const ctx = canvas.getContext('2d');
+const log = get('log');
+const threshold = get('threshold');
+const labels = ['左键', '中键', '右键'];
+const masks = [1, 4, 2];
+let selected = 0;
+let round = 1;
+let active = null;
+let previous = null;
+let paired = false;
+let downs = 0;
+let ups = 0;
+let doubles = 0;
+let traces = [];
+
+function limit() {
+  const value = threshold.valueAsNumber;
+  return Number.isFinite(value) ? Math.min(5000, Math.max(1, Math.round(value))) : 300;
+}
+
+function status(message = '等待' + labels[selected]) {
+  get('status').textContent = message;
+}
+
+function record(message, marked = false) {
+  if (log.firstElementChild?.textContent === '等待测试事件') log.replaceChildren();
+  const item = document.createElement('li');
+  item.textContent = message;
+  if (marked) item.className = 'mark';
+  log.prepend(item);
+  if (log.children.length > 30) log.lastElementChild.remove();
+}
+
+function point(event) {
+  const box = canvas.getBoundingClientRect();
+  return {
+    x: Math.max(0, Math.min(box.width, event.clientX - box.left)),
+    y: Math.max(0, Math.min(box.height, event.clientY - box.top))
+  };
+}
+
+function paint() {
+  const ratio = window.devicePixelRatio || 1;
+  const box = canvas.getBoundingClientRect();
+  const width = Math.round(box.width * ratio);
+  const height = Math.round(box.height * ratio);
+  if (canvas.width !== width) canvas.width = width;
+  if (canvas.height !== height) canvas.height = height;
+  ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+  ctx.clearRect(0, 0, box.width, box.height);
+  ctx.lineWidth = 2;
+  ctx.lineJoin = 'round';
+  ctx.lineCap = 'round';
+  const paths = active ? [...traces, active] : traces;
+  for (const path of paths) {
+    if (!path.dragging) continue;
+    ctx.strokeStyle = path === active ? '#99f4cc' : '#527f75';
+    ctx.beginPath();
+    path.points.forEach((p, i) => i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y));
+    ctx.stroke();
+    if (path.end) {
+      ctx.fillStyle = '#ffba7c';
+      ctx.beginPath();
+      ctx.arc(path.end.x, path.end.y, 5, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+}
+
+function move(event) {
+  const p = point(event);
+  const last = active.points.at(-1);
+  active.dragging ||= Math.hypot(p.x - active.origin.x, p.y - active.origin.y) >= 5;
+  if (p.x !== last.x || p.y !== last.y) {
+    if (active.points.length >= 480) active.points.splice(1, 239);
+    active.points.push(p);
+  }
+}
+
+function finish(reason, released) {
+  const path = active;
+  active = null;
+  area.classList.remove('held');
+  if (area.hasPointerCapture(path.id)) area.releasePointerCapture(path.id);
+  if (released) get('ups').textContent = ++ups;
+  if (path.dragging) {
+    path.end = path.points.at(-1);
+    traces.push(path);
+    if (traces.length > 8) traces.shift();
+    record(reason + ' · X ' + Math.round(path.end.x) + ', Y ' + Math.round(path.end.y) + ' px', true);
+  } else if (released) {
+    const gap = previous === null ? null : Math.max(0, path.started - previous);
+    const isDouble = gap !== null && gap <= limit() && !paired;
+    previous = path.started;
+    paired = isDouble;
+    if (gap !== null) get('gap').textContent = Math.round(gap) + ' ms';
+    if (isDouble) get('doubles').textContent = ++doubles;
+    record(isDouble ? '双击 · ' + Math.round(gap) + ' ms' : '单击松开');
+  } else {
+    record(reason, true);
+  }
+  if (path.dragging || !released) {
+    previous = null;
+    paired = false;
+  }
+  status(released ? (path.dragging ? '拖拽已松开' : '已松开' + labels[selected]) : '操作已中断');
+  paint();
+}
+
+area.addEventListener('pointerdown', event => {
+  if (active || event.button !== selected || (event.pointerType === 'touch' && !event.isPrimary)) return;
+  event.preventDefault();
+  const origin = point(event);
+  active = {id: event.pointerId, started: event.timeStamp, origin, points: [origin], dragging: false};
+  area.setPointerCapture(event.pointerId);
+  area.classList.add('held', 'used');
+  get('downs').textContent = ++downs;
+  status('已按住' + labels[selected]);
+  record(labels[selected] + '按下');
+});
+
+area.addEventListener('pointermove', event => {
+  if (!active || event.pointerId !== active.id) return;
+  if (!(event.buttons & masks[selected])) {
+    finish('拖拽按键状态丢失', false);
+    return;
+  }
+  move(event);
+  paint();
+});
+
+area.addEventListener('pointerup', event => {
+  if (!active || event.pointerId !== active.id || (event.buttons & masks[selected])) return;
+  move(event);
+  finish('拖拽松开', true);
+});
+
+for (const type of ['pointercancel', 'lostpointercapture']) {
+  area.addEventListener(type, event => {
+    if (active?.id === event.pointerId) finish(type === 'pointercancel' ? '浏览器取消操作' : '失去指针捕获', false);
+  });
+}
+for (const type of ['contextmenu', 'auxclick', 'dragstart']) {
+  area.addEventListener(type, event => event.preventDefault());
+}
+
+function reset() {
+  const path = active;
+  active = null;
+  if (path && area.hasPointerCapture(path.id)) area.releasePointerCapture(path.id);
+  area.classList.remove('held', 'used');
+  previous = null;
+  paired = false;
+  downs = ups = doubles = 0;
+  traces = [];
+  for (const id of ['downs', 'ups', 'doubles']) get(id).textContent = '0';
+  get('gap').textContent = '—';
+  get('round').textContent = '第 ' + round + ' 轮';
+  const initial = document.createElement('li');
+  initial.textContent = '等待测试事件';
+  log.replaceChildren(initial);
+  status();
+  paint();
+}
+
+get('repeat').addEventListener('click', () => { round++; reset(); });
+get('clear').addEventListener('click', reset);
+threshold.addEventListener('change', () => { threshold.value = limit(); previous = null; paired = false; });
+document.querySelectorAll('input[name="button"]').forEach(input => {
+  input.addEventListener('change', () => {
+    selected = Number(input.value);
+    round = 1;
+    reset();
+  });
+});
+new ResizeObserver(paint).observe(area);
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/tmux-shortcut-practice/"><span class="ghub-tag">Tools</span><span>tmux快捷键练习器：分屏与会话切换</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/cargo-feature-resolver-preview/"><span class="ghub-tag">Tools</span><span>Rust Cargo Feature合并规则预览器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/css-unit-converter/"><span class="ghub-tag">Tools</span><span>CSS px、rem、em 换算器</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>
