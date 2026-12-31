@@ -1,0 +1,277 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="离线对比本地 AI 视频生成与解码同卡、分卡的实测表现，计算单卡峰值显存与端到端耗时中位数，并逐轮检查显存预算。">
+<title>本地 AI 视频双显卡分载实测对比器</title>
+<style>
+:root{color-scheme:dark;--bg:#101318;--panel:#181d25;--line:#343e4c;--ink:#f0f4fa;--muted:#adb9c9;--mint:#9ff5d0;--blue:#bbceff;--warn:#ffbbad}*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 85% 0%,#203039 0,transparent 35rem),var(--bg);color:var(--ink);font:16px/1.55 system-ui,sans-serif}main{max-width:1120px;margin:auto;padding:36px 24px 48px}header{border-top:1px solid var(--line);padding:22px 0 32px;display:grid;grid-template-columns:1fr 250px;align-items:center;gap:24px}.eyebrow{color:var(--mint);letter-spacing:.14em;font-size:.82rem}h1{font-size:clamp(2rem,5vw,4.2rem);letter-spacing:-.055em;line-height:1.12;margin:12px 0 14px}h2,h3,p{margin:0}h2{font-size:1.3rem}h3{font-size:1rem}.muted,small{color:var(--muted)}.diagram{display:grid;gap:12px;color:var(--muted);font-size:.82rem}.diagram div{display:grid;grid-template-columns:38px 1fr 24px 1fr;align-items:center;text-align:center}.diagram b{border:1px solid currentColor;border-radius:8px;padding:7px 3px;color:var(--mint)}.diagram div+div b:last-child{color:var(--blue)}section,.group{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:20px;margin-bottom:16px}.bar{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}.metrics,.budgets,.groups{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.metrics,.budgets{margin-top:14px}.metric{background:#11161d;border:1px solid var(--line);border-radius:12px;padding:14px}.metric dl{display:grid;grid-template-columns:1fr auto;gap:5px 10px;margin:10px 0 0}.metric dd{margin:0;text-align:right;overflow-wrap:anywhere}.delta{color:var(--mint)}.note{margin-top:10px;font-size:.86rem}.group{margin:0;padding:14px}.group:first-child h3{color:var(--mint)}.group:last-child h3{color:var(--blue)}.row{margin:12px 0 0;padding:10px;border:1px solid var(--line);border-radius:9px;min-width:0}.row legend{padding:0 5px;color:var(--muted);font-size:.84rem}.fields{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}label{display:grid;gap:4px;font-size:.83rem;color:var(--muted)}input,button,textarea{font:inherit}input{width:100%;min-width:0;padding:6px;border:1px solid #596579;border-radius:6px;background:#10151c;color:var(--ink)}[aria-invalid=true]{border-color:var(--warn)}button{cursor:pointer;border:1px solid #596579;color:var(--ink);background:#222c39;border-radius:8px;padding:7px 11px;font-size:.86rem;min-height:38px}button:hover{border-color:var(--mint)}button.primary{background:var(--mint);color:#10251d;border-color:var(--mint);font-weight:700}button:disabled{opacity:.5;cursor:default}.row .bar{margin-top:8px}.row button{min-height:32px;padding:3px 8px}.warning{color:var(--warn)}:focus-visible{outline:2px solid var(--mint);outline-offset:2px}textarea{width:100%;margin-top:8px;padding:8px;background:#10151c;color:var(--ink);border:1px solid var(--line)}footer{font-size:.84rem;color:var(--muted)}@media(max-width:760px){header{grid-template-columns:1fr}.diagram{max-width:270px}.groups{grid-template-columns:1fr}}@media(max-width:480px){main{padding:20px 12px 32px}section{padding:12px}.metrics{grid-template-columns:1fr}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/video-gpu-split-benchmark/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="本地 AI 视频双显卡分载实测对比器">
+<meta property="og:description" content="离线对比本地 AI 视频生成与解码同卡、分卡的实测表现，计算单卡峰值显存与端到端耗时中位数，并逐轮检查显存预算。">
+<meta property="og:url" content="https://yyh12366.github.io/tools/video-gpu-split-benchmark/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="本地 AI 视频双显卡分载实测对比器">
+<meta name="twitter:description" content="离线对比本地 AI 视频生成与解码同卡、分卡的实测表现，计算单卡峰值显存与端到端耗时中位数，并逐轮检查显存预算。">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<main>
+<header>
+<div><p class="eyebrow">本地 AI 视频 · GPU 实测</p><h1>双显卡分载<br>实测对比器</h1><p class="muted">生成与解码放在同一张卡，还是拆到两张卡？用多轮实测比较显存压力和端到端耗时。</p></div>
+<div class="diagram" aria-label="同卡方案在同一张卡上生成和解码，分卡方案在不同卡上生成和解码"><div><span>同卡</span><b>生成</b><span>→</span><b>解码</b></div><div><span>分卡</span><b>生成</b><span>→</span><b>解码</b></div></div>
+</header>
+<section aria-labelledby="summary-title">
+<div class="bar"><h2 id="summary-title">对比结果</h2><button id="copy" class="primary" type="button" disabled>复制对比摘要</button></div>
+<div class="metrics" id="metrics"></div>
+<p class="note muted" id="counts"></p>
+<p class="note muted">先取每轮两张卡中较高的峰值，再求中位数。差值为分卡减同卡，变化率以同卡为基准，负值表示减少。</p>
+<p id="copy-status" role="status"></p>
+<textarea id="manual-copy" aria-label="可手动复制的对比摘要" rows="6" hidden readonly></textarea>
+</section>
+<section aria-labelledby="budget-title">
+<h2 id="budget-title">可用显存预算</h2>
+<div class="budgets" id="budgets"></div>
+<p class="note muted" id="budget-note">选填。峰值严格大于该卡预算时标记超预算。</p>
+</section>
+<section aria-labelledby="measure-title">
+<div class="bar"><h2 id="measure-title">逐轮测量</h2><button id="example" type="button" aria-pressed="false">查看虚构示例</button></div>
+<p class="note muted" id="mode">录入每轮两张卡各自的峰值，以及从生成开始到解码完成的总秒数。</p>
+<div class="groups" id="groups" style="margin-top:12px"></div>
+</section>
+<footer>所有输入只在当前页面内存中处理，不上传、不保存。刷新页面即清空。</footer>
+</main>
+<script>
+'use strict';
+const byId = id => document.getElementById(id);
+const plans = ['同卡', '分卡'];
+const names = ['卡 1 峰值（GiB）', '卡 2 峰值（GiB）', '总耗时（秒）'];
+const blank = () => ['', '', ''];
+const own = { budgets: ['', ''], rounds: [[blank()], [blank()]] };
+const demo = { budgets: ['22', '15'], rounds: [
+  [['23.2','1.1','116'],['21.8','1.2','110'],['22.6','1.1','113']],
+  [['15.4','13.8','101'],['15.1','15.6','96'],['14.9','14.2','99']]
+] };
+let data = own;
+let rowViews;
+let budgetViews;
+let summary = '';
+const format = new Intl.NumberFormat('zh-CN', {maximumSignificantDigits: 5, useGrouping: false});
+const scientific = new Intl.NumberFormat('zh-CN', {notation:'scientific', maximumSignificantDigits:5});
+const fmt = value => (Math.abs(value) >= 1e7 || (value !== 0 && Math.abs(value) < 0.001) ? scientific : format).format(value);
+const signed = value => (value > 0 ? '+' : '') + fmt(value);
+function node(tag, content, css) {
+  const el = document.createElement(tag);
+  if (content) el.textContent = content;
+  if (css) el.className = css;
+  return el;
+}
+function numeric(label, value, update, description) {
+  const wrapper = node('label', label);
+  const input = node('input');
+  input.inputMode = 'decimal';
+  input.autocomplete = 'off';
+  input.value = value;
+  input.setAttribute('aria-describedby', description);
+  input.addEventListener('input', () => { update(input.value); refresh(); });
+  wrapper.append(input);
+  return {wrapper, input};
+}
+function button(label, action) {
+  const el = node('button', label);
+  el.type = 'button';
+  el.addEventListener('click', action);
+  return el;
+}
+function render() {
+  budgetViews = data.budgets.map((value, card) => numeric('卡 ' + (card + 1) + ' 预算（GiB）', value, next => {
+    data.budgets[card] = next;
+  }, 'budget-note'));
+  byId('budgets').replaceChildren(...budgetViews.map(view => view.wrapper));
+  rowViews = [];
+  byId('groups').replaceChildren(...data.rounds.map((rounds, plan) => {
+    const group = node('div', '', 'group');
+    const heading = node('div', '', 'bar');
+    const add = button('+ 添加一轮', () => {
+      rounds.push(blank());
+      render();
+      rowViews[plan].at(-1).inputs[0].focus();
+    });
+    add.setAttribute('aria-label', plans[plan] + '方案添加一轮');
+    heading.append(node('h3', plans[plan] + '方案'), add);
+    group.append(heading);
+    if (!rounds.length) group.append(node('p', '暂无测量轮次。', 'note muted'));
+    rowViews.push(rounds.map((round, index) => {
+      const row = node('fieldset', '', 'row');
+      const fields = node('div', '', 'fields');
+      const status = node('small');
+      status.id = 'status-' + plan + '-' + index;
+      status.setAttribute('aria-live', 'polite');
+      const inputs = round.map((value, field) => {
+        const view = numeric(names[field], value, next => { round[field] = next; }, status.id);
+        fields.append(view.wrapper);
+        return view.input;
+      });
+      const remove = button('删除', () => {
+        rounds.splice(index, 1);
+        render();
+        (rowViews[plan][index]?.remove ?? rowViews[plan].at(-1)?.remove ??
+          byId('groups').children[plan].querySelector('button')).focus();
+      });
+      remove.setAttribute('aria-label', '删除' + plans[plan] + '方案第 ' + (index + 1) + ' 轮');
+      const actions = node('div', '', 'bar');
+      actions.append(status, remove);
+      row.append(node('legend', '第 ' + (index + 1) + ' 轮'), fields, actions);
+      group.append(row);
+      return {inputs, status, remove};
+    }));
+    return group;
+  }));
+  refresh();
+}
+function read(value, positive) {
+  const trimmed = value.trim();
+  if (!trimmed) return null;
+  if (!/^\+?(?:\d+(?:\.\d*)?|\.\d+)$/.test(trimmed)) return NaN;
+  const number = Number(trimmed);
+  return Number.isFinite(number) && (number > 0 || (!positive && !/[1-9]/.test(trimmed))) ? number : NaN;
+}
+function invalid(input, bad) {
+  input.setAttribute('aria-invalid', String(bad));
+}
+function median(values) {
+  if (!values.length) return null;
+  values.sort((a, b) => a - b);
+  const high = Math.floor(values.length / 2);
+  return values.length % 2 ? values[high] : values[high - 1] + (values[high] - values[high - 1]) / 2;
+}
+function refresh() {
+  byId('copy-status').textContent = '';
+  byId('manual-copy').hidden = true;
+  const budgets = data.budgets.map(value => read(value, false));
+  const badBudgets = [];
+  budgets.forEach((value, card) => {
+    invalid(budgetViews[card].input, Number.isNaN(value));
+    if (Number.isNaN(value)) badBudgets.push('卡 ' + (card + 1));
+  });
+  byId('budget-note').textContent = badBudgets.length ? badBudgets.join('、') + '预算须为有限的非负数，该卡暂不检查。' : '选填。峰值严格大于该卡预算时标记超预算。';
+  byId('budget-note').classList.toggle('warning', Boolean(badBudgets.length));
+  const breaches = [];
+  const valid = data.rounds.map((rounds, plan) => rounds.flatMap((round, index) => {
+    const values = round.map((value, field) => read(value, field === 2));
+    const view = rowViews[plan][index];
+    const missing = values.some(value => value === null);
+    const bad = values.some(Number.isNaN);
+    const empty = round.every(value => !value.trim());
+    values.forEach((value, field) => invalid(view.inputs[field], Number.isNaN(value) || (!empty && value === null)));
+    const over = budgets.flatMap((budget, card) => Number.isFinite(budget) && Number.isFinite(values[card]) && values[card] > budget ? ['卡 ' + (card + 1)] : []);
+    const messages = [];
+    if (missing) messages.push(empty ? '待填写（缺少三项）' : '缺少测量值');
+    if (bad) messages.push('峰值须为有限非负数，耗时须为有限正数');
+    if (over.length) {
+      const warning = over.join('、') + '超预算';
+      messages.push(warning);
+      breaches.push(plans[plan] + '第 ' + (index + 1) + ' 轮 ' + warning);
+    }
+    view.status.textContent = messages.join(' · ') || '已计入统计';
+    view.status.classList.toggle('warning', bad || (!empty && missing) || Boolean(over.length));
+    return missing || bad ? [] : [[Math.max(values[0], values[1]), values[2]]];
+  }));
+  const counts = valid.map((rows, plan) => plans[plan] + '有效 ' + rows.length + '/' + data.rounds[plan].length + ' 轮').join(' · ');
+  byId('counts').textContent = counts + '。仅完整且合法的轮次参与统计。';
+  const lines = ['本地 AI 视频双显卡分载实测对比' + (data !== own ? '（虚构示例）' : ''), counts];
+  byId('metrics').replaceChildren(...['较高单卡峰值中位数', '总耗时中位数'].map((title, metric) => {
+    const unit = metric === 0 ? 'GiB' : '秒';
+    const [same, split] = valid.map(rows => median(rows.map(row => row[metric])));
+    const comparable = same !== null && split !== null;
+    const diff = comparable ? split - same : null;
+    const rate = comparable && same !== 0 ? (diff / same) * 100 : null;
+    const values = [same, split].map(value => value === null ? '—' : fmt(value) + ' ' + unit);
+    values.push(diff === null ? '—' : signed(diff) + ' ' + unit);
+    values.push(rate === null ? (comparable ? '同卡为 0' : '—') : Number.isFinite(rate) ? signed(rate) + '%' : '超出数值范围');
+    lines.push(title + '｜' + ['同卡', '分卡', '差值', '变化率'].map((label, index) => label + ' ' + values[index]).join('，'));
+    const card = node('div', '', 'metric');
+    const list = node('dl');
+    ['同卡', '分卡', '差值', '变化率'].forEach((label, index) => list.append(node('dt', label), node('dd', values[index], index >= 2 ? 'delta' : '')));
+    card.append(node('h3', title), list);
+    return card;
+  }));
+  lines.push('显存预算｜' + budgets.map((value, card) => '卡 ' + (card + 1) + ' ' + (Number.isFinite(value) ? fmt(value) + ' GiB' : value === null ? '未填' : '无效')).join('，'));
+  lines.push(breaches.length ? breaches.join('；') : '已检查项未发现超预算。');
+  summary = lines.join('\n');
+  byId('copy').disabled = !valid.some(rows => rows.length);
+}
+byId('example').addEventListener('click', () => {
+  data = data === own ? structuredClone(demo) : own;
+  const showing = data !== own;
+  byId('example').textContent = showing ? '返回我的测量' : '查看虚构示例';
+  byId('example').setAttribute('aria-pressed', String(showing));
+  byId('mode').textContent = showing ? '当前为虚构示例，可编辑。返回后恢复切换前的测量。' : '录入每轮两张卡各自的峰值，以及从生成开始到解码完成的总秒数。';
+  render();
+});
+byId('copy').addEventListener('click', async () => {
+  const area = byId('manual-copy');
+  const status = byId('copy-status');
+  try {
+    await navigator.clipboard.writeText(summary);
+  } catch {
+    area.value = summary;
+    area.hidden = false;
+    area.select();
+    try {
+      if (!document.execCommand('copy')) throw new Error('clipboard');
+      area.hidden = true;
+      byId('copy').focus();
+    } catch {
+      status.textContent = '请手动复制已选中的摘要。';
+      return;
+    }
+  }
+  status.textContent = '已复制对比摘要。';
+});
+render();
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/html-form-data-preview/"><span class="ghub-tag">Tools</span><span>HTML 表单提交预览器：复选框、同名字段与空值</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/ruby-version-upgrade-check/"><span class="ghub-tag">Tools</span><span>Ruby 升级自检：本地、CI 与 Docker 版本一致吗</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/llm-kv-cache/"><span class="ghub-tag">Tools</span><span>大模型 KV 缓存容量计算器</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>

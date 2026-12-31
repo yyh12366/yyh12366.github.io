@@ -1,0 +1,243 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>跨年夜手机拍照设置与防糊清单｜三场景随身拍摄卡</title>
+<meta name="description" content="为夜景合影、倒数人群和高亮灯饰生成手机拍摄设置卡。按主体移动、固定支撑和夜景模式调整对焦、曝光、高光与防抖，支持现场勾选和离线打印。">
+<style>
+:root{color-scheme:light;--paper:#f4f1e8;--ink:#192d27;--muted:#4e5e55;--line:#d8dbcf;--accent:#ffc17a;--deep:#142822}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.55 system-ui,sans-serif}
+button,input{font:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid #a14e16;outline-offset:4px}
+.wrap{width:min(1120px,calc(100% - 48px));margin:auto}
+.mast{display:flex;justify-content:space-between;align-items:center;padding:19px 0;gap:12px}
+.brand{font-weight:800;letter-spacing:.12em}
+.brand::before{content:"";display:inline-block;width:.7em;height:.7em;margin-right:.6em;background:#a75229;border-radius:50%}
+.print{background:transparent;border:1px solid var(--ink);border-radius:99px;padding:7px 15px;color:inherit;font-size:.875rem;white-space:nowrap}
+.print:hover{background:#e4e8d8}
+.hero{position:relative;isolation:isolate;overflow:hidden;border-radius:24px;background:var(--deep);color:#fff9e9;padding:clamp(28px,6vw,68px)}
+.kicker{color:var(--accent);font-size:.8rem;font-weight:750;letter-spacing:.21em;margin:0 0 14px}
+h1{font-size:clamp(2rem,5.4vw,4.65rem);line-height:1.12;letter-spacing:-.055em;margin:0}
+.hero p:last-of-type{margin:19px 0 0;color:#d4dfd3;max-width:34em}
+.art{position:absolute;z-index:-1;right:-18px;top:50%;width:42%;aspect-ratio:1;transform:translateY(-50%);border:1px solid #587064;border-radius:50%;background:radial-gradient(circle at center,#152b24 0 22%,#7d8260 22.3% 22.6%,transparent 23% 33%,#687b6d 33.3% 33.6%,transparent 34% 45%,#51695f 45.3% 45.6%,transparent 46%),repeating-conic-gradient(from 8deg,#1b362d 0 14deg,#233f33 14deg 15deg);opacity:.75}
+.art::before,.art::after{content:"";position:absolute;background:var(--accent);border-radius:50%;box-shadow:0 0 24px 5px #ffc17a80}
+.art::before{width:11px;height:11px;left:20%;top:23%}
+.art::after{width:6px;height:6px;right:24%;bottom:25%}
+.controls{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:24px 0 32px}
+fieldset{min-width:0;margin:0;padding:10px 12px 12px;border:1px solid var(--line);border-radius:13px;background:#faf8f0}
+legend{padding:0 5px;font-size:.875rem;font-weight:750}
+.choices{display:flex;gap:5px}
+.choice{flex:1;position:relative;cursor:pointer}
+.choice input{position:absolute;opacity:0}
+.choice span{display:block;text-align:center;border-radius:7px;padding:7px 4px;background:#eeeee4;color:var(--ink);font-size:.875rem}
+.choice input:checked+span{background:#29453a;color:white}
+.choice input:focus-visible+span{outline:3px solid #a14e16;outline-offset:2px}
+.heading{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:4px 20px;margin-bottom:12px}
+.heading h2{margin:0;font-size:1.5rem}
+.heading p{margin:0;color:var(--muted);font-size:.875rem}
+.cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.card{background:#fffcf5;border:1px solid var(--line);border-radius:17px;overflow:hidden}
+.card-head{padding:19px 17px 15px;background:var(--tint)}
+.card h3{font-size:1.35rem;margin:0 0 4px}
+.card-head p{margin:0;font-size:.85rem;color:#34453b}
+.card:nth-child(1){--tint:#dce7d8}
+.card:nth-child(2){--tint:#f3dfc8}
+.card:nth-child(3){--tint:#e9e4cd}
+.steps{padding:4px 15px 10px}
+.step{display:grid;grid-template-columns:19px 1fr;gap:9px;padding:10px 0;cursor:pointer}
+.step+.step{border-top:1px solid #e6e6da}
+.step input{width:16px;height:16px;margin:4px 0 0;accent-color:#29453a}
+.step b,.step small{display:block}
+.step small{font-size:.86rem;color:var(--muted)}
+footer{margin:23px 0 30px;color:var(--muted);font-size:.85rem}
+.print-settings{display:none}
+@media(max-width:760px){.controls,.cards{grid-template-columns:1fr}.wrap{width:calc(100% - 30px)}.controls{gap:8px;margin-bottom:24px}.art{width:70%;right:-20%;opacity:.42}}
+@page{size:A4 portrait;margin:12mm}
+@media print{
+body{background:white;font-size:10pt}
+.wrap{width:100%;margin:0}
+.mast,.art,.kicker,.hero p,.controls,.heading,footer{display:none}
+.hero{background:none;color:black;padding:0;margin-bottom:4mm}
+h1{font-size:19pt;letter-spacing:0}
+h1 br{display:none}
+.print-settings{display:block;margin:0 0 4mm}
+.cards{display:block}
+.card{break-inside:avoid;border:1px solid #777;border-radius:0;margin-bottom:3mm}
+.card-head{padding:2mm 3mm;background:none;border-bottom:1px solid #aaa}
+.card h3{font-size:13pt}
+.steps{padding:0 3mm}
+.step{padding:1.2mm 0;grid-template-columns:4mm 1fr}
+.step b,.step small{display:inline;color:black;font-size:9.5pt}
+.step b{margin-right:2mm}
+.step input{width:3mm;height:3mm;margin:1mm 0 0}
+}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/guides/phone-night-photo-checklist/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="跨年夜手机拍照设置与防糊清单｜三场景随身拍摄卡">
+<meta property="og:description" content="为夜景合影、倒数人群和高亮灯饰生成手机拍摄设置卡。按主体移动、固定支撑和夜景模式调整对焦、曝光、高光与防抖，支持现场勾选和离线打印。">
+<meta property="og:url" content="https://yyh12366.github.io/guides/phone-night-photo-checklist/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="跨年夜手机拍照设置与防糊清单｜三场景随身拍摄卡">
+<meta name="twitter:description" content="为夜景合影、倒数人群和高亮灯饰生成手机拍摄设置卡。按主体移动、固定支撑和夜景模式调整对焦、曝光、高光与防抖，支持现场勾选和离线打印。">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<div class="wrap">
+<header class="mast"><span class="brand">跨年夜拍摄手册</span><button class="print" id="print" type="button">打印三张图卡</button></header>
+<main>
+<section class="hero" aria-labelledby="title">
+<div class="art" aria-hidden="true"></div>
+<p class="kicker">跨年夜 · 手机摄影</p>
+<h1 id="title">手机拍照设置<br>与防糊清单</h1>
+<p>按现场条件调整设置，开拍前逐项勾选。</p>
+</section>
+<form class="controls" aria-label="拍摄条件" autocomplete="off">
+<fieldset><legend>主体是否移动</legend><div class="choices">
+<label class="choice"><input type="radio" name="motion" value="still" checked><span>基本静止</span></label>
+<label class="choice"><input type="radio" name="motion" value="moving"><span>正在移动</span></label>
+</div></fieldset>
+<fieldset><legend>有没有固定支撑</legend><div class="choices">
+<label class="choice"><input type="radio" name="support" value="hand" checked><span>手持</span></label>
+<label class="choice"><input type="radio" name="support" value="fixed"><span>有固定支撑</span></label>
+</div></fieldset>
+<fieldset><legend>手机是否支持夜景模式</legend><div class="choices">
+<label class="choice"><input type="radio" name="night" value="yes" checked><span>支持</span></label>
+<label class="choice"><input type="radio" name="night" value="no"><span>不支持</span></label>
+</div></fieldset>
+</form>
+<noscript><p>请启用 JavaScript 使用拍摄卡和打印功能。</p></noscript>
+<section aria-labelledby="cards-title">
+<div class="heading"><h2 id="cards-title">现场拍摄卡</h2><p id="status" role="status">设置同时应用于三张卡，可分别勾选。</p></div>
+<p class="print-settings" id="print-settings"></p>
+<div class="cards" id="cards"></div>
+</section>
+</main>
+<footer>先擦镜头，优先用 1× 主摄。拍完放大查看脸部、轮廓和灯饰纹理。</footer>
+</div>
+<script>
+const form = document.querySelector('.controls');
+const cards = document.querySelector('#cards');
+const status = document.querySelector('#status');
+const printSettings = document.querySelector('#print-settings');
+const stepNames = ['对焦', '曝光', '高光', '防抖'];
+
+function getScenes(moving, fixed, night) {
+  const movingExposure = night ? '关闭自动夜景，使用普通拍照模式' : '使用普通拍照模式';
+  const stillExposure = night
+    ? (fixed ? '开启夜景模式，等屏幕倒计时结束。' : '可开夜景模式，优先用较短的曝光时间。')
+    : '用普通拍照模式，画面太暗时靠近柔和光源。';
+  const hold = fixed ? '把手机靠稳在固定支撑上' : '双手持机，夹紧手肘';
+  return [
+    {
+      name: '夜景合影', description: '让人脸清楚，保留背景灯光。',
+      steps: [
+        moving ? '点靠近画面中心的人脸，按快门前确认脸仍清楚。' : '让大家尽量站在同一排，点中间一张脸对焦。',
+        moving ? movingExposure + '，请大家站到较亮的位置。' : stillExposure,
+        '拖低曝光滑块，直到背景灯牌恢复细节，同时确认人脸仍清楚。',
+        hold + (moving ? '，等大家动作最小的一刻拍几张。' : '，请大家保持不动，等拍摄结束再散开。')
+      ]
+    },
+    {
+      name: '倒数人群', description: '抓住表情和挥手最清楚的一刻。',
+      steps: [
+        moving ? '点想拍的人脸，人物走出原位置时重新点按。' : '点前排受光的人脸，构图后再确认焦点。',
+        moving ? movingExposure + '，优先拍受光的一侧。' : (night ? '人群能保持静止时可试夜景模式，一有动作就切回普通拍照。' : '用普通拍照模式，找灯光照到脸上的时刻。'),
+        '略降曝光，保住倒数屏数字，并确认主角的脸仍可辨认。',
+        hold + (moving ? '，预先构图，在欢呼动作顶点快速拍几张。' : '，等人群短暂停顿再按快门。')
+      ]
+    },
+    {
+      name: '高亮灯饰', description: '拍出灯带纹理和颜色。',
+      steps: [
+        moving ? '点移动灯饰上有纹理的边缘，位置变化后重新对焦。' : '点有纹理的灯饰边缘对焦，避开最亮的白点。',
+        moving ? movingExposure + '，略调低曝光。' : (night ? '先用普通拍照模式，暗部太黑且灯饰静止时再试夜景。' : '用普通拍照模式，逐步压低曝光。'),
+        '往下拖曝光滑块，直到亮处显出线条、颜色或字样。',
+        hold + (moving ? '，在灯饰移到预定位置时快速拍几张。' : (fixed ? '，可设短定时减少触碰抖动，拍完再挪动手机。' : '，轻触快门，拍摄结束前保持稳定。'))
+      ]
+    }
+  ];
+}
+
+function render(announce = false) {
+  const values = new FormData(form);
+  const moving = values.get('motion') === 'moving';
+  const fixed = values.get('support') === 'fixed';
+  const night = values.get('night') === 'yes';
+  const settings = [moving ? '主体移动' : '主体基本静止', fixed ? '有固定支撑' : '手持', night ? '支持夜景模式' : '不支持夜景模式'];
+  printSettings.textContent = settings.join(' · ');
+  // 保留文字未变的勾选项，更新后的步骤需要重新确认。
+  const previous = Array.from(cards.querySelectorAll('.step'), step => ({
+    checked: step.querySelector('input').checked,
+    advice: step.querySelector('small').textContent
+  }));
+  const articles = getScenes(moving, fixed, night).map((scene, sceneIndex) => {
+    const article = document.createElement('article');
+    article.className = 'card';
+    article.innerHTML = '<header class="card-head"><h3></h3><p></p></header><div class="steps"></div>';
+    article.querySelector('h3').textContent = scene.name;
+    article.querySelector('p').textContent = scene.description;
+    const steps = article.querySelector('.steps');
+    scene.steps.forEach((advice, index) => {
+      const label = document.createElement('label');
+      label.className = 'step';
+      label.innerHTML = '<input type="checkbox"><span><b></b><small></small></span>';
+      label.querySelector('b').textContent = stepNames[index];
+      label.querySelector('small').textContent = advice;
+      const old = previous[sceneIndex * stepNames.length + index];
+      label.querySelector('input').checked = Boolean(old && old.checked && old.advice === advice);
+      steps.append(label);
+    });
+    return article;
+  });
+  cards.replaceChildren(...articles);
+  if (announce) status.textContent = settings.join(' · ') + '。已更新三张卡。';
+}
+form.addEventListener('change', () => render(true));
+document.querySelector('#print').addEventListener('click', () => window.print());
+render();
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/guides/appliance-delivery-inspection/"><span class="ghub-tag">Guides</span><span>大家电送货签收验收清单</span></a><a class="ghub-chip" href="https://yyh12366.github.io/guides/spring-travel-refund/"><span class="ghub-tag">Guides</span><span>春节机票火车票退改签省钱避坑</span></a><a class="ghub-chip" href="https://yyh12366.github.io/guides/phone-storage-clean/"><span class="ghub-tag">Guides</span><span>微信占50G内存安全清理不丢聊天记录</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>
