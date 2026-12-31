@@ -1,0 +1,246 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SQL 查询耗时对比工具｜P50、P95、P99 百分位计算</title>
+<meta name="description" content="离线对比 SQL 优化前后的纯数字耗时，支持毫秒和秒，使用最近秩法计算 P50、P95、P99、变化率并绘制耗时排序图。输入仅在本页处理。">
+<style>
+:root{color-scheme:dark;--bg:#101419;--panel:#181e25;--line:#303943;--text:#f0f4f8;--muted:#a8b5c4;--mint:#83efd0;--blue:#a5b8ff;--warn:#ffd095;font:16px/1.55 system-ui,sans-serif}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 90% 0,#1a302d 0,transparent 42rem),var(--bg);color:var(--text)}main{max-width:1120px;margin:auto;padding:0 28px 48px}.top{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:24px 0;border-bottom:1px solid var(--line);font-size:.84rem}.brand{font-family:ui-monospace,monospace;font-weight:700;letter-spacing:.08em;color:var(--mint)}.privacy{color:var(--muted)}header{padding:40px 0 26px}h1{margin:0;font-size:clamp(1.9rem,5vw,3.4rem);line-height:1.15;letter-spacing:-.045em}h1 span{color:var(--mint)}header p{margin:14px 0;color:var(--muted)}.inputs{display:grid;grid-template-columns:1fr 1fr;gap:14px}.panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:20px;min-width:0}.field-head,.section-head,.actions,.legend{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.field-head,.section-head{justify-content:space-between}label,h2{font-size:1rem;font-weight:700;margin:0}.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:8px;background:var(--blue)}.after{background:var(--mint)}select,button,textarea{font:inherit;border:1px solid var(--line);border-radius:8px;color:inherit;background:#11171e}select{padding:6px 9px;font-size:.85rem}textarea{display:block;width:100%;min-height:105px;resize:vertical;padding:12px;margin-top:12px;font: .9rem/1.6 ui-monospace,monospace}textarea::placeholder{color:#8998a8}.hint,small{color:var(--muted);font-size:.83rem}.hint{margin:10px 0 0}button{padding:8px 14px;cursor:pointer;font-size:.88rem}button:hover{border-color:var(--mint)}:focus-visible{outline:2px solid var(--mint);outline-offset:3px}.primary{background:var(--mint);color:#102722;font-weight:750;border-color:var(--mint)}.actions{margin:14px 0 20px}.notice{color:var(--warn);overflow-wrap:anywhere;margin:0 0 14px}.metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:14px 0 16px}.metric{border:1px solid var(--line);border-radius:12px;padding:14px;background:#131920;min-width:0}.metric h3{font-size:.9rem;color:var(--muted);margin:0 0 8px}.value{font:700 clamp(.9rem,2vw,1.25rem)/1.45 ui-monospace,monospace;overflow-wrap:anywhere}.before-value{color:var(--blue)}.after-value,.down{color:var(--mint)}.up{color:var(--warn)}.delta{font-size:.82rem;margin-top:6px;color:var(--muted);overflow-wrap:anywhere}.delta.down{color:var(--mint)}.delta.up{color:var(--warn)}.chart{margin-top:14px}.legend{font-size:.8rem;color:var(--muted)}canvas{display:block;width:100%;height:245px;margin-top:10px}footer{margin-top:18px;color:var(--muted);font-size:.85rem}details{border-top:1px solid var(--line);padding-top:12px}summary{cursor:pointer;color:var(--text)}[hidden]{display:none!important}@media(max-width:640px){main{padding:0 14px 30px}.top{padding:16px 0}header{padding:28px 0 16px}.inputs{grid-template-columns:1fr}.metrics{grid-template-columns:repeat(2,1fr)}.panel{padding:14px}canvas{height:220px}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/sql-latency-percentile-compare/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="SQL 查询耗时对比工具｜P50、P95、P99 百分位计算">
+<meta property="og:description" content="离线对比 SQL 优化前后的纯数字耗时，支持毫秒和秒，使用最近秩法计算 P50、P95、P99、变化率并绘制耗时排序图。输入仅在本页处理。">
+<meta property="og:url" content="https://yyh12366.github.io/tools/sql-latency-percentile-compare/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="SQL 查询耗时对比工具｜P50、P95、P99 百分位计算">
+<meta name="twitter:description" content="离线对比 SQL 优化前后的纯数字耗时，支持毫秒和秒，使用最近秩法计算 P50、P95、P99、变化率并绘制耗时排序图。输入仅在本页处理。">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<main>
+<div class="top"><span class="brand">SQL / LATENCY</span><span class="privacy">离线计算 · 输入不上传、不保存</span></div>
+<header><h1>SQL 查询耗时<span>对比</span></h1><p>比较优化前后的典型耗时与长尾延迟。统一以毫秒展示，百分位采用最近秩法。</p></header>
+<form id="compare" autocomplete="off" novalidate>
+<div class="inputs">
+<div class="panel"><div class="field-head"><label for="before"><i class="dot"></i>优化前</label><select id="before-unit" aria-label="优化前耗时单位"><option value="1">毫秒 ms</option><option value="1000">秒 s</option></select></div><textarea id="before" spellcheck="false" autocomplete="off" aria-describedby="input-hint" placeholder="例如 80, 92, 105"></textarea></div>
+<div class="panel"><div class="field-head"><label for="after"><i class="dot after"></i>优化后</label><select id="after-unit" aria-label="优化后耗时单位"><option value="1">毫秒 ms</option><option value="1000">秒 s</option></select></div><textarea id="after" spellcheck="false" autocomplete="off" aria-describedby="input-hint" placeholder="例如 60, 72, 85"></textarea></div>
+</div>
+<p class="hint" id="input-hint">仅接受非负数字，以空格、换行或中英文逗号分隔。请勿粘贴 SQL、连接串或原始日志。</p>
+<div class="actions"><button class="primary" type="submit">计算对比</button><button type="button" id="example">载入示例</button><button type="button" id="clear">清空</button></div>
+</form>
+<p class="notice" id="notice" role="status" hidden></p>
+<section class="panel" aria-labelledby="results-title">
+<div class="section-head"><h2 id="results-title">对比结果</h2><small>优化前 → 优化后 · 耗时单位 ms</small></div>
+<p id="empty" class="hint">输入两组耗时并计算，或载入示例查看结果。</p>
+<div id="results" hidden>
+<div class="metrics" id="metrics" aria-live="polite"></div>
+<div class="chart">
+<div class="section-head"><h2>耗时排序图</h2><div class="legend"><span><i class="dot"></i>优化前</span><span><i class="dot after"></i>优化后</span></div></div>
+<canvas id="chart" role="img" aria-label="耗时排序图。横轴为组内累计样本比例，纵轴为耗时毫秒。"></canvas>
+<p class="hint">每组独立升序排列，横轴为该组累计样本比例。样本量不同时，曲线按相同比例对齐。</p>
+</div>
+</div>
+</section>
+<footer><details><summary>计算口径与限制</summary><p>最近秩法取升序样本的第 ⌈p × n⌉ 项，排名从 1 开始。小样本下 P95 和 P99 可能同为最大值。</p><p>变化率 =（优化后 − 优化前）÷ 优化前 × 100%。耗时变化率为负表示变快，样本数变化率只反映数量。基准值为零时无法计算变化率。</p><p>样本量相同也无法证明采样条件一致。比较时请确保负载、采集窗口与统计口径可比。</p></details></footer>
+</main>
+<script>
+'use strict';
+const get = id => document.getElementById(id);
+const format = value => value !== 0 && (Math.abs(value) < 0.001 || Math.abs(value) >= 1e9)
+  ? value.toExponential(3)
+  : new Intl.NumberFormat('zh-CN', {maximumFractionDigits: 3}).format(value);
+const numberPattern = /^[+]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i;
+let series = null;
+
+function parse(input, multiplier, label) {
+  const tokens = input.trim().split(/[\s,，]+/).filter(Boolean);
+  if (!tokens.length) return {error: label + '缺少耗时样本。'};
+  const values = [];
+  const invalid = [];
+  tokens.forEach((token, index) => {
+    const value = Number(token) * multiplier;
+    const underflow = value === 0 && /[1-9]/.test(token.split(/e/i)[0]);
+    if (!numberPattern.test(token) || !Number.isFinite(value) || underflow) invalid.push(index + 1);
+    else values.push(value);
+  });
+  if (invalid.length) {
+    const positions = invalid.slice(0, 8).join('、');
+    return {error: label + '有 ' + invalid.length + ' 项非法或超出数值范围（位置 ' + positions + (invalid.length > 8 ? ' 等' : '') + '）。'};
+  }
+  return {values: values.sort((a, b) => a - b)};
+}
+
+function percentile(sorted, percent) {
+  return sorted[Math.ceil(sorted.length * percent / 100) - 1];
+}
+
+function change(before, after) {
+  if (before === 0) return '无法计算（基准为 0）';
+  const percent = (after - before) / before * 100;
+  if (!Number.isFinite(percent)) return '超出数值范围';
+  return (percent > 0 ? '+' : '') + format(percent) + '%';
+}
+
+function message(text) {
+  get('notice').textContent = text;
+  get('notice').hidden = !text;
+}
+
+function resetResult() {
+  series = null;
+  get('metrics').replaceChildren();
+  get('results').hidden = true;
+  get('empty').hidden = false;
+  message('');
+}
+
+function calculate() {
+  resetResult();
+  const before = parse(get('before').value, Number(get('before-unit').value), '优化前');
+  const after = parse(get('after').value, Number(get('after-unit').value), '优化后');
+  get('before').setAttribute('aria-invalid', Boolean(before.error));
+  get('after').setAttribute('aria-invalid', Boolean(after.error));
+  if (before.error || after.error) {
+    message([before.error, after.error].filter(Boolean).join(' '));
+    return;
+  }
+  const a = before.values;
+  const b = after.values;
+  const notes = [];
+  if (a.length !== b.length) notes.push('样本量不同，比较百分位时请核对采样条件。');
+  const rows = [['样本数', a.length, b.length], ...[50, 95, 99].map(p => ['P' + p, percentile(a, p), percentile(b, p)])];
+  if (rows.some(row => row[1] === 0)) notes.push('优化前为 0 的指标无法计算变化率。');
+  message(notes.join(' '));
+  for (const [label, left, right] of rows) {
+    const card = document.createElement('article');
+    card.className = 'metric';
+    const direction = label === '样本数' || left === 0 ? '' : right < left ? ' down' : right > left ? ' up' : '';
+    card.innerHTML = '<h3>' + label + '</h3><div class="value"><span class="before-value">' + format(left) +
+      '</span> → <span class="after-value">' + format(right) + '</span></div><div class="delta' + direction + '">' + change(left, right) + '</div>';
+    get('metrics').append(card);
+  }
+  series = [a, b];
+  get('empty').hidden = true;
+  get('results').hidden = false;
+  draw();
+}
+
+function draw() {
+  if (!series) return;
+  const canvas = get('chart');
+  const width = canvas.clientWidth;
+  const height = canvas.clientHeight;
+  if (!width || !height) return;
+  const scale = window.devicePixelRatio || 1;
+  canvas.width = Math.round(width * scale);
+  canvas.height = Math.round(height * scale);
+  const ctx = canvas.getContext('2d');
+  ctx.scale(scale, scale);
+  ctx.font = '11px system-ui';
+  const max = Math.max(...series.map(values => values[values.length - 1])) || 1;
+  const left = Math.max(47, ctx.measureText(format(max)).width + 12);
+  const right = width - 23;
+  const top = 18;
+  const bottom = height - 32;
+  ctx.fillStyle = '#a8b5c4';
+  ctx.strokeStyle = '#303943';
+  ctx.textAlign = 'right';
+  ctx.textBaseline = 'middle';
+  for (let i = 0; i <= 4; i++) {
+    const fraction = i / 4;
+    const y = bottom - (bottom - top) * fraction;
+    ctx.fillText(format(max * fraction), left - 8, y);
+    ctx.beginPath();
+    ctx.moveTo(left, y);
+    ctx.lineTo(right, y);
+    ctx.stroke();
+  }
+  ctx.textAlign = 'center';
+  for (let i = 0; i <= 4; i++) ctx.fillText(i * 25 + '%', left + (right - left) * i / 4, bottom + 16);
+  series.forEach((values, group) => {
+    const color = group ? '#83efd0' : '#a5b8ff';
+    const y = value => bottom - (bottom - top) * (value / max);
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 2;
+    ctx.setLineDash(group ? [5, 3] : []);
+    ctx.beginPath();
+    ctx.moveTo(left, y(values[0]));
+    values.forEach((value, index) => {
+      const start = left + (right - left) * index / values.length;
+      const end = left + (right - left) * (index + 1) / values.length;
+      ctx.lineTo(start, y(value));
+      ctx.lineTo(end, y(value));
+    });
+    ctx.stroke();
+  });
+}
+
+get('compare').addEventListener('submit', event => {
+  event.preventDefault();
+  calculate();
+});
+get('compare').addEventListener('input', () => {
+  resetResult();
+  get('before').removeAttribute('aria-invalid');
+  get('after').removeAttribute('aria-invalid');
+});
+get('clear').addEventListener('click', () => {
+  get('compare').reset();
+  resetResult();
+  get('before').removeAttribute('aria-invalid');
+  get('after').removeAttribute('aria-invalid');
+  get('before').focus();
+});
+get('example').addEventListener('click', () => {
+  get('before').value = '80, 92, 105, 96, 111, 124, 118, 130, 145, 150\n82, 89, 101, 114, 120, 135, 162, 175, 208, 370';
+  get('after').value = '0.060, 0.072, 0.085, 0.076, 0.091, 0.094, 0.088, 0.100, 0.105, 0.110\n0.062, 0.069, 0.081, 0.084, 0.093, 0.095, 0.112, 0.120, 0.128, 0.165';
+  get('before-unit').value = '1';
+  get('after-unit').value = '1000';
+  calculate();
+});
+window.addEventListener('resize', draw);
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/crawler-origin-load/"><span class="ghub-tag">Tools</span><span>CDN 切换后爬虫回源压力诊断器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/gear-role-comparison/"><span class="ghub-tag">Tools</span><span>游戏装备改版前后定位对比器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/video-bitrate-file-size/"><span class="ghub-tag">Tools</span><span>视频码率与文件大小计算器：按上传上限反推</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>
