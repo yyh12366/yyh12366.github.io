@@ -1,0 +1,242 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Git Worktree 创建与清理命令生成器 | Git 工具箱</title>
+<meta name="description" content="使用示例分支和相对路径生成 Git worktree 命令，支持从指定基点创建新分支、检出已有分支和安全清理工作树，可离线使用。">
+<style>
+:root{color-scheme:light;--paper:#f7f6ef;--ink:#1d3029;--muted:#506157;--line:#d7ded3;--green:#dff392;--dark:#192d25;--white:#fcfcf7}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.65 system-ui,sans-serif}
+button,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid #5d852e;outline-offset:3px}
+header{border-bottom:1px solid var(--line)}
+.wrap{width:min(1120px,calc(100% - 64px));margin:auto}
+.brand{display:flex;align-items:center;gap:11px;height:68px;font-weight:750}
+.mark{display:grid;place-items:center;width:30px;height:30px;border-radius:8px;background:var(--dark);color:var(--green);font:700 14px ui-monospace,monospace}
+.hero{padding:48px 0 34px}
+h1,h2,p{margin:0}
+h1{font-size:clamp(34px,6vw,64px);line-height:1.08;letter-spacing:-.06em}
+.hero p{margin-top:16px;color:var(--muted)}
+.tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;padding:5px;border:1px solid var(--line);border-radius:13px;background:#ebeee5;margin-bottom:18px}
+.tabs button{border:0;background:transparent;border-radius:8px;min-height:46px;padding:7px;font-weight:700}
+.tabs button[aria-pressed=true]{background:var(--green)}
+.tabs button:hover:not([aria-pressed=true]){background:#e1e7d9}
+.grid{display:grid;grid-template-columns:minmax(0, 4fr) minmax(0, 6fr);gap:18px;align-items:start}
+.stack{display:grid;gap:18px;min-width:0}
+.card{border:1px solid var(--line);border-radius:16px;background:var(--white);padding:24px;min-width:0}
+h2{font-size:18px;letter-spacing:-.02em}
+.field{display:grid;gap:5px;margin-top:16px}
+label{font-weight:650;font-size:14px}
+select{width:100%;border:1px solid var(--line);border-radius:8px;padding:9px 12px;background:#fff}
+.terminal{background:var(--dark);color:#f3f8e8;border-color:var(--dark)}
+.bar{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.copy{border:0;border-radius:8px;padding:8px 13px;background:var(--green);color:var(--ink);font-weight:750;white-space:nowrap}
+.copy:hover{background:#efffb9}
+pre{margin:14px 0 0;white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.65 ui-monospace,SFMono-Regular,Consolas,monospace;tab-size:2}
+.terminal pre{border-top:1px solid #42564a;padding-top:14px;color:#e6f5bd}
+.hint{margin-top:9px;color:var(--muted);font-size:14px}
+.terminal .hint{color:#c8d6c8}
+#copy-status:empty{display:none}
+.note{margin:18px 0 42px;padding:13px 16px;border-left:3px solid #739b46;background:#eaf0e1;border-radius:0 8px 8px 0;font-size:14px}
+[hidden]{display:none!important}
+@media(max-width:700px){.wrap{width:calc(100% - 32px)}.brand{height:56px}.hero{padding:32px 0 24px}.grid{grid-template-columns:1fr}.card{padding:17px}.tabs button{font-size:13px}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/git-worktree-command-builder/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="Git Worktree 创建与清理命令生成器 | Git 工具箱">
+<meta property="og:description" content="使用示例分支和相对路径生成 Git worktree 命令，支持从指定基点创建新分支、检出已有分支和安全清理工作树，可离线使用。">
+<meta property="og:url" content="https://yyh12366.github.io/tools/git-worktree-command-builder/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="Git Worktree 创建与清理命令生成器 | Git 工具箱">
+<meta name="twitter:description" content="使用示例分支和相对路径生成 Git worktree 命令，支持从指定基点创建新分支、检出已有分支和安全清理工作树，可离线使用。">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<header><div class="wrap brand"><span class="mark" aria-hidden="true">&gt;_</span> Git 工具箱</div></header>
+<main class="wrap">
+<section class="hero">
+<h1>Git Worktree<br>命令生成器</h1>
+<p>选择示例分支和相对目录，即时生成命令。请在示例主仓库 <code>./demo-repo</code> 的根目录运行。</p>
+</section>
+<nav class="tabs" aria-label="工作树操作">
+<button type="button" data-mode="create" aria-pressed="true">创建新分支</button>
+<button type="button" data-mode="checkout" aria-pressed="false">检出已有分支</button>
+<button type="button" data-mode="remove" aria-pressed="false">清理工作树</button>
+</nav>
+<div class="grid">
+<section class="card" aria-labelledby="inputs-title">
+<h2 id="inputs-title">示例参数</h2>
+<div class="field" id="base-field">
+<label for="base">起始基点</label>
+<select id="base"><option>main</option><option>HEAD</option><option>origin/main</option><option>v1.0.0</option></select>
+</div>
+<div class="field" id="new-field">
+<label for="new-branch">新分支</label>
+<select id="new-branch"><option>feature/demo</option><option>docs/demo</option><option>fix/demo</option></select>
+</div>
+<div class="field" id="existing-field" hidden>
+<label for="existing">已有本地分支</label>
+<select id="existing"><option>feature/example</option><option>docs/example</option><option>fix/example</option></select>
+</div>
+<div class="field">
+<label for="directory">工作树相对目录</label>
+<select id="directory"><option>../demo-worktree</option><option>../demo-worktrees/docs</option><option>../demo-worktrees/fix</option></select>
+</div>
+<p class="hint" id="input-hint">请选择已存在的基点和尚未创建的新分支。</p>
+</section>
+<div class="stack">
+<section class="card terminal" aria-labelledby="command-title">
+<div class="bar"><h2 id="command-title">Git 命令</h2><button class="copy" type="button" id="copy">复制命令</button></div>
+<pre><code id="command">git worktree add -b 'feature/demo' -- '../demo-worktree' 'main'</code></pre>
+<p id="copy-status" class="hint" role="status"></p>
+</section>
+<section class="card" aria-labelledby="tree-title">
+<h2 id="tree-title">目录示意</h2>
+<pre id="tree">../
+├── demo-repo/  （主仓库）
+└── demo-worktree/  （feature/demo）</pre>
+</section>
+</div>
+</div>
+<p class="note" id="note"><strong>分支占用限制</strong> · 同一分支默认只能在一个工作树中检出，主工作树也计入。可用 <code>git worktree list</code> 查看占用情况。</p>
+<noscript><p>启用 JavaScript 后可切换操作和复制命令。</p></noscript>
+</main>
+<script>
+'use strict';
+const byId = (id) => document.getElementById(id);
+const buttons = [...document.querySelectorAll('[data-mode]')];
+const branchNote = '<strong>分支占用限制</strong> · 同一分支默认只能在一个工作树中检出，主工作树也计入。可用 <code>git worktree list</code> 查看占用情况。';
+let mode = 'create';
+let renderVersion = 0;
+
+function render() {
+  renderVersion += 1;
+  const creating = mode === 'create';
+  const removing = mode === 'remove';
+  const directory = byId('directory').value;
+  const branch = byId(creating ? 'new-branch' : 'existing').value;
+  byId('base-field').hidden = !creating;
+  byId('new-field').hidden = !creating;
+  byId('existing-field').hidden = mode !== 'checkout';
+  byId('copy-status').textContent = '';
+  const hints = {
+    create: '请选择已存在的基点和尚未创建的新分支。',
+    checkout: '请选择已存在且未被其他工作树检出的本地分支。',
+    remove: '请选择要移除的已登记工作树目录。'
+  };
+  byId('input-hint').textContent = hints[mode];
+
+  const commands = {
+    create: `git worktree add -b '${branch}' -- '${directory}' '${byId('base').value}'`,
+    checkout: `git worktree add -- '${directory}' '${branch}'`,
+    remove: [
+      '# 1. 核对登记的工作树及其目录',
+      'git worktree list',
+      '# 2. 检查暂存、未暂存与未跟踪的改动',
+      `git -C '${directory}' status --short --untracked-files=all`,
+      '# 3. 检查忽略文件，确认需要的内容已经备份',
+      `git -C '${directory}' ls-files --others --ignored --exclude-standard`,
+      '# 4. 确认检查成功且所需内容已保存后，单独运行下一行',
+      `# git worktree remove -- '${directory}'`
+    ].join('\n')
+  };
+  byId('command').textContent = commands[mode];
+  const parts = directory.slice(3).split('/');
+  const annotation = removing ? '  （移除目标）' : `  （${branch}）`;
+  const target = parts.length === 1
+    ? `└── ${parts[0]}/${annotation}`
+    : `└── ${parts[0]}/\n    └── ${parts[1]}/${annotation}`;
+  byId('tree').textContent = `../\n├── demo-repo/  （主仓库）\n${target}`;
+  byId('note').innerHTML = removing
+    ? '<strong>先检查，再移除</strong> · 逐条检查目标目录，保存所需改动和文件，再去掉最后一行开头的 <code># </code> 并单独执行。移除工作树会保留分支。'
+    : branchNote;
+}
+
+buttons.forEach((button) => button.addEventListener('click', () => {
+  mode = button.dataset.mode;
+  buttons.forEach((item) => item.setAttribute('aria-pressed', String(item === button)));
+  render();
+}));
+document.querySelectorAll('select').forEach((select) => select.addEventListener('change', render));
+
+byId('copy').addEventListener('click', async () => {
+  const command = byId('command');
+  const version = renderVersion;
+  let copied = false;
+  try {
+    await navigator.clipboard.writeText(command.textContent);
+    copied = true;
+  } catch {
+    if (version !== renderVersion) return;
+    const textarea = document.createElement('textarea');
+    textarea.value = command.textContent;
+    textarea.readOnly = true;
+    textarea.style.cssText = 'position:fixed;top:0;left:0;opacity:0';
+    document.body.append(textarea);
+    textarea.select();
+    try {
+      copied = document.execCommand('copy');
+    } catch {
+      copied = false;
+    } finally {
+      textarea.remove();
+      byId('copy').focus();
+    }
+    if (!copied) {
+      const range = document.createRange();
+      range.selectNodeContents(command);
+      const selection = window.getSelection();
+      selection.removeAllRanges();
+      selection.addRange(range);
+    }
+  }
+  if (version === renderVersion) {
+    byId('copy-status').textContent = copied ? '已复制命令' : '已选中命令，请手动复制';
+  }
+});
+render();
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/obsidian-properties-template/"><span class="ghub-tag">Tools</span><span>Obsidian 笔记属性模板生成器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/webhook-test-removal-check/"><span class="ghub-tag">Tools</span><span>Webhook 并发回归测试删前评估器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/http-accept-negotiator/"><span class="ghub-tag">Tools</span><span>HTTP Accept 内容协商模拟器</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>
