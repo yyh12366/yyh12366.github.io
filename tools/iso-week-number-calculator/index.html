@@ -1,0 +1,248 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="免费离线 ISO 周数计算器。按日期查询 ISO 周年和周数，或反查该周周一至周日，核对跨年归属及第 53 周，快速复制周报与排班结果。">
+<title>ISO 周数计算器｜日期转周数与跨年核对</title>
+<style>
+:root{color-scheme:dark;--bg:#101718;--panel:#172223;--line:#334344;--ink:#eff9f6;--muted:#a7bcba;--mint:#a5f3cd;--amber:#ffd397;font-family:system-ui,sans-serif}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 80% 0%,#203833,transparent 48%),var(--bg);color:var(--ink);line-height:1.55}
+main,header,footer{width:min(1100px,calc(100% - 36px));margin:auto}header{padding:25px 0;border-bottom:1px solid var(--line);font-size:.85rem;letter-spacing:.12em;color:var(--mint);font-weight:700}
+.hero{padding:48px 0 30px}.hero p,footer,p{color:var(--muted)}h1,h2,p{margin:0}h1{font-size:clamp(2.2rem,6vw,4.1rem);letter-spacing:-.055em;line-height:1.12;margin-bottom:14px}h2{font-size:1.2rem}.layout{display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1.25fr);gap:16px}.panel{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:clamp(16px,3vw,26px);min-width:0}.forms form+form{border-top:1px solid var(--line);margin-top:20px;padding-top:20px}label{display:block;font-size:.85rem;margin:10px 0 5px;color:var(--muted)}input,button,textarea{font:inherit;border-radius:9px}input,textarea{background:#10191a;color:var(--ink);border:1px solid #526665;padding:9px 11px;width:100%;min-width:0}button{cursor:pointer;padding:8px 13px;color:#10241c;background:var(--mint);font-weight:700;border:1px solid transparent}button.secondary{background:transparent;color:var(--mint);border-color:#526665}button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid var(--mint);outline-offset:3px}.fields,.years,.examples{display:grid;grid-template-columns:1fr 1fr;gap:10px}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.result-head{display:flex;align-items:center;justify-content:space-between;gap:8px}.code{font:700 clamp(2rem,5vw,3.7rem)/1.15 ui-monospace,monospace;color:var(--mint);margin:15px 0;font-variant-numeric:tabular-nums}.years>div{border:1px solid var(--line);border-radius:11px;padding:10px}.years span{display:block;color:var(--muted);font-size:.8rem}.years strong{font-size:1.2rem}.boundary .years{color:var(--amber)}#notice{color:var(--amber);margin-top:9px}.days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;padding:0;margin:16px 0 10px;list-style:none}.days li{text-align:center;padding:7px 0;border-radius:7px;background:#111b1c;font-size:.8rem}.days span{display:block;color:var(--muted)}.days .selected{background:var(--mint);color:#10241c}.days .selected span{color:#25463a}.small{font-size:.85rem}#error{color:var(--amber);margin-top:10px}#status{min-height:1.5em;margin-top:5px}.examples{margin-top:16px}.examples p{margin-top:6px}footer{padding:22px 0 30px;font-size:.84rem}textarea{margin-top:10px} [hidden]{display:none!important}
+@media(max-width:720px){.layout,.examples{grid-template-columns:1fr}.hero{padding-top:30px}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/iso-week-number-calculator/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="ISO 周数计算器｜日期转周数与跨年核对">
+<meta property="og:description" content="免费离线 ISO 周数计算器。按日期查询 ISO 周年和周数，或反查该周周一至周日，核对跨年归属及第 53 周，快速复制周报与排班结果。">
+<meta property="og:url" content="https://yyh12366.github.io/tools/iso-week-number-calculator/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="ISO 周数计算器｜日期转周数与跨年核对">
+<meta name="twitter:description" content="免费离线 ISO 周数计算器。按日期查询 ISO 周年和周数，或反查该周周一至周日，核对跨年归属及第 53 周，快速复制周报与排班结果。">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<header>日历工具 / ISO 8601</header>
+<main>
+<section class="hero">
+<h1>ISO 周数计算器</h1>
+<p>日期查周数，周数查日期。核对跨年周归属与第 53 周。</p>
+</section>
+<div class="layout">
+<section class="panel forms" aria-label="查询条件">
+<form id="date-form">
+<h2>日期转周数</h2>
+<label for="date">日历日期</label>
+<input type="date" id="date" min="0001-01-01" max="9999-12-31" required>
+<div class="actions"><button>查询周数</button><button type="button" class="secondary" id="today">今天</button></div>
+</form>
+<form id="week-form">
+<h2>周数反查日期</h2>
+<div class="fields">
+<div><label for="year">ISO 周年</label><input type="number" id="year" min="1" max="9999" required></div>
+<div><label for="week">ISO 周数</label><input type="number" id="week" min="1" max="53" required aria-describedby="error"></div>
+</div>
+<div class="actions"><button>查询周起止</button></div>
+<p class="small" id="error" role="alert"></p>
+</form>
+<noscript>请启用 JavaScript 使用计算器。</noscript>
+</section>
+<section class="panel" id="result" aria-label="查询结果">
+<div class="result-head"><h2>查询结果</h2><button class="secondary" id="copy" type="button">复制结果</button></div>
+<div aria-live="polite">
+<div class="code" id="code"></div>
+<div class="years"><div><span id="calendar-label">日历年份</span><strong id="calendar"></strong></div><div><span>ISO 周年</span><strong id="iso"></strong></div></div>
+<p class="small" id="notice"></p>
+<ol class="days" id="days" aria-label="周一至周日"></ol>
+<p class="small" id="range"></p>
+<p class="small" id="max-week"></p>
+</div>
+<p class="small" id="status" role="status"></p>
+<textarea id="manual" aria-label="待复制文本" rows="4" hidden readonly></textarea>
+</section>
+</div>
+<section class="examples" aria-label="实用示例">
+<article class="panel"><h2>年终周报</h2><p>2027 年 1 月 1 日归入 2026 年第 53 周，可与上一年最后几天合并汇报。</p><div class="actions"><button type="button" class="secondary" id="report">载入示例</button></div></article>
+<article class="panel"><h2>跨年排班</h2><p>2025 年第 1 周从 2024 年 12 月 30 日开始，排班需覆盖上一年最后两天。</p><div class="actions"><button type="button" class="secondary" id="schedule">载入示例</button></div></article>
+</section>
+</main>
+<footer>ISO 周从星期一开始，第 1 周包含 1 月 4 日。输入仅在当前页面内存中处理。</footer>
+<script>
+'use strict';
+const el = id => document.getElementById(id);
+const day = 86400000;
+function utc(year, month, date) {
+  const value = new Date(0);
+  value.setUTCFullYear(year, month - 1, date);
+  return value.getTime();
+}
+function monday(time) {
+  return time - ((new Date(time).getUTCDay() + 6) % 7) * day;
+}
+function firstWeek(year) {
+  return monday(utc(year, 1, 4));
+}
+function weekCount(year) {
+  return (firstWeek(year + 1) - firstWeek(year)) / (7 * day);
+}
+function isoWeek(time) {
+  const start = monday(time);
+  const year = new Date(start + 3 * day).getUTCFullYear();
+  return [year, 1 + (start - firstWeek(year)) / (7 * day)];
+}
+const yearText = year => String(year).padStart(4, '0');
+const two = number => String(number).padStart(2, '0');
+function dateText(time) {
+  const date = new Date(time);
+  return [yearText(date.getUTCFullYear()), two(date.getUTCMonth() + 1), two(date.getUTCDate())].join('-');
+}
+let copyText = '';
+function render(year, week, selected, example = '') {
+  const start = firstWeek(year) + (week - 1) * 7 * day;
+  const end = start + 6 * day;
+  const startYear = new Date(start).getUTCFullYear();
+  const endYear = new Date(end).getUTCFullYear();
+  const selectedYear = selected === null ? null : new Date(selected).getUTCFullYear();
+  const cross = startYear !== endYear;
+  const calendar = selectedYear === null
+    ? (cross ? yearText(startYear) + ' / ' + yearText(endYear) : yearText(startYear))
+    : yearText(selectedYear);
+  const code = yearText(year) + '-W' + two(week);
+  const range = dateText(start) + ' 至 ' + dateText(end) + '（周一至周日）';
+  const count = weekCount(year);
+  const countText = yearText(year) + ' ISO 周年共 ' + count + ' 周，' + (count === 53 ? '有' : '无') + '第 53 周。';
+  const notice = selectedYear !== null && selectedYear !== year
+    ? dateText(selected) + ' 归入 ' + yearText(year) + ' ISO 周年。'
+    : cross ? '本周跨越两个日历年份，整周归入 ' + yearText(year) + ' ISO 周年。' : '';
+  el('code').textContent = code;
+  el('calendar-label').textContent = selected === null ? '周范围的日历年份' : '所选日期的日历年份';
+  el('calendar').textContent = calendar;
+  el('iso').textContent = yearText(year);
+  el('range').textContent = range;
+  el('max-week').textContent = countText;
+  el('notice').textContent = notice;
+  el('notice').hidden = !notice;
+  el('result').classList.toggle('boundary', cross);
+  el('days').replaceChildren(...Array.from('一二三四五六日', (weekday, index) => {
+    const time = start + index * day;
+    const item = document.createElement('li');
+    const label = document.createElement('span');
+    label.textContent = '周' + weekday;
+    item.append(label, dateText(time).slice(-5));
+    item.classList.toggle('selected', time === selected);
+    if (time === selected) item.setAttribute('aria-current', 'date');
+    return item;
+  }));
+  el('error').textContent = '';
+  el('week').removeAttribute('aria-invalid');
+  el('status').textContent = '';
+  el('manual').hidden = true;
+  el('manual').value = '';
+  copyText = [example, selected === null ? '' : '日期 ' + dateText(selected), code,
+    '日历年份 ' + calendar + ' ｜ ISO 周年 ' + yearText(year), range, notice, countText].filter(Boolean).join('\n');
+}
+function fromDate(example) {
+  const [year, month, date] = el('date').value.split('-').map(Number);
+  const time = utc(year, month, date);
+  const [isoYear, week] = isoWeek(time);
+  el('year').value = isoYear;
+  el('week').value = week;
+  render(isoYear, week, time, example);
+}
+function today() {
+  const now = new Date();
+  el('date').value = [yearText(now.getFullYear()), two(now.getMonth() + 1), two(now.getDate())].join('-');
+  fromDate();
+}
+el('date-form').addEventListener('submit', event => {
+  event.preventDefault();
+  fromDate();
+});
+el('week-form').addEventListener('submit', event => {
+  event.preventDefault();
+  const year = el('year').valueAsNumber;
+  const week = el('week').valueAsNumber;
+  const count = weekCount(year);
+  if (week > count) {
+    el('error').textContent = yearText(year) + ' ISO 周年只有 ' + count + ' 周。请输入 1–' + count + '。';
+    el('week').setAttribute('aria-invalid', 'true');
+    el('week').focus();
+    return;
+  }
+  render(year, week, null);
+});
+el('today').addEventListener('click', today);
+el('report').addEventListener('click', () => {
+  el('date').value = '2027-01-01';
+  fromDate('年终周报');
+  el('code').scrollIntoView({block: 'nearest'});
+});
+el('schedule').addEventListener('click', () => {
+  el('year').value = 2025;
+  el('week').value = 1;
+  render(2025, 1, null, '跨年排班');
+  el('code').scrollIntoView({block: 'nearest'});
+});
+el('copy').addEventListener('click', async () => {
+  const field = el('manual');
+  try {
+    await navigator.clipboard.writeText(copyText);
+  } catch {
+    field.value = copyText;
+    field.hidden = false;
+    field.select();
+    try {
+      if (!document.execCommand('copy')) throw new Error();
+    } catch {
+      el('status').textContent = '浏览器限制自动复制，请手动复制已选文本。';
+      return;
+    }
+  }
+  field.hidden = true;
+  el('copy').focus();
+  el('status').textContent = '结果已复制。';
+});
+today();
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/llm-prefix-cache-savings/"><span class="ghub-tag">Tools</span><span>大模型提示词缓存节省计算器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/pdf-booklet-imposition/"><span class="ghub-tag">Tools</span><span>PDF小册子双面打印页序计算器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/rag-retrieval-metrics/"><span class="ghub-tag">Tools</span><span>RAG检索效果计算器：Recall@K与MRR</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>

@@ -1,0 +1,332 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Docker 镜像标签解析与批量对比 | 离线工具</title>
+<meta name="description" content="逐行解析 Docker 镜像引用，查看仓库、命名空间、镜像名、标签和摘要，批量识别异标签、重复项与格式错误，并复制规范化结果。">
+<style>
+:root{color-scheme:light;--ink:#172742;--muted:#53647c;--line:#dce5ef;--blue:#2452be;--paper:#fff;background:#f3f6fb;color:var(--ink);font-family:system-ui,sans-serif}
+*{box-sizing:border-box}
+body{margin:0}
+main{width:min(1220px,100% - 40px);margin:auto}
+header{background:radial-gradient(ellipse at 85% 0%,#304f8b,transparent 65%),#101e39;color:#fff;padding:58px 0 90px}
+.hero{width:min(1220px,100% - 40px);margin:auto}
+.eyebrow{color:#afccff;font-size:.84rem;font-weight:700;letter-spacing:.12em}
+h1{margin:.5rem 0;font-size:clamp(1.8rem,5vw,3.25rem);letter-spacing:-.04em}
+header p{color:#d5e2fa;margin:12px 0 0;line-height:1.65}
+.workspace{display:grid;grid-template-columns:minmax(0, .9fr) minmax(0, 1.45fr);gap:20px;margin-top:-48px;align-items:start}
+.panel{min-width:0;background:var(--paper);border:1px solid var(--line);border-radius:17px;padding:22px;box-shadow:0 12px 30px #1022490a}
+h2{font-size:1.12rem;margin:0}
+.hint,.counts,.empty,footer{color:var(--muted);font-size:.89rem;line-height:1.65}
+.hint{margin:8px 0 14px}
+textarea{width:100%;min-height:270px;resize:vertical;border:1px solid var(--line);border-radius:11px;padding:14px;background:#f8faff;color:var(--ink);font: .88rem/1.7 ui-monospace,monospace}
+textarea:focus-visible,button:focus-visible{outline:3px solid #779ffa;outline-offset:2px}
+.actions,.panel-head,.card-head{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.actions{margin-top:12px}
+.panel-head,.card-head{justify-content:space-between}
+button{border:1px solid #ccd9ea;border-radius:8px;background:#fff;color:var(--ink);padding:8px 12px;min-height:40px;font:inherit;font-size:.86rem;font-weight:650;cursor:pointer}
+button:hover{background:#eef4fe}
+.primary{background:var(--blue);border-color:var(--blue);color:white}
+.primary:hover{background:#1b439f}
+button:disabled{opacity:.5;cursor:default}
+.counts{margin:10px 0;min-height:1.65em}
+.results{display:grid;gap:9px;margin:0;padding:0;list-style:none}
+.card{border:1px solid var(--line);border-inline-start:4px solid #a7bfed;border-radius:9px;padding:11px 13px;min-width:0}
+.card.variant{border-inline-start-color:#ab720f;background:#fffcf5}
+.card.duplicate{border-inline-start-color:#6552bb;background:#faf8ff}
+.card.invalid{border-inline-start-color:#bc3c4c;background:#fff8f8}
+.row-no{font-size:.77rem;color:var(--muted)}
+.badge{font-size:.73rem;font-weight:700;border-radius:5px;padding:2px 6px;background:#e9eff8;color:#34496b;margin-inline-start:4px}
+.variant .badge{background:#fcecc3;color:#684708}
+.duplicate .badge{background:#ece6ff;color:#4c3b92}
+.invalid .badge{background:#fde3e6;color:#922c38}
+.reference{display:block;margin:6px 0;overflow-wrap:anywhere;font-size:.89rem}
+dl{display:flex;flex-wrap:wrap;gap:5px 14px;margin:0;font-size:.76rem}
+dl div{min-width:0;max-width:100%}
+dt,dd{display:inline;margin:0;overflow-wrap:anywhere}
+dt{color:var(--muted);margin-inline-end:4px}
+.empty{border:1px dashed #cbd7e7;border-radius:9px;padding:20px;text-align:center}
+.feedback{min-height:1.4em;margin:8px 0 0;font-size:.82rem;color:var(--muted)}
+footer{margin:20px 0 30px}
+@media(max-width:760px){.workspace{grid-template-columns:1fr}.panel{padding:16px}header{padding:36px 0 76px}textarea{min-height:190px}}
+@media(max-width:380px){main,.hero{width:calc(100% - 24px)}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/docker-image-tag-parser/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="Docker 镜像标签解析与批量对比 | 离线工具">
+<meta property="og:description" content="逐行解析 Docker 镜像引用，查看仓库、命名空间、镜像名、标签和摘要，批量识别异标签、重复项与格式错误，并复制规范化结果。">
+<meta property="og:url" content="https://yyh12366.github.io/tools/docker-image-tag-parser/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="Docker 镜像标签解析与批量对比 | 离线工具">
+<meta name="twitter:description" content="逐行解析 Docker 镜像引用，查看仓库、命名空间、镜像名、标签和摘要，批量识别异标签、重复项与格式错误，并复制规范化结果。">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<header><div class="hero">
+<div class="eyebrow">Docker · 镜像引用</div>
+<h1>镜像标签解析与批量对比</h1>
+<p>每行粘贴一个镜像引用，快速识别版本差异、重复项和格式错误。</p>
+</div></header>
+<main>
+<div class="workspace">
+<section class="panel" aria-labelledby="input-title">
+<h2 id="input-title"><label for="references">镜像引用</label></h2>
+<p class="hint" id="input-hint">支持标签和摘要，自动忽略空行。输入仅在当前页面内存中处理。</p>
+<textarea id="references" aria-describedby="input-hint" spellcheck="false" autocomplete="off" autocapitalize="off" placeholder="postgres:16&#10;postgres:17-alpine"></textarea>
+<div class="actions">
+<button id="example" type="button">载入 PostgreSQL 示例</button>
+<button id="clear" type="button">清空</button>
+</div>
+</section>
+<section class="panel" aria-labelledby="result-title">
+<div class="panel-head"><h2 id="result-title">解析结果</h2>
+<button id="copy" class="primary" type="button" disabled>复制规范化结果</button></div>
+<p id="counts" class="counts" aria-live="polite"></p>
+<p id="empty" class="empty">粘贴镜像引用或载入示例，即可查看解析结果。</p>
+<ol id="results" class="results"></ol>
+<p id="feedback" class="feedback" role="status"></p>
+<div id="manual" hidden>
+<label for="copy-text">规范化结果已选中，可手动复制</label>
+<textarea id="copy-text" readonly></textarea>
+</div>
+</section>
+</div>
+<footer>Docker Hub 的单段镜像名默认使用 library 命名空间。标签和摘要均缺省时使用 latest。</footer>
+</main>
+<script>
+'use strict';
+
+const input = document.querySelector('#references');
+const results = document.querySelector('#results');
+const counts = document.querySelector('#counts');
+const empty = document.querySelector('#empty');
+const copy = document.querySelector('#copy');
+const feedback = document.querySelector('#feedback');
+const manual = document.querySelector('#manual');
+const copyText = document.querySelector('#copy-text');
+let normalizedText = '';
+
+const pathPart = /^[a-z0-9]+(?:(?:[._]|__|-+)[a-z0-9]+)*$/;
+const domainPart = '[a-zA-Z0-9](?:[a-zA-Z0-9-]*[a-zA-Z0-9])?';
+const registryPattern = new RegExp(
+  '^(?:' + domainPart + '(?:\\.' + domainPart + ')*|\\[[a-fA-F0-9:]+\\])(?::[0-9]+)?$'
+);
+const digestLengths = new Map([['sha256', 64], ['sha384', 96], ['sha512', 128]]);
+
+function parseReference(raw) {
+  const [named, digest, ...extra] = raw.split('@');
+  if (extra.length || (digest !== undefined && !validDigest(digest))) {
+    return { error: '摘要格式错误，需提供完整的 SHA-256、SHA-384 或 SHA-512 小写十六进制摘要。' };
+  }
+
+  const tagIndex = named.lastIndexOf(':');
+  const hasTag = tagIndex > named.lastIndexOf('/');
+  const name = hasTag ? named.slice(0, tagIndex) : named;
+  let tag = hasTag ? named.slice(tagIndex + 1) : '';
+  if (hasTag && !/^[\w][\w.-]{0,127}$/.test(tag)) {
+    return { error: '标签格式错误，须为 1 至 128 个字符，以字母、数字或下划线开头。' };
+  }
+
+  const parts = name.split('/');
+  const first = parts[0];
+  let registry = 'docker.io';
+  if (parts.length > 1 && (first === 'localhost' || /[.:A-Z]/.test(first))) {
+    registry = parts.shift();
+  }
+  if (!registryPattern.test(registry)) return { error: '仓库地址格式错误。' };
+  if (registry.startsWith('[')) {
+    try {
+      new URL('http://' + registry.slice(0, registry.indexOf(']') + 1));
+    } catch {
+      return { error: '仓库地址中的 IPv6 格式错误。' };
+    }
+  }
+  registry = registry.toLowerCase();
+  if (registry === 'index.docker.io') registry = 'docker.io';
+  if (!parts.every(part => pathPart.test(part))) {
+    return { error: '镜像路径格式错误，请检查小写名称、分隔符和空路径段。' };
+  }
+  if (registry === 'docker.io' && parts.length === 1) parts.unshift('library');
+  const repository = registry + '/' + parts.join('/');
+  if (repository.length > 255) return { error: '规范化镜像仓库路径超过 255 个字符。' };
+
+  const defaultTag = !tag && digest === undefined;
+  if (defaultTag) tag = 'latest';
+  return {
+    repository, registry, image: parts.at(-1), namespace: parts.slice(0, -1).join('/'),
+    tag, digest, defaultTag,
+    normalized: repository + (tag ? ':' + tag : '') + (digest ? '@' + digest : '')
+  };
+}
+
+function validDigest(digest) {
+  const match = /^(sha256|sha384|sha512):([a-f0-9]+)$/.exec(digest);
+  return Boolean(match && match[2].length === digestLengths.get(match[1]));
+}
+
+function element(tag, value, className) {
+  const node = document.createElement(tag);
+  node.textContent = value;
+  if (className) node.className = className;
+  return node;
+}
+
+function renderRow(row, repeated, variant) {
+  const card = element('li', '', 'card');
+  const header = element('div', '', 'card-head');
+  header.append(element('span', '第 ' + row.line + ' 行', 'row-no'));
+  const badges = document.createElement('div');
+  if (row.error) {
+    card.classList.add('invalid');
+    badges.append(element('span', '格式错误', 'badge'));
+  }
+  if (variant) {
+    card.classList.add('variant');
+    badges.append(element('span', '同仓库异标签', 'badge'));
+  }
+  if (repeated) {
+    card.classList.add('duplicate');
+    badges.append(element('span', '重复', 'badge'));
+  }
+  header.append(badges);
+  card.append(header, element('code', row.normalized ?? row.raw, 'reference'));
+  if (row.error) {
+    card.append(element('div', row.error, 'hint'));
+    return card;
+  }
+  const details = document.createElement('dl');
+  const fields = [
+    ['仓库地址', row.registry], ['命名空间', row.namespace], ['镜像名', row.image],
+    ['标签', row.defaultTag ? 'latest（默认）' : row.tag], ['摘要', row.digest]
+  ];
+  for (const [label, value] of fields) {
+    const field = document.createElement('div');
+    field.append(element('dt', label), element('dd', value || '—'));
+    details.append(field);
+  }
+  card.append(details);
+  return card;
+}
+
+function update() {
+  const rows = [];
+  const occurrences = new Map();
+  const tags = new Map();
+  const valid = [];
+  for (const [index, text] of input.value.split(/\r\n?|\n/).entries()) {
+    const raw = text.trim();
+    if (!raw) continue;
+    const row = { line: index + 1, raw, ...parseReference(raw) };
+    rows.push(row);
+    if (row.error) continue;
+    valid.push(row.normalized);
+    occurrences.set(row.normalized, (occurrences.get(row.normalized) || 0) + 1);
+    if (row.tag) {
+      if (!tags.has(row.repository)) tags.set(row.repository, new Set());
+      tags.get(row.repository).add(row.tag);
+    }
+  }
+  const fragment = document.createDocumentFragment();
+  let duplicates = 0;
+  let variants = 0;
+  for (const row of rows) {
+    const repeated = occurrences.get(row.normalized) > 1;
+    const variant = Boolean(row.tag && tags.get(row.repository).size > 1);
+    if (repeated) duplicates++;
+    if (variant) variants++;
+    fragment.append(renderRow(row, repeated, variant));
+  }
+  results.replaceChildren(fragment);
+  counts.textContent = rows.length
+    ? '有效 ' + valid.length + ' · 异标签 ' + variants + ' · 重复 ' + duplicates + ' · 错误 ' + (rows.length - valid.length)
+    : '';
+  normalizedText = valid.join('\n');
+  copy.disabled = !valid.length;
+  empty.hidden = rows.length > 0;
+  manual.hidden = true;
+  copyText.value = '';
+  feedback.textContent = '';
+}
+
+input.addEventListener('input', update);
+document.querySelector('#example').addEventListener('click', () => {
+  input.value = 'postgres\npostgres:16\npostgres:17-alpine\ndocker.io/library/postgres:16';
+  update();
+});
+document.querySelector('#clear').addEventListener('click', () => {
+  input.value = '';
+  update();
+  input.focus();
+});
+copy.addEventListener('click', async () => {
+  const snapshot = normalizedText;
+  try {
+    await navigator.clipboard.writeText(snapshot);
+    if (snapshot === normalizedText) feedback.textContent = '已复制规范化结果。';
+  } catch {
+    if (snapshot !== normalizedText) return;
+    manual.hidden = false;
+    copyText.value = snapshot;
+    copyText.focus();
+    copyText.select();
+    let copied = false;
+    try {
+      copied = Boolean(document.execCommand?.('copy'));
+    } catch {
+      // Keep the selected text available for manual copying.
+    }
+    if (copied) {
+      manual.hidden = true;
+      copyText.value = '';
+      copy.focus();
+      feedback.textContent = '已复制规范化结果。';
+    } else {
+      feedback.textContent = '请使用系统复制操作。';
+    }
+  }
+});
+window.addEventListener('pagehide', () => { input.value = ''; update(); });
+update();
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/av1-browser-playback-checker/"><span class="ghub-tag">Tools</span><span>AV1 浏览器兼容性与播放检测工具</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/css-sprite-position-generator/"><span class="ghub-tag">Tools</span><span>雪碧图坐标计算器与 CSS 生成器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/hono-route-match-playground/"><span class="ghub-tag">Tools</span><span>Hono 路由匹配与路径参数演练器</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>
