@@ -1,0 +1,336 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SDF Playground · 二维有符号距离场与布尔运算演示器</title>
+<meta name="description" content="在交互式 Canvas 中拖动圆形、矩形和圆角矩形，实时观察二维 SDF 的并集、交集、差集、轮廓与距离热图，并复制参数及 GLSL。">
+<style>
+:root{color-scheme:dark;--bg:#100f17;--panel:#191823;--line:#302d41;--text:#f3efff;--muted:#aaa4be;--accent:#c0a7ff;--a:#ccaaff;--b:#78efd2;font:14px/1.5 system-ui,sans-serif}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% 0,#221930 0,transparent 42rem),var(--bg);color:var(--text)}button,select,input{font:inherit}button,select{background:#211e2d;color:var(--text);border:1px solid var(--line);border-radius:8px;min-height:40px;padding:0 12px}button{cursor:pointer}button:hover,select:hover{border-color:var(--accent)}button:focus-visible,select:focus-visible,input:focus-visible,canvas:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.shell{max-width:1280px;margin:auto;padding:0 32px}.mast{border-bottom:1px solid var(--line)}.mast .shell{height:60px;display:flex;align-items:center;justify-content:space-between;gap:12px}.brand{display:flex;align-items:center;gap:10px;font-weight:750;letter-spacing:.04em}.mark{width:29px;height:29px;border-radius:9px;background:#b99dfb;color:#231636;display:grid;place-items:center;font-size:20px}.tag,.mono,output{font-family:ui-monospace,monospace}.tag{color:var(--muted);font-size:12px}.hero{padding:34px 0 27px}.hero h1{margin:0;font-size:clamp(36px,6vw,65px);line-height:1.08;letter-spacing:-.055em}.hero h1 span{color:var(--accent)}.hero p{color:var(--muted);margin:12px 0 0}
+.workspace{display:grid;grid-template-columns:minmax(0,1fr) 304px;gap:16px;align-items:start}.panel{background:var(--panel);border:1px solid var(--line);border-radius:15px;overflow:hidden}.bar,.readout,.cardhead,.actions{display:flex;align-items:center;justify-content:space-between;gap:10px}.bar{padding:11px 14px;flex-wrap:wrap}.tabs{display:flex;gap:4px}.tabs button{border-color:transparent;background:transparent;color:var(--muted);white-space:nowrap}.tabs button[aria-pressed=true]{background:#34274a;border-color:#644b88;color:#eee2ff}.bar .views button{padding:0 8px}
+.stage{position:relative;background:#100e1c;overflow:hidden}canvas{width:100%;height:auto;aspect-ratio:3/2;display:block;touch-action:none;cursor:crosshair}.legend{position:absolute;bottom:12px;left:12px;display:flex;align-items:center;gap:8px;color:#eee2ff;background:#151021e8;border:1px solid #403455;border-radius:8px;padding:6px 9px;font-size:11px;pointer-events:none}.legend[hidden]{display:none}.gradient{width:78px;height:6px;border-radius:6px;background:linear-gradient(90deg,#a95dff,#f9e1fb,#2675a9)}.readout{padding:10px 14px;flex-wrap:wrap;color:var(--muted);font-size:12px}.readout strong{color:var(--text);font-weight:600}.sidebar{display:grid;gap:12px}.card{padding:14px}.cardhead{margin-bottom:10px}.cardhead h2{margin:0;font-size:15px}.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--shape);margin-right:8px}.cardhead output{color:var(--muted);font-size:11px}.card select{width:100%;margin-bottom:6px}.slider{display:grid;grid-template-columns:48px minmax(0,1fr) 40px;align-items:center;gap:8px;min-height:33px;color:var(--muted);font-size:12px}.slider output{text-align:right;color:var(--text)}input[type=range]{width:100%;margin:0;accent-color:var(--shape,var(--accent));cursor:pointer}.actions button{flex:1}.primary{background:#bfa5ff;color:#201333;border-color:#bfa5ff;font-weight:700}.sidefoot{padding:12px 14px}.sidefoot p{margin:0;color:var(--muted);font-size:12px}.sidefoot .slider{margin-bottom:5px}.status{min-height:20px;margin:4px 0 0;color:var(--accent);font-size:12px}.foot{padding:18px 0 28px;color:var(--muted);font-size:12px}.foot code{color:var(--accent)}dialog{max-width:min(90vw,560px);width:100%;background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:14px;padding:16px}dialog::backdrop{background:#09070dd9}textarea{display:block;width:100%;min-height:240px;margin:10px 0;background:var(--bg);color:var(--text);padding:10px;border:1px solid var(--line);font:13px ui-monospace,monospace}
+@media(max-width:900px){.workspace{grid-template-columns:minmax(0,1fr) 260px}.shell{padding:0 20px}}@media(max-width:720px){.workspace{grid-template-columns:minmax(0,1fr)}.sidebar{grid-template-columns:repeat(2,minmax(0,1fr))}.sidefoot{grid-column:1/-1}.hero{padding:24px 0 20px}}@media(max-width:420px){.shell{padding:0 12px}.sidebar{grid-template-columns:minmax(0,1fr)}.bar{gap:4px;padding:7px}.tabs button,.bar .views button{padding:0 6px}.tag{font-size:10px}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/sdf-shape-playground/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="SDF Playground · 二维有符号距离场与布尔运算演示器">
+<meta property="og:description" content="在交互式 Canvas 中拖动圆形、矩形和圆角矩形，实时观察二维 SDF 的并集、交集、差集、轮廓与距离热图，并复制参数及 GLSL。">
+<meta property="og:url" content="https://yyh12366.github.io/tools/sdf-shape-playground/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="SDF Playground · 二维有符号距离场与布尔运算演示器">
+<meta name="twitter:description" content="在交互式 Canvas 中拖动圆形、矩形和圆角矩形，实时观察二维 SDF 的并集、交集、差集、轮廓与距离热图，并复制参数及 GLSL。">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<header class="mast"><div class="shell"><div class="brand"><span class="mark" aria-hidden="true">◈</span>SDF LAB</div><span class="tag">/tools/ · 2D DISTANCE FIELD</span></div></header>
+<main class="shell">
+<section class="hero"><h1>SDF <span>Playground</span></h1><p>二维有符号距离场 · 拖动两个图形，探索布尔运算如何改变边界与距离。</p></section>
+<div class="workspace">
+<section class="panel" aria-label="距离场画布">
+<div class="bar">
+<div class="tabs" id="ops" role="group" aria-label="布尔运算"><button type="button" data-value="union" aria-pressed="true">∪ 并集</button><button type="button" data-value="intersection" aria-pressed="false">∩ 交集</button><button type="button" data-value="difference" aria-pressed="false">− 差集 A−B</button></div>
+<div class="tabs views" id="views" role="group" aria-label="显示模式"><button type="button" data-value="heat" aria-pressed="true">距离热图</button><button type="button" data-value="outline" aria-pressed="false">轮廓</button></div>
+</div>
+<div class="stage"><canvas id="surface" width="720" height="480" tabindex="0" aria-label="距离场。可拖动形状中心，或按 A、B 选中后用方向键移动。">二维有符号距离场画布</canvas><div class="legend" id="legend">内部 <span class="gradient"></span> 外部</div></div>
+<div class="readout"><span>坐标 <strong class="mono" id="point">—</strong></span><span>合成距离 <strong class="mono" id="distance">—</strong></span><span>拖动手柄 · A/B + 方向键</span></div>
+</section>
+<aside class="sidebar" aria-label="形状与导出设置">
+<div class="panel card" id="shape-a" style="--shape:var(--a)"></div>
+<div class="panel card" id="shape-b" style="--shape:var(--b)"></div>
+<div class="panel sidefoot">
+<label class="slider" for="stroke">描边 <input id="stroke" type="range" min="1" max="24" value="3"><output id="stroke-value" for="stroke">3</output></label>
+<div class="actions"><button type="button" id="reset">重置</button><button type="button" id="copy-params">参数</button><button type="button" class="primary" id="copy-glsl">GLSL</button></div>
+<div class="status" id="status" role="status"></div>
+<p>参数仅保留在当前页面内存。</p>
+</div>
+</aside>
+</div>
+<footer class="foot" id="formula">并集 <code>min(dA, dB)</code> · 距离为负表示内部，零表示边界。</footer>
+</main>
+<dialog id="copy-dialog" aria-labelledby="copy-title"><form method="dialog"><strong id="copy-title">手动复制</strong><textarea id="copy-text" aria-label="可复制的内容" readonly></textarea><button>关闭</button></form></dialog>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const width = 720, height = 480;
+const canvas = $('surface'), ctx = canvas.getContext('2d');
+const field = document.createElement('canvas');
+field.width = width / 2;
+field.height = height / 2;
+const pixels = field.getContext('2d');
+const frame = pixels.createImageData(field.width, field.height);
+const defaults = () => ({
+  a: { type: 'circle', x: 287, y: 237, radius: 125, width: 225, height: 218, corner: 35 },
+  b: { type: 'roundedBox', x: 455, y: 255, radius: 93, width: 238, height: 195, corner: 42 },
+  op: 'union', view: 'heat', stroke: 3
+});
+let state = defaults(), pointer = null, drag = null, selected = 'a', pending = false;
+const clamp = (x, low, high) => Math.max(low, Math.min(high, x));
+const corner = s => Math.min(s.corner, Math.floor(Math.min(s.width, s.height) / 2));
+function sdf(x, y, s) {
+  const dx = x - s.x, dy = y - s.y;
+  if (s.type === 'circle') return Math.hypot(dx, dy) - s.radius;
+  const r = s.type === 'roundedBox' ? corner(s) : 0;
+  const qx = Math.abs(dx) - s.width / 2 + r;
+  const qy = Math.abs(dy) - s.height / 2 + r;
+  return Math.hypot(Math.max(qx, 0), Math.max(qy, 0)) + Math.min(Math.max(qx, qy), 0) - r;
+}
+const operations = {
+  union: { label: '并集', formula: 'min(dA, dB)', combine: Math.min },
+  intersection: { label: '交集', formula: 'max(dA, dB)', combine: Math.max },
+  difference: { label: '差集 A−B', formula: 'max(dA, -dB)', combine: (a, b) => Math.max(a, -b) }
+};
+function paint() {
+  const { a, b, op, view, stroke } = state;
+  const combine = operations[op].combine;
+  const data = frame.data;
+  for (let y = 0, i = 0; y < field.height; y++) {
+    for (let x = 0; x < field.width; x++, i += 4) {
+      const d = combine(sdf(x * 2 + 1, y * 2 + 1, a), sdf(x * 2 + 1, y * 2 + 1, b));
+      const strength = Math.exp(-Math.abs(d) / 72);
+      const heat = view === 'heat' ? strength : 0;
+      const bands = view === 'heat' ? Math.max(0, 1 - Math.abs(d - Math.round(d / 24) * 24) / 2) * strength : 0;
+      const grid = (x % 12 === 0 || y % 12 === 0) ? 5 : 0;
+      const edge = clamp((stroke / 2 + 1 - Math.abs(d)) / 2, 0, 1);
+      const inside = d < 0;
+      const red = (inside ? 40 : 16) + heat * (inside ? 115 : 10) + bands * 34 + grid;
+      const green = (inside ? 24 : 17) + heat * (inside ? 37 : 53) + bands * 28 + grid;
+      const blue = (inside ? 64 : 29) + heat * (inside ? 141 : 89) + bands * 40 + grid;
+      data[i] = red + (250 - red) * edge;
+      data[i + 1] = green + (230 - green) * edge;
+      data[i + 2] = blue + (255 - blue) * edge;
+      data[i + 3] = 255;
+    }
+  }
+  pixels.putImageData(frame, 0, 0);
+  ctx.drawImage(field, 0, 0, width, height);
+  drawShape(a, '#dcbaff', 'A', selected === 'a');
+  drawShape(b, '#78efd2', 'B', selected === 'b');
+}
+function drawShape(s, color, name, active) {
+  ctx.save();
+  ctx.strokeStyle = color;
+  ctx.setLineDash([5, 6]);
+  ctx.globalAlpha = .65;
+  ctx.beginPath();
+  if (s.type === 'circle') ctx.arc(s.x, s.y, s.radius, 0, Math.PI * 2);
+  else ctx.roundRect(s.x - s.width / 2, s.y - s.height / 2, s.width, s.height, s.type === 'roundedBox' ? corner(s) : 0);
+  ctx.stroke();
+  ctx.globalAlpha = 1;
+  ctx.setLineDash([]);
+  ctx.fillStyle = '#171122';
+  ctx.beginPath();
+  ctx.arc(s.x, s.y, 13, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.lineWidth = active ? 2 : 1;
+  ctx.stroke();
+  ctx.fillStyle = color;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.font = 'bold 12px monospace';
+  ctx.fillText(name, s.x, s.y);
+  ctx.restore();
+}
+function updateReadout() {
+  $('point').textContent = pointer ? `(${pointer.x.toFixed(1)}, ${pointer.y.toFixed(1)})` : '—';
+  const d = pointer && operations[state.op].combine(sdf(pointer.x, pointer.y, state.a), sdf(pointer.x, pointer.y, state.b));
+  $('distance').textContent = pointer ? `${d.toFixed(2)} px` : '—';
+}
+function refresh() {
+  updateReadout();
+  for (const key of ['a', 'b']) {
+    const s = state[key];
+    $(key + '-center').textContent = `(${s.x.toFixed(0)}, ${s.y.toFixed(0)})`;
+  }
+  if (pending) return;
+  pending = true;
+  requestAnimationFrame(() => { pending = false; paint(); });
+}
+const sliders = [
+  ['radius', '半径', 10, 190],
+  ['width', '宽度', 20, 430],
+  ['height', '高度', 20, 350],
+  ['corner', '圆角', 0, 175]
+];
+function buildCard(key) {
+  const card = $('shape-' + key);
+  const name = key.toUpperCase();
+  card.innerHTML = `<div class="cardhead"><h2><span class="dot"></span>形状 ${name}</h2><output id="${key}-center"></output></div>
+  <select id="${key}-type" aria-label="形状 ${name} 类型"><option value="circle">圆形</option><option value="box">矩形</option><option value="roundedBox">圆角矩形</option></select>` +
+  sliders.map(([prop, label, min, max]) => `<label class="slider" id="${key}-${prop}-row" for="${key}-${prop}">${label}<input id="${key}-${prop}" type="range" min="${min}" max="${max}"><output id="${key}-${prop}-value" for="${key}-${prop}"></output></label>`).join('');
+  $(key + '-type').addEventListener('change', e => { state[key].type = e.target.value; sync(); });
+  for (const [prop] of sliders) $(key + '-' + prop).addEventListener('input', e => {
+    state[key][prop] = Number(e.target.value);
+    if (prop === 'width' || prop === 'height') state[key].corner = corner(state[key]);
+    sync();
+  });
+}
+function sync() {
+  for (const key of ['a', 'b']) {
+    const s = state[key];
+    $(key + '-type').value = s.type;
+    $(key + '-corner').max = Math.floor(Math.min(s.width, s.height) / 2);
+    for (const [prop] of sliders) {
+      const prefix = key + '-' + prop;
+      const visible = prop === 'radius' ? s.type === 'circle' : s.type !== 'circle' && (prop !== 'corner' || s.type === 'roundedBox');
+      $(prefix + '-row').style.display = visible ? '' : 'none';
+      $(prefix).value = s[prop];
+      $(prefix + '-value').textContent = s[prop];
+    }
+  }
+  $('stroke').value = state.stroke;
+  $('stroke-value').textContent = state.stroke;
+  for (const [id, prop] of [['ops', 'op'], ['views', 'view']]) {
+    for (const button of $(id).querySelectorAll('button')) button.setAttribute('aria-pressed', button.dataset.value === state[prop]);
+  }
+  $('legend').hidden = state.view !== 'heat';
+  const op = operations[state.op];
+  $('formula').innerHTML = `${op.label} <code>${op.formula}</code> · 距离为负表示内部，零表示边界。`;
+  $('status').textContent = '';
+  refresh();
+}
+function position(e) {
+  const rect = canvas.getBoundingClientRect();
+  return { x: (e.clientX - rect.left) * width / rect.width, y: (e.clientY - rect.top) * height / rect.height };
+}
+function move(key, x, y) {
+  state[key].x = Math.round(clamp(x, 14, width - 14));
+  state[key].y = Math.round(clamp(y, 14, height - 14));
+  $('status').textContent = '';
+}
+canvas.addEventListener('pointerdown', e => {
+  if (drag || e.button !== 0) return;
+  pointer = position(e);
+  const keys = [selected, selected === 'a' ? 'b' : 'a'];
+  const closest = keys.map(key => ({ key, distance: Math.hypot(pointer.x - state[key].x, pointer.y - state[key].y) })).sort((a, b) => a.distance - b.distance)[0];
+  const key = closest.distance <= 26 ? closest.key : keys.find(k => sdf(pointer.x, pointer.y, state[k]) <= 0);
+  if (key) {
+    selected = key;
+    drag = { key, id: e.pointerId, dx: state[key].x - pointer.x, dy: state[key].y - pointer.y };
+    canvas.setPointerCapture(e.pointerId);
+  }
+  refresh();
+});
+canvas.addEventListener('pointermove', e => {
+  if (drag && drag.id !== e.pointerId) return;
+  pointer = position(e);
+  if (drag) {
+    move(drag.key, pointer.x + drag.dx, pointer.y + drag.dy);
+    refresh();
+  } else updateReadout();
+});
+for (const event of ['pointerup', 'pointercancel', 'lostpointercapture']) canvas.addEventListener(event, e => {
+  if (drag?.id === e.pointerId) drag = null;
+  if (event === 'pointercancel') pointer = null;
+  updateReadout();
+});
+canvas.addEventListener('pointerleave', () => {
+  if (!drag) { pointer = null; updateReadout(); }
+});
+canvas.addEventListener('keydown', e => {
+  const key = e.key.toLowerCase();
+  const offsets = { arrowleft: [-1, 0], arrowright: [1, 0], arrowup: [0, -1], arrowdown: [0, 1] };
+  if (key === 'a' || key === 'b') selected = key;
+  else if (Object.hasOwn(offsets, key)) {
+    e.preventDefault();
+    const [dx, dy] = offsets[key], s = state[selected], step = e.shiftKey ? 10 : 1;
+    move(selected, s.x + dx * step, s.y + dy * step);
+  } else return;
+  pointer = { x: state[selected].x, y: state[selected].y };
+  refresh();
+});
+function glsl() {
+  const scalar = v => Number(v).toFixed(1);
+  const vec = (x, y) => `vec2(${scalar(x)}, ${scalar(y)})`;
+  const call = s => {
+    const p = `p - ${vec(s.x, s.y)}`;
+    return s.type === 'circle' ? `length(${p}) - ${scalar(s.radius)}` :
+      `sdRoundedBox(${p}, ${vec(s.width / 2, s.height / 2)}, ${scalar(s.type === 'roundedBox' ? corner(s) : 0)})`;
+  };
+  return `// p: logical canvas pixels, origin at top left, y downward.
+float sdRoundedBox(vec2 p, vec2 halfSize, float radius) {
+    vec2 q = abs(p) - halfSize + radius;
+    return length(max(q, vec2(0.0))) + min(max(q.x, q.y), 0.0) - radius;
+}
+
+float sceneSDF(vec2 p) {
+    float dA = ${call(state.a)};
+    float dB = ${call(state.b)};
+    return ${operations[state.op].formula};
+}
+
+float outlineMask(vec2 p) {
+    float d = abs(sceneSDF(p));
+    return clamp((${scalar(state.stroke / 2)} + 1.0 - d) / 2.0, 0.0, 1.0);
+}`;
+}
+async function copy(value, label) {
+  try {
+    await navigator.clipboard.writeText(value);
+    $('status').textContent = `已复制${label}`;
+  } catch {
+    const dialog = $('copy-dialog'), field = $('copy-text');
+    field.value = value;
+    dialog.showModal();
+    field.select();
+    try {
+      if (document.execCommand('copy')) {
+        dialog.close();
+        $('status').textContent = `已复制${label}`;
+      }
+    } catch { /* Keep the selected text available for manual copying. */ }
+  }
+}
+for (const key of ['a', 'b']) buildCard(key);
+for (const [id, prop] of [['ops', 'op'], ['views', 'view']]) $(id).addEventListener('click', e => {
+  const button = e.target.closest('button');
+  if (button) { state[prop] = button.dataset.value; sync(); }
+});
+$('stroke').addEventListener('input', e => { state.stroke = Number(e.target.value); sync(); });
+$('reset').addEventListener('click', () => { state = defaults(); selected = 'a'; pointer = null; drag = null; sync(); });
+$('copy-params').addEventListener('click', () => copy(JSON.stringify({ canvas: { width, height }, ...state }, null, 2), '参数'));
+$('copy-glsl').addEventListener('click', () => copy(glsl(), 'GLSL'));
+sync();
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/css-clamp-calculator/"><span class="ghub-tag">Tools</span><span>CSS clamp() 计算器：响应式字号与间距</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/pull-request-review-checklist/"><span class="ghub-tag">Tools</span><span>PR 代码审查清单生成器：按改动类型生成</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/property-test-case-generator/"><span class="ghub-tag">Tools</span><span>属性测试用例生成器：边界值、随机种子与复现</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>
