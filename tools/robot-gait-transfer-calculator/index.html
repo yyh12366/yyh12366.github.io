@@ -1,0 +1,338 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>机器人步态仿真转真机成功率计算器</title>
+<meta name="description" content="对比无神经网络机器人步态的真机首测与调参复测。按批次记录匿名计数，实时计算实测成功率、达标所需成功次数和首次可比达标轮次，支持离线使用。">
+<style>
+:root{color-scheme:light;--paper:#f5f3ed;--white:#fffefa;--ink:#252820;--muted:#626558;--line:#deded2;--accent:#b94023;--wash:#f9e7df;--green:#325940;font-family:system-ui,sans-serif}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);line-height:1.55}
+main,footer,.brand{width:min(1120px,calc(100% - 48px));margin-inline:auto}
+header{border-bottom:1px solid var(--line)}
+.brand{height:60px;display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:13px;font-weight:700;letter-spacing:.08em}
+.brand-mark{display:inline-grid;place-items:center;width:23px;height:23px;background:var(--accent);color:white;margin-right:9px;border-radius:5px}
+.offline{color:var(--green);font-size:12px;letter-spacing:0}
+.offline::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--green);margin-right:7px}
+.hero{display:grid;grid-template-columns:1fr 300px;align-items:center;gap:40px;padding:56px 0 44px}
+h1,h2,p{margin:0}
+h1{font-size:clamp(31px,5vw,57px);line-height:1.16;letter-spacing:-.055em}
+.hero p{margin-top:18px;color:var(--muted);max-width:550px;font-size:15px}
+.plot{position:relative;height:174px;border:1px solid var(--line);border-radius:14px;overflow:hidden;background-color:#eeeae0;background-image:radial-gradient(#b7b3a5 1px,transparent 1px);background-size:13px 13px}
+.plot::after{content:"";position:absolute;inset:50% 0 auto;border-top:1px dashed #9d776a}
+.plot span{position:absolute;width:24%;height:5px;border-radius:8px;background:var(--accent);transform:rotate(-25deg);z-index:1}
+.plot span:nth-child(1){left:9%;top:72%}.plot span:nth-child(2){left:29%;top:57%;transform:rotate(10deg)}.plot span:nth-child(3){left:49%;top:45%;transform:rotate(-40deg)}.plot span:nth-child(4){left:69%;top:23%;transform:rotate(-12deg)}
+.plot span::after{content:"";position:absolute;right:0;top:-4px;width:9px;height:9px;border:2px solid var(--accent);border-radius:50%;background:var(--white)}
+.card{border:1px solid var(--line);background:var(--white);border-radius:16px}
+.controls,.section-head,.actions{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:14px}
+.controls{padding:18px 22px}
+.control-group{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+label,button{font-size:14px;font-weight:650}
+button{font-family:inherit;color:var(--ink);background:var(--white);border:1px solid #c9cabe;border-radius:8px;padding:9px 13px;cursor:pointer}
+button:hover{background:var(--paper)}
+button.primary{background:var(--ink);color:white;border-color:var(--ink)}
+button.primary:hover{background:#42463b}
+button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+input{font:inherit;color:inherit;font-variant-numeric:tabular-nums}
+input[type=text]{width:100%;min-height:38px;padding:6px 8px;border:1px solid #c9cabe;border-radius:7px;background:var(--white)}
+#target{width:84px}
+input[type=checkbox]{width:22px;height:22px;margin:0;accent-color:var(--green);cursor:pointer;vertical-align:middle}
+input[aria-invalid=true]{border-color:var(--accent)}
+.metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:12px 0 26px}
+.metric{padding:17px 21px;min-width:0}
+.metric:first-child{background:var(--wash);border-color:#efcbc0}
+.metric-label{font-size:13px;color:var(--muted);font-weight:650}
+.metric strong{display:block;color:var(--ink);font-size:clamp(22px,4vw,35px);letter-spacing:-.05em;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.metric:first-child strong{color:var(--accent)}
+.metric small{display:block;color:var(--muted);font-size:12px}
+.section-head{padding:19px 22px}
+h2{font-size:21px;letter-spacing:-.025em}
+.section-head p,.actions p,footer{font-size:13px;color:var(--muted)}
+table{width:100%;border-collapse:collapse;table-layout:fixed;font-variant-numeric:tabular-nums}
+th,td{text-align:left;padding:12px 8px}
+thead th{font-size:12px;background:#f0f0e8;color:#575b4e}
+tr>*:first-child{padding-left:22px;width:15%}
+tr>*:last-child{padding-right:22px;width:18%}
+tbody tr{border-bottom:1px solid var(--line)}
+tbody th{font-size:14px}
+tbody th small{display:block;color:var(--muted);font-weight:400}
+td{font-size:14px;overflow-wrap:anywhere}
+.mobile-label{display:none}
+.badge{display:inline-block;border-radius:6px;background:var(--paper);padding:3px 7px;font-size:12px;font-weight:650}
+.badge.good{color:var(--green);background:#e3eee4}
+.badge.error{color:var(--accent);background:var(--wash)}
+.actions{padding:16px 22px}
+#notice:not(:empty){padding:0 22px 14px;color:var(--accent);font-size:13px}
+#copy-fallback{margin:0 22px 16px;width:calc(100% - 44px);min-height:150px}
+footer{padding-block:20px 36px}
+@media(max-width:760px){
+main,footer,.brand{width:calc(100% - 28px)}
+.hero{grid-template-columns:1fr;gap:20px;padding:31px 0 24px}
+.plot{height:92px}
+.metrics{gap:6px;margin-bottom:15px}
+.metric{padding:10px 8px}
+.metric-label,.metric small{font-size:11px}
+.controls,.section-head,.actions{padding:14px}
+table,tbody{display:block}
+thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+tbody tr{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px 8px;padding:12px 14px}
+tbody tr:nth-child(odd){background:#fbfaf5}
+tr>*,tr>*:first-child,tr>*:last-child{width:auto;padding:0}
+tbody th{grid-column:1/-1}
+tbody th small{display:inline;margin-left:7px}
+td:last-child{grid-column:1/-1}
+.mobile-label{display:block;color:var(--muted);font-size:11px;margin-bottom:3px}
+}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/robot-gait-transfer-calculator/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="机器人步态仿真转真机成功率计算器">
+<meta property="og:description" content="对比无神经网络机器人步态的真机首测与调参复测。按批次记录匿名计数，实时计算实测成功率、达标所需成功次数和首次可比达标轮次，支持离线使用。">
+<meta property="og:url" content="https://yyh12366.github.io/tools/robot-gait-transfer-calculator/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="机器人步态仿真转真机成功率计算器">
+<meta name="twitter:description" content="对比无神经网络机器人步态的真机首测与调参复测。按批次记录匿名计数，实时计算实测成功率、达标所需成功次数和首次可比达标轮次，支持离线使用。">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<header><div class="brand"><span><span class="brand-mark" aria-hidden="true">↗</span>步态实验工具</span><span class="offline">本地离线</span></div></header>
+<main>
+<section class="hero" aria-labelledby="title">
+<div><h1 id="title">机器人步态仿真转真机<br>成功率计算器</h1><p>对比无神经网络步态策略的真机首测与调参复测，找出在相同试验规则下首次完成计划并达到目标的轮次。</p></div>
+<div class="plot" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
+</section>
+<section class="card controls" aria-label="计算设置">
+<div class="control-group"><label for="target">目标成功率</label><input id="target" type="text" inputmode="decimal" maxlength="6" autocomplete="off" value="80" aria-describedby="notice"><span aria-hidden="true">%</span></div>
+<div class="control-group"><button id="example" type="button">切换示例</button><button id="blank" type="button">清空为首测</button></div>
+</section>
+<section class="metrics" aria-label="计算概览">
+<div class="card metric"><div class="metric-label">首次可比达标</div><strong id="first" aria-live="polite">—</strong><small>两项规则一致且完成计划</small></div>
+<div class="card metric"><div class="metric-label">首测实测成功率</div><strong id="baseline">—</strong><small>第 0 轮</small></div>
+<div class="card metric"><div class="metric-label">最新轮实测成功率</div><strong id="latest">—</strong><small id="latest-round">第 0 轮</small></div>
+</section>
+<section class="card" aria-labelledby="batches-title">
+<div class="section-head"><div><h2 id="batches-title">真机试验批次</h2><p>首测仅做接口适配和标定。策略每修改一次就新增一轮，同版本补测累加到原轮。</p></div><button id="add" type="button">＋ 新增一轮</button></div>
+<table aria-label="试验批次记录">
+<thead><tr><th scope="col">轮次</th><th scope="col">计划数</th><th scope="col">试验数</th><th scope="col">成功数</th><th scope="col">判据一致</th><th scope="col">抽样一致</th><th scope="col">实测率</th><th scope="col">最少成功</th><th scope="col">状态</th></tr></thead>
+<tbody id="batches"></tbody>
+</table>
+<div class="actions"><p>成功判据、初始条件抽样规则均以第 0 轮为基准。最少成功次数按每轮计划数计算。</p><button class="primary" id="copy" type="button">复制脱敏摘要</button></div>
+<p id="notice" role="status"></p>
+<textarea id="copy-fallback" aria-label="脱敏摘要，可手动复制" readonly hidden></textarea>
+</section>
+</main>
+<footer>仅在当前页面计算。数据不会上传或保存。</footer>
+<script>
+"use strict";
+
+const target = document.querySelector("#target");
+const batches = document.querySelector("#batches");
+const notice = document.querySelector("#notice");
+const fallback = document.querySelector("#copy-fallback");
+const examples = [
+  { target: "80", rounds: [[20,20,11,true,true],[20,16,14,true,true],[20,20,17,true,true]] },
+  { target: "90", rounds: [[30,30,20,true,true],[30,30,29,true,false],[30,30,28,true,true]] }
+];
+let exampleIndex = 0;
+
+function readTarget(value) {
+  const match = /^(\d{1,3})(?:\.(\d{1,2}))?$/.exec(value.trim());
+  if (!match) return null;
+  const hundredths = Number(match[1]) * 100 + Number((match[2] || "").padEnd(2, "0"));
+  return hundredths <= 10000 ? hundredths : null;
+}
+
+function count(value, minimum) {
+  const clean = value.trim();
+  if (!/^\d{1,9}$/.test(clean) || Number(clean) < minimum) return null;
+  return Number(clean);
+}
+
+function addRound(values) {
+  const index = batches.rows.length;
+  const row = batches.insertRow();
+  const heading = document.createElement("th");
+  heading.scope = "row";
+  heading.textContent = `第 ${index} 轮`;
+  const detail = document.createElement("small");
+  detail.textContent = index === 0 ? "首测" : "调参复测";
+  heading.append(detail);
+  row.append(heading);
+
+  const labels = ["计划数","试验数","成功数","判据一致","抽样一致","实测率","最少成功","状态"];
+  labels.forEach((label, column) => {
+    const cell = row.insertCell();
+    const mobileLabel = document.createElement("span");
+    mobileLabel.className = "mobile-label";
+    mobileLabel.setAttribute("aria-hidden", "true");
+    mobileLabel.textContent = label;
+    cell.append(mobileLabel);
+    const element = document.createElement(column < 5 ? "input" : "span");
+    if (column < 5) {
+      element.setAttribute("aria-label", `第 ${index} 轮${label}`);
+      if (column < 3) {
+        element.type = "text";
+        element.inputMode = "numeric";
+        element.autocomplete = "off";
+        element.maxLength = 9;
+        element.value = values[column];
+      } else {
+        element.type = "checkbox";
+        element.checked = values[column];
+      }
+    }
+    cell.append(element);
+  });
+  return row;
+}
+
+function evaluate(row, goal) {
+  const [plannedInput, trialInput, successInput, criteria, sampling] = row.querySelectorAll("input");
+  const planned = count(plannedInput.value, 1);
+  const trials = count(trialInput.value, 0);
+  const successes = count(successInput.value, 0);
+  const exceeds = trials !== null && successes !== null && successes > trials;
+  const validCounts = trials !== null && successes !== null && !exceeds;
+  plannedInput.setAttribute("aria-invalid", String(planned === null));
+  trialInput.setAttribute("aria-invalid", String(trials === null));
+  successInput.setAttribute("aria-invalid", String(successes === null || exceeds));
+  const comparable = criteria.checked && sampling.checked;
+  const rate = validCounts && trials > 0 ? `${(successes * 100 / trials).toFixed(2)}%` : "—";
+  const minimum = planned !== null && goal !== null ? Math.ceil(planned * goal / 10000) : null;
+  let status;
+  if (exceeds) status = "成功数超过试验数";
+  else if (planned === null || !validCounts) status = "请检查计数";
+  else if (!comparable) status = "不可比";
+  else if (trials < planned) status = "未完成计划";
+  else if (goal === null) status = "目标无效";
+  else status = successes * 10000 >= trials * goal ? "已达标" : "未达标";
+  return { planned, trials, successes, validCounts, criteria: criteria.checked, sampling: sampling.checked, rate, minimum, status };
+}
+
+function update() {
+  const goal = readTarget(target.value);
+  target.setAttribute("aria-invalid", String(goal === null));
+  const results = Array.from(batches.rows, row => {
+    const result = evaluate(row, goal);
+    const [rate, minimum, status] = Array.from(row.cells).slice(6).map(cell => cell.lastElementChild);
+    rate.textContent = result.rate;
+    minimum.textContent = result.minimum ?? "—";
+    status.textContent = result.status;
+    status.className = "badge";
+    if (result.status === "已达标") status.classList.add("good");
+    if (result.planned === null || !result.validCounts) status.classList.add("error");
+    return result;
+  });
+  const first = results.findIndex(result => result.status === "已达标");
+  document.querySelector("#first").textContent = first < 0 ? "暂无" : `第 ${first} 轮`;
+  document.querySelector("#baseline").textContent = results[0].rate;
+  document.querySelector("#latest").textContent = results.at(-1).rate;
+  document.querySelector("#latest-round").textContent = `第 ${results.length - 1} 轮`;
+  notice.textContent = goal === null ? "目标须为 0–100 之间的百分数，最多两位小数。" : "";
+  fallback.hidden = true;
+  fallback.value = "";
+  return { goal, results, first };
+}
+
+function loadExample() {
+  const example = examples[exampleIndex];
+  target.value = example.target;
+  batches.replaceChildren();
+  example.rounds.forEach(addRound);
+  update();
+}
+
+document.querySelector("#example").addEventListener("click", () => {
+  exampleIndex = (exampleIndex + 1) % examples.length;
+  loadExample();
+  notice.textContent = `已载入示例 ${exampleIndex + 1}。`;
+});
+document.querySelector("#blank").addEventListener("click", () => {
+  batches.replaceChildren();
+  addRound([20,0,0,true,true]);
+  update();
+});
+document.querySelector("#add").addEventListener("click", () => {
+  const priorPlan = batches.rows[batches.rows.length - 1].querySelector("input").value;
+  const row = addRound([count(priorPlan, 1) ?? 20,0,0,false,false]);
+  update();
+  row.querySelector("input").focus();
+});
+target.addEventListener("input", update);
+batches.addEventListener("input", update);
+
+document.querySelector("#copy").addEventListener("click", async () => {
+  const { goal, results, first } = update();
+  if (goal === null || results.some(result => result.planned === null || !result.validCounts)) {
+    notice.textContent = "请修正目标或批次计数后再复制。";
+    return;
+  }
+  const summary = [
+    "机器人步态仿真转真机 · 匿名试验摘要",
+    `目标成功率 ${goal / 100}%｜首次可比达标 ${first < 0 ? "暂无" : `第 ${first} 轮`}`,
+    ...results.map((result, index) =>
+      `第 ${index} 轮｜计划 ${result.planned}｜试验 ${result.trials}｜成功 ${result.successes}｜实测 ${result.rate}｜最少成功 ${result.minimum}｜判据一致 ${result.criteria ? "是" : "否"}｜抽样一致 ${result.sampling ? "是" : "否"}｜${result.status}`)
+  ].join("\n");
+  try {
+    await navigator.clipboard.writeText(summary);
+    notice.textContent = "已复制脱敏摘要。";
+  } catch {
+    fallback.value = summary;
+    fallback.hidden = false;
+    fallback.select();
+    let copied = false;
+    try { copied = document.execCommand("copy"); } catch {}
+    if (copied) {
+      fallback.hidden = true;
+      fallback.value = "";
+      notice.textContent = "已复制脱敏摘要。";
+    } else {
+      notice.textContent = "浏览器限制自动复制，请复制下方已选中的摘要。";
+    }
+  }
+});
+
+loadExample();
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/postgres-composite-index-explorer/"><span class="ghub-tag">Tools</span><span>PostgreSQL联合索引列顺序模拟器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/unicode-normalization-viewer/"><span class="ghub-tag">Tools</span><span>Unicode 规范化对比工具</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/cron-expression-builder/"><span class="ghub-tag">Tools</span><span>五字段 Cron 表达式生成器</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>
