@@ -1,0 +1,242 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>多人聚会最晚出门时间计算器｜集合倒计时工具</title>
+<meta name="description" content="按集合日期、目标到达时间和每位成员的分段路程倒推最晚出门时间。支持跨午夜、统一提前到场、按最早出门排序及匿名打印，离线可用。">
+<style>
+:root{color-scheme:light;--bg:#f5f4ed;--ink:#182b24;--muted:#53645b;--line:#d7ded5;--accent:#dff295;--dark:#193b30;--white:#fffef9;font-family:system-ui,sans-serif;color:var(--ink);background:var(--bg)}
+*{box-sizing:border-box}body{margin:0}button,input,select{font:inherit}button{cursor:pointer}input,select{min-width:0;max-width:100%;border:1px solid #aebdb3;border-radius:9px;padding:.58rem .65rem;background:white;color:var(--ink);min-height:44px}input[type=checkbox]{accent-color:var(--dark);min-height:auto;width:1.1rem;height:1.1rem;margin:0}button{border:1px solid #aebdb3;background:var(--white);color:var(--ink);padding:.5rem .8rem;border-radius:9px;min-height:44px}button:hover{background:#edf2e6}button:disabled{cursor:default;opacity:.55}button.primary{background:var(--dark);color:white;border-color:var(--dark)}button.primary:hover{background:#285744}:focus-visible{outline:3px solid #6c9225;outline-offset:3px}
+main{max-width:1110px;margin:auto;padding:30px clamp(14px,4vw,42px) 48px}.hero{background:var(--dark);color:white;border-radius:26px;padding:clamp(22px,5vw,54px);display:flex;justify-content:space-between;align-items:center;gap:20px}.hero h1{font-size:clamp(1.7rem,4.5vw,3.35rem);line-height:1.12;letter-spacing:-.04em;margin:0 0 14px}.hero p{color:#dce9de;margin:0;line-height:1.65}.dial{width:84px;height:84px;flex:none;color:var(--accent)}.dial circle,.dial path{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+.panel{background:var(--white);border:1px solid var(--line);border-radius:18px;padding:clamp(14px,2.6vw,24px)}.settings{margin:18px 0}.settings h2,.bar h2{margin:0;font-size:1.17rem}.fields{display:flex;align-items:end;flex-wrap:wrap;gap:12px 18px;margin-top:14px}.field{display:grid;gap:5px;font-size:.87rem;color:var(--muted)}.field input{width:100%}.minutes{width:112px}.check{display:flex;gap:8px;align-items:center;font-size:.9rem;min-height:44px}.help{font-size:.85rem;color:var(--muted);margin:12px 0 0;line-height:1.55}.bar,.actions,.card-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}.cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:12px}.card-head h3{margin:0;font-size:1.05rem}.results{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:14px 0}.result{border-radius:12px;background:#edf1e8;padding:10px;min-width:0}.result:first-child{background:var(--accent)}.result span,.result small{display:block;font-size:.78rem;line-height:1.5}.result strong{display:block;font-size:clamp(1.4rem,3.4vw,2rem);font-variant-numeric:tabular-nums;line-height:1.25}.segments{display:grid;gap:7px;margin-bottom:10px}.segment{display:grid;grid-template-columns:minmax(0,1fr) minmax(65px,92px) auto;align-items:end;gap:7px}.segment button{padding-inline:.6rem}.extras{display:flex;justify-content:space-between;align-items:end;gap:8px;flex-wrap:wrap}.summary{display:none}footer{margin-top:20px;color:var(--muted);font-size:.85rem}
+@media(max-width:690px){.cards{grid-template-columns:1fr}.dial{width:48px;height:48px}.hero{gap:12px}.bar{align-items:flex-start}}
+@media print{body{color:#000;background:#fff}main{max-width:none;padding:0}.hero,.settings,.workspace,footer{display:none}.summary{display:block}.summary table{width:100%;border-collapse:collapse}.summary th,.summary td{text-align:left;border:1px solid #777;padding:7px;overflow-wrap:anywhere}.summary tr{break-inside:avoid}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/group-departure-time-calculator/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="多人聚会最晚出门时间计算器｜集合倒计时工具">
+<meta property="og:description" content="按集合日期、目标到达时间和每位成员的分段路程倒推最晚出门时间。支持跨午夜、统一提前到场、按最早出门排序及匿名打印，离线可用。">
+<meta property="og:url" content="https://yyh12366.github.io/tools/group-departure-time-calculator/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="多人聚会最晚出门时间计算器｜集合倒计时工具">
+<meta name="twitter:description" content="按集合日期、目标到达时间和每位成员的分段路程倒推最晚出门时间。支持跨午夜、统一提前到场、按最早出门排序及匿名打印，离线可用。">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<main>
+<header class="hero">
+<div><h1>多人聚会最晚出门时间</h1><p>定好集合时间，算出每个人最晚几点出门。</p></div>
+<svg class="dial" aria-hidden="true" viewBox="0 0 80 80"><circle cx="40" cy="40" r="36"/><path d="M40 13v5m0 44v5M13 40h5m44 0h5M40 24v16l13 8"/></svg>
+</header>
+<section class="panel settings" aria-labelledby="meeting-heading">
+<h2 id="meeting-heading">集合设置</h2>
+<div class="fields">
+<label class="field">集合日期<input id="date" type="date" required min="0001-01-01" max="9999-12-31" autocomplete="off"></label>
+<label class="field">目标到达时间<input id="time" type="time" required value="19:00" autocomplete="off"></label>
+<label class="check"><input id="early" type="checkbox" autocomplete="off">统一提前到场</label>
+<label class="field minutes">提前（分钟）<input id="early-minutes" type="number" min="0" max="10080" step="1" value="10" required disabled autocomplete="off"></label>
+</div>
+<p class="help">最晚出门时间从到场截止时间倒扣路程和个人预留。预计抵达按路程耗时计算，预留时间用于应对延误。</p>
+</section>
+<section class="workspace" aria-labelledby="members-heading">
+<div class="bar"><h2 id="members-heading">成员行程</h2><div class="actions">
+<label class="check"><input id="sort" type="checkbox" autocomplete="off">按最早出门排序</label>
+<button id="print" type="button">打印行程表</button>
+<button id="add" class="primary" type="button">＋ 添加成员</button>
+</div></div>
+<div class="cards" id="cards"></div>
+</section>
+<section class="summary" aria-label="打印行程表">
+<h1>匿名集合行程表</h1><p id="print-meeting"></p>
+<table><thead><tr><th scope="col">成员</th><th scope="col">行程与预留</th><th scope="col">最晚出门</th><th scope="col">预计抵达</th></tr></thead><tbody id="print-rows"></tbody></table>
+</section>
+<footer>仅使用成员编号。输入只在当前页面中计算，刷新后重置。</footer>
+</main>
+<template id="member-template">
+<article class="panel">
+<div class="card-head"><h3></h3><button type="button" class="remove-member">移除成员</button></div>
+<div class="results">
+<div class="result"><span>最晚出门</span><strong>—</strong><small></small></div>
+<div class="result"><span>预计抵达</span><strong>—</strong><small></small></div>
+</div>
+<div class="segments"></div>
+<div class="extras">
+<button type="button" class="add-segment">＋ 添加路段</button>
+<label class="field minutes">预留（分钟）<input class="buffer" type="number" min="0" max="10080" step="1" required value="0" autocomplete="off"></label>
+</div>
+</article>
+</template>
+<template id="segment-template">
+<div class="segment">
+<label class="field">交通方式<select autocomplete="off"><option>步行</option><option>乘车</option><option>换乘</option><option>骑行</option><option>其他</option></select></label>
+<label class="field">耗时（分钟）<input type="number" min="0" max="10080" step="1" required value="0" autocomplete="off"></label>
+<button type="button" aria-label="移除此路段">移除</button>
+</div>
+</template>
+<script>
+'use strict';
+const byId = id => document.getElementById(id);
+const minute = 60000;
+const day = 24 * 60 * minute;
+const date = byId('date');
+const time = byId('time');
+const early = byId('early');
+const earlyMinutes = byId('early-minutes');
+const sort = byId('sort');
+const cards = byId('cards');
+const members = [];
+let nextId = 1;
+
+const pad = n => String(n).padStart(2, '0');
+const localToday = new Date();
+date.value = [localToday.getFullYear(), pad(localToday.getMonth() + 1), pad(localToday.getDate())].join('-');
+
+// UTC is used as a calendar arithmetic coordinate, so inputs stay on one wall clock.
+function describe(stamp, meetingDay) {
+  const instant = new Date(stamp);
+  const offset = Math.floor(stamp / day) - Math.floor(meetingDay / day);
+  const change = offset === 0 ? '当天' : offset === -1 ? '前一天' : offset === 1 ? '后一天' : offset < 0 ? '前 ' + -offset + ' 天' : '后 ' + offset + ' 天';
+  const calendar = String(instant.getUTCFullYear()).padStart(4, '0') + '-' +
+    pad(instant.getUTCMonth() + 1) + '-' + pad(instant.getUTCDate());
+  return { clock: pad(instant.getUTCHours()) + ':' + pad(instant.getUTCMinutes()), detail: calendar + ' · ' + change };
+}
+
+function addSegment(member, mode = '步行', minutes = 0) {
+  const row = byId('segment-template').content.firstElementChild.cloneNode(true);
+  const select = row.querySelector('select');
+  const input = row.querySelector('input');
+  select.value = mode;
+  input.value = minutes;
+  row.querySelector('button').addEventListener('click', () => {
+    row.remove();
+    update();
+  });
+  member.querySelector('.segments').append(row);
+}
+
+function addMember(example = []) {
+  const card = byId('member-template').content.firstElementChild.cloneNode(true);
+  const id = nextId++;
+  card.querySelector('h3').textContent = '成员 ' + pad(id);
+  card.querySelector('.add-segment').addEventListener('click', () => {
+    addSegment(card);
+    update();
+    card.querySelector('.segment:last-child select').focus();
+  });
+  card.querySelector('.remove-member').addEventListener('click', () => {
+    members.splice(members.indexOf(card), 1);
+    card.remove();
+    update();
+    byId('add').focus();
+  });
+  card.addEventListener('input', update);
+  members.push(card);
+  cards.append(card);
+  for (const [mode, minutes] of example) addSegment(card, mode, minutes);
+  return card;
+}
+
+function update() {
+  earlyMinutes.disabled = !early.checked;
+  const base = date.valueAsNumber;
+  const target = time.valueAsNumber;
+  const validMeeting = date.validity.valid && time.validity.valid && (!early.checked || earlyMinutes.validity.valid);
+  const cutoff = validMeeting ? base + target - (early.checked ? earlyMinutes.valueAsNumber * minute : 0) : NaN;
+  const entries = members.map(card => {
+    const segments = [...card.querySelectorAll('.segment')];
+    const durations = segments.map(row => row.querySelector('input'));
+    const buffer = card.querySelector('.buffer');
+    card.querySelector('.remove-member').disabled = members.length === 1;
+    for (const row of segments) row.querySelector('button').disabled = segments.length === 1;
+    const valid = validMeeting && buffer.validity.valid && durations.every(input => input.validity.valid);
+    const travel = durations.reduce((sum, input) => sum + input.valueAsNumber, 0);
+    const arrival = valid ? cutoff - buffer.valueAsNumber * minute : NaN;
+    const departure = arrival - travel * minute;
+    const times = [departure, arrival].map(stamp => valid ? describe(stamp, base) : { clock: '—', detail: '请检查日期或分钟数' });
+    card.querySelectorAll('.result').forEach((result, index) => {
+      result.querySelector('strong').textContent = times[index].clock;
+      result.querySelector('small').textContent = times[index].detail;
+    });
+    const route = segments.map((row, index) => row.querySelector('select').value + ' ' + (durations[index].validity.valid ? durations[index].value : '—') + ' 分钟');
+    route.push('预留 ' + (buffer.validity.valid ? buffer.value : '—') + ' 分钟');
+    return {card, departure, times, route};
+  });
+  if (sort.checked) {
+    const sortTime = entry => Number.isFinite(entry.departure) ? entry.departure : Infinity;
+    entries.sort((a, b) => sortTime(a) - sortTime(b));
+  }
+
+  const focused = document.activeElement;
+  let current = cards.firstElementChild;
+  for (const {card} of entries) {
+    if (card === current) current = current.nextElementSibling;
+    else cards.insertBefore(card, current);
+  }
+  if (cards.contains(focused) && document.activeElement !== focused) focused.focus({preventScroll:true});
+
+  const deadline = validMeeting ? describe(cutoff, base) : null;
+  byId('print-meeting').textContent = deadline
+    ? '集合 ' + date.value + ' ' + time.value + ' ｜ 到场截止 ' + deadline.clock + '（' + deadline.detail + '）'
+    : '请检查集合设置';
+  byId('print-rows').replaceChildren(...entries.map(({card, route, times}) => {
+    const row = document.createElement('tr');
+    for (const value of [card.querySelector('h3').textContent, route.join('、'), ...times.map(value => value.clock + '（' + value.detail + '）')]) {
+      row.insertCell().textContent = value;
+    }
+    return row;
+  }));
+}
+
+for (const control of [date, time, early, earlyMinutes, sort]) control.addEventListener('input', update);
+byId('add').addEventListener('click', () => {
+  const card = addMember([['步行', 0]]);
+  update();
+  card.querySelector('select').focus();
+});
+byId('print').addEventListener('click', () => window.print());
+addMember([['步行', 10], ['乘车', 25]]);
+addMember([['乘车', 35], ['换乘', 15]]);
+update();
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/annual-review-impact-calculator/"><span class="ghub-tag">Tools</span><span>年终总结成果量化计算器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/ev-charging-cost-calculator/"><span class="ghub-tag">Tools</span><span>新能源车充电费用与每公里成本计算器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/web-performance-budget/"><span class="ghub-tag">Tools</span><span>网页加载体积预算计算器</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>

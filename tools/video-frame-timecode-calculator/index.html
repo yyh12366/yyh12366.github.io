@@ -1,0 +1,221 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>视频帧数与 SMPTE 时间码换算计算器｜帧工尺</title>
+<meta name="description" content="双向换算零基帧编号、实际经过时间与 SMPTE 时间码，支持 24 至 60 fps 及 29.97、59.94 fps 丢帧时间码，提供分钟边界示例与逐帧核对。">
+<style>
+:root{color-scheme:dark;--bg:#101411;--panel:#181e19;--edge:#354238;--text:#f1f5e9;--muted:#adbdb0;--lime:#d9fa79;--mono:ui-monospace,SFMono-Regular,Consolas,monospace}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.6 system-ui,sans-serif}main,.bar,footer{width:min(1080px,calc(100% - 40px));margin:auto}
+header{border-bottom:1px solid var(--edge)}.bar{display:flex;align-items:center;justify-content:space-between;min-height:66px}.brand{font-weight:750;letter-spacing:.1em}.mark{display:inline-grid;place-items:center;border:1px solid var(--lime);color:var(--lime);width:28px;height:28px;margin-right:10px;border-radius:6px}.status{color:var(--muted);font-size:13px}.status::before{content:"";display:inline-block;width:7px;height:7px;background:var(--lime);border-radius:50%;margin-right:8px}
+.hero{padding:52px 0 24px}h1{font-size:clamp(32px,6vw,61px);letter-spacing:-.055em;line-height:1.15;margin:0}p{margin:0;color:var(--muted)}.hero p{margin-top:15px}.ruler{height:18px;margin:24px 0 0;border-top:1px solid var(--edge);background:repeating-linear-gradient(90deg,var(--edge) 0 1px,transparent 1px 12px) 0 0/100% 7px no-repeat,repeating-linear-gradient(90deg,#71816e 0 1px,transparent 1px 60px) 0 0/100% 15px no-repeat}
+.panel{background:var(--panel);border:1px solid var(--edge);border-radius:16px;overflow:hidden}.settings,.fields,.actions{padding:20px 24px;display:grid;gap:16px}.settings{grid-template-columns:1fr 1fr;border-bottom:1px solid var(--edge)}.fields{grid-template-columns:1fr 1fr 1fr}.actions{border-top:1px solid var(--edge);grid-template-columns:auto 1fr;align-items:center}.buttons{display:flex;flex-wrap:wrap;gap:8px}label{display:block;font-size:13px;color:var(--muted);margin-bottom:7px}select,input,button{font:inherit;color:inherit;border:1px solid var(--edge);border-radius:8px;background:#111713;min-height:44px}select,input{width:100%;padding:8px 12px}input{font:clamp(14px,2.1vw,23px)/1.4 var(--mono);min-height:59px;color:var(--lime)}input[aria-invalid=true]{border-color:#ffac95}button{padding:7px 13px;cursor:pointer}button:hover:not(:disabled){border-color:var(--lime)}button:disabled,select:disabled{opacity:.55;cursor:default}button.primary{background:var(--lime);color:#202810;border-color:var(--lime);font-weight:700}button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--lime);outline-offset:2px}.hint{font-size:12px;margin-top:6px}.feedback{font-size:13px}.feedback.error{color:#ffac95}
+.guide{display:grid;grid-template-columns:1.35fr 1fr;gap:16px;margin-top:20px}.guide section{padding:19px 24px}h2{font-size:17px;margin:0 0 8px}.guide p{font-size:13px}.examples{display:grid;gap:8px;margin-top:12px}.examples button{display:flex;justify-content:space-between;gap:10px;text-align:left;width:100%;font-size:13px}.examples code{color:var(--lime);white-space:nowrap}footer{margin:24px auto 32px;color:var(--muted);font-size:12px}
+@media(max-width:670px){main,.bar,footer{width:calc(100% - 28px)}.hero{padding-top:33px}.settings,.fields,.actions,.guide section{padding:15px}.fields,.actions,.guide{grid-template-columns:1fr}.fields{gap:12px}.actions{gap:10px}.settings{gap:9px}.examples button{flex-wrap:wrap}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/video-frame-timecode-calculator/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="视频帧数与 SMPTE 时间码换算计算器｜帧工尺">
+<meta property="og:description" content="双向换算零基帧编号、实际经过时间与 SMPTE 时间码，支持 24 至 60 fps 及 29.97、59.94 fps 丢帧时间码，提供分钟边界示例与逐帧核对。">
+<meta property="og:url" content="https://yyh12366.github.io/tools/video-frame-timecode-calculator/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="视频帧数与 SMPTE 时间码换算计算器｜帧工尺">
+<meta name="twitter:description" content="双向换算零基帧编号、实际经过时间与 SMPTE 时间码，支持 24 至 60 fps 及 29.97、59.94 fps 丢帧时间码，提供分钟边界示例与逐帧核对。">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<header><div class="bar"><div class="brand"><span class="mark" aria-hidden="true">▥</span>帧工尺</div><span class="status">离线运行</span></div></header>
+<main>
+<div class="hero"><h1>帧数与时间码换算</h1><p>编辑任一输入框，即可同步查看帧编号、实际经过时间与 SMPTE 时间码。</p><div class="ruler" aria-hidden="true"></div></div>
+<div class="panel" aria-label="换算器">
+<div class="settings">
+<div><label for="rate">帧率</label><select id="rate"><option value="24">24 fps</option><option value="25">25 fps</option><option value="30">30 fps</option><option value="50">50 fps</option><option value="60">60 fps</option><option value="30000" selected>29.97 fps · 30000/1001</option><option value="60000">59.94 fps · 60000/1001</option></select></div>
+<div><label for="mode">时间码模式</label><select id="mode"><option value="df">丢帧 DF</option><option value="ndf">非丢帧 NDF</option></select></div>
+</div>
+<div class="fields">
+<div><label for="frame">帧编号</label><input id="frame" inputmode="numeric" maxlength="40" autocomplete="off" spellcheck="false" aria-describedby="frame-hint"><p class="hint" id="frame-hint">从 0 起，首帧编号为 0</p></div>
+<div><label for="elapsed">实际经过时间</label><input id="elapsed" maxlength="52" autocomplete="off" spellcheck="false" aria-describedby="elapsed-hint"><p class="hint" id="elapsed-hint">输入秒数或 HH:MM:SS.sss</p></div>
+<div><label for="tc">SMPTE 时间码</label><input id="tc" maxlength="50" autocomplete="off" spellcheck="false" aria-describedby="tc-hint"><p class="hint" id="tc-hint"></p></div>
+</div>
+<div class="actions"><div class="buttons"><button id="prev" type="button">−1 帧</button><button id="next" type="button" class="primary">+1 帧</button><button id="reset" type="button">归零</button></div><p id="feedback" class="feedback" role="status"></p></div>
+</div>
+<div class="guide">
+<section class="panel"><h2>分钟边界</h2><p>点击载入边界前一帧，再按「+1 帧」核对。</p><div class="examples" id="examples"></div></section>
+<section class="panel"><h2>导出区间核对</h2><p>首尾帧都包含时，总帧数 = 尾帧编号 − 首帧编号 + 1。实际时间按精确帧率计算，输入时间取最近一帧，正好半帧时向上取整。时间码小时可继续累计。</p></section>
+</div>
+<noscript><p>请启用 JavaScript 使用换算器。页面可离线运行。</p></noscript>
+</main>
+<footer>所有计算均在本机页面内完成，输入不会上传或保存。</footer>
+<script>
+'use strict';
+const byId = id => document.getElementById(id);
+const rate = byId('rate'), mode = byId('mode');
+const frame = byId('frame'), elapsed = byId('elapsed'), tc = byId('tc');
+const prev = byId('prev'), next = byId('next'), feedback = byId('feedback');
+const fields = [frame, elapsed, tc];
+const maxFrame = 10n ** 40n - 1n;
+let current = 0n;
+let preferredMode = mode.value;
+
+function settings() {
+  const numerator = BigInt(rate.value);
+  const fractional = numerator >= 30000n;
+  const nominal = fractional ? numerator / 1000n : numerator;
+  const drop = fractional && mode.value === 'df' ? nominal / 15n : 0n;
+  return {numerator, denominator: fractional ? 1001n : 1n, nominal, drop};
+}
+const pad = value => String(value).padStart(2, '0');
+const clockText = seconds => [seconds / 3600n, seconds / 60n % 60n, seconds % 60n].map(pad).join(':');
+
+function toTimecode(index, {nominal, drop}) {
+  const minute = nominal * 60n - drop;
+  const block = nominal * 600n - drop * 9n;
+  const remainder = index % block;
+  const extra = remainder >= drop ? (remainder - drop) / minute : 0n;
+  const label = index + drop * (9n * (index / block) + extra);
+  return clockText(label / nominal) + (drop ? ';' : ':') + pad(label % nominal);
+}
+
+function fromTimecode(value, {nominal, drop}) {
+  const match = /^(\d{2,}):([0-5]\d):([0-5]\d)([:;])(\d{2})$/.exec(value);
+  if (!match || match[4] !== (drop ? ';' : ':')) {
+    throw new Error('请输入 ' + (drop ? 'HH:MM:SS;FF' : 'HH:MM:SS:FF') + ' 格式的时间码。');
+  }
+  const minutes = BigInt(match[1]) * 60n + BigInt(match[2]);
+  const seconds = BigInt(match[3]), number = BigInt(match[5]);
+  if (number >= nominal) throw new Error('帧字段应介于 00 和 ' + pad(nominal - 1n) + ' 之间。');
+  if (drop && minutes % 10n && seconds === 0n && number < drop) {
+    throw new Error('该时间码编号已跳过，此分钟从 ;' + pad(drop) + ' 开始。');
+  }
+  return (minutes * 60n + seconds) * nominal + number - drop * (minutes - minutes / 10n);
+}
+
+const round = (value, divisor) => (2n * value + divisor) / (2n * divisor);
+
+function toElapsed(index, {numerator, denominator}) {
+  const scale = 1000000000n;
+  const units = round(index * denominator * scale, numerator);
+  const fraction = String(units % scale).padStart(9, '0').replace(/0+$/, '') || '000';
+  return clockText(units / scale) + '.' + fraction;
+}
+
+function fromElapsed(value, {numerator, denominator}) {
+  const secondsOnly = /^(\d+)(?:\.(\d+))?$/.exec(value);
+  const clock = /^(\d{2,}):([0-5]\d):([0-5]\d)(?:\.(\d+))?$/.exec(value);
+  if (!secondsOnly && !clock) throw new Error('请输入非负秒数或 HH:MM:SS.sss。');
+  const whole = clock ? BigInt(clock[1]) * 3600n + BigInt(clock[2]) * 60n + BigInt(clock[3]) : BigInt(secondsOnly[1]);
+  const fraction = (clock ? clock[4] : secondsOnly[2]) || '';
+  const scale = 10n ** BigInt(fraction.length);
+  return round((whole * scale + BigInt(fraction || '0')) * numerator, scale * denominator);
+}
+
+function render(source = null) {
+  const config = settings();
+  const values = [String(current), toElapsed(current, config), toTimecode(current, config)];
+  fields.forEach((field, index) => {
+    field.removeAttribute('aria-invalid');
+    if (field !== source) field.value = values[index];
+  });
+  prev.disabled = current === 0n;
+  next.disabled = current === maxFrame;
+  feedback.classList.remove('error');
+  feedback.textContent = source === elapsed ? '已按最近帧换算，该帧起点为 ' + values[1] + '。' : '当前定位在第 ' + current + ' 帧。';
+}
+
+function update(source) {
+  const value = source.value.trim();
+  try {
+    let index;
+    if (source === frame) {
+      if (!/^\d+$/.test(value)) throw new Error('请输入从 0 起的整数帧编号。');
+      index = BigInt(value);
+    } else {
+      index = source === elapsed ? fromElapsed(value, settings()) : fromTimecode(value, settings());
+    }
+    if (index > maxFrame) throw new Error('换算后的帧编号超出 40 位上限。');
+    current = index;
+    render(source);
+  } catch (error) {
+    fields.forEach(field => {
+      field.removeAttribute('aria-invalid');
+      if (field !== source) field.value = '';
+    });
+    source.setAttribute('aria-invalid', 'true');
+    feedback.classList.add('error');
+    feedback.textContent = error.message;
+    prev.disabled = next.disabled = true;
+  }
+}
+
+function updateSettings() {
+  mode.disabled = Number(rate.value) < 30000;
+  mode.value = mode.disabled ? 'ndf' : preferredMode;
+  const config = settings();
+  byId('tc-hint').textContent = config.drop ? 'HH:MM:SS;FF · 丢帧编号' : 'HH:MM:SS:FF · 连续编号';
+  const examples = byId('examples');
+  examples.replaceChildren();
+  for (const [minutes, label] of [[1n, '第 1 分钟'], [10n, '第 10 分钟']]) {
+    const prior = minutes - 1n;
+    const first = minutes * 60n * config.nominal - config.drop * (prior - prior / 10n);
+    const button = document.createElement('button');
+    button.type = 'button';
+    const caption = document.createElement('span');
+    caption.textContent = label;
+    const pair = document.createElement('code');
+    pair.textContent = toTimecode(first - 1n, config) + ' → ' + toTimecode(first, config);
+    button.append(caption, pair);
+    button.addEventListener('click', () => { current = first - 1n; render(); });
+    examples.append(button);
+  }
+  render();
+}
+fields.forEach(field => field.addEventListener('input', () => update(field)));
+rate.addEventListener('change', updateSettings);
+mode.addEventListener('change', () => { preferredMode = mode.value; updateSettings(); });
+prev.addEventListener('click', () => { current -= 1n; render(); });
+next.addEventListener('click', () => { current += 1n; render(); });
+byId('reset').addEventListener('click', () => { current = 0n; render(); });
+updateSettings();
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/indie-saas-break-even/"><span class="ghub-tag">Tools</span><span>独立开发订阅盈亏平衡计算器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/nextlevelbuilder-ui-ux-c6cf06/"><span class="ghub-tag">Tools</span><span>实用工具：围绕「nextlevelbuilder/ui-ux-p」的交互工作台</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/crawler-origin-load/"><span class="ghub-tag">Tools</span><span>CDN 切换后爬虫回源压力诊断器</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>
