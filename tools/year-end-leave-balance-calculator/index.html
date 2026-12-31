@@ -1,0 +1,240 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>年假剩余天数与跨年结转计算器 | 年假账本</title>
+<meta name="description" content="按半天或全天计算可安排的年假余额，依据自行填写的单位规则预览跨年结转与超限天数，并打印匿名结果卡。页面可离线使用，无需登录。">
+<style>
+:root{color-scheme:light;--paper:#f7f8f3;--ink:#172d24;--muted:#4d6257;--line:#dce5db;--mint:#e7f4e8;--green:#215c40;--white:#fff;--warn:#8b421d}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:system-ui,-apple-system,BlinkMacSystemFont,sans-serif;line-height:1.55}
+.wrap{width:min(1100px,calc(100% - 48px));margin-inline:auto}
+header{border-bottom:1px solid var(--line)}
+.bar{height:68px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:750}
+.mark{display:grid;place-items:center;width:34px;height:34px;border-radius:10px;background:var(--green);color:white;font-size:20px}
+.local{color:var(--muted);font-size:.82rem}
+.local::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:#48825d;margin-right:8px;vertical-align:2px}
+.hero{padding:52px 0 36px}
+h1,h2,p{margin:0}
+h1{font-size:clamp(1.85rem,4.5vw,3.3rem);line-height:1.16;letter-spacing:-.045em}
+.hero p{margin-top:14px;color:var(--muted)}
+.layout{display:grid;grid-template-columns:minmax(0,1.08fr) minmax(0,1fr);gap:24px;align-items:start}
+.panel{background:var(--white);border:1px solid var(--line);border-radius:22px;padding:26px}
+h2{font-size:1.15rem;line-height:1.3}
+.section-head,.result-head,.actions{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:18px}
+label{display:grid;gap:6px;font-size:.88rem;font-weight:650;min-width:0}
+input,select,button{font:inherit}
+input,select{appearance:auto;width:100%;min-width:0;min-height:44px;background:#fafbf8;color:var(--ink);border:1px solid #cdd9cd;border-radius:9px;padding:8px 10px;font-size:1rem}
+input[type=date]{display:block}
+input::placeholder{color:#66796f}
+:focus-visible{outline:3px solid #448760;outline-offset:2px}
+[aria-invalid=true]{border-color:var(--warn)}
+hr{border:0;border-top:1px solid var(--line);margin:24px 0}
+small,.hint{font-size:.82rem;color:var(--muted)}
+.hint{margin-top:8px}
+.actions{justify-content:flex-end;margin-top:22px}
+button{cursor:pointer;border:1px solid #cdd9cd;border-radius:9px;padding:8px 13px;background:white;color:var(--green);min-height:42px;font-weight:700;font-size:.88rem}
+button:hover{background:var(--mint)}
+.result{background:#fcfefb}
+.balance{margin-top:18px;padding:22px;background:var(--mint);border-radius:15px}
+.balance p{font-weight:650;color:#315c43;font-size:.9rem}
+.amount{display:flex;align-items:baseline;gap:8px;color:#19452e}
+.amount strong{font-size:3.1rem;line-height:1.2;letter-spacing:-.045em;overflow-wrap:anywhere}
+.amount span{font-size:.9rem}
+dl{margin:12px 0 0}
+dl div{display:flex;align-items:baseline;justify-content:space-between;gap:12px;border-bottom:1px solid var(--line);padding:11px 0}
+dt{font-size:.9rem}
+dd{margin:0;text-align:right;font-weight:750;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+#messages{margin-top:14px}
+#messages:empty{display:none}
+#messages p{padding:9px 12px;margin-top:8px;background:#fff2e7;color:var(--warn);border-radius:8px;font-size:.85rem}
+.print{border-color:var(--green);background:var(--green);color:white}
+.print:hover{background:#184b33}
+footer{color:var(--muted);font-size:.82rem;padding:22px 0 32px}
+@media(max-width:740px){.layout{grid-template-columns:1fr}.hero{padding:36px 0 24px}}
+@media(max-width:400px){.wrap{width:calc(100% - 24px)}.panel{padding:16px}.grid{gap:10px}.bar{height:58px}}
+@media print{body{background:white;color:black}.wrap{width:100%}header,.hero,form,footer,.print{display:none!important}.layout{display:block}.result{border:1px solid #777;background:white;break-inside:avoid}.balance,#messages p{background:white;color:black}.amount,.balance p{color:black}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/year-end-leave-balance-calculator/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="年假剩余天数与跨年结转计算器 | 年假账本">
+<meta property="og:description" content="按半天或全天计算可安排的年假余额，依据自行填写的单位规则预览跨年结转与超限天数，并打印匿名结果卡。页面可离线使用，无需登录。">
+<meta property="og:url" content="https://yyh12366.github.io/tools/year-end-leave-balance-calculator/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="年假剩余天数与跨年结转计算器 | 年假账本">
+<meta name="twitter:description" content="按半天或全天计算可安排的年假余额，依据自行填写的单位规则预览跨年结转与超限天数，并打印匿名结果卡。页面可离线使用，无需登录。">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<header><div class="wrap bar"><div class="brand"><span class="mark" aria-hidden="true">▤</span>年假账本</div><span class="local">本地计算 · 不保存输入</span></div></header>
+<main class="wrap">
+  <div class="hero">
+    <h1>年假剩余天数与跨年结转计算器</h1>
+    <p>扣除已休和已批准待休的天数，看看今年还能安排多少年假。</p>
+  </div>
+  <div class="layout">
+    <form class="panel" id="form" autocomplete="off">
+      <div class="section-head"><h2>年度年假</h2><button type="button" id="example">填入示例</button></div>
+      <div class="grid">
+        <label>年假所属年度<input id="year" type="number" min="1900" max="9998" step="1" required></label>
+        <label>计算单位<select id="unit"><option value="0.5">半天（0.5 天）</option><option value="1">全天（1 天）</option></select></label>
+        <label>年度可用年假（天）<input id="total" type="number" min="0" max="366" step="0.5" placeholder="如 15" required></label>
+        <label>已休天数（天）<input id="used" type="number" min="0" max="366" step="0.5" placeholder="如 6.5" required></label>
+        <label>已批准待休（天）<input id="approved" type="number" min="0" max="366" step="0.5" placeholder="如 2" required></label>
+      </div>
+      <hr>
+      <h2>单位结转规则</h2>
+      <p class="hint" id="rule-hint">按所在单位规定填写，允许结转 0 天时可将上限填 0。</p>
+      <div class="grid" aria-describedby="rule-hint">
+        <label>结转上限（天）<input id="cap" type="number" min="0" max="366" step="0.5" placeholder="如 5"></label>
+        <label>结转使用截止日<input id="cutoff" type="date"></label>
+      </div>
+      <div class="actions"><button id="reset" type="button">清空输入</button></div>
+    </form>
+    <section class="panel result" aria-labelledby="result-title">
+      <div class="result-head"><h2 id="result-title">年假结果卡</h2><button class="print" id="print" type="button">打印结果卡</button></div>
+      <div aria-live="polite">
+        <div class="balance"><p>可安排余额</p><div class="amount"><strong id="balance">—</strong><span>天</span></div></div>
+        <dl>
+          <div><dt>年假所属年度</dt><dd id="out-year">—</dd></div>
+          <div><dt>本年度待安排</dt><dd id="pending">—</dd></div>
+          <div><dt>预计可结转</dt><dd id="carry">—</dd></div>
+          <div><dt>超出结转上限</dt><dd id="excess">—</dd></div>
+          <div><dt>结转使用截止日</dt><dd id="out-date">—</dd></div>
+        </dl>
+        <div id="messages"></div>
+      </div>
+      <p class="hint">结转预览假设剩余年假在年末前未再使用。</p>
+    </section>
+  </div>
+  <footer>可安排余额 = 年度可用年假 − 已休天数 − 已批准待休天数。</footer>
+</main>
+<script>
+"use strict";
+const byId = id => document.getElementById(id);
+const dayFields = ["total", "used", "approved", "cap"];
+const labels = {total:"年度可用年假", used:"已休天数", approved:"已批准待休", cap:"结转上限"};
+const today = new Date();
+const currentYear = today.getFullYear();
+const todayText = [currentYear, today.getMonth() + 1, today.getDate()]
+  .map(part => String(part).padStart(2, "0")).join("-");
+const dash = "—";
+const asDays = value => value === null ? dash : value + " 天";
+
+function calculate() {
+  const notes = [];
+  const unit = Number(byId("unit").value);
+  const values = {};
+  for (const id of dayFields) {
+    const field = byId(id);
+    field.step = String(unit);
+    const invalid = field.validity.badInput || (field.value !== "" && !field.validity.valid);
+    field.setAttribute("aria-invalid", String(invalid));
+    values[id] = invalid || field.value === "" ? null : field.valueAsNumber;
+    if (invalid) notes.push(labels[id] + "须为 0 至 366 天之间的 " + unit + " 天整数倍。");
+  }
+  const yearField = byId("year");
+  const year = yearField.validity.valid ? yearField.valueAsNumber : null;
+  yearField.setAttribute("aria-invalid", String(year === null));
+  if (year === null) notes.push("请输入 1900 至 9998 之间的完整年度。");
+
+  const balance = [values.total, values.used, values.approved].includes(null)
+    ? null : values.total - values.used - values.approved;
+  const pending = balance === null ? null : Math.max(0, balance);
+  if (balance !== null && balance < 0) notes.push("余额为负，已休及已批准待休合计超出年度可用年假 " + Math.abs(balance) + " 天。");
+
+  const cutoff = byId("cutoff");
+  const date = cutoff.value;
+  const dateConflict = cutoff.validity.badInput || Boolean(date && year !== null && Number(date.split("-")[0]) <= year);
+  const expired = Boolean(date && date < todayText && !dateConflict);
+  cutoff.setAttribute("aria-invalid", String(dateConflict));
+  if (dateConflict) notes.push("结转截止日须为有效日期，并晚于所属年度的 12 月 31 日。");
+  if (expired) notes.push("结转截止日已过，预计可结转按 0 天显示。");
+
+  const canPreview = pending !== null && values.cap !== null && year !== null;
+  const excess = canPreview ? Math.max(0, pending - values.cap) : null;
+  let carry = null;
+  if (canPreview) {
+    if (pending === 0 || values.cap === 0) carry = 0;
+    else if (date && !dateConflict) carry = expired ? 0 : Math.min(pending, values.cap);
+    else if (!dateConflict) notes.push("请填写结转使用截止日，以预览预计可结转天数。");
+  }
+
+  byId("out-year").textContent = year ?? dash;
+  byId("balance").textContent = balance ?? dash;
+  byId("pending").textContent = asDays(pending);
+  byId("carry").textContent = asDays(carry);
+  byId("excess").textContent = asDays(excess);
+  byId("out-date").textContent = date && !dateConflict && year !== null ? date : dash;
+  byId("messages").replaceChildren(...notes.map(note => {
+    const paragraph = document.createElement("p");
+    paragraph.textContent = note;
+    return paragraph;
+  }));
+}
+
+function clearInputs() {
+  byId("form").reset();
+  byId("year").value = currentYear;
+  calculate();
+}
+
+byId("form").addEventListener("submit", event => event.preventDefault());
+byId("form").addEventListener("input", calculate);
+byId("reset").addEventListener("click", clearInputs);
+byId("example").addEventListener("click", () => {
+  clearInputs();
+  byId("total").value = 15;
+  byId("used").value = 6.5;
+  byId("approved").value = 2;
+  byId("cap").value = 5;
+  byId("cutoff").value = (currentYear + 1) + "-03-31";
+  calculate();
+});
+byId("print").addEventListener("click", () => window.print());
+clearInputs();
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/lockfree-cas-visualizer/"><span class="ghub-tag">Tools</span><span>无锁编程 CAS 并发演练器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/remote-desktop-benchmark/"><span class="ghub-tag">Tools</span><span>跨境远程桌面体验与年成本对比工具</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/regex-replace-preview/"><span class="ghub-tag">Tools</span><span>正则替换结果预览器</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>

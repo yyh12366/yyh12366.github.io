@@ -1,0 +1,312 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>年终总结同比增长率与目标达成率计算器</title>
+<meta name="description" content="批量计算年终指标的同比增减额、同比增长率和目标达成率，标注特殊基期与目标，并复制匿名汇报表。纯静态，支持离线使用。">
+<style>
+:root{color-scheme:light;--ink:#172d27;--muted:#52645e;--line:#dbe5df;--green:#146047;--paper:#f3f6f1}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.55 system-ui,sans-serif}
+main{width:min(1160px,calc(100% - 48px));margin:36px auto}
+.hero{position:relative;overflow:hidden;background:radial-gradient(ellipse at 95% 10%,#37674b,transparent 65%),#14392f;color:#fff;border-radius:24px;padding:clamp(24px,5vw,60px)}
+.hero > *{position:relative}
+.hero::before{content:"";position:absolute;inset:0;background-image:linear-gradient(#fff1 1px,transparent 1px),linear-gradient(90deg,#fff1 1px,transparent 1px);background-size:32px 32px;mask-image:linear-gradient(90deg,transparent 38%,#000)}
+.eyebrow{display:inline-flex;align-items:center;gap:9px;color:#d8efdd;font-size:13px;letter-spacing:.12em}
+.eyebrow::before{content:"";width:8px;height:8px;border-radius:50%;background:#bde792}
+h1{font-size:clamp(27px,4.4vw,51px);line-height:1.2;letter-spacing:-.035em;margin:12px 0}
+.hero p{color:#dfebe2;margin:0;max-width:40em}
+.panel{margin-top:20px;background:#fff;border:1px solid var(--line);border-radius:20px;box-shadow:0 12px 32px #172d270a;overflow:hidden}
+.toolbar{padding:20px 24px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+h2{font-size:20px;margin:0}
+.actions{display:flex;gap:8px;flex-wrap:wrap}
+button{font:inherit;font-weight:650;cursor:pointer;border:1px solid var(--line);border-radius:9px;background:#fff;color:var(--ink);padding:8px 12px;min-height:42px}
+button:hover{background:#edf4ed}
+.primary{background:var(--green);color:#fff;border-color:var(--green)}
+.primary:hover{background:#104e3a}
+table{border-collapse:collapse;width:100%;table-layout:fixed;font-variant-numeric:tabular-nums}
+thead{background:#ecf2ec;color:#41584e;font-size:13px}
+th,td{padding:12px 8px;text-align:left;border-top:1px solid var(--line);vertical-align:top;overflow-wrap:anywhere}
+th:first-child{padding-left:24px;width:12%}
+th:last-child{width:68px}
+tbody th{font-size:13px;padding-top:19px}
+td.result{padding-top:17px;font-weight:650}
+td.result small{display:block;font-weight:400;color:var(--muted)}
+input,textarea{min-width:0;width:100%;border:1px solid var(--line);border-radius:8px;color:var(--ink);background:#f9fbf8;font:inherit;padding:7px 8px}
+input[aria-invalid=true]{border-color:#a84f22}
+:focus-visible{outline:2px solid #237c59;outline-offset:2px}
+.remove{padding:4px 7px;min-height:34px;font-size:13px}
+.pos{color:var(--green)}.neg,.warn{color:#98421d}
+.footer{border-top:1px solid var(--line);padding:14px 24px;color:var(--muted);font-size:13px}
+#status{margin:5px 0 0;color:var(--green)}
+#status:empty{display:none}
+#fallback{margin-top:8px}
+#fallback textarea{display:block;margin-top:5px}
+.notes{margin-top:20px;display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.notes article{border:1px solid var(--line);border-radius:13px;padding:14px 16px;background:#f9fbf7}
+.notes h3{font-size:14px;margin:0 0 4px}
+.notes p{font-size:13px;color:var(--muted);margin:0}
+@media(max-width:850px){
+main{width:calc(100% - 24px);margin:12px auto 24px}
+.toolbar,.footer{padding:14px}
+table,tbody{display:block}
+thead{position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden}
+tbody tr{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding:12px 14px;border-top:1px solid var(--line)}
+tbody th:first-child{grid-column:1/3;width:auto;padding:7px 0}
+td,td.result{padding:0;border:0}
+tbody th{border:0}
+td[data-label]::before{content:attr(data-label);display:block;color:var(--muted);font-size:12px;margin-bottom:3px;font-weight:400}
+td:last-child{grid-column:3;grid-row:1;justify-self:end}
+input{font-size:16px}
+.notes{grid-template-columns:1fr}
+}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/annual-report-yoy-calculator/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="年终总结同比增长率与目标达成率计算器">
+<meta property="og:description" content="批量计算年终指标的同比增减额、同比增长率和目标达成率，标注特殊基期与目标，并复制匿名汇报表。纯静态，支持离线使用。">
+<meta property="og:url" content="https://yyh12366.github.io/tools/annual-report-yoy-calculator/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="年终总结同比增长率与目标达成率计算器">
+<meta name="twitter:description" content="批量计算年终指标的同比增减额、同比增长率和目标达成率，标注特殊基期与目标，并复制匿名汇报表。纯静态，支持离线使用。">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<main>
+<header class="hero">
+<div class="eyebrow">年终复盘工具</div>
+<h1>同比增长与目标达成</h1>
+<p>填入上年实际、本年实际和本年目标，即时查看变化幅度与目标完成情况。</p>
+</header>
+<section class="panel" aria-labelledby="table-title">
+<div class="toolbar">
+<h2 id="table-title">指标计算表</h2>
+<div class="actions">
+<button type="button" id="add">新增指标</button>
+<button type="button" id="demo">载入模拟数据</button>
+<button type="button" id="clear">一键清空</button>
+<button type="button" id="copy" class="primary">复制匿名汇报表</button>
+</div>
+</div>
+<table aria-labelledby="table-title">
+<thead><tr><th scope="col">指标编号</th><th scope="col">上年实际值</th><th scope="col">本年实际值</th><th scope="col">本年目标值</th><th scope="col">同比增减额</th><th scope="col">同比增长率</th><th scope="col">目标达成率</th><th scope="col">操作</th></tr></thead>
+<tbody id="rows"></tbody>
+</table>
+<div class="footer">
+输入仅保留在当前页面内存中。汇报表仅使用自动生成的指标编号，包含三项计算结果及相关口径。
+<p id="status" role="status"></p>
+<div id="fallback" hidden><label for="report">请手动复制已选中的汇报表</label><textarea id="report" rows="5" readonly></textarea></div>
+</div>
+</section>
+<section class="notes" aria-label="计算口径">
+<article><h3>同比增减额</h3><p>本年实际减上年实际。保留正负号，直接反映变化方向。</p></article>
+<article><h3>同比增长率</h3><p>增减额 ÷ 上年实际 × 100%。基期为零或负数时，仅报告增减额。</p></article>
+<article><h3>目标达成率</h3><p>本年实际 ÷ 本年目标 × 100%。仅适用于正数目标和越高越好的指标。</p></article>
+</section>
+</main>
+<script>
+'use strict';
+const rows = document.querySelector('#rows');
+const status = document.querySelector('#status');
+const fallback = document.querySelector('#fallback');
+const report = document.querySelector('#report');
+const labels = ['上年实际值', '本年实际值', '本年目标值', '同比增减额', '同比增长率', '目标达成率'];
+const decimal = new Intl.NumberFormat('zh-CN', {maximumSignificantDigits: 12, useGrouping: false});
+const percent = new Intl.NumberFormat('zh-CN', {style: 'percent', minimumFractionDigits: 2, maximumFractionDigits: 2, useGrouping: false});
+let nextId = 1;
+let revision = 0;
+
+function resetCopy(message = '') {
+  revision++;
+  fallback.hidden = true;
+  report.value = '';
+  status.textContent = message;
+}
+
+function read(input) {
+  const raw = input.value.trim();
+  const value = Number(raw);
+  const invalid = raw !== '' && (!/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i.test(raw) || !Number.isFinite(value));
+  input.setAttribute('aria-invalid', String(invalid));
+  return {value: raw === '' || invalid ? null : value, invalid};
+}
+
+function show(cell, value, note = '', tone = '') {
+  cell.className = ('result ' + tone).trim();
+  cell.textContent = value;
+  if (note) {
+    const detail = document.createElement('small');
+    detail.textContent = note;
+    cell.append(' ', detail);
+  }
+}
+
+function showNumber(cell, value, formatter, signed = false) {
+  if (!Number.isFinite(value)) {
+    show(cell, '—', '超出可计算范围', 'warn');
+    return;
+  }
+  show(cell, (signed && value > 0 ? '+' : '') + formatter.format(value || 0), '', value < 0 ? 'neg' : value > 0 ? 'pos' : '');
+}
+
+function update(row) {
+  const [previous, current, target] = [...row.querySelectorAll('input')].map(read);
+  const [change, growth, attainment] = row.querySelectorAll('.result');
+  const hasActuals = previous.value !== null && current.value !== null;
+  const actualError = previous.invalid || current.invalid ? '实际值须为有效数字' : '';
+  if (hasActuals) showNumber(change, current.value - previous.value, decimal, true);
+  else show(change, '—', actualError);
+
+  if (previous.value !== null && previous.value <= 0) {
+    show(growth, '—', previous.value === 0 ? '零基期，不能作分母' : '负数基期，仅报告增减额', 'warn');
+  } else if (hasActuals) {
+    const delta = current.value - previous.value;
+    showNumber(growth, Number.isFinite(delta) ? delta / previous.value : current.value / previous.value - 1, percent, true);
+  } else show(growth, '—', actualError);
+
+  if (target.invalid) show(attainment, '—', '目标须为有效数字', 'warn');
+  else if (target.value === null) show(attainment, '—', '待填目标');
+  else if (target.value <= 0) show(attainment, '—', '目标须大于零', 'warn');
+  else if (current.value === null) show(attainment, '—', current.invalid ? '本年实际值须为有效数字' : '');
+  else showNumber(attainment, current.value / target.value, percent);
+}
+
+function addRow(values = []) {
+  const row = rows.insertRow();
+  const id = 'M' + String(nextId++).padStart(3, '0');
+  const heading = document.createElement('th');
+  heading.scope = 'row';
+  heading.textContent = id;
+  row.append(heading);
+  labels.forEach((label, index) => {
+    const cell = row.insertCell();
+    cell.dataset.label = label;
+    if (index >= 3) {
+      cell.className = 'result';
+      return;
+    }
+    const input = document.createElement('input');
+    input.type = 'text';
+    input.inputMode = 'decimal';
+    input.autocomplete = 'off';
+    input.spellcheck = false;
+    input.placeholder = '—';
+    input.setAttribute('aria-label', id + ' ' + label);
+    input.value = values[index] ?? '';
+    input.addEventListener('input', () => {
+      update(row);
+      resetCopy();
+    });
+    cell.append(input);
+  });
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = 'remove';
+  button.textContent = '删除';
+  button.setAttribute('aria-label', '删除 ' + id);
+  button.addEventListener('click', () => {
+    const neighbor = row.nextElementSibling || row.previousElementSibling;
+    row.remove();
+    if (neighbor) neighbor.querySelector('.remove').focus();
+    else addRow().focus();
+    resetCopy('已删除 ' + id + '。');
+  });
+  row.insertCell().append(button);
+  update(row);
+  return row.querySelector('input');
+}
+
+function replaceRows(values, message = '') {
+  rows.replaceChildren();
+  nextId = 1;
+  values.forEach(addRow);
+  resetCopy(message);
+}
+
+document.querySelector('#add').addEventListener('click', () => {
+  addRow().focus();
+  resetCopy();
+});
+document.querySelector('#demo').addEventListener('click', () => {
+  replaceRows([[120, 150, 160], [200, 180, 175], [0, 45, 50], [-30, 10, 20], [75, 84, 0]], '已载入模拟数据并替换原表。');
+});
+document.querySelector('#clear').addEventListener('click', () => {
+  replaceRows([[], [], []], '已清空全部输入。');
+});
+document.querySelector('#copy').addEventListener('click', async () => {
+  resetCopy();
+  const currentRevision = revision;
+  const filled = [...rows.rows].filter(row => [...row.querySelectorAll('input')].some(input => input.value.trim() !== ''));
+  if (!filled.length) {
+    status.textContent = '请先填写指标或载入模拟数据。';
+    return;
+  }
+  const lines = [['指标编号', ...labels.slice(3)].join('\t')];
+  for (const row of filled) {
+    lines.push([row.cells[0], ...row.querySelectorAll('.result')].map(cell => cell.textContent.trim()).join('\t'));
+  }
+  const output = lines.join('\n');
+  try {
+    await navigator.clipboard.writeText(output);
+    if (revision === currentRevision) status.textContent = '已复制 ' + filled.length + ' 行匿名汇报结果。';
+  } catch {
+    if (revision !== currentRevision) return;
+    fallback.hidden = false;
+    report.value = output;
+    report.focus();
+    report.select();
+    let copied = false;
+    try { copied = document.execCommand('copy'); } catch {}
+    if (copied) {
+      fallback.hidden = true;
+      report.value = '';
+      document.querySelector('#copy').focus();
+      status.textContent = '已复制 ' + filled.length + ' 行匿名汇报结果。';
+    }
+  }
+});
+
+replaceRows([[], [], []]);
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/audio-sample-calculator/"><span class="ghub-tag">Tools</span><span>PCM 音频采样与体积计算器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/mcp-transport-config-checker/"><span class="ghub-tag">Tools</span><span>FastAPI MCP 配置自检器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/vps-resize-preflight/"><span class="ghub-tag">Tools</span><span>云服务器扩容前自检清单</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>
