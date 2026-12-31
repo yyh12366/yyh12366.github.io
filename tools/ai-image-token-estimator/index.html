@@ -1,0 +1,233 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<meta name="description" content="Estimate AI vision image input tokens with a free offline image token estimator. Preview resized dimensions and vision image tiling, and enter custom model token costs.">
+<title>Image Token Estimator &amp; Vision Image Tiling Calculator</title>
+<style>
+:root{color-scheme:light;--ink:#182b29;--muted:#49615c;--line:#dbe7e2;--green:#08664f;--paper:#f4f8f5;font-family:system-ui,-apple-system,sans-serif}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink)} a{color:var(--green)} button,input{font:inherit}
+.top{background:#fff;border-bottom:1px solid var(--line)}.shell{width:min(1136px,calc(100% - 48px));margin:auto}.bar{height:64px;display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:.88rem;font-weight:700}.brand{display:flex;align-items:center;gap:10px}.icon{display:grid;place-items:center;width:32px;height:32px;border-radius:9px;background:#d9f3e6;color:#075841}.bar a{text-underline-offset:4px}
+.hero{padding:44px 0 29px}.hero h1{margin:0;font-size:clamp(2.3rem,5.2vw,4.15rem);letter-spacing:-.068em;line-height:1.05}.hero p{color:var(--muted);margin:15px 0 0;font-size:1.07rem;line-height:1.55}
+.workspace{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.17fr);gap:22px;align-items:stretch}.card{background:white;border:1px solid var(--line);border-radius:20px;box-shadow:0 5px 16px #183d2e08;min-width:0}.settings{padding:24px}.card h2{font-size:1.26rem;letter-spacing:-.035em;margin:0}.settings header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:19px}.reset{background:white;border:1px solid var(--line);color:var(--green);border-radius:8px;padding:6px 11px;cursor:pointer;font-weight:650;font-size:.82rem}.reset:hover{background:#edf8f2}
+fieldset{border:0;padding:0;margin:0;min-width:0}fieldset+fieldset{margin-top:18px;padding-top:13px;border-top:1px solid var(--line)}legend{font-size:.78rem;font-weight:750;color:var(--green);padding:0 8px 0 0} .fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px 12px;margin-top:8px}.field label{display:block;font-size:.81rem;font-weight:650;margin-bottom:5px}.control{position:relative}.control span{position:absolute;right:10px;top:50%;transform:translateY(-50%);color:var(--muted);font-size:.75rem;pointer-events:none}input{width:100%;height:40px;padding:8px 31px 8px 10px;border:1px solid #c8d9d2;border-radius:8px;color:var(--ink);background:#f9fbfa;font-variant-numeric:tabular-nums;appearance:textfield}input::-webkit-inner-spin-button,input::-webkit-outer-spin-button{appearance:none;margin:0}:focus-visible{outline:2px solid #087b5c;outline-offset:2px}input[aria-invalid=true]{border-color:#a82f39}.note,.error{font-size:.78rem;line-height:1.45;margin:13px 0 0;color:var(--muted)}.error{color:#a42733}
+.results{overflow:hidden;display:flex;flex-direction:column}.total{background:#103d33;color:#fff;padding:23px 24px;display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap}.total h2{font-size:.91rem;letter-spacing:0;color:#c2ebd9}.number{display:block;font-size:clamp(1.65rem,4.5vw,3.65rem);font-weight:750;line-height:1.08;letter-spacing:-.055em;margin-top:5px;overflow-wrap:anywhere}.total small{color:#c2ebd9;padding-bottom:4px}
+.preview{padding:21px 24px;flex:1}.caption{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:12px}.caption h3{font-size:1rem;margin:0}.caption span{font-size:.78rem;color:var(--muted)}.board{height:226px;display:grid;place-items:center;border:1px solid var(--line);border-radius:12px;background-color:#f5faf7;background-image:radial-gradient(#bbd4c9 1px,transparent 1px);background-size:13px 13px;overflow:hidden;position:relative}.tile-image{position:absolute;outline:2px solid #22765d;background-color:#aae3c9;background-image:linear-gradient(to right,#387f69 1px,transparent 1px),linear-gradient(to bottom,#387f69 1px,transparent 1px);border-radius:2px}.placeholder{font-size:.83rem;color:var(--muted);text-align:center;padding:12px}.metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:13px 0 0}.metrics div{padding:10px;border:1px solid var(--line);border-radius:9px;background:#fbfdfc}.metrics dt{font-size:.73rem;color:var(--muted)}.metrics dd{margin:4px 0 0;font-size:.98rem;font-weight:750;overflow-wrap:anywhere}
+.method{margin:22px 0 30px;padding:23px 24px}.method ol{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 34px;padding-left:21px;margin:15px 0 0}.method li{font-size:.86rem;line-height:1.45;padding-left:3px}.method code{display:block;color:var(--green);margin-top:4px;overflow-wrap:anywhere}footer{padding-bottom:25px;font-size:.8rem;color:var(--muted)}
+@media(max-width:780px){.workspace{grid-template-columns:1fr}.hero{padding-top:32px}.board{height:205px}}
+@media(max-width:460px){.shell{width:calc(100% - 28px)}.settings,.total,.preview,.method{padding:17px}.hero p{font-size:.96rem}.method ol{grid-template-columns:1fr}.metrics{gap:5px}.metrics div{padding:7px}.bar{height:56px}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/ai-image-token-estimator/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="Image Token Estimator &amp; Vision Image Tiling Calculator">
+<meta property="og:description" content="Estimate AI vision image input tokens with a free offline image token estimator. Preview resized dimensions and vision image tiling, and enter custom model t…">
+<meta property="og:url" content="https://yyh12366.github.io/tools/ai-image-token-estimator/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="Image Token Estimator &amp; Vision Image Tiling Calculator">
+<meta name="twitter:description" content="Estimate AI vision image input tokens with a free offline image token estimator. Preview resized dimensions and vision image tiling, and enter custom model t…">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<header class="top"><div class="shell bar"><span class="brand"><span class="icon" aria-hidden="true">▦</span> Vision Tools</span><a href="#formula">Calculation guide</a></div></header>
+<main class="shell">
+<div class="hero">
+<h1>Image Token Estimator</h1>
+<p>See how image resizing and vision image tiling affect input tokens. Enter the rules for your model to estimate a batch.</p>
+</div>
+<div class="workspace">
+<form class="card settings" id="settings">
+<header><h2>Image &amp; model settings</h2><button type="reset" class="reset">Reset example</button></header>
+<fieldset><legend>Source images</legend><div class="fields">
+<div class="field"><label for="width">Original width</label><div class="control"><input id="width" type="number" inputmode="numeric" min="1" max="1000000000" step="1" value="1920" required><span aria-hidden="true">px</span></div></div>
+<div class="field"><label for="height">Original height</label><div class="control"><input id="height" type="number" inputmode="numeric" min="1" max="1000000000" step="1" value="1080" required><span aria-hidden="true">px</span></div></div>
+<div class="field"><label for="count">Image count</label><div class="control"><input id="count" type="number" inputmode="numeric" min="1" max="1000000000" step="1" value="3" required></div></div>
+</div></fieldset>
+<fieldset><legend>Resize &amp; tile</legend><div class="fields">
+<div class="field"><label for="maxWidth">Max width</label><div class="control"><input id="maxWidth" type="number" inputmode="numeric" min="1" max="1000000000" step="1" value="1280" required><span aria-hidden="true">px</span></div></div>
+<div class="field"><label for="maxHeight">Max height</label><div class="control"><input id="maxHeight" type="number" inputmode="numeric" min="1" max="1000000000" step="1" value="1024" required><span aria-hidden="true">px</span></div></div>
+<div class="field"><label for="tileWidth">Tile width</label><div class="control"><input id="tileWidth" type="number" inputmode="numeric" min="1" max="1000000000" step="1" value="512" required><span aria-hidden="true">px</span></div></div>
+<div class="field"><label for="tileHeight">Tile height</label><div class="control"><input id="tileHeight" type="number" inputmode="numeric" min="1" max="1000000000" step="1" value="512" required><span aria-hidden="true">px</span></div></div>
+</div></fieldset>
+<fieldset><legend>Token costs</legend><div class="fields">
+<div class="field"><label for="base">Base per image</label><div class="control"><input id="base" type="number" inputmode="numeric" min="0" max="1000000000" step="1" value="80" required></div></div>
+<div class="field"><label for="perTile">Tokens per tile</label><div class="control"><input id="perTile" type="number" inputmode="numeric" min="0" max="1000000000" step="1" value="160" required></div></div>
+</div></fieldset>
+<p class="note">Example values are fictional. Every image in the batch uses the same dimensions and settings.</p>
+<p class="error" id="error" role="status" hidden></p>
+</form>
+<section class="card results" aria-labelledby="result-title">
+<div class="total"><div><h2 id="result-title">Estimated input tokens</h2><output form="settings" id="total" class="number">3,120</output></div><small id="breakdown">1,040 per image · 3 images</small></div>
+<div class="preview">
+<div class="caption"><h3>Tile preview</h3><span id="resize">Scaled to 66.67%</span></div>
+<div class="board" id="board" aria-hidden="true"><div class="tile-image" id="diagram" hidden></div><span class="placeholder" id="placeholder" hidden></span></div>
+<dl class="metrics">
+<div><dt>Resized (px)</dt><dd id="dimensions">1,280 × 720</dd></div>
+<div><dt>Columns × rows</dt><dd id="grid">3 × 2</dd></div>
+<div><dt>Tiles per image</dt><dd id="tiles">6</dd></div>
+</dl>
+</div>
+</section>
+</div>
+<section class="card method" id="formula" aria-labelledby="method-heading">
+<h2 id="method-heading">Formula &amp; rounding order</h2>
+<ol>
+<li>Fit within both resize bounds without upscaling.<code>s = min(1, maxWidth / W, maxHeight / H)</code></li>
+<li>Round each scaled dimension down, with a one-pixel minimum.<code>w = max(1, floor(W × s)), h = max(1, floor(H × s))</code></li>
+<li>Round tile counts up along each axis. Partial tiles count in full.<code>columns = ceil(w / tileWidth), rows = ceil(h / tileHeight)</code></li>
+<li>Add the base once per image, then multiply by the batch count.<code>total = count × (base + columns × rows × tokensPerTile)</code></li>
+</ol>
+</section>
+<noscript><p>Enable JavaScript to run the calculator offline.</p></noscript>
+<footer>Runs offline in your browser. No image upload required.</footer>
+</main>
+<script>
+"use strict";
+const byId = id => document.getElementById(id);
+const form = byId("settings");
+const inputs = Array.from(form.querySelectorAll("input"));
+const format = new Intl.NumberFormat("en-US");
+const percent = new Intl.NumberFormat("en-US", { style: "percent", maximumFractionDigits: 2 });
+const resultFields = ["total", "breakdown", "resize", "dimensions", "grid", "tiles"];
+const board = byId("board");
+const diagram = byId("diagram");
+const placeholder = byId("placeholder");
+const error = byId("error");
+let result = null;
+
+function estimate({ width, height, count, maxWidth, maxHeight, tileWidth, tileHeight, base, perTile }) {
+  // Keep the scale as a fraction so pixel and tile rounding are exact.
+  let numerator = 1n;
+  let denominator = 1n;
+  if (maxWidth < width) {
+    numerator = maxWidth;
+    denominator = width;
+  }
+  if (maxHeight * denominator < numerator * height) {
+    numerator = maxHeight;
+    denominator = height;
+  }
+
+  const scaledWidth = width * numerator / denominator;
+  const scaledHeight = height * numerator / denominator;
+  const w = scaledWidth || 1n;
+  const h = scaledHeight || 1n;
+  const columns = (w + tileWidth - 1n) / tileWidth;
+  const rows = (h + tileHeight - 1n) / tileHeight;
+  const tiles = columns * rows;
+  const perImage = base + tiles * perTile;
+  return { w, h, columns, rows, tiles, perImage, total: count * perImage,
+    count, tileWidth, tileHeight, scale: Number(numerator) / Number(denominator) };
+}
+
+function drawPreview() {
+  if (!result) {
+    diagram.hidden = true;
+    placeholder.hidden = false;
+    placeholder.textContent = "Enter valid settings to preview tiles.";
+    return;
+  }
+
+  const { w, h, tileWidth, tileHeight } = result;
+  const factor = Math.min((board.clientWidth - 32) / Number(w), (board.clientHeight - 32) / Number(h));
+  const width = Number(w) * factor;
+  const height = Number(h) * factor;
+  const tileX = Number(tileWidth) * factor;
+  const tileY = Number(tileHeight) * factor;
+  const readable = width >= 2 && height >= 2 && Math.min(tileX, tileY) >= 3;
+  diagram.hidden = !readable;
+  placeholder.hidden = readable;
+  if (!readable) {
+    placeholder.textContent = "Grid is too dense or narrow to draw at this size.";
+    return;
+  }
+
+  diagram.style.width = width + "px";
+  diagram.style.height = height + "px";
+  diagram.style.backgroundSize = tileX + "px 100%, 100% " + tileY + "px";
+}
+
+function update() {
+  const values = {};
+  let firstInvalid;
+  for (const input of inputs) {
+    const invalid = !input.validity.valid;
+    if (invalid) {
+      input.setAttribute("aria-invalid", "true");
+      firstInvalid ??= input;
+    } else {
+      input.removeAttribute("aria-invalid");
+      values[input.id] = BigInt(input.valueAsNumber);
+    }
+  }
+
+  if (firstInvalid) {
+    error.textContent = firstInvalid.labels[0].textContent + " must be a whole number from "
+      + format.format(Number(firstInvalid.min)) + " to 1,000,000,000.";
+    error.hidden = false;
+    result = null;
+    for (const id of resultFields) byId(id).textContent = "—";
+  } else {
+    error.hidden = true;
+    result = estimate(values);
+    const { w, h, columns, rows, tiles, perImage, count, total, scale } = result;
+    const pretty = value => format.format(value);
+    byId("total").textContent = pretty(total);
+    byId("breakdown").textContent = pretty(perImage) + " per image · " + pretty(count) + (count === 1n ? " image" : " images");
+    byId("resize").textContent = scale < 0.00005 ? "Scaled to <0.01%" : "Scaled to " + percent.format(scale);
+    byId("dimensions").textContent = pretty(w) + " × " + pretty(h);
+    byId("grid").textContent = pretty(columns) + " × " + pretty(rows);
+    byId("tiles").textContent = pretty(tiles);
+  }
+
+  drawPreview();
+}
+
+form.addEventListener("input", update);
+form.addEventListener("reset", () => setTimeout(update, 0));
+form.addEventListener("submit", event => event.preventDefault());
+new ResizeObserver(drawPreview).observe(board);
+update();
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/srt-reading-speed-checker/"><span class="ghub-tag">Tools</span><span>SRT 字幕校验器：阅读速度与时间轴重叠</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/happy-eyeballs-timeline/"><span class="ghub-tag">Tools</span><span>IPv4 与 IPv6 连接回退时间轴模拟器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/llm-api-cost/"><span class="ghub-tag">Tools</span><span>大模型 API 成本计算器</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>

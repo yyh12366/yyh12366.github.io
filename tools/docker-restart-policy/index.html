@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Docker Restart Policy Simulator | always vs unless-stopped</title>
+<meta name="description" content="Simulate Docker restart policies no, on-failure, always, and unless-stopped. Compare always vs unless-stopped after a manual stop and daemon restart, and explore exit codes and retry limits.">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<style>
+:root{color-scheme:dark;--bg:#10141d;--panel:#171e2a;--line:#303b4c;--ink:#f3f6fa;--muted:#aab8ca;--mint:#91f5ca;--amber:#ffd39d;--mono:ui-monospace,Consolas,monospace}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,sans-serif}button,input,select{font:inherit}button,select,input{border:1px solid var(--line);border-radius:8px;color:var(--ink);background:#101722}button{cursor:pointer}button:hover{border-color:var(--mint)}:focus-visible{outline:2px solid var(--mint);outline-offset:3px}main,.bar,footer{width:min(1120px,calc(100% - 40px));margin:auto}header{border-bottom:1px solid var(--line)}.bar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:17px 0;font:13px var(--mono)}.mark{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:7px;background:var(--mint);color:#10251e;margin-right:9px;font-weight:bold}.offline{color:var(--mint)}.hero{padding:52px 0 27px;background:radial-gradient(ellipse at 85% 30%,#1a343a 0%,transparent 55%)}h1{font-size:clamp(2.25rem,6vw,4.1rem);line-height:1.04;letter-spacing:-.065em;margin:0;max-width:800px}p{color:var(--muted);margin:.65rem 0}.hero p{max-width:640px;font-size:1.05rem}.presets{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:8px 0 20px}.presets span{color:var(--muted);font-size:.85rem;margin-right:4px}.presets button{padding:7px 11px;font-size:.85rem}.grid{display:grid;grid-template-columns:minmax(0, .8fr) minmax(0,1.2fr);gap:16px;align-items:start}.panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;overflow:hidden}.head{padding:18px 21px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:12px}h2{margin:0;font-size:1.12rem;letter-spacing:-.02em}.body{padding:20px 21px}label,legend{font-size:.9rem;font-weight:650}input:not([type=checkbox]),select{width:100%;padding:9px 10px;margin-top:5px}select{font-family:var(--mono)}.fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:15px 0 6px}.hint{font-size:.8rem;margin:0;color:var(--muted)}fieldset{margin:17px 0;border:0;padding:0}.check{display:flex;gap:8px;align-items:start;margin-top:8px;font-weight:450}input[type=checkbox]{accent-color:var(--mint);width:16px;height:16px;flex:none;margin-top:4px}.run{width:100%;padding:11px;background:var(--mint);color:#10251e;border-color:transparent;font-weight:750}.run:hover{background:#b3ffdf}.badge{font:700 .75rem var(--mono);background:#203e37;color:var(--mint);padding:6px 9px;border-radius:5px}.badge[data-state=stopped]{background:#423222;color:var(--amber)}ol{list-style:none;padding:0;margin:0;max-height:440px;overflow:auto}li{display:grid;grid-template-columns:32px 1fr;gap:10px;padding:11px 5px;border-bottom:1px solid var(--line)}li:first-child{padding-top:2px}li:last-child{border-bottom:0}.step{font: .78rem var(--mono);color:var(--mint);padding-top:5px}li strong{font-size:.94rem}li p{margin:2px 0 0;font-size:.85rem}.reference{margin:20px 0 0}.reference .body{display:grid;grid-template-columns:1fr 1fr;gap:18px}.reference p{font-size:.88rem;margin:4px 0 0}code{font-family:var(--mono);color:var(--mint)}footer{padding:17px 0 25px;color:var(--muted);font-size:.8rem}@media(max-width:720px){.grid{grid-template-columns:1fr}.hero{padding-top:34px}}@media(max-width:390px){main,.bar,footer{width:calc(100% - 24px)}.head,.body{padding:14px}.reference .body{grid-template-columns:1fr}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/docker-restart-policy/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="Docker Restart Policy Simulator | always vs unless-stopped">
+<meta property="og:description" content="Simulate Docker restart policies no, on-failure, always, and unless-stopped. Compare always vs unless-stopped after a manual stop and daemon restart, and exp…">
+<meta property="og:url" content="https://yyh12366.github.io/tools/docker-restart-policy/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="Docker Restart Policy Simulator | always vs unless-stopped">
+<meta name="twitter:description" content="Simulate Docker restart policies no, on-failure, always, and unless-stopped. Compare always vs unless-stopped after a manual stop and daemon restart, and exp…">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<header><div class="bar"><div><span class="mark" aria-hidden="true">&gt;_</span>Container tools</div><span class="offline">● Offline</span></div></header>
+<main>
+<section class="hero">
+<h1>Docker Restart Policy Simulator</h1>
+<p>See when a container restarts after an exit, a manual stop, or a Docker daemon restart.</p>
+</section>
+<div class="presets" aria-label="Example scenarios"><span>Try a scenario</span>
+<button type="button" data-example="clean">Clean exit</button>
+<button type="button" data-example="limit">Retry limit reached</button>
+<button type="button" data-example="manual">Manual stop + daemon restart</button>
+</div>
+<div class="grid">
+<section class="panel" aria-labelledby="config">
+<div class="head"><h2 id="config">Simulation setup</h2></div>
+<form class="body" id="setup">
+<label for="policy">Restart policy</label>
+<select id="policy"><option value="no">no</option><option value="on-failure">on-failure</option><option value="always">always</option><option value="unless-stopped">unless-stopped</option></select>
+<div class="fields">
+<div><label for="exit-code">Exit code</label><input id="exit-code" type="number" min="0" max="255" step="1" required value="1"></div>
+<div><label for="retries">Retry limit</label><input id="retries" type="number" min="0" max="9007199254740991" step="1" required value="2" aria-describedby="retry-help"></div>
+</div>
+<p class="hint" id="retry-help">For on-failure only. Use 0 for unlimited retries.</p>
+<fieldset><legend>Events after the container starts</legend>
+<label class="check"><input id="manual" type="checkbox">Manually stop the container instead of letting it exit</label>
+<label class="check"><input id="daemon" type="checkbox">Restart the Docker daemon afterward</label>
+</fieldset>
+<button class="run" type="submit">Run simulation <span aria-hidden="true">→</span></button>
+</form></section>
+<section class="panel" aria-labelledby="timeline-title">
+<div class="head"><h2 id="timeline-title">Event timeline</h2><span id="status" class="badge" role="status"></span></div>
+<div class="body"><ol id="timeline" aria-label="Simulation events" tabindex="0"></ol></div>
+</section>
+</div>
+<section class="panel reference" aria-labelledby="comparison">
+<div class="head"><h2 id="comparison">always vs unless-stopped</h2></div>
+<div class="body">
+<div><code>always</code><p>A manual stop suppresses restarts until the daemon restarts or the container is started manually.</p></div>
+<div><code>unless-stopped</code><p>A manually stopped container stays stopped when the daemon restarts. Start it manually to run it again.</p></div>
+</div>
+</section>
+</main>
+<footer>Local simulation · Event order only · No Docker connection required</footer>
+<script>
+'use strict';
+const form = document.getElementById('setup');
+const policyField = document.getElementById('policy');
+const exitField = document.getElementById('exit-code');
+const retriesField = document.getElementById('retries');
+const manualField = document.getElementById('manual');
+const daemonField = document.getElementById('daemon');
+const timeline = document.getElementById('timeline');
+const status = document.getElementById('status');
+
+function syncFields() {
+  exitField.disabled = manualField.checked;
+  retriesField.disabled = manualField.checked || policyField.value !== 'on-failure';
+}
+
+function simulate({ policy, code, retries, manual, daemon }) {
+  const events = [['Container started', 'Running. The restart policy is active.']];
+  const add = (title, detail) => events.push([title, detail]);
+  let state = 'stopped';
+
+  if (manual) {
+    add('Container manually stopped', 'Stopped. Docker suppresses automatic restarts after a manual stop.');
+  } else {
+    add('Container exited', 'Stopped with exit code ' + code + '.');
+    if (policy === 'no') {
+      add('Restart skipped', 'Stopped. The no policy disables automatic restarts.');
+    } else if (policy === 'on-failure' && code === 0) {
+      add('Restart skipped', 'Stopped. on-failure retries only nonzero exits.');
+    } else if (policy === 'on-failure' && retries > 0) {
+      const shown = Math.min(retries, 4);
+      for (let attempt = 1; attempt <= shown; attempt++) {
+        add('Retry ' + attempt + ' of ' + retries, 'Running after restart, then stopped again with exit code ' + code + '.');
+      }
+      if (shown < retries) {
+        add('Retries ' + (shown + 1) + ' through ' + retries, 'Each restart is followed by the same nonzero exit.');
+      }
+      add('Retry limit reached', 'Stopped after ' + retries + ' automatic restart attempts.');
+    } else {
+      state = 'running';
+      const detail = policy === 'on-failure'
+        ? 'Running. If the same failure recurs, retries can continue without a count limit.'
+        : 'Running. This policy restarts the container after an exit.';
+      add('Container restarted', detail);
+    }
+  }
+
+  if (daemon) {
+    add('Docker daemon restarted', 'Docker re-evaluates the container under its restart policy.');
+    if (policy === 'always' || (policy === 'unless-stopped' && !manual)) {
+      state = 'running';
+      add('Container started by Docker', 'Running after the daemon restart.');
+    } else {
+      state = 'stopped';
+      const detail = policy === 'no' ? 'Stopped. Automatic restarts are disabled.'
+        : policy === 'on-failure' ? 'Stopped. A daemon restart does not trigger on-failure.'
+        : 'Stopped. unless-stopped preserves the manual stop.';
+      add('Container left stopped', detail);
+    }
+  }
+  return { events, state };
+}
+
+function render() {
+  const { events, state } = simulate({
+    policy: policyField.value, code: exitField.valueAsNumber,
+    retries: retriesField.valueAsNumber, manual: manualField.checked,
+    daemon: daemonField.checked
+  });
+  timeline.replaceChildren();
+  events.forEach(([title, detail], index) => {
+    const item = document.createElement('li');
+    const step = document.createElement('span');
+    step.className = 'step';
+    step.setAttribute('aria-hidden', 'true');
+    step.textContent = String(index + 1).padStart(2, '0');
+    const content = document.createElement('div');
+    const heading = document.createElement('strong');
+    heading.textContent = title;
+    const paragraph = document.createElement('p');
+    paragraph.textContent = detail;
+    content.append(heading, paragraph);
+    item.append(step, content);
+    timeline.append(item);
+  });
+  timeline.scrollTop = 0;
+  status.dataset.state = state;
+  status.textContent = state === 'running' ? 'Final: Running' : 'Final: Stopped';
+}
+
+const examples = {
+  clean: ['on-failure', 0, 2, false, false],
+  limit: ['on-failure', 1, 2, false, false],
+  manual: ['always', 0, 0, true, true]
+};
+
+function loadExample(name) {
+  const [policy, code, retries, manual, daemon] = examples[name];
+  policyField.value = policy;
+  exitField.value = code;
+  retriesField.value = retries;
+  manualField.checked = manual;
+  daemonField.checked = daemon;
+  syncFields();
+  render();
+}
+
+policyField.addEventListener('change', syncFields);
+manualField.addEventListener('change', syncFields);
+form.addEventListener('submit', event => {
+  event.preventDefault();
+  render();
+});
+document.querySelectorAll('[data-example]').forEach(button => {
+  button.addEventListener('click', () => loadExample(button.dataset.example));
+});
+loadExample('clean');
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/order-timeout-queue-simulator/"><span class="ghub-tag">Tools</span><span>订单超时关单与延迟消息模拟器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/mac-unified-memory-calculator/"><span class="ghub-tag">Tools</span><span>MacBook 统一内存选购计算器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/lockfree-cas-visualizer/"><span class="ghub-tag">Tools</span><span>无锁编程 CAS 并发演练器</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>
