@@ -1,0 +1,266 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Calculate multipart/form-data request body size from text fields and file sizes. See exact boundary, CRLF, header, and payload bytes and check your upload limit offline.">
+<link rel="icon" href="data:,">
+<title>Multipart/form-data Size Calculator | HTTP Upload Body Bytes</title>
+<style>
+:root{color-scheme:light;--ink:#15251f;--muted:#4e6057;--green:#245943;--line:#dce5dc;--paper:#f4f6ef;--card:#fff;--mono:ui-monospace,SFMono-Regular,Consolas,monospace}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.55 system-ui,sans-serif}main{max-width:1160px;margin:auto;padding:0 32px 48px}.mast{display:flex;align-items:center;gap:12px;padding:22px 0;border-bottom:1px solid var(--line);font-weight:700}.mark{display:grid;place-items:center;background:#dcebdd;color:#204f3b;width:34px;height:34px;border-radius:9px;font:700 16px var(--mono)}header{padding:38px 0 28px}h1,h2,p{margin:0}h1{font-size:clamp(2rem,5vw,3.7rem);letter-spacing:-.065em;line-height:1.02;max-width:780px}header p{color:var(--muted);margin-top:14px;max-width:65ch}.layout{display:grid;grid-template-columns:1.05fr 1fr;gap:20px;align-items:start}.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:22px;min-width:0}.head,.actions,.part-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}h2{font-size:18px;letter-spacing:-.02em}.actions{justify-content:flex-start}.settings,.fields{display:grid;grid-template-columns:1fr 1fr;gap:10px}.settings{margin-top:18px}.fields.file{grid-template-columns:1fr 1fr}.part{border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:12px;background:#fafbf8}.part-head{margin-bottom:8px}.part-head strong{font-size:13px}.fields label:last-child:nth-child(odd){grid-column:1/-1}label{display:block;font-size:12px;font-weight:700;color:var(--muted);min-width:0}input,textarea,button{font:inherit}input,textarea{display:block;width:100%;padding:7px 9px;margin-top:4px;border:1px solid #c6d2c9;border-radius:7px;color:var(--ink);background:white}textarea{min-height:40px;resize:vertical}button{border:1px solid #c9d8ce;background:white;color:var(--green);border-radius:8px;padding:6px 10px;font-size:13px;font-weight:700;cursor:pointer}button:hover{background:#e7f1e9}button:focus-visible,input:focus-visible,textarea:focus-visible,summary:focus-visible{outline:2px solid var(--green);outline-offset:2px}.add{margin-top:13px}.hero{background:#14382d;color:#fff;padding:19px;border-radius:12px;margin:13px 0 16px}.hero p{color:#cde5d6;font-size:13px}.total{font:700 clamp(1.6rem,4vw,2.65rem) var(--mono);overflow-wrap:anywhere;margin:4px 0}.unit{font-size:13px;font-weight:500}.meter{height:6px;border-radius:8px;background:#38594e;margin:12px 0 8px;overflow:hidden}.meter span{display:block;height:100%;background:#a8e5b4}.meter.over span{background:#ffc391}.table-wrap{overflow:auto}table{border-collapse:collapse;width:100%;font-size:13px}caption{text-align:left;font-weight:700;padding:8px 0}th,td{padding:7px 5px;border-bottom:1px solid var(--line);text-align:right;vertical-align:top}th:first-child,td:first-child{text-align:left;overflow-wrap:anywhere;max-width:115px}thead{color:var(--muted)}td{font-family:var(--mono);font-variant-numeric:tabular-nums}tfoot{font-weight:700}.check,.hint{font-size:12px;color:var(--muted);margin-top:9px}.error{color:#9b3022;margin-top:10px}.notes{margin-top:20px}.notes p{margin-top:8px;color:var(--muted)}summary{cursor:pointer;font-weight:700}code{font-family:var(--mono);overflow-wrap:anywhere}[hidden]{display:none!important}@media(max-width:850px){.layout{grid-template-columns:1fr}}@media(max-width:480px){main{padding:0 14px 28px}.card{padding:14px}header{padding:28px 0 20px}.settings,.fields,.fields.file{grid-template-columns:1fr}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/multipart-size-calculator/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="Multipart/form-data Size Calculator | HTTP Upload Body Bytes">
+<meta property="og:description" content="Calculate multipart/form-data request body size from text fields and file sizes. See exact boundary, CRLF, header, and payload bytes and check your upload li…">
+<meta property="og:url" content="https://yyh12366.github.io/tools/multipart-size-calculator/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="Multipart/form-data Size Calculator | HTTP Upload Body Bytes">
+<meta name="twitter:description" content="Calculate multipart/form-data request body size from text fields and file sizes. See exact boundary, CRLF, header, and payload bytes and check your upload li…">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<main>
+<div class="mast"><span class="mark" aria-hidden="true">{ }</span> HTTP Upload Tools</div>
+<header>
+<h1>Multipart/form-data<br>size calculator</h1>
+<p>Measure the HTTP request body in bytes, from the first boundary to the final CRLF. Enter file metadata to calculate without selecting or uploading files.</p>
+</header>
+<div class="layout">
+<section class="card" aria-labelledby="input-heading">
+<div class="head"><h2 id="input-heading">Request inputs</h2><div class="actions"><button id="ascii" type="button">ASCII example</button><button id="utf8" type="button">UTF-8 example</button></div></div>
+<div class="settings">
+<label>Boundary token<input id="boundary" value="demo-123" maxlength="70" spellcheck="false"></label>
+<label>Body size limit (bytes)<input id="limit" inputmode="numeric" spellcheck="false" placeholder="Optional"></label>
+</div>
+<div id="parts"></div>
+<div class="actions add"><button id="add-text" type="button">+ Text field</button><button id="add-file" type="button">+ File field</button></div>
+<p id="error" class="error" role="status" hidden></p>
+</section>
+<section class="card" aria-labelledby="result-heading">
+<h2 id="result-heading">Size breakdown</h2>
+<div id="result">
+<div class="hero" aria-live="polite" aria-atomic="true">
+<p>Request body</p>
+<div class="total"><span id="total"></span> <span class="unit">bytes</span></div>
+<div id="meter" class="meter" aria-hidden="true" hidden><span></span></div>
+<p id="remaining"></p>
+</div>
+<div class="table-wrap" tabindex="0" role="region" aria-label="Scrollable byte breakdown">
+<table>
+<caption>Bytes by part and component</caption>
+<thead><tr><th scope="col">Part</th><th scope="col">Boundary</th><th scope="col">CRLF</th><th scope="col">Headers</th><th scope="col">Payload</th><th scope="col">Total</th></tr></thead>
+<tbody id="breakdown"></tbody><tfoot id="sums"></tfoot>
+</table>
+</div>
+<p class="check" id="check"></p>
+</div>
+<p id="empty-result" class="hint" hidden>Correct the request inputs to see the breakdown.</p>
+</section>
+</div>
+<details class="card notes" open>
+<summary>Serialization rules</summary>
+<p>Each part starts with <code>--BOUNDARY</code> and CRLF. Text parts have one <code>Content-Disposition: form-data; name="NAME"</code> header. File parts append <code>; filename="FILENAME"</code> to that header and add <code>Content-Type: TYPE</code>. Each header ends in CRLF. A blank CRLF line separates the headers from the payload, and a CRLF follows each payload.</p>
+<p>The body ends with <code>--BOUNDARY--</code> and CRLF, even with zero parts. Boundary bytes include the delimiter hyphens. The CRLF column counts structural line endings at two bytes each. Text payloads use UTF-8 with line endings normalized to CRLF. Those payload line endings count as payload. File payloads use the supplied byte count.</p>
+<p>Names and filenames must be nonempty. They use literal UTF-8 and must exclude double quotes, backslashes, and control characters. Use a 1–70 character boundary containing ASCII letters, digits, hyphens, or underscores. Choose a token absent from the payloads when modeling a real upload. Media types use type/subtype without parameters. The count covers the body only and excludes HTTP headers, transport framing, and compression.</p>
+</details>
+</main>
+<template id="part-template"><section class="part"><div class="part-head"><strong></strong><button type="button">Remove</button></div><div class="fields"></div></section></template>
+<script>
+'use strict';
+const byId = id => document.getElementById(id);
+const encoder = new TextEncoder();
+const bytes = value => BigInt(encoder.encode(value).length);
+const format = value => value.toLocaleString('en-US');
+const parts = byId('parts');
+const fileFields = [
+  ['name', 'Field name'], ['filename', 'Filename'],
+  ['size', 'File size (bytes)'], ['media', 'Media type']
+];
+const textFields = [['name', 'Field name'], ['value', 'Text value']];
+
+function addPart(kind, values, focus = false) {
+  const part = byId('part-template').content.firstElementChild.cloneNode(true);
+  part.dataset.kind = kind;
+  const title = kind === 'file' ? 'File field' : 'Text field';
+  part.querySelector('strong').textContent = title;
+  const remove = part.querySelector('button');
+  remove.setAttribute('aria-label', 'Remove ' + title.toLowerCase());
+  remove.addEventListener('click', () => {
+    const next = part.nextElementSibling || part.previousElementSibling;
+    part.remove();
+    (next ? next.querySelector('button') : byId('add-' + kind)).focus();
+    update();
+  });
+  const fields = part.querySelector('.fields');
+  if (kind === 'file') fields.classList.add('file');
+  for (const [key, labelText] of kind === 'file' ? fileFields : textFields) {
+    const label = document.createElement('label');
+    label.textContent = labelText;
+    const input = document.createElement(key === 'value' ? 'textarea' : 'input');
+    input.name = key;
+    input.value = values[key] ?? '';
+    if (key === 'value') input.rows = 1;
+    if (key === 'size') input.inputMode = 'numeric';
+    label.append(input);
+    fields.append(label);
+  }
+  parts.append(part);
+  if (focus) part.querySelector('input').focus();
+}
+
+function integer(value, label) {
+  if (!/^[0-9]+$/.test(value)) throw new Error(label + ' must be a whole number of bytes (0 or more).');
+  return BigInt(value);
+}
+
+function quoted(value, label) {
+  if (!value || /["\\\u0000-\u001f\u007f-\u009f]/u.test(value)) {
+    throw new Error(label + ' must be nonempty and contain no quotes, backslashes, or control characters.');
+  }
+  return value;
+}
+
+function calculate() {
+  const boundary = byId('boundary').value;
+  if (!/^[A-Za-z0-9_-]{1,70}$/.test(boundary)) {
+    throw new Error('Use 1–70 ASCII letters, digits, hyphens, or underscores for the boundary.');
+  }
+  const rawLimit = byId('limit').value.trim();
+  const limit = rawLimit === '' ? null : integer(rawLimit, 'The body size limit');
+  const delimiter = bytes('--' + boundary);
+  const rows = Array.from(parts.children, (part, index) => {
+    const fields = Object.fromEntries(Array.from(part.querySelectorAll('input, textarea'), input => [input.name, input.value]));
+    const prefix = 'Part ' + (index + 1);
+    const name = quoted(fields.name, prefix + ' field name');
+    let disposition = 'Content-Disposition: form-data; name="' + name + '"';
+    if (part.dataset.kind === 'text') {
+      return [prefix + ' · ' + name, delimiter, 8n, bytes(disposition), bytes(fields.value.replace(/\r\n|\r|\n/g, '\r\n'))];
+    }
+    const filename = quoted(fields.filename, prefix + ' filename');
+    disposition += '; filename="' + filename + '"';
+    const media = fields.media.trim();
+    if (!/^[\w!#$%&'*+.^`|~\-]+\/[\w!#$%&'*+.^`|~\-]+$/.test(media)) {
+      throw new Error(prefix + ' media type must be a type/subtype without parameters.');
+    }
+    return [prefix + ' · ' + name, delimiter, 10n, bytes(disposition) + bytes('Content-Type: ' + media), integer(fields.size.trim(), prefix + ' file size')];
+  });
+  rows.push(['Closing delimiter', delimiter + 2n, 2n, 0n, 0n]);
+  return { rows, limit };
+}
+
+const sum = values => values.reduce((total, value) => total + value, 0n);
+
+function renderRow(label, counts) {
+  const row = document.createElement('tr');
+  const heading = document.createElement('th');
+  heading.scope = 'row';
+  heading.textContent = label;
+  row.append(heading);
+  for (const count of [...counts, sum(counts)]) {
+    const cell = document.createElement('td');
+    cell.textContent = format(count);
+    row.append(cell);
+  }
+  return row;
+}
+
+function update() {
+  let calculation;
+  try {
+    calculation = calculate();
+  } catch (error) {
+    byId('error').textContent = error.message;
+  }
+  byId('error').hidden = Boolean(calculation);
+  byId('result').hidden = !calculation;
+  byId('empty-result').hidden = Boolean(calculation);
+  if (!calculation) return;
+  const {rows, limit} = calculation;
+  const categories = [1, 2, 3, 4].map(index => sum(rows.map(row => row[index])));
+  const total = sum(rows.map(row => sum(row.slice(1))));
+  byId('total').textContent = format(total);
+  byId('breakdown').replaceChildren(...rows.map(([label, ...counts]) => renderRow(label, counts)));
+  byId('sums').replaceChildren(renderRow('Total', categories));
+  byId('check').textContent = (sum(categories) === total ? 'Verified: ' : 'Mismatch: ') + categories.map(format).join(' + ') + ' = ' + format(total) + ' bytes.';
+  const meter = byId('meter');
+  meter.hidden = limit === null;
+  if (limit === null) {
+    byId('remaining').textContent = 'Enter a body size limit to see remaining bytes.';
+    return;
+  }
+  const difference = limit - total;
+  meter.classList.toggle('over', difference < 0n);
+  const percentage = total >= limit ? 100n : total * 100n / limit;
+  meter.firstElementChild.style.width = (limit === 0n && total === 0n ? 0n : percentage) + '%';
+  byId('remaining').textContent = difference < 0n ? format(-difference) + ' bytes over the limit' : format(difference) + ' bytes remaining';
+}
+
+function loadExample(utf8) {
+  byId('boundary').value = 'demo-123';
+  byId('limit').value = utf8 ? '100' : '256';
+  parts.replaceChildren();
+  if (utf8) {
+    addPart('text', {name: 'note', value: 'café\n雪'});
+  } else {
+    addPart('text', {name: 'note', value: 'Hi'});
+    addPart('file', {name: 'file', filename: 'demo.txt', size: '3', media: 'text/plain'});
+  }
+  update();
+}
+
+document.querySelector('.layout').addEventListener('input', update);
+byId('ascii').addEventListener('click', () => loadExample(false));
+byId('utf8').addEventListener('click', () => loadExample(true));
+byId('add-text').addEventListener('click', () => {
+  addPart('text', {name: 'field'}, true);
+  update();
+});
+byId('add-file').addEventListener('click', () => {
+  addPart('file', {name: 'file', filename: 'example.bin', size: '0', media: 'application/octet-stream'}, true);
+  update();
+});
+loadExample(false);
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/java-structured-concurrency-timeline/"><span class="ghub-tag">Tools</span><span>Java 结构化并发超时与取消模拟器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/task-assignment-cost-calculator/"><span class="ghub-tag">Tools</span><span>任务分配最低成本计算器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/meeting-action-item-checker/"><span class="ghub-tag">Tools</span><span>会议纪要待办与截止日期检查器</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>

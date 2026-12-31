@@ -1,0 +1,307 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SQL LIKE Wildcard Tester | Test %, _, ESCAPE and NOT LIKE</title>
+<meta name="description" content="Test SQL LIKE wildcard patterns against sample text line by line. Check LIKE and NOT LIKE with %, _, a custom ESCAPE character, and optional ASCII case-insensitive matching.">
+<style>
+:root{color-scheme:light;--paper:#f7f6f0;--ink:#19243a;--muted:#505d71;--blue:#284ccc;--line:#d8dde7;--soft:#eef1ff;--white:#fff;--green:#165b43;--red:#902b3c}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.55 system-ui,sans-serif}
+main, .bar-inner, footer{width:min(1120px,calc(100% - 48px));margin-inline:auto}
+.bar{border-bottom:1px solid #dedfd9}
+.bar-inner{display:flex;justify-content:space-between;align-items:center;gap:16px;min-height:64px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:750}
+.mark{display:grid;place-items:center;width:30px;height:30px;background:var(--blue);color:white;border-radius:8px;font:700 19px ui-monospace,monospace}
+.bar a{color:var(--blue);font-size:.875rem;text-underline-offset:4px}
+.hero{padding:48px 0 30px}
+h1,h2,h3,p{margin:0}
+h1{font-size:clamp(2.5rem,6vw,4.65rem);font-weight:800;line-height:1.03;letter-spacing:-.065em}
+.hero p{margin-top:16px;color:var(--muted);font-size:1.06rem;max-width:58ch}
+.examples{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:17px}
+.examples strong{font-size:.84rem;margin-right:4px}
+button{background:var(--white);border:1px solid var(--line);border-radius:7px;padding:7px 11px;color:var(--ink);font:inherit;font-size:.82rem;cursor:pointer}
+button:hover,button[aria-pressed="true"]{background:var(--soft);border-color:#9faef0;color:#213ea6}
+:focus-visible{outline:3px solid var(--blue);outline-offset:3px}
+.workspace{display:grid;grid-template-columns:1fr 1.1fr;align-items:start;border:1px solid var(--line);border-radius:16px;background:var(--white);box-shadow:0 8px 24px #19243a0a;overflow:hidden}
+.editor,.results{padding:24px;min-width:0}
+.results{border-left:1px solid var(--line);background:#fcfcff;align-self:stretch}
+h2{font-size:1.3rem;letter-spacing:-.025em}
+.fields{display:grid;grid-template-columns:minmax(0,1fr) minmax(110px,.45fr);gap:12px;margin-top:16px}
+.field{display:block;font-size:.88rem;font-weight:700}
+.optional{font-size:.73rem;font-weight:400;color:var(--muted)}
+input[type=text],textarea{display:block;width:100%;margin-top:5px;border:1px solid #b9c3d3;border-radius:8px;padding:10px 11px;color:var(--ink);background:white;font:1rem/1.5 ui-monospace,monospace}
+textarea{min-height:157px;resize:vertical}
+.check{display:flex;align-items:center;gap:8px;margin:15px 0;font-size:.88rem}
+.check input{width:16px;height:16px;margin:0;accent-color:var(--blue)}
+.hint{color:var(--muted);font-size:.82rem;margin-top:6px}
+.error{color:var(--red);font-size:.88rem;margin-top:8px}
+.results-head{display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:4px 12px}
+#summary{font-size:.81rem;color:var(--muted)}
+.table-wrap{max-height:363px;overflow:auto;margin-top:14px}
+table{width:100%;border-collapse:collapse;table-layout:fixed}
+th,td{text-align:left;padding:9px 5px;border-bottom:1px solid var(--line)}
+th{background:#fcfcff;position:sticky;top:0;font-size:.72rem;color:var(--muted);letter-spacing:.035em}
+th:nth-last-child(-n+2),td:nth-last-child(-n+2){width:75px;text-align:center}
+th:first-child,td:first-child{width:32px;text-align:center;color:var(--muted)}
+td{font-size:.85rem}
+.sample{white-space:pre-wrap;overflow-wrap:anywhere;font-family:ui-monospace,monospace}
+.empty{color:var(--muted);font-family:system-ui,sans-serif;font-style:italic}
+.pill{display:inline-block;border-radius:5px;padding:1px 7px;font-weight:650;font-size:.74rem}
+.yes{background:#e3f3ea;color:var(--green)}
+.no{background:#f0f1f5;color:#4f596e}
+.rules{padding:24px 0 30px}
+.rule-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:12px 0}
+.rule{border:1px solid #dce0ee;border-radius:10px;background:#f0f2fb;padding:12px 14px}
+.rule h3{font:700 .95rem ui-monospace,monospace;color:#233fa6}
+.rule p,.notes{font-size:.87rem;color:var(--muted);margin-top:5px}
+footer{border-top:1px solid #dedfd9;padding:14px 0 20px;font-size:.8rem;color:var(--muted)}
+[hidden]{display:none!important}
+@media(max-width:740px){main,.bar-inner,footer{width:calc(100% - 32px)}.hero{padding:34px 0 24px}.workspace{grid-template-columns:1fr}.results{border-left:0;border-top:1px solid var(--line)}.editor,.results{padding:17px}.rule-grid{grid-template-columns:1fr;gap:7px}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/sql-like-tester/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="SQL LIKE Wildcard Tester | Test %, _, ESCAPE and NOT LIKE">
+<meta property="og:description" content="Test SQL LIKE wildcard patterns against sample text line by line. Check LIKE and NOT LIKE with %, _, a custom ESCAPE character, and optional ASCII case-insen…">
+<meta property="og:url" content="https://yyh12366.github.io/tools/sql-like-tester/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="SQL LIKE Wildcard Tester | Test %, _, ESCAPE and NOT LIKE">
+<meta name="twitter:description" content="Test SQL LIKE wildcard patterns against sample text line by line. Check LIKE and NOT LIKE with %, _, a custom ESCAPE character, and optional ASCII case-insen…">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<header class="bar">
+<div class="bar-inner"><div class="brand"><span class="mark" aria-hidden="true">%</span> SQL Pattern Lab</div><a href="#rules">Matching rules</a></div>
+</header>
+<main>
+<section class="hero">
+<h1>SQL LIKE Wildcard Tester</h1>
+<p>Enter a pattern and one sample per line. See which values satisfy <strong>LIKE</strong> and <strong>NOT LIKE</strong> as you type.</p>
+</section>
+<nav class="examples" aria-label="Example patterns">
+<strong>Try an example</strong>
+<button type="button" data-example="zero" aria-pressed="true">Zero characters</button>
+<button type="button" data-example="single" aria-pressed="false">One character</button>
+<button type="button" data-example="literal" aria-pressed="false">Literal % and _</button>
+<button type="button" data-example="invalid" aria-pressed="false">Trailing escape</button>
+</nav>
+<div class="workspace">
+<section class="editor" aria-labelledby="editor-heading">
+<h2 id="editor-heading">Pattern &amp; samples</h2>
+<div class="fields">
+<label class="field">LIKE pattern<input type="text" id="pattern" value="ship%" spellcheck="false" autocomplete="off" aria-describedby="error"></label>
+<label class="field">ESCAPE <span class="optional">optional</span><input type="text" id="escape" placeholder="None" spellcheck="false" autocomplete="off" aria-describedby="escape-hint error"></label>
+</div>
+<p class="hint" id="escape-hint">Leave ESCAPE blank to disable escaping.</p>
+<p class="error" id="error" role="alert" hidden></p>
+<label class="check"><input id="ignore-case" type="checkbox"> Ignore ASCII case (A–Z only)</label>
+<label class="field">Sample text<textarea id="samples" rows="6" spellcheck="false" aria-describedby="samples-hint">ship
+shipping
+shipyard
+Ship
+airship
+shop</textarea></label>
+<p class="hint" id="samples-hint">Blank lines count as empty strings. Spaces are preserved.</p>
+</section>
+<section class="results" aria-labelledby="results-heading">
+<div class="results-head"><h2 id="results-heading">Live results</h2><p id="summary" role="status"></p></div>
+<div class="table-wrap" tabindex="0" role="region" aria-label="Line-by-line results">
+<table id="table" aria-label="SQL LIKE comparison results">
+<thead><tr><th scope="col">#</th><th scope="col">Sample text</th><th scope="col">LIKE</th><th scope="col">NOT LIKE</th></tr></thead>
+<tbody id="rows"></tbody>
+</table>
+</div>
+</section>
+</div>
+<section class="rules" id="rules" aria-labelledby="rules-heading">
+<h2 id="rules-heading">How matching works</h2>
+<div class="rule-grid">
+<div class="rule"><h3>%</h3><p>Matches zero or more characters.</p></div>
+<div class="rule"><h3>_</h3><p>Matches exactly one Unicode code point.</p></div>
+<div class="rule"><h3>ESCAPE</h3><p>One code point makes the next pattern character literal. A trailing escape is invalid.</p></div>
+</div>
+<p class="notes">Each pattern matches the entire line. Matching is case-sensitive by default, with no Unicode normalization. ASCII ignore-case folds only A–Z to a–z. Database collations and dialects can differ in case, accents, character boundaries, and escape rules. Enter the pattern directly, without SQL quotes.</p>
+</section>
+</main>
+<footer>Runs offline in your browser. Your text stays on this device.</footer>
+<noscript><p>Enable JavaScript to run the pattern tester.</p></noscript>
+<script>
+'use strict';
+
+const pattern = document.querySelector('#pattern');
+const escapeInput = document.querySelector('#escape');
+const samples = document.querySelector('#samples');
+const ignoreCase = document.querySelector('#ignore-case');
+const error = document.querySelector('#error');
+const summary = document.querySelector('#summary');
+const rows = document.querySelector('#rows');
+const table = document.querySelector('#table');
+const examples = {
+  zero: ['ship%', '', 'ship\nshipping\nshipyard\nShip\nairship\nshop'],
+  single: ['a_b', '', 'ab\nacb\na猫b\na😀b\na12b'],
+  literal: ['rate!%!_!!', '!', 'rate%_!\nrateXY!\nrate%_'],
+  invalid: ['rate!', '!', 'rate\nrate!']
+};
+
+function foldAscii(value) {
+  return value.replace(/[A-Z]/g, letter => letter.toLowerCase());
+}
+
+function compile(value, escape, fold) {
+  const characters = Array.from(value);
+  const tokens = [];
+  for (let i = 0; i < characters.length; i++) {
+    const character = characters[i];
+    if (character === escape) {
+      if (++i === characters.length) throw new Error('The pattern ends with an escape character. Add a character after it.');
+      tokens.push({literal: fold(characters[i])});
+    } else if (character === '%' || character === '_') {
+      if (character !== '%' || tokens.at(-1) !== '%') tokens.push(character);
+    } else {
+      tokens.push({literal: fold(character)});
+    }
+  }
+  return tokens;
+}
+
+function matches(tokens, sample) {
+  const characters = Array.from(sample);
+  let tokenIndex = 0;
+  let characterIndex = 0;
+  let wildcardIndex = -1;
+  let wildcardEnd = 0;
+
+  while (characterIndex < characters.length) {
+    const token = tokens[tokenIndex];
+    if (token === '%') {
+      wildcardIndex = tokenIndex++;
+      wildcardEnd = characterIndex;
+    } else if (token === '_' || token?.literal === characters[characterIndex]) {
+      tokenIndex++;
+      characterIndex++;
+    } else if (wildcardIndex >= 0) {
+      // Retry the suffix with the latest % consuming one more code point.
+      tokenIndex = wildcardIndex + 1;
+      characterIndex = ++wildcardEnd;
+    } else {
+      return false;
+    }
+  }
+  while (tokens[tokenIndex] === '%') tokenIndex++;
+  return tokenIndex === tokens.length;
+}
+
+function badge(cell, truth) {
+  const label = document.createElement('span');
+  label.className = truth ? 'pill yes' : 'pill no';
+  label.textContent = truth ? 'True' : 'False';
+  cell.append(label);
+}
+
+function update() {
+  const fold = ignoreCase.checked ? foldAscii : value => value;
+  const escape = Array.from(escapeInput.value);
+  let tokens;
+  let invalidInput;
+  let message = '';
+  if (escape.length > 1) {
+    invalidInput = escapeInput;
+    message = 'Enter exactly one Unicode code point for ESCAPE, or leave it blank.';
+  } else {
+    try {
+      tokens = compile(pattern.value, escape[0], fold);
+    } catch (problem) {
+      invalidInput = pattern;
+      message = problem.message;
+    }
+  }
+  for (const input of [pattern, escapeInput]) {
+    input.setAttribute('aria-invalid', String(input === invalidInput));
+  }
+  error.hidden = !message;
+  error.textContent = message;
+  table.parentElement.hidden = Boolean(message);
+  rows.replaceChildren();
+  if (message) {
+    summary.textContent = 'Results unavailable';
+    return;
+  }
+
+  const lines = samples.value.split(/\r\n|\n|\r/);
+  const fragment = document.createDocumentFragment();
+  let count = 0;
+  lines.forEach((line, index) => {
+    const match = matches(tokens, fold(line));
+    if (match) count++;
+    const row = document.createElement('tr');
+    row.insertCell().textContent = index + 1;
+    const sampleCell = row.insertCell();
+    sampleCell.className = line === '' ? 'empty' : 'sample';
+    sampleCell.textContent = line === '' ? '(empty)' : line;
+    badge(row.insertCell(), match);
+    badge(row.insertCell(), !match);
+    fragment.append(row);
+  });
+  rows.append(fragment);
+  summary.textContent = count + ' LIKE · ' + (lines.length - count) + ' NOT LIKE';
+}
+
+const buttons = document.querySelectorAll('[data-example]');
+for (const button of buttons) {
+  button.addEventListener('click', () => {
+    [pattern.value, escapeInput.value, samples.value] = examples[button.dataset.example];
+    ignoreCase.checked = false;
+    for (const item of buttons) item.setAttribute('aria-pressed', String(item === button));
+    update();
+  });
+}
+for (const control of [pattern, escapeInput, samples, ignoreCase]) {
+  control.addEventListener('input', () => {
+    for (const button of buttons) button.setAttribute('aria-pressed', 'false');
+    update();
+  });
+}
+update();
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/docker-port-mapping/"><span class="ghub-tag">Tools</span><span>Docker 端口映射生成器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/ai-image-batch-planner/"><span class="ghub-tag">Tools</span><span>AI 批量生图工期与预算计算器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/ev-charging-time-calculator/"><span class="ghub-tag">Tools</span><span>电动车充电时间计算器</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>
