@@ -1,0 +1,229 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="离线可视化 PostgreSQL EXPLAIN JSON 执行计划，展开扫描、连接与排序节点，比较估算行数、实际行数和执行次数，定位估算偏差。">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>PostgreSQL EXPLAIN 执行计划可视化</title>
+<style>
+:root{color-scheme:light;--ink:#182a26;--muted:#526660;--line:#dce6df;--green:#164e3e;--paper:#f5f7f2;--mono:ui-monospace,SFMono-Regular,Consolas,monospace}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.6 system-ui,sans-serif}button,textarea{font:inherit}button{cursor:pointer}button:focus-visible,textarea:focus-visible{outline:3px solid #39836b;outline-offset:3px}
+.shell{width:min(1320px,calc(100% - 72px));margin:auto}.top{border-bottom:1px solid var(--line)}.top .shell{height:65px;display:flex;align-items:center;justify-content:space-between;gap:12px}.brand{display:flex;align-items:center;gap:11px;font-weight:750}.mark{width:32px;height:32px;border-radius:9px;background:var(--green);color:#fff;display:grid;place-items:center;font:700 18px var(--mono)}.local{color:var(--muted);font-size:12px}.local::before{content:'';display:inline-block;width:7px;height:7px;border-radius:50%;background:#39836b;margin-right:8px}
+.hero{margin:33px 0 24px;padding:34px 36px 39px;border-radius:22px;color:#fff;background:radial-gradient(ellipse at 100% 0%,#296652,transparent 66%),#153d32;position:relative;overflow:hidden}.hero::after{content:'';position:absolute;right:-40px;top:-86px;width:350px;height:350px;border-radius:50%;border:1px solid #ffffff29;box-shadow:0 0 0 24px #ffffff0b,0 0 0 50px #ffffff09,0 0 0 79px #ffffff07;pointer-events:none}.hero>*{position:relative;z-index:1}.eyebrow{font:700 13px var(--mono);letter-spacing:.11em;color:#b8e6d1;margin:0 0 12px}h1{font-size:clamp(28px,4vw,48px);line-height:1.15;letter-spacing:-.035em;margin:0 0 12px}.hero p:last-child{color:#d0e6dc;margin:0}
+.workspace{display:grid;grid-template-columns:minmax(260px, .86fr) minmax(0,2fr);gap:20px;align-items:start}.card{min-width:0;background:#fff;border:1px solid var(--line);border-radius:17px;box-shadow:0 4px 12px #14382e06}.input{padding:20px}.head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}.output .head{padding:19px 20px 15px}h2{font-size:18px;margin:0}.hint,.foot{font-size:13px;color:var(--muted)}.hint{margin:8px 0 14px}.actions{display:flex;flex-wrap:wrap;gap:8px}button{padding:6px 11px;border:1px solid var(--line);background:white;border-radius:8px;color:var(--green);font-weight:650;font-size:13px}button:hover{background:#edf5ef}.primary{background:var(--green);border-color:var(--green);color:white}.primary:hover{background:#24634f}
+textarea{display:block;width:100%;min-height:275px;resize:vertical;margin:12px 0;padding:13px;border-radius:10px;border:1px solid var(--line);background:#f7faf7;color:#29443a;font:13px/1.55 var(--mono);tab-size:2}.notice{font-size:13px;margin:12px 0 0;color:#8f3523}.notice:empty{display:none}.stats{display:grid;grid-template-columns:1fr 1fr 1.35fr;gap:1px;background:var(--line);border-block:1px solid var(--line)}.metric{background:#f7faf7;padding:12px 17px;min-width:0}.metric span{display:block;color:var(--muted);font-size:12px}.metric strong{font-size:17px;overflow-wrap:anywhere}.metric:last-child strong{color:#87451b}.scroll{overflow-x:auto}table{width:100%;border-collapse:collapse;table-layout:fixed}th,td{padding:11px 10px;border-bottom:1px solid #edf1ed;text-align:right}th{font-size:12px;color:var(--muted);background:#fff}th:first-child,td:first-child{text-align:left;width:43%;padding-left:16px}th:last-child,td:last-child{padding-right:16px}td:not(:first-child){font:12px var(--mono);overflow-wrap:anywhere}tr.worst{background:#fff4dc}tr.worst td:last-child{font-weight:800;color:#87451b}.node{display:flex;align-items:center;gap:6px;min-width:0}.toggle,.spacer{width:25px;flex:0 0 25px}.toggle{padding:1px 0;font-size:14px}.node-name{font-weight:680;font-size:13px;overflow-wrap:anywhere}.scan{color:#17624c}.join{color:#3d4a93}.sort{color:#8a4b1d}.foot{padding:12px 17px;margin:0}.page-foot{padding:18px 0 25px;color:var(--muted);font-size:12px}.badge{background:#f5e2b6;color:#6c410f;border-radius:4px;padding:1px 4px;font-size:10px;white-space:nowrap}
+@media(max-width:850px){.shell{width:calc(100% - 32px)}.workspace{grid-template-columns:1fr}.hero{margin-top:20px;padding:25px}.output{order:2}textarea{min-height:190px}}
+@media(max-width:480px){.shell{width:calc(100% - 24px)}.hero{padding:21px}.local{font-size:11px}.metric{padding:9px}.metric strong{font-size:14px}th,td{padding:8px 4px}th:first-child,td:first-child{padding-left:7px}th:last-child,td:last-child{padding-right:7px}.node{gap:3px}.toggle,.spacer{width:20px;flex-basis:20px}.node-name{font-size:12px}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/postgres-explain-visualizer/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="PostgreSQL EXPLAIN 执行计划可视化">
+<meta property="og:description" content="离线可视化 PostgreSQL EXPLAIN JSON 执行计划，展开扫描、连接与排序节点，比较估算行数、实际行数和执行次数，定位估算偏差。">
+<meta property="og:url" content="https://yyh12366.github.io/tools/postgres-explain-visualizer/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="PostgreSQL EXPLAIN 执行计划可视化">
+<meta name="twitter:description" content="离线可视化 PostgreSQL EXPLAIN JSON 执行计划，展开扫描、连接与排序节点，比较估算行数、实际行数和执行次数，定位估算偏差。">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<header class="top"><div class="shell"><div class="brand"><span class="mark" aria-hidden="true">↳</span>计划查看器</div><span class="local">本机离线解析</span></div></header>
+<main class="shell">
+<section class="hero"><p class="eyebrow">POSTGRESQL / EXPLAIN JSON</p><h1>执行计划可视化</h1><p>展开执行树，对比估算与实际行数，找到偏差最大的节点。</p></section>
+<div class="workspace">
+<section class="card input" aria-labelledby="input-title">
+<div class="head"><h2 id="input-title">计划 JSON</h2><button id="clear" type="button">清空</button></div>
+<p class="hint" id="input-help">请粘贴已脱敏的 EXPLAIN JSON。仅提取节点类型和行数、循环次数。</p>
+<div class="actions"><button id="sample" type="button">分析样例</button><button id="estimate" type="button">估算样例</button></div>
+<textarea id="source" aria-labelledby="input-title" aria-describedby="input-help" autocomplete="off" spellcheck="false" autocapitalize="off" placeholder="粘贴已脱敏的计划 JSON"></textarea>
+<button class="primary" id="parse" type="button">解析执行计划</button>
+<p class="notice" id="error" role="alert"></p>
+</section>
+<section class="card output" aria-labelledby="output-title">
+<div class="head"><h2 id="output-title">执行计划树</h2><div class="actions"><button id="expand" type="button">全部展开</button><button id="collapse" type="button">全部折叠</button></div></div>
+<div class="stats" aria-live="polite"><div class="metric"><span>节点数量</span><strong id="count">—</strong></div><div class="metric"><span>统计状态</span><strong id="mode">—</strong></div><div class="metric"><span>最大估算偏差</span><strong id="max">—</strong></div></div>
+<div class="scroll"><table aria-labelledby="output-title"><thead><tr><th scope="col">节点类型</th><th scope="col">估算行数</th><th scope="col">实际行数</th><th scope="col">执行次数</th><th scope="col">偏差</th></tr></thead><tbody id="rows"></tbody></table></div>
+<p class="foot">行数按每次执行比较，偏差为较大值 ÷ 较小值。单侧为 0 记作 ∞，双侧为 0 记作 1×。— 表示数据缺失或节点未执行时无法比较偏差。</p>
+</section>
+</div>
+<footer class="page-foot">输入仅用于当前页面解析，不存储、不上传。</footer>
+</main>
+<script>
+'use strict';
+const el = id => document.getElementById(id);
+const known = new Set(('Result,ProjectSet,ModifyTable,Insert,Update,Delete,Merge,Append,Merge Append,Recursive Union,BitmapAnd,BitmapOr,Nested Loop,Merge Join,Hash Join,Seq Scan,Sample Scan,Gather,Gather Merge,Index Scan,Index Only Scan,Bitmap Index Scan,Bitmap Heap Scan,Tid Scan,Tid Range Scan,Subquery Scan,Function Scan,Table Function Scan,Values Scan,CTE Scan,Named Tuplestore Scan,WorkTable Scan,Foreign Scan,Custom Scan,Materialize,Memoize,Sort,Incremental Sort,Group,Aggregate,WindowAgg,Unique,SetOp,LockRows,Limit,Hash,Async Append').split(','));
+const sample = {"Node Type":"Sort","Plan Rows":900,"Actual Rows":846,"Actual Loops":1,"Plans":[{"Node Type":"Hash Join","Plan Rows":900,"Actual Rows":846,"Actual Loops":1,"Plans":[{"Node Type":"Seq Scan","Plan Rows":1200,"Actual Rows":1120,"Actual Loops":1},{"Node Type":"Hash","Plan Rows":35,"Actual Rows":420,"Actual Loops":1,"Plans":[{"Node Type":"Index Scan","Plan Rows":38,"Actual Rows":420,"Actual Loops":1}]}]}]};
+const fields = ['Plan Rows','Actual Rows','Actual Loops'];
+let plan = [];
+let folded = new Set();
+let worst = 1;
+const number = new Intl.NumberFormat('zh-CN', {notation:'standard', maximumSignificantDigits:15});
+const display = value => value === null ? '—' : number.format(value);
+function decode(source) {
+  const json = JSON.parse(source);
+  const statements = Array.isArray(json) ? json : [json];
+  if (!statements.length) throw new Error();
+  const stack = [...statements].reverse().map(statement => [statement?.Plan ?? statement, 0]);
+  const result = [];
+  while (stack.length) {
+    const [node, depth] = stack.pop();
+    if (typeof node?.['Node Type'] !== 'string' || result.length >= 10000 || depth > 200) throw new Error();
+    const [estimated, actual, loops] = fields.map(key => Number.isFinite(node[key]) && node[key] >= 0 ? node[key] : null);
+    const children = node.Plans ?? [];
+    if (!Array.isArray(children)) throw new Error();
+    const ratio = estimated === null || actual === null || loops === 0 ? null :
+      estimated === actual ? 1 : Math.max(estimated, actual) / Math.min(estimated, actual);
+    result.push({name:known.has(node['Node Type']) ? node['Node Type'] : '未知节点', depth, estimated, actual, loops, ratio, branch:children.length > 0});
+    for (let i = children.length - 1; i >= 0; i--) stack.push([children[i], depth + 1]);
+  }
+  return result;
+}
+function render() {
+  const rows = document.createDocumentFragment();
+  let hiddenBelow = Infinity;
+  plan.forEach((node, index) => {
+    if (node.depth > hiddenBelow) return;
+    hiddenBelow = folded.has(index) ? node.depth : Infinity;
+    const row = rows.appendChild(document.createElement('tr'));
+    const highlight = node.ratio > 1 && node.ratio === worst;
+    row.classList.toggle('worst', highlight);
+    const cell = row.insertCell();
+    const label = cell.appendChild(document.createElement('div'));
+    label.className = 'node';
+    label.style.marginInlineStart = Math.min(node.depth, 7) * 6 + 'px';
+    const control = label.appendChild(document.createElement(node.branch ? 'button' : 'span'));
+    if (node.branch) {
+      control.type = 'button';
+      control.className = 'toggle';
+      control.id = 'node-' + index;
+      control.textContent = folded.has(index) ? '▸' : '▾';
+      control.setAttribute('aria-expanded', String(!folded.has(index)));
+      control.setAttribute('aria-label', node.name + ' 子节点');
+      control.onclick = () => {
+        if (folded.has(index)) folded.delete(index);
+        else folded.add(index);
+        render();
+        el(control.id).focus();
+      };
+    } else control.className = 'spacer';
+    const name = label.appendChild(document.createElement('span'));
+    name.className = 'node-name';
+    if (node.name.endsWith('Scan')) name.classList.add('scan');
+    if (node.name.endsWith('Join') || node.name === 'Nested Loop') name.classList.add('join');
+    if (node.name.endsWith('Sort')) name.classList.add('sort');
+    name.textContent = node.name;
+    if (highlight) {
+      const badge = name.appendChild(document.createElement('span'));
+      badge.className = 'badge';
+      badge.textContent = '最大偏差';
+    }
+    for (const value of [node.estimated, node.actual, node.loops]) row.insertCell().textContent = display(value);
+    row.insertCell().textContent = formatRatio(node.ratio);
+  });
+  if (!plan.length) {
+    const empty = rows.appendChild(document.createElement('tr')).insertCell();
+    empty.colSpan = 5;
+    empty.textContent = '请选择样例或解析已脱敏的 JSON。';
+  }
+  el('rows').replaceChildren(rows);
+}
+function formatRatio(ratio) {
+  if (ratio === null) return '—';
+  if (ratio === Infinity) return '∞';
+  return (ratio >= 10000 ? ratio.toExponential(2) : Number(ratio.toPrecision(4)).toString()) + '×';
+}
+function show(next) {
+  plan = next;
+  folded.clear();
+  worst = 1;
+  let comparable = false;
+  let analyzed = 0;
+  for (const node of plan) {
+    if (node.actual !== null || node.loops !== null) analyzed++;
+    if (node.ratio !== null) {
+      comparable = true;
+      worst = Math.max(worst, node.ratio);
+    }
+  }
+  el('count').textContent = display(plan.length || null);
+  el('mode').textContent = !plan.length ? '—' : !analyzed ? '仅有估算值' : analyzed < plan.length ? '部分含实际数据' : '含实际数据';
+  el('max').textContent = formatRatio(comparable ? worst : null);
+  for (const id of ['expand','collapse']) el(id).disabled = !plan.some(node => node.branch);
+  render();
+}
+function parse() {
+  const source = el('source').value;
+  el('source').value = '';
+  el('error').textContent = '';
+  try {
+    if (source.length > 2000000) throw new Error();
+    show(decode(source));
+  } catch {
+    show([]);
+    el('error').textContent = '无法解析。请粘贴有效的 EXPLAIN JSON，最多 200 万字符、1 万节点和 201 层。';
+  }
+}
+function loadSample(analyze) {
+  const json = JSON.stringify([{Plan:sample}], (key, value) => !analyze && fields.slice(1).includes(key) ? undefined : value, 2);
+  el('error').textContent = '';
+  show(decode(json));
+  el('source').value = json;
+}
+el('sample').onclick = () => loadSample(true);
+el('estimate').onclick = () => loadSample(false);
+el('parse').onclick = parse;
+el('clear').onclick = () => {
+  el('source').value = '';
+  el('error').textContent = '';
+  show([]);
+  el('source').focus();
+};
+el('expand').onclick = () => { folded.clear(); render(); };
+el('collapse').onclick = () => {
+  folded = new Set(plan.flatMap((node, index) => node.branch ? [index] : []));
+  render();
+};
+window.addEventListener('pagehide', () => { el('source').value = ''; show([]); });
+loadSample(true);
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/ai-5b75e4/"><span class="ghub-tag">Tools</span><span>实用工具：围绕「最前线丨AI烹饪品牌虎一科技收购纽交所上市公司旗」的交互工作台</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/ai-dev-specs-b8f4c5/"><span class="ghub-tag">Tools</span><span>实用工具：围绕「AI Dev: Specs Don&#x27;t Work」的交互工作台</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/robots-rule-simulator/"><span class="ghub-tag">Tools</span><span>robots.txt 抓取规则模拟器</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>
