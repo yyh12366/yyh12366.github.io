@@ -1,0 +1,385 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>JSON Size Analyzer &amp; Minify Size Calculator | UTF-8 Byte Breakdown</title>
+<meta name="description" content="Analyze JSON size in UTF-8 bytes, compare original and minified sizes, and rank top-level keys or array items by byte usage. Free, offline, and private.">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<link rel="icon" href="data:,">
+<style>
+:root{color-scheme:light;--ink:#182823;--muted:#50625a;--line:#d9e3db;--green:#176344;--paper:#f3f6ef;font:16px/1.5 system-ui,sans-serif}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink)}header,main,footer{width:min(1130px,calc(100% - 40px));margin:auto}
+header{display:flex;align-items:center;justify-content:space-between;padding:24px 0;border-bottom:1px solid var(--line);gap:12px;font-size:.86rem;font-weight:700}.mark{display:inline-grid;place-items:center;width:35px;height:35px;margin-right:9px;border-radius:9px;background:#17382b;color:#d9f491;font:700 15px ui-monospace,monospace}.local{color:var(--green);white-space:nowrap}.local::before{content:"";display:inline-block;width:7px;height:7px;background:#298653;border-radius:50%;margin-right:7px}
+.hero{padding:clamp(30px,5vw,65px) 0 26px}h1{font-size:clamp(2.4rem,7vw,5.3rem);letter-spacing:-.073em;line-height:1;margin:0 0 15px}.hero p{color:var(--muted);font-size:1.07rem;margin:0;max-width:670px}
+.metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:18px}.stat,.panel{background:#fff;border:1px solid var(--line);border-radius:17px}.stat{padding:16px 20px}.stat:last-child{background:#e4efcf;border-color:#cedeb2}.stat span{display:block;font-size:.82rem;color:var(--muted);font-weight:650}.stat strong{display:block;font-size:clamp(1.35rem,4vw,2.15rem);letter-spacing:-.045em;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.workspace{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;align-items:start}.panel{padding:18px}.heading,.actions,.row,.overhead{display:flex;align-items:center;justify-content:space-between;gap:9px}.heading,.actions{flex-wrap:wrap}h2{font-size:1.1rem;margin:0}.quiet{color:var(--muted);font-size:.82rem;margin:4px 0 12px}button{font:inherit;font-size:.83rem;font-weight:700;cursor:pointer;background:#fff;border:1px solid #c8d7cc;border-radius:8px;padding:7px 10px;color:var(--green)}button:hover{background:#edf5e9}button:disabled{opacity:.5;cursor:default}button.primary{background:#176344;color:white;border-color:#176344}button.primary:hover{background:#104c34}
+textarea{display:block;width:100%;resize:vertical;border:1px solid var(--line);border-radius:10px;background:#f7f9f5;color:#182823;padding:12px;font:14px/1.55 ui-monospace,SFMono-Regular,Consolas,monospace;tab-size:2}#source{min-height:215px}#compact{min-height:86px}.output{margin-top:17px}.output .heading{margin-bottom:8px}button:focus-visible,textarea:focus-visible{outline:2px solid #24734d;outline-offset:2px}.error{color:#a12330;margin:8px 0 0;font-size:.85rem}.error:empty{display:none}.overhead{background:#eff4e9;border-radius:9px;padding:9px 11px;font-size:.85rem}.overhead strong,.row b{white-space:nowrap;font-variant-numeric:tabular-nums}.entries{list-style:none;margin:8px 0 0;padding:0}.entries li{padding:9px 0;border-bottom:1px solid #edf1ed}.row code{overflow-wrap:anywhere}.track{height:4px;border-radius:3px;background:#edf2eb;margin-top:5px;overflow:hidden}.track span{display:block;height:100%;background:#5a956e}.total{margin:12px 0 0;font-size:.83rem;color:var(--muted)}footer{padding:18px 0 24px;color:var(--muted);font-size:.82rem}
+@media(max-width:720px){.workspace{grid-template-columns:1fr}.stat{padding:11px}.metrics{gap:7px}.panel{padding:13px}}@media(max-width:390px){header,main,footer{width:calc(100% - 24px)}.stat span{font-size:.74rem}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/json-size-breakdown/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="JSON Size Analyzer &amp; Minify Size Calculator | UTF-8 Byte Breakdown">
+<meta property="og:description" content="Analyze JSON size in UTF-8 bytes, compare original and minified sizes, and rank top-level keys or array items by byte usage. Free, offline, and private.">
+<meta property="og:url" content="https://yyh12366.github.io/tools/json-size-breakdown/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="JSON Size Analyzer &amp; Minify Size Calculator | UTF-8 Byte Breakdown">
+<meta name="twitter:description" content="Analyze JSON size in UTF-8 bytes, compare original and minified sizes, and rank top-level keys or array items by byte usage. Free, offline, and private.">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<header><div><span class="mark" aria-hidden="true">{ }</span> Data Utility</div><span class="local">Runs offline</span></header>
+<main>
+<section class="hero">
+<h1>JSON Size Analyzer</h1>
+<p>Compare original and minified UTF-8 sizes, then see which top-level entries take up the most space.</p>
+</section>
+<section class="metrics" aria-label="Size summary">
+<div class="stat"><span>Original bytes</span><strong id="originalSize">—</strong></div>
+<div class="stat"><span>Minified bytes</span><strong id="minifiedSize">—</strong></div>
+<div class="stat"><span>Size saved</span><strong id="savings">—</strong></div>
+</section>
+<div class="workspace">
+<section class="panel">
+<div class="heading"><h2><label for="source">JSON input</label></h2><div class="actions"><button id="sample" type="button">Load example</button><button id="clear" type="button">Clear</button></div></div>
+<p class="quiet" id="inputHint">Paste or edit JSON for a live analysis.</p>
+<textarea id="source" rows="9" spellcheck="false" autocapitalize="off" autocomplete="off" aria-describedby="inputHint error" placeholder='{"status": "ready"}'></textarea>
+<p id="error" class="error" role="status"></p>
+<div class="output">
+<div class="heading"><h2><label for="compact">Minified JSON</label></h2><button type="button" class="primary" id="copy" disabled>Copy JSON</button></div>
+<textarea id="compact" rows="3" readonly spellcheck="false" placeholder="Minified output appears here"></textarea>
+</div>
+</section>
+<section class="panel" aria-labelledby="breakdownTitle">
+<div class="heading"><h2 id="breakdownTitle">Byte breakdown</h2></div>
+<p class="quiet">Top-level entries ranked by minified UTF-8 bytes.</p>
+<div class="overhead"><span>Top-level brackets &amp; separators</span><strong id="overhead">—</strong></div>
+<ol class="entries" id="entries"></ol>
+<p class="total" id="total">Enter JSON to see the breakdown.</p>
+</section>
+</div>
+</main>
+<footer>JSON minification removes whitespace outside strings. Your input stays in this page.</footer>
+<script>
+'use strict';
+
+const encoder = new TextEncoder();
+const byteLength = value => encoder.encode(value).length;
+
+function analyze(source) {
+  const pieces = [];
+  const members = [];
+  const stack = [];
+  const number = /-?(?:0|[1-9][0-9]*)(?:\.[0-9]+)?(?:[eE][+-]?[0-9]+)?/y;
+  const space = /[\t\n\r ]*/y;
+  let cursor = 0;
+  let length = 0;
+  let root;
+  let rootStarted = false;
+
+  function fail(message, at = cursor) {
+    const lines = source.slice(0, at).split(/\r\n|\r|\n/);
+    throw new SyntaxError(`${message} Line ${lines.length}, column ${lines.at(-1).length + 1}.`);
+  }
+
+  function emit(value) {
+    pieces.push(value);
+    length += value.length;
+  }
+
+  function readString() {
+    const start = cursor++;
+    while (cursor < source.length) {
+      const char = source[cursor++];
+      if (char === '"') return source.slice(start, cursor);
+      if (char.charCodeAt(0) < 32) fail('Unescaped control character.', cursor - 1);
+      if (char !== '\\') continue;
+      const escape = source[cursor];
+      if (escape === 'u') {
+        cursor++;
+        for (let i = 0; i < 4; i++, cursor++) {
+          if (!/^[0-9a-fA-F]$/.test(source[cursor] ?? '')) fail('Expected a hexadecimal digit.');
+        }
+      } else {
+        if (!escape || !'"\\/bfnrt'.includes(escape)) fail('Invalid string escape.');
+        cursor++;
+      }
+    }
+    fail('Unterminated string.');
+  }
+
+  function value() {
+    const char = source[cursor];
+    if (char === '{' || char === '[') {
+      stack.push({ object: char === '{', state: 'first', entry: null, count: 0 });
+      emit(char);
+      cursor++;
+      return;
+    }
+    if (char === '"') {
+      emit(readString());
+      return;
+    }
+    const literal = { t: 'true', f: 'false', n: 'null' }[char];
+    if (literal) {
+      for (const expected of literal) {
+        if (source[cursor] !== expected) fail(`Expected ${literal}.`);
+        cursor++;
+      }
+      emit(literal);
+      return;
+    }
+    number.lastIndex = cursor;
+    const match = number.exec(source);
+    if (!match) fail('Expected a JSON value.');
+    emit(match[0]);
+    cursor = number.lastIndex;
+  }
+
+  while (true) {
+    space.lastIndex = cursor;
+    space.exec(source);
+    cursor = space.lastIndex;
+    const char = source[cursor];
+
+    if (!rootStarted) {
+      rootStarted = true;
+      root = char;
+      value();
+      continue;
+    }
+    if (!stack.length) {
+      if (cursor !== source.length) fail('Unexpected content after the JSON value.');
+      break;
+    }
+
+    const frame = stack.at(-1);
+    const close = frame.object ? '}' : ']';
+    if (frame.state === 'after' && frame.entry) {
+      frame.entry.end = length;
+      members.push(frame.entry);
+      frame.entry = null;
+    }
+    if ((frame.state === 'first' || frame.state === 'after') && char === close) {
+      emit(char);
+      cursor++;
+      stack.pop();
+      continue;
+    }
+    if (frame.state === 'after') {
+      if (char !== ',') fail(`Expected a comma or "${close}".`);
+      emit(char);
+      cursor++;
+      frame.state = 'next';
+      continue;
+    }
+    if (frame.state === 'colon') {
+      if (char !== ':') fail('Expected a colon after the property name.');
+      emit(char);
+      cursor++;
+      frame.state = 'value';
+      continue;
+    }
+
+    if (frame.state === 'first' || frame.state === 'next') {
+      const start = length;
+      let label = `[${frame.count}]`;
+      if (frame.object) {
+        if (char !== '"') fail('Expected a quoted property name.');
+        label = readString();
+        emit(label);
+      }
+      if (stack.length === 1) frame.entry = { start, label, order: frame.count };
+      frame.count++;
+      if (frame.object) {
+        frame.state = 'colon';
+        continue;
+      }
+    }
+    frame.state = 'after';
+    value();
+  }
+
+  const compact = pieces.join('');
+  const isContainer = root === '{' || root === '[';
+  if (!isContainer) members.push({ start: 0, end: compact.length, label: 'Root value', order: 0 });
+  for (const member of members) {
+    member.bytes = byteLength(compact.slice(member.start, member.end));
+  }
+  members.sort((a, b) => b.bytes - a.bytes || a.order - b.order);
+  const overhead = isContainer ? 2 + Math.max(0, members.length - 1) : 0;
+  return { compact, bytes: byteLength(compact), members, overhead };
+}
+
+const example = `{
+  "message": "你好  世界",
+  "id": 123456789012345678901234567890,
+  "details": {
+    "kind": "demo",
+    "active": true
+  },
+  "tag": "alpha beta",
+  "tag": "重复"
+}`;
+
+const get = id => document.getElementById(id);
+const source = get('source');
+const compact = get('compact');
+const copy = get('copy');
+const format = new Intl.NumberFormat('en-US');
+const bytes = count => `${format.format(count)} B`;
+let rawPaste;
+let pending;
+
+function update() {
+  const input = rawPaste ?? source.value;
+  const original = byteLength(input);
+  get('originalSize').textContent = format.format(original);
+  get('minifiedSize').textContent = '—';
+  get('savings').textContent = '—';
+  get('overhead').textContent = '—';
+  get('entries').replaceChildren();
+  get('total').textContent = 'Enter JSON to see the breakdown.';
+  get('error').textContent = '';
+  compact.value = '';
+  copy.disabled = true;
+  copy.textContent = 'Copy JSON';
+  source.removeAttribute('aria-invalid');
+  if (!input.length) return;
+
+  let result;
+  try {
+    result = analyze(input);
+  } catch (error) {
+    source.setAttribute('aria-invalid', 'true');
+    get('error').textContent = error.message;
+    get('total').textContent = 'Fix the JSON error to see the breakdown.';
+    return;
+  }
+
+  compact.value = result.compact;
+  copy.disabled = false;
+  get('minifiedSize').textContent = format.format(result.bytes);
+  get('savings').textContent = `${((original - result.bytes) / original * 100).toFixed(2)}%`;
+  get('overhead').textContent = bytes(result.overhead);
+  const entries = document.createDocumentFragment();
+  const occurrences = new Map();
+  for (const member of result.members) {
+    occurrences.set(member.label, (occurrences.get(member.label) ?? 0) + 1);
+  }
+  let subtotal = 0;
+  for (const member of result.members) {
+    subtotal += member.bytes;
+    const entry = document.createElement('li');
+    const row = document.createElement('div');
+    const label = document.createElement('code');
+    const size = document.createElement('b');
+    const track = document.createElement('div');
+    const fill = document.createElement('span');
+    row.className = 'row';
+    label.textContent = occurrences.get(member.label) > 1
+      ? `${member.label} (entry ${member.order + 1})`
+      : member.label;
+    size.textContent = bytes(member.bytes);
+    row.append(label, size);
+    track.className = 'track';
+    track.setAttribute('aria-hidden', 'true');
+    fill.style.width = `${member.bytes / result.bytes * 100}%`;
+    track.append(fill);
+    entry.append(row, track);
+    entries.append(entry);
+  }
+  get('entries').append(entries);
+  get('total').textContent = `${bytes(subtotal)} entries + ${bytes(result.overhead)} overhead = ${bytes(result.bytes)} minified`;
+}
+
+source.addEventListener('input', () => {
+  rawPaste = undefined;
+  clearTimeout(pending);
+  pending = setTimeout(update, 100);
+});
+source.addEventListener('paste', event => {
+  if (!event.clipboardData) return;
+  const pasted = event.clipboardData.getData('text/plain');
+  const start = source.selectionStart;
+  const end = source.selectionEnd;
+  const before = rawPaste ?? source.value;
+  // Textarea selection offsets use LF even when the clipboard contained CRLF.
+  function rawOffset(offset) {
+    if (rawPaste === undefined || !before.includes('\r')) return offset;
+    let index = 0;
+    for (let displayed = 0; displayed < offset; displayed++, index++) {
+      if (before[index] === '\r' && before[index + 1] === '\n') index++;
+    }
+    return index;
+  }
+  event.preventDefault();
+  rawPaste = before.slice(0, rawOffset(start)) + pasted + before.slice(rawOffset(end));
+  source.setRangeText(pasted.replace(/\r\n?/g, '\n'), start, end, 'end');
+  clearTimeout(pending);
+  update();
+});
+function replaceInput(text) {
+  rawPaste = undefined;
+  source.value = text;
+  clearTimeout(pending);
+  update();
+}
+get('sample').addEventListener('click', () => replaceInput(example));
+get('clear').addEventListener('click', () => {
+  replaceInput('');
+  source.focus();
+});
+copy.addEventListener('click', async () => {
+  try {
+    await navigator.clipboard.writeText(compact.value);
+    copy.textContent = 'Copied';
+  } catch {
+    compact.focus();
+    compact.select();
+    copy.textContent = document.execCommand('copy') ? 'Copied' : 'Selected for copy';
+  }
+});
+replaceInput(example);
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/css-gradient-builder/"><span class="ghub-tag">Tools</span><span>CSS 渐变色标生成器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/annual-bonus-tax-compare/"><span class="ghub-tag">Tools</span><span>年终奖个税计算器：单独计税与并入综合所得</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/order-timeout-race-simulator/"><span class="ghub-tag">Tools</span><span>订单超时关闭模拟器：支付竞态与幂等自检</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>
