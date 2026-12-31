@@ -1,0 +1,336 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>网页录屏转视频尺寸与裁切计算器</title>
+<meta name="description" content="输入网页录屏尺寸和目标画幅，预览等比裁切或留边，实时计算缩放倍率、四边像素和最终输出尺寸，并复制参数。">
+<style>
+:root{color-scheme:dark;--bg:#111817;--panel:#192220;--line:#364541;--ink:#eef5ef;--soft:#adbfba;--lime:#dcf89c;--mint:#8ce8cc;--cut:#ffb39c}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(ellipse at 85% 0%,#283b31,transparent 50%),var(--bg);color:var(--ink);font:15px/1.6 system-ui,sans-serif}
+main{width:min(1160px,calc(100% - 40px));margin:0 auto;padding:45px 0 32px}
+header{margin-bottom:28px}
+.brand{display:inline-flex;align-items:center;gap:9px;color:var(--lime);font-size:13px;font-weight:700;letter-spacing:.1em}
+.brand::before{content:"";width:13px;height:10px;border:2px solid;border-radius:2px;box-shadow:inset 0 0 0 2px var(--bg)}
+h1{font-size:clamp(30px,4.4vw,53px);line-height:1.16;margin:12px 0;letter-spacing:-.035em}
+p{margin:0;color:var(--soft)}
+.workspace{display:grid;grid-template-columns:minmax(275px,.85fr) minmax(0,1.7fr);gap:16px}
+.panel{border:1px solid var(--line);border-radius:19px;background:var(--panel);padding:22px;min-width:0}
+h2{font-size:19px;margin:0 0 15px}
+fieldset{border:0;margin:0;padding:0;min-width:0}
+fieldset+fieldset{margin-top:22px}
+legend{font-weight:700;margin-bottom:8px;padding:0}
+.dimensions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+label small{display:block;color:var(--soft);margin-bottom:4px}
+input[type=number],button,.mode span{font:inherit;color:inherit;border:1px solid var(--line);border-radius:8px;background:#111a18}
+input[type=number]{width:100%;padding:8px 9px;font-variant-numeric:tabular-nums}
+button{cursor:pointer;padding:6px 10px}
+button:hover,.mode label:hover span{border-color:var(--lime)}
+button:disabled{opacity:.55;cursor:default}
+:focus-visible,.mode input:focus-visible+span{outline:2px solid var(--mint);outline-offset:3px}
+.presets,.mode{display:grid;gap:6px;margin-bottom:8px}
+.presets{grid-template-columns:repeat(4,minmax(0,1fr))}
+.presets button{padding-inline:2px;font-size:13px}
+button[aria-pressed=true],.mode input:checked+span{background:var(--lime);border-color:var(--lime);color:#192311;font-weight:700}
+.mode{grid-template-columns:1fr 1fr;margin-bottom:0}
+.mode label{position:relative;cursor:pointer;text-align:center}
+.mode input{position:absolute;opacity:0}
+.mode span{display:block;padding:7px 3px}
+.hint{font-size:13px;margin-top:16px}
+.preview-head,.results-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px;flex-wrap:wrap}
+.preview-head h2,.results-head h2{margin:0}
+.key{display:flex;gap:12px;flex-wrap:wrap;color:var(--soft);font-size:12px}
+.key span::before{content:"";display:inline-block;width:9px;height:9px;margin-right:5px;border:1px solid var(--mint);border-radius:2px}
+.key span+span::before{border-color:var(--cut);background:repeating-linear-gradient(135deg,transparent 0 2px,var(--cut) 2px 3px)}
+.stage{height:clamp(230px,35vw,387px);position:relative;display:grid;place-items:center;border:1px solid var(--line);border-radius:12px;background:radial-gradient(#41524a 1px,transparent 1px) 0 0/15px 15px,#111a18;overflow:hidden}
+canvas{position:absolute;width:100%;height:100%}
+.error{z-index:1;margin:12px;padding:10px;background:#192220;color:var(--cut);border-radius:8px}
+.results{margin-top:16px}
+.copy{background:var(--lime);color:#192311;font-weight:700}
+.metrics{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 0 10px}
+.edges{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:0}
+.metrics div,.edges div{padding:9px 11px;background:#111a18;border:1px solid var(--line);border-radius:9px;overflow-wrap:anywhere}
+dt{color:var(--soft);font-size:13px}
+dd{margin:0;font-size:clamp(15px,2.2vw,22px);font-weight:700;font-variant-numeric:tabular-nums}
+.status{min-height:1.6em;font-size:13px;color:var(--mint)}
+#manual-copy{width:100%;min-height:9em;padding:8px;color:var(--ink);background:#111a18;border:1px solid var(--line);border-radius:8px;font:inherit}
+footer{margin-top:16px;color:var(--soft);font-size:13px}
+[hidden]{display:none}
+@media(max-width:750px){main{width:calc(100% - 24px);padding-top:24px}.workspace{grid-template-columns:1fr}.panel{padding:15px}}
+@media(max-width:360px){.edges{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/html-video-aspect-fit/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="网页录屏转视频尺寸与裁切计算器">
+<meta property="og:description" content="输入网页录屏尺寸和目标画幅，预览等比裁切或留边，实时计算缩放倍率、四边像素和最终输出尺寸，并复制参数。">
+<meta property="og:url" content="https://yyh12366.github.io/tools/html-video-aspect-fit/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="网页录屏转视频尺寸与裁切计算器">
+<meta name="twitter:description" content="输入网页录屏尺寸和目标画幅，预览等比裁切或留边，实时计算缩放倍率、四边像素和最终输出尺寸，并复制参数。">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<main>
+<header>
+<div class="brand">录屏工具</div>
+<h1>网页录屏转视频尺寸与裁切计算器</h1>
+<p>输入录屏分辨率，查看换成目标画幅后保留的画面和四边像素。</p>
+</header>
+<div class="workspace">
+<section class="panel" aria-labelledby="settings">
+<h2 id="settings">画幅设置</h2>
+<fieldset>
+<legend>录屏尺寸（px）</legend>
+<div class="dimensions">
+<label><small>宽度</small><input id="sw" type="number" min="1" max="100000" step="1" inputmode="numeric" value="1920" required></label>
+<label><small>高度</small><input id="sh" type="number" min="1" max="100000" step="1" inputmode="numeric" value="1080" required></label>
+</div>
+</fieldset>
+<fieldset>
+<legend>目标画幅（px）</legend>
+<div class="presets" aria-label="目标画幅预设" role="group">
+<button type="button" data-size="1920,1080" aria-pressed="false">16:9</button>
+<button type="button" data-size="1080,1920" aria-pressed="true">9:16</button>
+<button type="button" data-size="1080,1080" aria-pressed="false">1:1</button>
+<button type="button" data-size="" aria-pressed="false">自定义</button>
+</div>
+<div class="dimensions">
+<label><small>宽度</small><input id="tw" type="number" min="1" max="100000" step="1" inputmode="numeric" value="1080" required></label>
+<label><small>高度</small><input id="th" type="number" min="1" max="100000" step="1" inputmode="numeric" value="1920" required></label>
+</div>
+</fieldset>
+<fieldset>
+<legend>适配方式</legend>
+<div class="mode">
+<label><input type="radio" name="mode" value="fit" checked><span>等比留边</span></label>
+<label><input type="radio" name="mode" value="fill"><span>等比裁切</span></label>
+</div>
+</fieldset>
+<p class="hint">画面居中，四边数值按缩放后的像素计算。</p>
+</section>
+
+<section class="panel" aria-labelledby="preview">
+<div class="preview-head">
+<h2 id="preview">画幅预览</h2>
+<div class="key" aria-hidden="true"><span>可见画面</span><span id="key-extra">留边区域</span></div>
+</div>
+<div class="stage">
+<canvas id="grid" role="img" aria-label="画幅预览">画幅预览网格</canvas>
+<p class="error" id="error" role="status" hidden>请输入 1 至 100,000 之间的整数像素值。</p>
+</div>
+</section>
+</div>
+
+<section class="panel results" aria-labelledby="results">
+<div class="results-head">
+<h2 id="results">输出参数</h2>
+<button class="copy" id="copy" type="button">复制参数</button>
+</div>
+<dl class="metrics">
+<div><dt>缩放倍率</dt><dd id="scale">—</dd></div>
+<div><dt>最终输出尺寸</dt><dd id="size">—</dd></div>
+</dl>
+<dl class="edges">
+<div><dt id="top-label">顶部留边</dt><dd id="top">—</dd></div>
+<div><dt id="right-label">右侧留边</dt><dd id="right">—</dd></div>
+<div><dt id="bottom-label">底部留边</dt><dd id="bottom">—</dd></div>
+<div><dt id="left-label">左侧留边</dt><dd id="left">—</dd></div>
+</dl>
+<p class="status" id="status" role="status"></p>
+<textarea id="manual-copy" aria-label="可手动复制的参数" readonly hidden></textarea>
+</section>
+<footer>所有计算均在当前页面完成，无需上传录屏。</footer>
+</main>
+<script>
+'use strict';
+const byId = id => document.getElementById(id);
+const inputs = ['sw', 'sh', 'tw', 'th'].map(byId);
+const canvas = byId('grid');
+const context = canvas.getContext('2d');
+const presets = [...document.querySelectorAll('[data-size]')];
+const edges = ['top', 'right', 'bottom', 'left'];
+const sides = ['顶部', '右侧', '底部', '左侧'];
+const format = new Intl.NumberFormat('zh-CN', {useGrouping:false, maximumFractionDigits:3});
+const scaleFormat = new Intl.NumberFormat('zh-CN', {useGrouping:false, maximumFractionDigits:8});
+let current = null;
+let copyText = '';
+
+function calculate(sw, sh, tw, th, fit) {
+  const widthRatio = tw / sw;
+  const heightRatio = th / sh;
+  const scale = fit ? Math.min(widthRatio, heightRatio) : Math.max(widthRatio, heightRatio);
+  const width = sw * scale;
+  const height = sh * scale;
+  const x = Math.abs(width - tw) / 2;
+  const y = Math.abs(height - th) / 2;
+  return {scale, width, height, tw, th, fit, edges:[y, x, y, x]};
+}
+
+function draw() {
+  if (!context) return;
+  const {width, height} = canvas.getBoundingClientRect();
+  const pixelRatio = window.devicePixelRatio || 1;
+  canvas.width = Math.round(width * pixelRatio);
+  canvas.height = Math.round(height * pixelRatio);
+  context.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
+  if (!current || width <= 48 || height <= 48) return;
+
+  const {width: sourceW, height: sourceH, tw, th, fit} = current;
+  const outerW = Math.max(sourceW, tw);
+  const outerH = Math.max(sourceH, th);
+  const visibleW = Math.min(sourceW, tw);
+  const visibleH = Math.min(sourceH, th);
+  const zoom = Math.min((width - 48) / outerW, (height - 48) / outerH);
+  const frame = (w, h) => [(width - w * zoom) / 2, (height - h * zoom) / 2, w * zoom, h * zoom];
+  const outer = frame(outerW, outerH);
+  const visible = frame(visibleW, visibleH);
+  context.fillStyle = fit ? '#3a3028' : '#492c28';
+  context.fillRect(...outer);
+  context.save();
+  context.beginPath();
+  context.rect(...outer);
+  context.clip();
+  context.strokeStyle = '#ffb39c70';
+  context.beginPath();
+  for (let x = outer[0] - outer[3]; x < outer[0] + outer[2]; x += 9) {
+    context.moveTo(x, outer[1] + outer[3]);
+    context.lineTo(x + outer[3], outer[1]);
+  }
+  context.stroke();
+  context.restore();
+
+  const [x, y, w, h] = visible;
+  context.fillStyle = '#254e43';
+  context.fillRect(...visible);
+  context.beginPath();
+  for (let i = 1; i < 8; i++) {
+    context.moveTo(x + w * i / 8, y);
+    context.lineTo(x + w * i / 8, y + h);
+    context.moveTo(x, y + h * i / 8);
+    context.lineTo(x + w, y + h * i / 8);
+  }
+  context.strokeStyle = '#8ce8cc65';
+  context.stroke();
+  context.strokeStyle = '#ffb39c';
+  context.strokeRect(...outer);
+  context.strokeStyle = '#8ce8cc';
+  context.strokeRect(...visible);
+}
+
+function update() {
+  const fit = document.querySelector('[name=mode]:checked').value === 'fit';
+  const action = fit ? '留边' : '裁切';
+  const valid = inputs.every(input => input.validity.valid);
+  const [sw, sh, tw, th] = inputs.map(input => input.valueAsNumber);
+  current = valid ? calculate(sw, sh, tw, th, fit) : null;
+  byId('key-extra').textContent = action + '区域';
+  byId('error').hidden = valid;
+  byId('copy').disabled = !valid;
+  byId('status').textContent = '';
+  byId('manual-copy').hidden = true;
+  canvas.setAttribute('aria-label', valid ? '可见画面与' + action + '区域网格预览' : '暂无画幅预览');
+  byId('scale').textContent = valid ? scaleFormat.format(current.scale) + '×' : '—';
+  byId('size').textContent = valid ? tw + ' × ' + th + ' px' : '—';
+  const values = current ? current.edges.map(value => format.format(value) + ' px') : [];
+  edges.forEach((edge, index) => {
+    byId(edge + '-label').textContent = sides[index] + action;
+    byId(edge).textContent = values[index] || '—';
+  });
+  copyText = valid ? [
+    '录屏尺寸：' + sw + ' × ' + sh + ' px',
+    '方式：等比' + action + '（居中）',
+    '缩放倍率：' + byId('scale').textContent,
+    ...values.map((value, index) => sides[index] + action + '：' + value),
+    '最终输出尺寸：' + byId('size').textContent
+  ].join('\n') : '';
+  draw();
+}
+
+function selectPreset(selected) {
+  presets.forEach(preset => preset.setAttribute('aria-pressed', preset === selected));
+}
+presets.forEach(preset => {
+  preset.addEventListener('click', () => {
+    selectPreset(preset);
+    if (preset.dataset.size) {
+      const [width, height] = preset.dataset.size.split(',');
+      byId('tw').value = width;
+      byId('th').value = height;
+    } else {
+      byId('tw').focus();
+    }
+    update();
+  });
+});
+inputs.forEach((input, index) => input.addEventListener('input', () => {
+  if (index >= 2) selectPreset(presets.at(-1));
+  update();
+}));
+document.querySelectorAll('[name=mode]').forEach(input => input.addEventListener('change', update));
+byId('copy').addEventListener('click', async () => {
+  const value = copyText;
+  if (!value) return;
+  try {
+    await navigator.clipboard.writeText(value);
+    if (copyText === value) byId('status').textContent = '参数已复制。';
+  } catch {
+    if (copyText !== value) return;
+    const manual = byId('manual-copy');
+    manual.value = value;
+    manual.hidden = false;
+    manual.focus();
+    manual.select();
+    let copied = false;
+    try { copied = document.execCommand('copy'); } catch {}
+    if (copied) {
+      manual.hidden = true;
+      byId('copy').focus();
+    }
+    byId('status').textContent = copied ? '参数已复制。' : '参数已选中，可使用系统复制。';
+  }
+});
+new ResizeObserver(draw).observe(canvas.parentElement);
+update();
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/postgres-explain-visualizer/"><span class="ghub-tag">Tools</span><span>PostgreSQL EXPLAIN 执行计划可视化</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/audio-bitrate-size-calculator/"><span class="ghub-tag">Tools</span><span>音频文件大小与码率计算器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/canonical-url-checker/"><span class="ghub-tag">Tools</span><span>Canonical 规范网址与收录信号检查器</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>

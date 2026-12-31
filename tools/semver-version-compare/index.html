@@ -1,0 +1,357 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="离线批量校验 SemVer 2.0.0 版本号，定位非法前导零和空标识符，按优先级升降序排序，并逐段比较两个版本。所有输入仅在当前页面内存中处理。">
+<title>SemVer 版本号校验、比较与排序工具 · SemVer 2.0.0</title>
+<style>
+:root{color-scheme:light;--ink:#1c2940;--muted:#53647b;--line:#dbe3ec;--blue:#2548ce;--paper:#f3f6fa;--mono:ui-monospace,SFMono-Regular,Consolas,monospace}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.6 system-ui,sans-serif}button,input,textarea{font:inherit}button{cursor:pointer}button:disabled{cursor:default;opacity:.55}
+:focus-visible{outline:3px solid #627cff;outline-offset:3px}
+.hero{background:radial-gradient(ellipse at 83% 18%,#274077 0%,transparent 55%),#111e38;color:#fff}
+.wrap{width:min(1120px,calc(100% - 48px));margin-inline:auto}
+.hero .wrap{padding-block:26px 46px}
+.mast{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;border-bottom:1px solid #ffffff30;padding-bottom:18px}
+.brand{font:700 15px var(--mono);letter-spacing:.07em}.icon{display:inline-grid;place-items:center;background:#b6c7ff;color:#182749;border-radius:7px;width:31px;height:31px;margin-right:9px}
+.local{color:#d8e5ff;font-size:13px}.local::before{content:"";display:inline-block;width:7px;height:7px;background:#81e6bc;border-radius:50%;margin-right:8px}
+.hero-body{display:flex;justify-content:space-between;align-items:end;gap:24px;padding-top:32px}.hero h1{margin:0;font-size:clamp(29px,5vw,48px);letter-spacing:-.045em;line-height:1.2}
+.hero p{margin:12px 0 0;color:#d8e5ff}.formula{white-space:nowrap;color:#dbe5ff;background:#ffffff12;border:1px solid #ffffff32;border-radius:10px;padding:11px 14px;font:13px var(--mono)}
+.grid{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:22px;align-items:start;margin-block:26px}
+.card{background:#fff;border:1px solid var(--line);border-radius:16px;box-shadow:0 6px 24px #18274909;overflow:hidden;min-width:0}
+.card-head,.body,.output{padding:20px 22px}.card-head,.result-head,.actions{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.card-head{border-bottom:1px solid var(--line)}h2,h3,p{margin:0}h2{font-size:20px}h3{font-size:15px}.hint,footer{color:var(--muted);font-size:13px}.hint{margin-top:4px}.body label{display:block;font-weight:650;margin-bottom:5px}
+textarea,input{display:block;width:100%;background:#f8faff;border:1px solid #c9d5e4;color:var(--ink);border-radius:9px;padding:10px 12px;font-family:var(--mono)}textarea{margin-top:8px;resize:vertical;min-height:170px;line-height:1.55}.pair{display:grid;gap:12px}.actions{justify-content:flex-start;margin-top:14px}
+button{border:1px solid #c9d5e4;border-radius:8px;background:#fff;color:var(--ink);padding:7px 11px;font-weight:650;font-size:13px}button:hover:not(:disabled){background:#eef3ff}button.primary,button[aria-pressed="true"]{background:var(--blue);border-color:var(--blue);color:#fff}button.primary:hover,button[aria-pressed="true"]:hover{background:#1c37a6}
+.output{border-top:1px solid var(--line);background:#fbfcfe}.result-head{margin-bottom:12px}.rows{list-style:none;margin:0;padding:0;max-height:360px;overflow:auto}.rows li{padding:8px 0;border-top:1px solid var(--line);display:grid;grid-template-columns:3em minmax(0,1fr);align-items:start;gap:8px}.rows li:first-child{border-top:0}.rowno{color:var(--muted);font:12px var(--mono);padding-top:4px}
+code{font-family:var(--mono);overflow-wrap:anywhere;white-space:pre-wrap}.note{display:block;font-size:12px;color:var(--muted);overflow-wrap:anywhere}.error{color:#a32339}.equal{color:#2548ad}.verdict{background:#ebf1ff;color:#223f9d;border-radius:8px;padding:9px 11px;font-weight:700;overflow-wrap:anywhere;margin-bottom:8px}.details{padding-left:20px;margin:0;color:var(--muted);font-size:13px;overflow-wrap:anywhere}.details li+li{margin-top:4px}
+footer{margin-bottom:25px}.feedback{font-size:12px;color:var(--muted)}[hidden]{display:none!important}
+@media(max-width:790px){.grid{grid-template-columns:1fr}.hero-body{align-items:start;flex-direction:column;gap:15px}}
+@media(max-width:460px){.wrap{width:calc(100% - 28px)}.hero .wrap{padding-bottom:25px}.hero-body{padding-top:23px}.card-head,.body,.output{padding:15px}.grid{gap:16px;margin-block:16px}.formula{white-space:normal;overflow-wrap:anywhere}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/semver-version-compare/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="SemVer 版本号校验、比较与排序工具 · SemVer 2.0.0">
+<meta property="og:description" content="离线批量校验 SemVer 2.0.0 版本号，定位非法前导零和空标识符，按优先级升降序排序，并逐段比较两个版本。所有输入仅在当前页面内存中处理。">
+<meta property="og:url" content="https://yyh12366.github.io/tools/semver-version-compare/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="SemVer 版本号校验、比较与排序工具 · SemVer 2.0.0">
+<meta name="twitter:description" content="离线批量校验 SemVer 2.0.0 版本号，定位非法前导零和空标识符，按优先级升降序排序，并逐段比较两个版本。所有输入仅在当前页面内存中处理。">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<header class="hero">
+  <div class="wrap">
+    <div class="mast"><div class="brand"><span class="icon" aria-hidden="true">≋</span>SEMVER / 2.0.0</div><span class="local">离线运行 · 输入仅留在页面内存</span></div>
+    <div class="hero-body"><div><h1>版本号校验与排序</h1><p>逐行校验版本号，按优先级排序，或查看两个版本从哪一段开始分出高低。</p></div><code class="formula">MAJOR.MINOR.PATCH[-PRE][+BUILD]</code></div>
+  </div>
+</header>
+<main class="wrap grid">
+  <section class="card" aria-labelledby="batch-title">
+    <header class="card-head"><h2 id="batch-title">批量校验与排序</h2><button id="batch-example" type="button">载入示例</button></header>
+    <div class="body">
+      <label for="batch">版本号列表</label>
+      <p class="hint" id="batch-hint">每行一个版本号，空行跳过，首尾空白会标为非法。</p>
+      <textarea id="batch" rows="7" spellcheck="false" autocomplete="off" autocapitalize="off" aria-describedby="batch-hint"></textarea>
+      <div class="actions" role="group" aria-label="批量操作">
+        <button type="button" data-mode="validate">按输入校验</button>
+        <button type="button" data-mode="asc">升序 ↑</button>
+        <button type="button" data-mode="desc">降序 ↓</button>
+      </div>
+    </div>
+    <div class="output">
+      <div class="result-head"><div><h3>批量结果</h3><p class="hint" id="summary" role="status"></p></div><button id="copy-batch" type="button">复制结果</button></div>
+      <p class="feedback" id="batch-feedback" role="status"></p>
+      <ol id="rows" class="rows" aria-label="批量结果明细" tabindex="0"></ol>
+    </div>
+  </section>
+  <section class="card" aria-labelledby="compare-title">
+    <header class="card-head"><h2 id="compare-title">双版本比较</h2><button id="compare-example" type="button">载入示例</button></header>
+    <form id="compare-form" class="body">
+      <div class="pair">
+        <div><label for="version-a">版本 A</label><input id="version-a" spellcheck="false" autocomplete="off" autocapitalize="off"></div>
+        <div><label for="version-b">版本 B</label><input id="version-b" spellcheck="false" autocomplete="off" autocapitalize="off"></div>
+      </div>
+      <div class="actions"><button class="primary" type="submit">比较优先级</button></div>
+    </form>
+    <div class="output">
+      <div class="result-head"><h3>比较结果</h3><button id="copy-compare" type="button">复制结果</button></div>
+      <p class="feedback" id="compare-feedback" role="status"></p>
+      <p class="verdict" id="verdict" role="status"></p>
+      <ol id="details" class="details"></ol>
+    </div>
+  </section>
+</main>
+<footer class="wrap">SemVer 2.0.0 · 构建元数据不参与优先级比较</footer>
+<script>
+'use strict';
+
+const byId = id => document.getElementById(id);
+const digits = /^[0-9]+$/;
+const identifier = /^[0-9A-Za-z-]+$/;
+const leadingZero = value => value.length > 1 && value[0] === '0';
+const order = (a, b) => a === b ? 0 : a < b ? -1 : 1;
+const numericOrder = (a, b) => order(a.length, b.length) || order(a, b);
+const coreNames = ['主版本', '次版本', '修订号'];
+const relation = result => result === 0 ? '=' : result < 0 ? '<' : '>';
+
+function parseVersion(value) {
+  const plus = value.indexOf('+');
+  const base = plus < 0 ? value : value.slice(0, plus);
+  const build = plus < 0 ? null : value.slice(plus + 1);
+  const dash = base.indexOf('-');
+  const core = (dash < 0 ? base : base.slice(0, dash)).split('.');
+  const pre = dash < 0 ? [] : base.slice(dash + 1).split('.');
+  const errors = [];
+  if (!value) errors.push('版本号为空');
+  else if (/\s/.test(value)) errors.push('版本号含空白字符');
+  if (core.length !== 3) errors.push('核心版本必须有三段数字');
+  core.forEach((part, index) => {
+    const name = coreNames[index] || '核心第 ' + (index + 1) + ' 段';
+    if (!part) errors.push(name + '为空标识符');
+    else if (!digits.test(part)) errors.push(name + '只能包含 ASCII 数字');
+    else if (leadingZero(part)) errors.push(name + '有非法前导零');
+  });
+  for (const [name, parts] of [['预发布', pre], ['构建', build === null ? [] : build.split('.')]]) {
+    parts.forEach((part, index) => {
+      const label = name + '第 ' + (index + 1) + ' 段';
+      if (!part) errors.push(label + '为空标识符');
+      else if (!identifier.test(part)) errors.push(label + '含非法字符');
+      else if (name === '预发布' && digits.test(part) && leadingZero(part)) errors.push(label + '有非法前导零');
+    });
+  }
+  return { value, base, core, pre, build, errors };
+}
+
+function comparePre(a, b, explain = () => {}) {
+  if (!a.length || !b.length) {
+    const result = order(b.length > 0, a.length > 0);
+    explain(result ? '正式版优先于预发布版（' + (result > 0 ? 'A' : 'B') + ' 为正式版）' : '双方均为正式版');
+    return result;
+  }
+  for (let i = 0; i < Math.min(a.length, b.length); i++) {
+    const left = a[i], right = b[i];
+    const leftNumeric = digits.test(left), rightNumeric = digits.test(right);
+    let result, rule;
+    if (leftNumeric && rightNumeric) {
+      result = numericOrder(left, right);
+      rule = '按数值';
+    } else if (leftNumeric !== rightNumeric) {
+      result = leftNumeric ? -1 : 1;
+      rule = '数字标识低于非数字标识';
+    } else {
+      result = order(left, right);
+      rule = '按 ASCII 字典序';
+    }
+    explain('预发布第 ' + (i + 1) + ' 段（' + rule + '） · ' + left + ' ' + relation(result) + ' ' + right);
+    if (result) return result;
+  }
+  const result = order(a.length, b.length);
+  explain(result ? '预发布共同前缀相同，标识符较多的一方优先' : '预发布标识逐段相同');
+  return result;
+}
+
+function compareVersions(a, b) {
+  for (let i = 0; i < coreNames.length; i++) {
+    const result = numericOrder(a.core[i], b.core[i]);
+    if (result) return result;
+  }
+  return comparePre(a.pre, b.pre);
+}
+
+function element(tag, text, className) {
+  const node = document.createElement(tag);
+  node.textContent = text;
+  if (className) node.className = className;
+  return node;
+}
+
+let batchMode = 'validate';
+let batchCopy = '';
+let compareCopy = '';
+
+function renderBatch() {
+  const versions = byId('batch').value.split(/\r\n|\n|\r/).flatMap((value, index) =>
+    value === '' ? [] : [{ ...parseVersion(value), line: index + 1 }]
+  );
+  const valid = versions.filter(version => !version.errors.length);
+  const invalid = versions.filter(version => version.errors.length);
+  const buildsByBase = new Map();
+  for (const version of valid) {
+    if (!buildsByBase.has(version.base)) buildsByBase.set(version.base, new Set());
+    buildsByBase.get(version.base).add(version.build);
+  }
+  if (batchMode !== 'validate') {
+    const direction = batchMode === 'asc' ? 1 : -1;
+    valid.sort((a, b) => direction * compareVersions(a, b) || a.line - b.line);
+  }
+  const list = batchMode === 'validate' ? versions : [...valid, ...invalid];
+  const summary = list.length ? valid.length + ' 条有效 · ' + invalid.length + ' 条非法' : '请输入至少一个版本号';
+  byId('summary').textContent = summary;
+  byId('batch-feedback').textContent = '';
+  byId('copy-batch').disabled = !list.length;
+  document.querySelectorAll('[data-mode]').forEach(button => button.setAttribute('aria-pressed', button.dataset.mode === batchMode));
+  const copyLines = [];
+  const rows = document.createDocumentFragment();
+  for (const version of list) {
+    const row = element('li', '');
+    const cell = element('div', '');
+    const bad = version.errors.length > 0;
+    const same = !bad && buildsByBase.get(version.base).size > 1;
+    const note = bad ? '非法 · ' + version.errors.join('、') : same ? '同优先级 · 仅构建元数据不同' : '';
+    cell.append(element('code', version.value));
+    if (note) cell.append(element('span', note, 'note ' + (bad ? 'error' : 'equal')));
+    row.append(element('span', 'L' + version.line, 'rowno'), cell);
+    rows.append(row);
+    copyLines.push(version.value + (note ? '\t' + note + '（原第 ' + version.line + ' 行）' : ''));
+  }
+  byId('rows').replaceChildren(rows);
+  batchCopy = copyLines.join('\n');
+}
+
+function renderCompare() {
+  const a = parseVersion(byId('version-a').value);
+  const b = parseVersion(byId('version-b').value);
+  const details = [];
+  let verdict;
+  if (a.errors.length || b.errors.length) {
+    verdict = '请先修正非法版本号';
+    for (const [label, version] of [['A', a], ['B', b]]) {
+      details.push('版本 ' + label + ' · ' + (version.errors.join('、') || '有效'));
+    }
+  } else {
+    let decided = '';
+    let result = 0;
+    coreNames.forEach((name, index) => {
+      const segment = numericOrder(a.core[index], b.core[index]);
+      const relevant = !decided;
+      details.push(name + '（按数值） · ' + a.core[index] + ' ' + relation(segment) + ' ' + b.core[index] + (relevant ? '' : '（本段不改变结论）'));
+      if (relevant && segment) {
+        decided = name;
+        result = segment;
+      }
+    });
+    const preResult = comparePre(a.pre, b.pre, line => details.push(line + (decided ? '（本段不改变结论）' : '')));
+    if (!decided && preResult) {
+      result = preResult;
+      decided = '预发布标识';
+    }
+    const buildOnly = result === 0 && a.build !== b.build;
+    verdict = result ? 'A ' + relation(result) + ' B · 由' + decided + '决定'
+      : 'A = B · 同优先级' + (buildOnly ? '，仅构建元数据不同' : '');
+    details.push('构建元数据 · 不参与优先级比较（A：' + (a.build ?? '无') + '，B：' + (b.build ?? '无') + '）');
+  }
+  byId('verdict').textContent = verdict;
+  byId('details').replaceChildren(...details.map(line => element('li', line)));
+  byId('compare-feedback').textContent = '';
+  byId('copy-compare').disabled = false;
+  compareCopy = ['A: ' + a.value, 'B: ' + b.value, verdict, ...details].join('\n');
+}
+
+async function copyResult(value, feedback, button) {
+  if (!value) return;
+  try {
+    if (!navigator.clipboard) throw new Error();
+    await navigator.clipboard.writeText(value);
+  } catch {
+    const field = element('textarea', '');
+    field.value = value;
+    field.setAttribute('readonly', '');
+    field.style.cssText = 'position:fixed;left:-9999px;top:0';
+    document.body.append(field);
+    field.select();
+    let copied = false;
+    try { copied = document.execCommand('copy'); } catch {}
+    field.remove();
+    button.focus();
+    if (!copied) {
+      feedback.textContent = '自动复制不可用，可在下方选中文本手动复制。';
+      const manual = element('textarea', '');
+      manual.value = value;
+      manual.readOnly = true;
+      manual.setAttribute('aria-label', '可手动复制的结果');
+      feedback.append(manual);
+      manual.focus();
+      manual.select();
+      return;
+    }
+  }
+  feedback.textContent = '已复制。';
+}
+
+function loadBatchExample() {
+  byId('batch').value = ['2.0.0', '1.4.0-rc.10', '1.4.0-rc.2', '1.4.0+linux.001', '1.4.0+mac', '01.4.0', '1.4.0-rc..1'].join('\n');
+  batchMode = 'asc';
+  renderBatch();
+}
+function loadCompareExample() {
+  byId('version-a').value = '1.4.0-rc.2+linux';
+  byId('version-b').value = '1.4.0-rc.10+mac';
+  renderCompare();
+}
+byId('batch-example').addEventListener('click', loadBatchExample);
+byId('compare-example').addEventListener('click', loadCompareExample);
+byId('batch').addEventListener('input', renderBatch);
+document.querySelectorAll('[data-mode]').forEach(button => button.addEventListener('click', () => {
+  batchMode = button.dataset.mode;
+  renderBatch();
+}));
+byId('compare-form').addEventListener('submit', event => {
+  event.preventDefault();
+  renderCompare();
+});
+for (const id of ['version-a', 'version-b']) {
+  byId(id).addEventListener('input', () => {
+    byId('verdict').textContent = '输入已更新，点击比较优先级查看结果。';
+    byId('details').replaceChildren();
+    byId('compare-feedback').textContent = '';
+    byId('copy-compare').disabled = true;
+    compareCopy = '';
+  });
+}
+byId('copy-batch').addEventListener('click', event => copyResult(batchCopy, byId('batch-feedback'), event.currentTarget));
+byId('copy-compare').addEventListener('click', event => copyResult(compareCopy, byId('compare-feedback'), event.currentTarget));
+loadBatchExample();
+loadCompareExample();
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/streaming-json-preview/"><span class="ghub-tag">Tools</span><span>流式 JSON 分片调试器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/ansible-galaxy-offline-check/"><span class="ghub-tag">Tools</span><span>Ansible Galaxy 离线安装自检</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/meeting-room-capacity-calculator/"><span class="ghub-tag">Tools</span><span>会议室预约冲突与最少房间计算器</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>
