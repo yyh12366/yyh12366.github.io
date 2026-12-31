@@ -1,0 +1,258 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Canonical 规范网址与收录信号检查器</title>
+<meta name="description" content="离线检查 Canonical 规范网址，解析相对地址，排查重定向、noindex 和站点地图冲突，并复制修正标签。示例输入仅在当前页面处理。">
+<style>
+:root{color-scheme:light;--ink:#24231e;--muted:#625f54;--paper:#f8f6ef;--line:#dedacf;--accent:#a43d1c;--white:#fffdf8;--green:#265749}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.6 system-ui,sans-serif}
+button,input,textarea{font:inherit}
+button{cursor:pointer}
+button:disabled{cursor:default;opacity:.55}
+:focus-visible{outline:3px solid #ac502e;outline-offset:3px}
+.shell{width:min(1120px,calc(100% - 48px));margin:auto}
+header{border-bottom:1px solid var(--line)}
+.top{min-height:67px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:750}
+.mark{background:#a43d1c;color:white;width:30px;height:30px;display:grid;place-items:center;border-radius:8px;font:700 18px ui-monospace,monospace}
+.local{color:var(--green);font-size:13px}
+.local::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:currentColor;margin-right:7px}
+.hero{position:relative;padding:45px 0 32px}
+.kicker{color:var(--accent);font:700 12px/1.5 ui-monospace,monospace;letter-spacing:.12em}
+h1{font-size:clamp(29px,4.6vw,55px);line-height:1.16;letter-spacing:-.045em;margin:9px 0 13px}
+.hero p{color:var(--muted);margin:0}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:20px;align-items:start}
+.card{min-width:0;background:var(--white);border:1px solid var(--line);border-radius:18px;box-shadow:0 4px 12px #30221108;padding:23px}
+h2{font-size:20px;margin:0 0 14px;letter-spacing:-.02em}
+.scenarios{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin-bottom:17px}
+.scenarios span,.hint,.sub{font-size:12px;color:var(--muted)}
+.pill{border:1px solid var(--line);background:transparent;color:var(--ink);border-radius:999px;padding:4px 11px;font-size:13px}
+.pill[aria-pressed=true]{background:#fae9df;border-color:#d69b82;color:#7e2d14}
+.field{margin:0 0 13px}
+.field label,legend{font-weight:700;font-size:14px}
+.field input{width:100%;display:block;margin-top:5px;background:#faf8f1;border:1px solid #d9d4c6;border-radius:8px;padding:8px 10px;color:var(--ink);font:14px/1.6 ui-monospace,monospace}
+.hint{margin:0 0 15px}
+fieldset{margin:0;padding:0;border:0;min-width:0}
+legend{padding:0;margin-bottom:5px}
+.check{display:flex;align-items:center;gap:9px;padding:6px 0;font-size:14px}
+.check input{accent-color:var(--accent);margin:0;width:17px;height:17px;flex:none}
+.label{display:block;font-size:12px;font-weight:700;color:var(--muted);margin-bottom:3px}
+.target{margin:0 0 13px;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:#faf8f1;overflow-wrap:anywhere}
+.target output{font:14px/1.5 ui-monospace,monospace}
+.results{list-style:none;margin:0 0 15px;padding:0;display:grid;gap:7px}
+.results li{font-size:13px;border-radius:8px;padding:8px 10px;background:#f8eae0;color:#743118;display:grid;grid-template-columns:auto 1fr;gap:8px}
+.results li.ok{background:#eaf1e8;color:var(--green)}
+.editor{background:#252721;color:#f2eee2;border-radius:10px;padding:11px 12px}
+.editor-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:7px}
+.editor label{font-size:13px;font-weight:650}
+.editor button{color:#252721;background:#f7f2e5;border:0;border-radius:6px;padding:4px 8px;font-size:12px;font-weight:700}
+textarea{display:block;width:100%;resize:vertical;min-height:62px;background:transparent;color:#f3ca9e;border:0;padding:0;font:13px/1.5 ui-monospace,monospace}
+textarea::placeholder{color:#dfd9ca}
+.sub{margin:8px 0 0}
+footer{margin:24px 0 0;padding:13px 0 24px;border-top:1px solid var(--line);color:var(--muted);font-size:12px}
+@media(max-width:720px){.shell{width:calc(100% - 28px)}.hero{padding:28px 0 22px}.grid{grid-template-columns:1fr;gap:13px}.card{padding:16px}.top{min-height:54px}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/canonical-url-checker/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="Canonical 规范网址与收录信号检查器">
+<meta property="og:description" content="离线检查 Canonical 规范网址，解析相对地址，排查重定向、noindex 和站点地图冲突，并复制修正标签。示例输入仅在当前页面处理。">
+<meta property="og:url" content="https://yyh12366.github.io/tools/canonical-url-checker/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="Canonical 规范网址与收录信号检查器">
+<meta name="twitter:description" content="离线检查 Canonical 规范网址，解析相对地址，排查重定向、noindex 和站点地图冲突，并复制修正标签。示例输入仅在当前页面处理。">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<header><div class="shell top"><div class="brand"><span class="mark" aria-hidden="true">↗</span>站点体检工具</div><span class="local">离线运行</span></div></header>
+<main class="shell">
+  <section class="hero">
+    <div class="kicker" lang="en">SEO / CANONICAL</div>
+    <h1>规范网址与收录信号检查器</h1>
+    <p>解析 Canonical 相对地址，检查重定向、noindex 与站点地图是否指向同一规范页。</p>
+  </section>
+  <div class="grid">
+    <section class="card" aria-labelledby="inputs">
+      <h2 id="inputs">检查设置</h2>
+      <div class="scenarios" aria-label="内置场景"><span>载入示例</span><button type="button" class="pill" data-scenario="campaign" aria-pressed="true">营销参数</button><button type="button" class="pill" data-scenario="pagination" aria-pressed="false">分页</button></div>
+      <div class="field"><label for="page">示例页面路径</label><input id="page" type="text" value="/guides/item?utm_source=demo" autocomplete="off" spellcheck="false" aria-describedby="scope"></div>
+      <div class="field"><label for="canonical">Canonical 目标</label><input id="canonical" type="text" value="./item" autocomplete="off" spellcheck="false" aria-describedby="scope"></div>
+      <p class="hint" id="scope">以 https://example.com/ 为站点根目录，请填写脱敏路径和参数。</p>
+      <fieldset>
+        <legend>手动标记收录信号</legend>
+        <label class="check"><input id="redirect" type="checkbox" autocomplete="off">Canonical 目标会重定向</label>
+        <label class="check"><input id="noindex" type="checkbox" autocomplete="off">Canonical 目标标记了 noindex</label>
+        <label class="check"><input id="sitemap" type="checkbox" autocomplete="off" checked>站点地图提交了当前示例页面</label>
+      </fieldset>
+    </section>
+    <section class="card" aria-labelledby="diagnosis">
+      <h2 id="diagnosis">即时诊断</h2>
+      <div aria-live="polite" aria-atomic="true">
+        <div class="target"><span class="label">解析后的规范网址</span><output id="resolved"></output></div>
+        <ul class="results" id="results"></ul>
+      </div>
+      <div class="editor">
+        <div class="editor-head"><label for="tag">修正标签</label><button type="button" id="copy">复制标签</button></div>
+        <textarea id="tag" rows="3" readonly spellcheck="false" placeholder="确认可收录的最终目标后生成标签。"></textarea>
+      </div>
+      <p class="sub" id="feedback" role="status">将标签放入页面的 &lt;head&gt;，发布前换成实际站点网址。</p>
+    </section>
+  </div>
+  <footer>信号来自手动勾选。输入仅在当前页面处理，不上传、不存储。</footer>
+</main>
+<script>
+'use strict';
+const origin = 'https://example.com';
+const page = document.querySelector('#page');
+const canonical = document.querySelector('#canonical');
+const redirect = document.querySelector('#redirect');
+const noindex = document.querySelector('#noindex');
+const sitemap = document.querySelector('#sitemap');
+const resolved = document.querySelector('#resolved');
+const results = document.querySelector('#results');
+const tag = document.querySelector('#tag');
+const copy = document.querySelector('#copy');
+const feedback = document.querySelector('#feedback');
+const scenarioButtons = document.querySelectorAll('[data-scenario]');
+const scenarios = {
+  campaign: { page: '/guides/item?utm_source=demo', canonical: './item' },
+  pagination: { page: '/articles/?page=2', canonical: '?page=2' }
+};
+const defaultFeedback = feedback.textContent;
+
+function parseAddress(value, base, label) {
+  if (!value.trim()) throw new Error('请填写' + label + '。');
+  let url;
+  try {
+    url = new URL(value, base);
+  } catch {
+    throw new Error(label + '格式无效，请填写有效的脱敏路径。');
+  }
+  if (!url.href.startsWith(origin + '/')) {
+    throw new Error(label + '仅支持 https://example.com 下的脱敏地址。');
+  }
+  return url;
+}
+
+function addResult(message, ok = false) {
+  const item = document.createElement('li');
+  if (ok) item.classList.add('ok');
+  const icon = document.createElement('span');
+  icon.setAttribute('aria-hidden', 'true');
+  icon.textContent = ok ? '✓' : '!';
+  item.append(icon, message);
+  results.append(item);
+}
+
+function render() {
+  results.replaceChildren();
+  resolved.textContent = '—';
+  tag.value = '';
+  copy.disabled = true;
+  feedback.textContent = defaultFeedback;
+  let source, target;
+  try {
+    source = parseAddress(page.value, origin + '/', '示例页面路径');
+    target = parseAddress(canonical.value, source, 'Canonical 目标');
+  } catch (error) {
+    addResult(error.message);
+    return;
+  }
+  source.hash = '';
+  const hadFragment = target.href.includes('#');
+  target.hash = '';
+  resolved.textContent = target.href;
+  if (hadFragment) addResult('Canonical 目标含片段标识，生成标签时已移除。');
+  if (redirect.checked) addResult('Canonical 指向重定向。请改填最终落地且可收录的地址。');
+  if (noindex.checked) addResult('Canonical 目标标记了 noindex。请选择可收录的规范页，或确认该目标应收录后移除 noindex。');
+  if (sitemap.checked && source.href !== target.href) {
+    addResult('站点地图提交了非规范页。请改为提交最终可收录的规范网址。');
+  }
+  if (!results.children.length) {
+    addResult(source.href === target.href ? '当前页面使用自引用 Canonical，所填收录信号未发现冲突。' : '根据所填信号，当前页面与规范网址未发现冲突。', true);
+  }
+  if (redirect.checked || noindex.checked) {
+    feedback.textContent = '修正目标及其收录信号后，即可生成标签。';
+    return;
+  }
+  const href = target.href.replaceAll('&', '&amp;').replaceAll('"', '&quot;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
+  tag.value = '<link rel="canonical" href="' + href + '">';
+  copy.disabled = false;
+}
+
+for (const input of [page, canonical, redirect, noindex, sitemap]) {
+  input.addEventListener('input', () => {
+    for (const button of scenarioButtons) button.setAttribute('aria-pressed', 'false');
+    render();
+  });
+}
+for (const button of scenarioButtons) {
+  button.addEventListener('click', () => {
+    const scenario = scenarios[button.dataset.scenario];
+    page.value = scenario.page;
+    canonical.value = scenario.canonical;
+    redirect.checked = false;
+    noindex.checked = false;
+    sitemap.checked = true;
+    for (const option of scenarioButtons) option.setAttribute('aria-pressed', String(option === button));
+    render();
+  });
+}
+copy.addEventListener('click', async () => {
+  const value = tag.value;
+  try {
+    await navigator.clipboard.writeText(value);
+  } catch {
+    tag.select();
+    let copied = false;
+    try { copied = document.execCommand('copy'); } catch {}
+    feedback.textContent = copied ? '标签已复制。' : '标签已选中，可用系统复制功能复制。';
+    return;
+  }
+  if (tag.value === value) feedback.textContent = '标签已复制。';
+});
+render();
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/api-rate-limit-window-simulator/"><span class="ghub-tag">Tools</span><span>API 限流固定窗口与滑动窗口模拟器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/epoch-dst-resolver/"><span class="ghub-tag">Tools</span><span>夏令时重复与缺失时间检查器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/git-conflict-parser/"><span class="ghub-tag">Tools</span><span>Git 冲突标记解析器</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>
