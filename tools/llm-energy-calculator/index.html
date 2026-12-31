@@ -1,0 +1,299 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>LLM Inference Energy Calculator | kWh, Cost &amp; Wh per 1,000 Tokens</title>
+<link rel="icon" href="data:,">
+<meta name="description" content="Calculate local LLM inference energy in kWh, electricity cost, and Wh per 1,000 output tokens from measured system power and runtime. Compare two setups offline.">
+<style>
+:root{color-scheme:dark;--page:#141518;--panel:#1b1d22;--field:#15171b;--line:#353843;--ink:#f0f1f6;--muted:#b3b8c7;--blue:#b0baff;--mint:#a2e7cb;--radius:18px;font-family:system-ui,sans-serif}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(ellipse at 82% 0%,#252741 0%,transparent 42%) var(--page);color:var(--ink)}
+.shell{width:min(1120px,calc(100% - 64px));margin:auto}
+header{border-bottom:1px solid var(--line)}
+.top{min-height:70px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.brand{display:flex;align-items:center;gap:10px;font-size:.9rem;font-weight:650}
+.mark{display:grid;place-items:center;width:32px;height:32px;background:var(--blue);color:#171b32;border-radius:9px;font-size:1.2rem}
+.languages{display:flex;border:1px solid var(--line);border-radius:10px;background:var(--field);padding:3px;gap:2px}
+button{font:inherit;cursor:pointer}
+.languages button{background:none;border:0;color:var(--muted);padding:7px 11px;border-radius:7px;font-size:.82rem}
+.languages button[aria-pressed=true]{background:#343a58;color:#fff}
+.hero{padding:44px 0 29px}
+h1{font-size:clamp(2rem,5vw,3.7rem);line-height:1.08;letter-spacing:-.054em;margin:0 0 14px;max-width:900px}
+p{line-height:1.55}
+.hero p{margin:0;color:var(--muted);max-width:700px}
+.toolbar{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:12px}
+.toolbar h2{font-size:1rem;margin:0}
+.example{border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:8px;padding:7px 11px;font-size:.82rem}
+.example:hover{border-color:var(--blue)}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.card{--accent:var(--blue);background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden}
+.card:nth-child(2){--accent:var(--mint)}
+.card-head{display:flex;align-items:center;gap:12px;padding:16px 18px;border-bottom:1px solid var(--line)}
+.letter{display:grid;place-items:center;width:34px;height:34px;border-radius:9px;background:var(--accent);color:#171b26;font-weight:750}
+.card h3{margin:0;font-size:1rem}
+.fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 12px;padding:16px 18px 18px}
+label{display:grid;grid-template-rows:1fr auto;gap:6px;font-size:.8rem}
+.control{display:flex;align-items:center;border:1px solid var(--line);border-radius:9px;background:var(--field);min-width:0}
+.control:focus-within{border-color:var(--accent)}
+input{font:inherit;font-size:1rem;min-width:0;width:100%;color:var(--ink);background:none;border:0;padding:9px 0 9px 10px;appearance:textfield}
+input::-webkit-inner-spin-button,input::-webkit-outer-spin-button{appearance:none;margin:0}
+input:focus{outline:none}
+button:focus-visible,summary:focus-visible{outline:2px solid var(--blue);outline-offset:3px}
+.unit{color:var(--muted);font-size:.72rem;padding:0 8px;white-space:nowrap}
+.results{margin:0;padding:14px 18px 16px;border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;background:#181a1f}
+dt{color:var(--muted);font-size:.74rem;margin-bottom:6px}
+dd{margin:0;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.results dd{font-size:clamp(.95rem,2vw,1.45rem);font-weight:700;color:var(--accent)}
+.result-unit{display:block;color:var(--muted);font-size:.7rem;font-weight:400;margin-top:3px}
+.status{margin:0;padding:0 18px 12px;background:#181a1f;color:#ffc2a8;font-size:.8rem}
+.status:empty{display:none}
+.compare{margin-top:16px;padding:14px 18px;display:grid;grid-template-columns:1.15fr repeat(3,1fr);gap:14px;align-items:center;border:1px solid var(--line);border-radius:var(--radius);background:var(--panel)}
+.compare h2{font-size:.95rem;margin:0}
+.compare p{margin:3px 0 0;color:var(--muted);font-size:.76rem}
+.compare dl{display:contents}
+.compare dd{font-size:.88rem}
+footer{padding:19px 0 30px;color:var(--muted);font-size:.82rem}
+details{border-top:1px solid var(--line);padding-top:13px}
+summary{cursor:pointer;width:fit-content;color:var(--ink)}
+@media(max-width:760px){.shell{width:calc(100% - 32px)}.hero{padding-top:32px}.grid{grid-template-columns:1fr}.compare{grid-template-columns:repeat(3,minmax(0,1fr))}.compare>div{grid-column:1/-1}}
+@media(max-width:350px){.fields{grid-template-columns:1fr}.results{padding-inline:12px;gap:6px}.brand{font-size:.78rem}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/llm-energy-calculator/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="LLM Inference Energy Calculator | kWh, Cost &amp; Wh per 1,000 Tokens">
+<meta property="og:description" content="Calculate local LLM inference energy in kWh, electricity cost, and Wh per 1,000 output tokens from measured system power and runtime. Compare two setups offl…">
+<meta property="og:url" content="https://yyh12366.github.io/tools/llm-energy-calculator/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="LLM Inference Energy Calculator | kWh, Cost &amp; Wh per 1,000 Tokens">
+<meta name="twitter:description" content="Calculate local LLM inference energy in kWh, electricity cost, and Wh per 1,000 output tokens from measured system power and runtime. Compare two setups offl…">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<header><div class="shell top">
+  <div class="brand"><span class="mark" aria-hidden="true">ϟ</span><span data-text="brand">Inference Energy</span></div>
+  <div class="languages" role="group" aria-label="Language / 语言">
+    <button type="button" lang="en" data-lang="en" aria-pressed="true">EN</button>
+    <button type="button" lang="zh-CN" data-lang="zh-CN" aria-pressed="false">中文</button>
+  </div>
+</div></header>
+<main class="shell">
+  <div class="hero">
+    <h1 data-text="title">LLM Inference Energy Calculator</h1>
+    <p data-text="intro">Use measured whole-system power to calculate electricity usage, cost, and energy per 1,000 output tokens for two local inference setups.</p>
+  </div>
+  <div class="toolbar">
+    <h2 data-text="setups">Inference setups</h2>
+    <button type="button" class="example" data-text="example">Reset to example</button>
+  </div>
+  <div class="grid" id="setups"></div>
+  <section class="compare" aria-labelledby="compare-title">
+    <div><h2 id="compare-title" data-text="compare">B − A</h2><p data-text="delta">Difference between setups</p></div>
+    <dl>
+      <div><dt data-text="energy">Energy</dt><dd id="diff-energy"></dd></div>
+      <div><dt data-text="cost">Electricity cost</dt><dd id="diff-cost"></dd></div>
+      <div><dt data-text="intensity">Energy per 1,000 tokens</dt><dd id="diff-intensity"></dd></div>
+    </dl>
+  </section>
+  <footer>
+    <details>
+      <summary data-text="method">How the calculation works</summary>
+      <p data-text="formula">Energy (kWh) = average power (W) × runtime (min) ÷ 60,000. Cost = energy (kWh) × price per kWh. Energy per 1,000 output tokens (Wh) = energy (kWh) × 1,000,000 ÷ output tokens.</p>
+      <p data-text="measure">Use the average whole-system power measured over the same interval as runtime and output tokens. Use the same currency for both prices.</p>
+    </details>
+  </footer>
+</main>
+<template id="setup-template">
+  <section class="card">
+    <div class="card-head"><span class="letter" aria-hidden="true"></span><h3></h3></div>
+    <div class="fields">
+      <label><span data-text="power">Avg. whole-system power</span><span class="control"><input type="number" min="0" step="any" inputmode="decimal" data-field="power"><span class="unit">W</span></span></label>
+      <label><span data-text="runtime">Inference runtime</span><span class="control"><input type="number" min="0" step="any" inputmode="decimal" data-field="runtime"><span class="unit" data-text="minutes">min</span></span></label>
+      <label><span data-text="tokens">Output tokens</span><span class="control"><input type="number" min="0" step="1" inputmode="numeric" data-field="tokens"></span></label>
+      <label><span data-text="price">Electricity price</span><span class="control"><input type="number" min="0" step="any" inputmode="decimal" data-field="price"><span class="unit" data-text="perKwh">/ kWh</span></span></label>
+    </div>
+    <dl class="results">
+      <div><dt data-text="energy">Energy</dt><dd><span data-result="energy"></span><span class="result-unit">kWh</span></dd></div>
+      <div><dt data-text="cost">Electricity cost</dt><dd><span data-result="cost"></span><span class="result-unit" data-text="currency">Same currency as price</span></dd></div>
+      <div><dt data-text="intensity">Energy per 1,000 tokens</dt><dd><span data-result="intensity"></span><span class="result-unit" data-text="whTokens">Wh / 1,000 tokens</span></dd></div>
+    </dl>
+    <p class="status" role="status"></p>
+  </section>
+</template>
+<script>
+'use strict';
+
+const translations = {
+  en: {
+    brand: 'Inference Energy', title: 'LLM Inference Energy Calculator',
+    intro: 'Use measured whole-system power to calculate electricity usage, cost, and energy per 1,000 output tokens for two local inference setups.',
+    setups: 'Inference setups', example: 'Reset to example', setup: 'Setup',
+    compare: 'B − A', delta: 'Difference between setups',
+    power: 'Avg. whole-system power', runtime: 'Inference runtime', minutes: 'min',
+    tokens: 'Output tokens', price: 'Electricity price', perKwh: '/ kWh',
+    energy: 'Energy', cost: 'Electricity cost', intensity: 'Energy per 1,000 tokens',
+    currency: 'Same currency as price', whTokens: 'Wh / 1,000 tokens',
+    unavailable: 'N/A', invalid: 'Enter non-negative values and a whole number of tokens.',
+    tooLarge: 'One or more results are outside the supported numeric range.',
+    zero: 'Energy per 1,000 tokens is unavailable when output tokens are zero.',
+    method: 'How the calculation works',
+    formula: 'Energy (kWh) = average power (W) × runtime (min) ÷ 60,000. Cost = energy (kWh) × price per kWh. Energy per 1,000 output tokens (Wh) = energy (kWh) × 1,000,000 ÷ output tokens.',
+    measure: 'Use the average whole-system power measured over the same interval as runtime and output tokens. Use the same currency for both prices.'
+  },
+  'zh-CN': {
+    brand: '推理电耗', title: '本地大模型推理电耗计算器',
+    intro: '输入实测整机平均功率，对比两组本地推理配置的耗电量、电费和每千输出 Token 能耗。',
+    setups: '推理配置', example: '重置为示例', setup: '配置',
+    compare: 'B − A', delta: '两组配置差值',
+    power: '整机平均功率', runtime: '推理时长', minutes: '分钟',
+    tokens: '输出 Token 数', price: '电价', perKwh: '/ 千瓦时',
+    energy: '耗电量', cost: '电费', intensity: '每千 Token 能耗',
+    currency: '与电价同币种', whTokens: 'Wh / 千 Token',
+    unavailable: '不可计算', invalid: '请输入非负数，输出 Token 数须为整数。',
+    tooLarge: '部分结果超出支持的数值范围。',
+    zero: '输出 Token 数为 0，单位能耗不可计算。',
+    method: '计算方法',
+    formula: '耗电量（kWh）= 整机平均功率（W）× 推理时长（分钟）÷ 60,000。电费 = 耗电量（kWh）× 每千瓦时电价。每千输出 Token 能耗（Wh）= 耗电量（kWh）× 1,000,000 ÷ 输出 Token 数。',
+    measure: '请在同一段推理时间内测量整机平均功率并统计输出 Token 数。对比时，两组电价应使用同一币种。'
+  }
+};
+const examples = [
+  { power: 200, runtime: 30, tokens: 6000, price: 0.20 },
+  { power: 150, runtime: 25, tokens: 6000, price: 0.20 }
+];
+const metrics = ['energy', 'cost', 'intensity'];
+const setupTemplate = document.querySelector('#setup-template');
+const container = document.querySelector('#setups');
+const cards = ['A', 'B'].map((letter) => {
+  const card = setupTemplate.content.firstElementChild.cloneNode(true);
+  card.querySelector('.letter').textContent = letter;
+  const heading = card.querySelector('h3');
+  heading.id = 'setup-' + letter;
+  card.setAttribute('aria-labelledby', heading.id);
+  container.append(card);
+  return { card, letter, heading, fields: Array.from(card.querySelectorAll('input')) };
+});
+
+let language = 'en';
+
+function readField(input) {
+  const value = input.valueAsNumber;
+  input.setAttribute('aria-invalid', String(!input.validity.valid || !Number.isFinite(value)));
+  return input.validity.valid && Number.isFinite(value) ? value : null;
+}
+
+function calculate(setup) {
+  const values = Object.fromEntries(setup.fields.map((input) => [input.dataset.field, readField(input)]));
+  const { power, runtime, tokens, price } = values;
+  const energy = power === null || runtime === null ? null : power / 60000 * runtime;
+  const cost = energy === null || price === null ? null : energy * price;
+  const intensity = energy === null || !tokens ? null : energy / tokens * 1000000;
+  return { energy, cost, intensity, tokens, invalid: Object.values(values).includes(null) };
+}
+
+function displayNumber(value, digits, signed = false) {
+  if (!Number.isFinite(value)) return translations[language].unavailable;
+  const options = { maximumFractionDigits: digits, signDisplay: signed ? 'exceptZero' : 'auto' };
+  if (value !== 0 && (Math.abs(value) < 10 ** -digits || Math.abs(value) >= 1e9)) {
+    options.notation = 'scientific';
+  }
+  return new Intl.NumberFormat(language, options).format(value);
+}
+
+function render() {
+  const copy = translations[language];
+  const digits = { energy: 6, cost: 6, intensity: 2 };
+  const results = cards.map((setup) => {
+    const result = calculate(setup);
+    for (const metric of metrics) {
+      setup.card.querySelector('[data-result="' + metric + '"]').textContent =
+        displayNumber(result[metric], digits[metric]);
+    }
+    const overflow = metrics.some((metric) => result[metric] !== null && !Number.isFinite(result[metric]));
+    const notes = [];
+    if (result.invalid) notes.push(copy.invalid);
+    if (overflow) notes.push(copy.tooLarge);
+    if (result.tokens === 0) notes.push(copy.zero);
+    setup.card.querySelector('.status').textContent = notes.join(' ');
+    return result;
+  });
+  const units = { energy: 'kWh', cost: '', intensity: copy.whTokens };
+  for (const metric of metrics) {
+    const a = results[0][metric];
+    const b = results[1][metric];
+    const diff = Number.isFinite(a) && Number.isFinite(b) ? b - a : null;
+    document.querySelector('#diff-' + metric).textContent =
+      displayNumber(diff, digits[metric], true) + (Number.isFinite(diff) && units[metric] ? ' ' + units[metric] : '');
+  }
+}
+
+function resetExample() {
+  cards.forEach((setup, index) => {
+    for (const input of setup.fields) input.value = examples[index][input.dataset.field];
+  });
+  render();
+}
+
+function setLanguage(nextLanguage) {
+  language = nextLanguage;
+  document.documentElement.lang = language;
+  const copy = translations[language];
+  for (const element of document.querySelectorAll('[data-text]')) element.textContent = copy[element.dataset.text];
+  for (const setup of cards) setup.heading.textContent = copy.setup + ' ' + setup.letter;
+  for (const button of document.querySelectorAll('[data-lang]')) {
+    button.setAttribute('aria-pressed', String(button.dataset.lang === language));
+  }
+  render();
+}
+
+container.addEventListener('input', render);
+document.querySelector('.example').addEventListener('click', resetExample);
+for (const button of document.querySelectorAll('[data-lang]')) {
+  button.addEventListener('click', () => setLanguage(button.dataset.lang));
+}
+resetExample();
+setLanguage('en');
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/shell-argument-quoting/"><span class="ghub-tag">Tools</span><span>Bash 参数引号生成器：空格、变量与文件名</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/html-form-data-preview/"><span class="ghub-tag">Tools</span><span>HTML 表单提交预览器：复选框、同名字段与空值</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/ruby-version-upgrade-check/"><span class="ghub-tag">Tools</span><span>Ruby 升级自检：本地、CI 与 Docker 版本一致吗</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>
