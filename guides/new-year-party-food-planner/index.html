@@ -1,0 +1,223 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>跨年聚餐买多少？人数份量与备餐清单</title>
+<meta name="description" content="按人数、聚餐场景与目标剩余量估算食材采购生重和即食份量，生成采购、备餐与冷藏分装图卡。离线可用，无需登录。">
+<style>
+:root{color-scheme:light;--ink:#292922;--muted:#605d50;--paper:#faf5e9;--line:#ded5c2;--red:#a33128;--green:#284b3d}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.6 system-ui,sans-serif}button,input,select{font:inherit}button{cursor:pointer}button,input,select{accent-color:var(--red)}:focus-visible{outline:3px solid #b04732;outline-offset:3px}
+header{background:#7d261f;color:#fff4df}.hero{max-width:1160px;margin:auto;padding:32px 24px 48px;position:relative;overflow:hidden}.hero>*{position:relative}.hero:before{content:"";position:absolute;right:-60px;top:-155px;width:500px;height:500px;background:repeating-radial-gradient(circle,transparent 0 23px,#f6c67c35 24px 25px,transparent 26px 40px);pointer-events:none}.mark{font-size:.85rem;letter-spacing:.18em;color:#ffda9a}h1,h2{font-family:"Songti SC",SimSun,serif;line-height:1.15}h1{font-size:clamp(2.45rem,7vw,5rem);margin:20px 0 12px;letter-spacing:-.045em}.hero p{margin:0;color:#ffead1}
+main{max-width:1160px;margin:auto;padding:30px 24px 48px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;align-items:start}.panel,.card{background:#fffdf7;border:1px solid var(--line);border-radius:18px;padding:22px}.panel{box-shadow:0 8px 24px #4b331207}h2{font-size:1.65rem;margin:0 0 14px}h3{margin:0;font-size:1.17rem}.settings{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:18px 0}label{display:block}input[type=number],input[type=time],select{width:100%;min-width:0;padding:6px 8px;border:1px solid #aaa18e;border-radius:7px;background:#fffdf7;color:inherit}small,.note{color:var(--muted);font-size:.86rem}.entries{display:grid;gap:8px;margin:10px 0}.entry{display:grid;grid-template-columns:minmax(100px,1fr) minmax(78px,95px) auto;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}.entry label{cursor:pointer}.entry small{display:block;margin-left:1.45em}.owned{white-space:nowrap;font-size:.9rem}.output{display:grid;gap:12px}.output>h2{margin:0}.summary{background:var(--green);color:#fff9e8;border-radius:15px;padding:13px 18px;display:flex;gap:15px;flex-wrap:wrap}.summary strong{font-size:1.17rem}.card{border-top:4px solid var(--red)}.card:nth-of-type(odd){border-top-color:var(--green)}.cardhead{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:9px}.print{border:1px solid #bbb19d;background:transparent;color:var(--ink);border-radius:999px;padding:3px 12px;font-size:.84rem}.primary{background:var(--red);border:0;color:white;border-radius:999px;padding:7px 16px;justify-self:start}.card p{margin:8px 0 0}.rows{list-style:none;margin:0;padding:0}.rows li{padding:6px 0;border-top:1px solid var(--line);overflow-wrap:anywhere}.rows li span{color:var(--muted)}.rows strong{margin-right:.4em}.privacy{margin:14px 0 0}
+@media(max-width:800px){main{grid-template-columns:1fr;max-width:620px;padding:18px 14px 32px}.hero{padding:22px 18px 34px}.panel,.card{padding:16px}}
+@media print{@page{size:A4 portrait;margin:15mm}body{background:white}header,.panel,.output>h2,.summary,button{display:none!important}main,.output{display:block;padding:0;max-width:none}.card{box-shadow:none;border-color:#777;margin:0;break-after:page;break-inside:avoid}.card:last-child{break-after:auto}body[data-print] .card:not(.selected){display:none}body[data-print] .card.selected{break-after:auto}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/guides/new-year-party-food-planner/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="跨年聚餐买多少？人数份量与备餐清单">
+<meta property="og:description" content="按人数、聚餐场景与目标剩余量估算食材采购生重和即食份量，生成采购、备餐与冷藏分装图卡。离线可用，无需登录。">
+<meta property="og:url" content="https://yyh12366.github.io/guides/new-year-party-food-planner/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="跨年聚餐买多少？人数份量与备餐清单">
+<meta name="twitter:description" content="按人数、聚餐场景与目标剩余量估算食材采购生重和即食份量，生成采购、备餐与冷藏分装图卡。离线可用，无需登录。">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<header><div class="hero"><div class="mark">年末餐桌 · 聚餐工具</div><h1>跨年聚餐买多少？</h1><p>按人数算份量，把采购、下厨和分装排进一张时间表。</p></div></header>
+<main>
+<form class="panel" id="planner">
+<h2>安排这顿饭</h2>
+<div class="settings">
+<label>聚餐人数<input id="people" type="number" min="1" max="500" step="1" value="8" required></label>
+<label>聚餐场景<select id="scene"><option value="meal">正餐</option><option value="snack">零食</option></select></label>
+<label>目标剩余量（%）<input id="extra" type="number" min="0" max="100" step="1" value="10" required></label>
+<label>开餐时间<input id="serve" type="time" value="19:00" required></label>
+</div>
+<p class="note">剩余比例按预计吃掉的份量计算。切换场景会载入该场景的人均份量和菜品组合，勾选的库存会保留。</p>
+<h3>菜品与人均即食份量</h3>
+<div class="note">单位为克／人。「已有」表示该类食材已备足。</div>
+<div class="entries" id="entries"></div>
+<p class="note privacy">所有设置仅在当前页面使用，关闭或刷新即清除。</p>
+</form>
+<section class="output" aria-labelledby="result-title">
+<h2 id="result-title">我的聚餐清单</h2>
+<div class="summary" id="summary" aria-live="polite"></div>
+<article class="card" id="shopping">
+<div class="cardhead"><h3>采购图卡</h3><button class="print" type="button" data-card="shopping" aria-label="打印采购图卡">打印本卡</button></div>
+<ul class="rows" id="shopping-list"></ul><p class="note" id="shopping-note"></p>
+</article>
+<article class="card" id="prep">
+<div class="cardhead"><h3>备餐图卡</h3><button class="print" type="button" data-card="prep" aria-label="打印备餐图卡">打印本卡</button></div>
+<ul class="rows" id="prep-list"></ul><p class="note" id="prep-note"></p>
+</article>
+<article class="card" id="storage">
+<div class="cardhead"><h3>冷藏分装图卡</h3><button class="print" type="button" data-card="storage" aria-label="打印冷藏分装图卡">打印本卡</button></div>
+<ul class="rows" id="storage-list"></ul><p class="note" id="storage-note"></p>
+</article>
+<button class="primary" id="print-all" type="button">打印全部图卡</button>
+</section>
+</main>
+<script>
+'use strict';
+const foods = [
+  {name:'肉禽', yield:0.75, meal:140, snack:45, hint:'去骨生肉烹调后'},
+  {name:'蔬菜', yield:0.8, meal:160, snack:55, hint:'摘洗、烹调后'},
+  {name:'米饭', yield:2.5, meal:150, snack:0, hint:'干米吸水煮熟后'},
+  {name:'水果', yield:0.8, meal:90, snack:100, hint:'去皮去核后'},
+  {name:'即食零食', yield:1, meal:0, snack:65, hint:'按包装净重'}
+];
+const byId = id => document.getElementById(id);
+const form = byId('planner');
+const grams = amount => amount >= 1000 ? (amount / 1000).toFixed(3).replace(/0+$/, '').replace(/\.$/, '') + ' 千克' : amount + ' 克';
+const rows = foods.map((food, index) => {
+  const row = document.createElement('div');
+  row.className = 'entry';
+  row.innerHTML = '<label><input type="checkbox"> ' + food.name + '<small>' + food.hint + '</small></label>' +
+    '<input type="number" min="1" max="2000" step="1" required aria-label="' + food.name + '人均即食克数">' +
+    '<label class="owned"><input type="checkbox" aria-label="' + food.name + '已有"> 已有</label>';
+  byId('entries').append(row);
+  const [enabled, serving, owned] = row.querySelectorAll('input');
+  return {...food, index, enabled, serving, owned};
+});
+function loadScene() {
+  for (const food of rows) {
+    const amount = food[byId('scene').value];
+    food.enabled.checked = amount > 0;
+    food.serving.value = amount || food.meal || food.snack;
+  }
+  render();
+}
+function makeRows(id, items) {
+  const list = byId(id);
+  list.replaceChildren(...items.map(([title, detail]) => {
+    const li = document.createElement('li');
+    const strong = document.createElement('strong');
+    const span = document.createElement('span');
+    strong.textContent = title;
+    span.textContent = detail;
+    li.append(strong, span);
+    return li;
+  }));
+}
+function clock(minutes, offset) {
+  const value = (minutes + offset + 1440) % 1440;
+  return (minutes + offset < 0 ? '前一天 ' : minutes + offset >= 1440 ? '次日 ' : '') +
+    String(Math.floor(value / 60)).padStart(2, '0') + ':' + String(value % 60).padStart(2, '0');
+}
+function render() {
+  for (const food of rows) {
+    food.serving.disabled = !food.enabled.checked;
+    food.owned.disabled = !food.enabled.checked;
+  }
+  const chosen = rows.filter(food => food.enabled.checked);
+  const valid = form.checkValidity() && chosen.length > 0;
+  document.querySelectorAll('.print, #print-all').forEach(button => { button.disabled = !valid; });
+  if (!valid) {
+    byId('summary').textContent = chosen.length ? '请填写范围内的整数和有效开餐时间。' : '请至少勾选一类菜品。';
+    for (const id of ['shopping', 'prep', 'storage']) {
+      makeRows(id + '-list', []);
+      byId(id + '-note').textContent = '';
+    }
+    return;
+  }
+  const people = byId('people').valueAsNumber;
+  const ratio = byId('extra').valueAsNumber / 100;
+  const [hours, minutes] = byId('serve').value.split(':').map(Number);
+  const start = hours * 60 + minutes;
+  const plan = chosen.map(food => {
+    const eaten = people * food.serving.valueAsNumber;
+    const extra = Math.round(eaten * ratio);
+    return {...food, extra, ready:eaten + extra, buy:Math.ceil((eaten + extra) / food.yield)};
+  });
+  const total = plan.reduce((sum, item) => sum + item.ready, 0);
+  byId('summary').textContent = people + ' 人 · 即食合计 ' + grams(total) + ' · ' + byId('serve').value + ' 开餐';
+  makeRows('shopping-list', plan.map(item => [
+    item.name,
+    '备 ' + grams(item.buy) + (item.yield === 1 ? ' 净重' : ' 生重') +
+    (item.owned.checked ? '（已有，免购）' : '（需购）') +
+    ' → 即食 ' + grams(item.ready) + '（' + item.hint + '，即食重 ÷ 采购重 = ' + item.yield + '）'
+  ]));
+  byId('shopping-note').textContent = '采购量向上取整到克。出成受食材和做法影响，可按实际损耗调整人均份量。';
+  const included = index => plan.some(item => item.index === index);
+  const prep = [[-90, '核对食材、清洁台面并准备餐具与分装盒。']];
+  if (included(0)) prep.push([-75, '处理肉禽，生熟用具分开，待烹调时冷藏。']);
+  if (included(1)) prep.push([-60, '摘洗并切配蔬菜。']);
+  if (included(2)) prep.push([-50, '淘米并开始煮饭。']);
+  if (included(0)) prep.push([-45, '开始烹调肉禽，确保熟透。']);
+  if (included(1)) prep.push([-25, '烹调蔬菜。']);
+  if (included(3) || included(4)) prep.push([-15, [included(3) && '切配水果', included(4) && '摆放即食零食'].filter(Boolean).join('，') + '。']);
+  prep.push([0, '装盘开餐。']);
+  makeRows('prep-list', prep.map(([offset, action]) => [clock(start, offset), action]));
+  byId('prep-note').textContent = '倒排时间为参考，按菜谱和设备容量提前开始。冷冻肉禽需事先在冷藏室解冻。';
+  makeRows('storage-list', plan.map(item => {
+    const boxes = Math.ceil(item.extra / 500);
+    return [item.name, item.extra ?
+      '预计留 ' + grams(item.extra) + (item.index === 4 ? '，密封并按包装要求保存。' :
+      '，约 ' + boxes + ' 盒，分入浅盒（每盒约 500 克以内）。') : '本次未预留份量。'];
+  }));
+  byId('storage-note').textContent = '可在上桌前分出打包份。易腐食物在室温累计不超过 2 小时，环境超过 32°C 时不超过 1 小时，及时放入 4°C 或以下的冷藏室，并标记日期。按实际剩余量分装。';
+}
+form.addEventListener('submit', event => event.preventDefault());
+form.addEventListener('input', event => {
+  if (event.target.id === 'scene') loadScene();
+  else render();
+});
+function resetPrint() {
+  delete document.body.dataset.print;
+  document.querySelector('.card.selected')?.classList.remove('selected');
+}
+window.addEventListener('afterprint', resetPrint);
+document.querySelectorAll('.print, #print-all').forEach(button => {
+  button.addEventListener('click', () => {
+    resetPrint();
+    if (button.dataset.card) {
+      document.body.dataset.print = 'single';
+      byId(button.dataset.card).classList.add('selected');
+    }
+    window.print();
+  });
+});
+loadScene();
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/guides/car-service-quote-checklist/"><span class="ghub-tag">Guides</span><span>汽车保养报价与增项核对清单</span></a><a class="ghub-chip" href="https://yyh12366.github.io/guides/duplicate-payment-refund-guide/"><span class="ghub-tag">Guides</span><span>扫码付款重复扣款核对清单</span></a><a class="ghub-chip" href="https://yyh12366.github.io/guides/shopping-coupon-stacking-checklist/"><span class="ghub-tag">Guides</span><span>节前购物凑单满减与部分退款核对清单</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>

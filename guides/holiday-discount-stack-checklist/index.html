@@ -1,0 +1,333 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>节前购物满减叠券与凑单差价核对清单</title>
+<meta name="description" content="离线核算节前购物满减、折扣券和运费，比较原购物篮与加购凑单实付，逐项核对结算页差价并生成可打印图卡。">
+<style>
+:root{color-scheme:light;--ink:#202539;--muted:#5e6474;--paper:#f7f5ef;--line:#e2dfd7;--accent:#a84425;--navy:#242a40;--cream:#ffdaaa}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.6 system-ui,"PingFang SC",sans-serif}button,input,select{font:inherit}button,select{cursor:pointer}a{color:inherit}button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid #b65a34;outline-offset:2px}
+.wrap{width:min(1152px,calc(100% - 40px));margin:auto}.top{border-bottom:1px solid var(--line)}.top .wrap{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 0}.brand{font-weight:800;letter-spacing:.09em}.brand::before{content:"";display:inline-block;width:10px;height:10px;transform:rotate(45deg);margin:0 12px 1px 3px;background:#bf5935}.top a{font-size:13px;text-underline-offset:4px}.hero{background:var(--navy);color:white;margin:25px auto 22px;border-radius:23px;display:grid;grid-template-columns:1fr 300px;gap:26px;align-items:center;padding:39px 48px;overflow:hidden}.hero h1{font-size:clamp(30px,4.7vw,54px);line-height:1.17;letter-spacing:-.045em;margin:5px 0 15px}.hero p{margin:0;color:#e0e1e9}.eyebrow{color:#ffce9a;font-size:13px;font-weight:800;letter-spacing:.16em}.ticket{background:#ffe5c4;color:#342e36;padding:18px 23px;transform:rotate(4deg);border-radius:5px;box-shadow:8px 10px 0 #151827;position:relative}.ticket::after{content:"";position:absolute;inset:6px;border:1px dashed #bd835f;border-radius:3px;pointer-events:none}.ticket p{color:#493d43;font-size:13px;padding-top:8px;border-top:1px dashed #bd835f}.ticket strong{display:block;font-size:29px;font-variant-numeric:tabular-nums}.ticket small{font-weight:700;letter-spacing:.12em}
+.layout{display:grid;grid-template-columns:minmax(0,1.63fr) minmax(0,1fr);gap:20px;align-items:start}.stack{display:grid;gap:16px}.panel{min-width:0;background:#fff;border:1px solid var(--line);border-radius:16px;padding:19px 21px;box-shadow:0 2px 5px #27243a06}.heading{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}h2{font-size:21px;margin:0 0 4px;letter-spacing:-.035em}h3{font-size:16px;margin:0 0 6px}.hint{color:var(--muted);font-size:13px;margin:3px 0 11px}.rows{display:grid;gap:8px}.item{border:1px solid var(--line);border-radius:10px;padding:8px 10px;display:grid;grid-template-columns:minmax(56px,.7fr) minmax(75px,1fr) minmax(55px,.65fr) minmax(86px,1.25fr) auto;gap:7px;align-items:end}.item strong{align-self:center;font-size:13px}.fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px 12px}label span{display:block;font-size:13px;font-weight:650;margin-bottom:3px}input:not([type=checkbox]),select{display:block;width:100%;min-width:0;border:1px solid #cccbd1;border-radius:7px;background:#fff;color:var(--ink);padding:6px 7px;min-height:38px}button{border:1px solid var(--line);border-radius:8px;padding:6px 11px;background:#fff;color:var(--ink);font-weight:700;min-height:36px}button:hover{background:#f4ece3}button:disabled{opacity:.55;cursor:default}.primary{background:#a84425;border-color:#a84425;color:white}.primary:hover{background:#87361e}.add{margin-top:8px}.subhead{margin-top:13px}.remove{font-size:13px;padding-inline:7px}.check{display:flex;align-items:flex-start;gap:8px;margin:8px 0}.check input{width:17px;height:17px;margin:4px 0 0;accent-color:var(--accent)}.check span{margin:0}.result{background:#fff9ef}.totals{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}.total{padding:9px 11px;border:1px solid #e7d8c6;border-radius:10px;background:#fff}.total small{display:block;color:var(--muted)}.total strong{font-size:clamp(19px,2.6vw,29px);overflow-wrap:anywhere;letter-spacing:-.04em;font-variant-numeric:tabular-nums}.delta{border-radius:8px;background:#fce7ce;padding:7px 10px;color:#753a21;font-weight:750;margin:8px 0;overflow-wrap:anywhere}.detail{font-size:13px;color:var(--muted);margin:6px 0;overflow-wrap:anywhere}.details{border-top:1px solid var(--line);margin-top:12px;padding-top:7px}summary{cursor:pointer;font-weight:650}.actions{display:flex;flex-wrap:wrap;gap:7px;margin-top:12px}.notice{color:#923b23;font-weight:700;margin:8px 0}.notice:empty{display:none}footer{color:var(--muted);font-size:13px;padding:20px 0 25px}.card{margin-top:18px}.card section{break-inside:avoid;padding:10px 0;border-top:1px solid var(--line)}.card section p{margin:3px 0;overflow-wrap:anywhere}[hidden]{display:none!important}
+@media(max-width:850px){.hero{grid-template-columns:1fr 215px;padding:29px 30px}.layout{grid-template-columns:1fr 1fr}.item{grid-template-columns:repeat(3,minmax(0,1fr))}.item strong{grid-column:1/-1}}
+@media(max-width:650px){.wrap{width:calc(100% - 24px)}.top .wrap{padding:9px 0}.hero{grid-template-columns:1fr;padding:21px;margin:13px auto;gap:15px}.ticket{transform:none;box-shadow:4px 4px 0 #151827;padding:12px 16px}.ticket strong{font-size:23px}.layout{grid-template-columns:1fr;gap:12px}.stack{gap:12px}.panel{padding:14px}.top a{font-size:12px}}
+@media print{body{background:#fff;color:#000}.top,.hero,.layout,footer,.no-print{display:none!important}.wrap{width:100%}.card{border:0;box-shadow:none;margin:0;padding:0}h2{font-size:23pt}@page{margin:15mm}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/guides/holiday-discount-stack-checklist/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="节前购物满减叠券与凑单差价核对清单">
+<meta property="og:description" content="离线核算节前购物满减、折扣券和运费，比较原购物篮与加购凑单实付，逐项核对结算页差价并生成可打印图卡。">
+<meta property="og:url" content="https://yyh12366.github.io/guides/holiday-discount-stack-checklist/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="节前购物满减叠券与凑单差价核对清单">
+<meta name="twitter:description" content="离线核算节前购物满减、折扣券和运费，比较原购物篮与加购凑单实付，逐项核对结算页差价并生成可打印图卡。">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<header class="top"><div class="wrap"><span class="brand">购物核对指南</span><a href="#checklist">跳到打印清单</a></div></header>
+<main>
+<div class="wrap hero">
+<div><div class="eyebrow">节前购物 · 核算工具</div><h1>满减叠券与<br>凑单差价核对</h1><p>两篮同算，先看预计实付，再对照结算页。</p></div>
+<div class="ticket"><small>加购前后实付变化</small><strong id="hero-delta">—</strong><p>含两篮各自运费，随下方录入更新。</p></div>
+</div>
+<div class="wrap">
+<div class="layout">
+<div class="stack">
+<section class="panel" aria-labelledby="basket-title">
+<div class="heading"><h2 id="basket-title">商品与运费</h2><button type="button" id="example">载入虚构示例</button></div>
+<p class="hint">金额单位为元。每件参与金额最多等于单价，填 0 表示该商品不参加两项优惠。</p>
+<h3>原购物篮</h3><div class="rows" id="original"></div><button class="add" type="button" data-add="original">＋ 原篮商品</button>
+<h3 class="subhead">额外加购商品</h3><div class="rows" id="extra"></div><button class="add" type="button" data-add="extra">＋ 加购商品</button>
+<div class="fields subhead">
+<label><span>原篮运费</span><input id="ship-original" type="number" min="0" max="999999" step=".01" inputmode="decimal" required></label>
+<label><span>加购后运费</span><input id="ship-combined" type="number" min="0" max="999999" step=".01" inputmode="decimal" required></label>
+</div>
+</section>
+<section class="panel" aria-labelledby="rules-title">
+<h2 id="rules-title">优惠与叠加顺序</h2>
+<p class="hint">两项优惠使用同一参与范围。每步按上一步扣减后的参与金额判断是否达门槛，每项最多用一次。运费最后加上。</p>
+<div class="fields">
+<label><span>满减门槛（元）</span><input id="full-threshold" type="number" min="0" max="999999" step=".01" inputmode="decimal" required></label>
+<label><span>满减金额（元）</span><input id="full-off" type="number" min="0" max="999999" step=".01" inputmode="decimal" required></label>
+<label><span>券门槛（元）</span><input id="coupon-threshold" type="number" min="0" max="999999" step=".01" inputmode="decimal" required></label>
+<label><span>券减免比例（%）</span><input id="coupon-rate" type="number" min="0" max="100" step=".01" inputmode="decimal" required></label>
+<label><span>券折扣上限（元）</span><input id="coupon-cap" type="number" min="0" max="999999" step=".01" inputmode="decimal" placeholder="留空为无上限"></label>
+<label><span>优惠顺序</span><select id="order"><option value="full">先满减，再用券</option><option value="coupon">先用券，再满减</option></select></label>
+</div>
+<p class="hint">例如 9 折填 10。减免填 0 可关闭对应优惠。</p>
+</section>
+</div>
+<div class="stack">
+<section class="panel result" aria-labelledby="result-title">
+<h2 id="result-title">预计实付</h2>
+<div class="totals"><div class="total"><small>原购物篮</small><strong id="orig-total">—</strong></div><div class="total"><small>加购后</small><strong id="combined-total">—</strong></div></div>
+<div class="delta" id="delta" aria-live="polite">—</div>
+<p id="error" class="notice" role="status"></p>
+<details class="details" open><summary>计算明细</summary><p class="detail" id="orig-detail"></p><p class="detail" id="combined-detail"></p></details>
+</section>
+<section class="panel" id="checklist" aria-labelledby="check-title">
+<h2 id="check-title">结算页核对与打印</h2>
+<p class="hint">只填结算页实付金额。差价按结算页减预计实付计算。</p>
+<div class="fields">
+<label><span>原篮结算额（元）</span><input id="checkout-original" type="number" min="0" max="9999999999" step=".01" inputmode="decimal" placeholder="可留空"></label>
+<label><span>加购后结算额（元）</span><input id="checkout-combined" type="number" min="0" max="9999999999" step=".01" inputmode="decimal" placeholder="可留空"></label>
+</div>
+<p class="detail" id="checkout-diff" aria-live="polite"></p>
+<label class="check"><input type="checkbox" value="products" checked><span>已核对适用商品</span></label>
+<label class="check"><input type="checkbox" value="sequence" checked><span>已核对优惠叠加顺序</span></label>
+<label class="check"><input type="checkbox" value="difference" checked><span>已核对结算页差价</span></label>
+<div class="actions"><button class="primary" id="generate" type="button">生成图卡</button><button id="copy" type="button">复制发布文案</button></div>
+<p class="notice" id="card-status" role="status"></p>
+</section>
+</div>
+</div>
+<article class="panel card" id="card" aria-labelledby="card-title">
+<div class="heading"><h2 id="card-title">购物结算核对卡</h2><button type="button" class="no-print" id="print">打印 / 保存 PDF</button></div>
+<div id="card-body"></div>
+</article>
+<footer>本地离线计算 · 匿名商品行 · 输入仅存在当前页面</footer>
+</div>
+</main>
+<script>
+'use strict';
+const byId = id => document.getElementById(id);
+const yuan = cents => '¥' + (cents / 100).toFixed(2);
+const cents = input => Math.round(Number(input.value) * 100);
+const publish = '节前购物凑单前，先算一遍。用「满减叠券与凑单差价核对清单」比较原篮和加购实付，核对适用商品、优惠顺序及结算差价，再打印图卡。工具离线可用，只填匿名商品和金额。';
+let rowNumber = 0;
+
+function addRow(group, values = ['', '1', '']) {
+  const row = document.createElement('div');
+  row.className = 'item';
+  row.innerHTML = '<strong></strong><label><span>原价</span><input type="number" min="0" max="999999" step=".01" inputmode="decimal" required></label><label><span>数量</span><input type="number" min="1" max="9999" step="1" inputmode="numeric" required></label><label><span>每件参与金额</span><input type="number" min="0" max="999999" step=".01" inputmode="decimal" required></label><button class="remove" type="button">删除</button>';
+  const name = (group === 'original' ? '原篮' : '加购') + '商品 ' + ++rowNumber;
+  row.querySelector('strong').textContent = name;
+  row.querySelectorAll('input').forEach((input, index) => {
+    input.value = values[index];
+    input.setAttribute('aria-label', name + ' ' + input.previousElementSibling.textContent);
+  });
+  const remove = row.querySelector('button');
+  remove.setAttribute('aria-label', '删除' + name);
+  remove.addEventListener('click', () => { row.remove(); update(); });
+  byId(group).append(row);
+  return row;
+}
+
+function readRows(group) {
+  return Array.from(byId(group).children, row => {
+    const [price, quantity, eligible] = row.querySelectorAll('input');
+    if (cents(eligible) > cents(price)) {
+      throw new Error(row.querySelector('strong').textContent + '的每件参与金额超过原价。');
+    }
+    return { name: row.querySelector('strong').textContent, price: cents(price), quantity: Number(quantity.value), eligible: cents(eligible) };
+  });
+}
+
+function calculate(rows, shipping, rules) {
+  const subtotal = rows.reduce((sum, row) => sum + row.price * row.quantity, 0);
+  const eligible = rows.reduce((sum, row) => sum + row.eligible * row.quantity, 0);
+  let remaining = eligible;
+  const steps = rules.map(rule => {
+    const basis = remaining;
+    const discount = basis >= rule.threshold ? Math.min(basis, rule.discount(basis)) : 0;
+    remaining -= discount;
+    return { label: rule.label, basis, discount };
+  });
+  return { subtotal, eligible, shipping, steps, total: subtotal - eligible + remaining + shipping };
+}
+
+function describe(name, result) {
+  const steps = result.steps.map(step => step.label + '减 ' + yuan(step.discount) + '（判断基数 ' + yuan(step.basis) + '）');
+  return [name + '商品 ' + yuan(result.subtotal), '初始参与 ' + yuan(result.eligible), ...steps, '运费 ' + yuan(result.shipping)].join(' · ');
+}
+
+function checkoutDiff(id, name, estimate) {
+  const value = byId(id);
+  if (value.value === '') return name + '结算额待录入';
+  const difference = cents(value) - estimate;
+  const gap = difference === 0 ? '一致' : '差 ' + (difference > 0 ? '+' : '−') + yuan(Math.abs(difference));
+  return name + '结算 ' + yuan(cents(value)) + '，' + gap;
+}
+
+function refresh() {
+  const fields = document.querySelectorAll('input[type=number]');
+  try {
+    if (Array.from(fields).some(input => !input.validity.valid)) {
+      throw new Error('请补齐商品和优惠金额，金额最多保留两位小数，数量须为正整数。');
+    }
+    const original = readRows('original');
+    const extra = readRows('extra');
+    const full = { label: '满减', threshold: cents(byId('full-threshold')), discount: () => cents(byId('full-off')) };
+    const cap = byId('coupon-cap');
+    const rate = BigInt(cents(byId('coupon-rate')));
+    const coupon = {
+      label: '券', threshold: cents(byId('coupon-threshold')),
+      discount: basis => {
+        const rounded = Number((BigInt(basis) * rate + 5000n) / 10000n);
+        return cap.value === '' ? rounded : Math.min(rounded, cents(cap));
+      }
+    };
+    const rules = byId('order').value === 'full' ? [full, coupon] : [coupon, full];
+    const before = calculate(original, cents(byId('ship-original')), rules);
+    const after = calculate([...original, ...extra], cents(byId('ship-combined')), rules);
+    if (!Number.isSafeInteger(before.total) || !Number.isSafeInteger(after.total)) throw new Error('金额超出可核算范围。');
+    const difference = after.total - before.total;
+    const delta = difference === 0 ? '加购前后预计实付相同' : '加购后预计' + (difference > 0 ? '多付 ' : '少付 ') + yuan(Math.abs(difference));
+    byId('orig-total').textContent = yuan(before.total);
+    byId('combined-total').textContent = yuan(after.total);
+    byId('hero-delta').textContent = difference === 0 ? yuan(0) : (difference > 0 ? '+' : '−') + yuan(Math.abs(difference));
+    byId('delta').textContent = delta;
+    byId('orig-detail').textContent = describe('原篮', before);
+    byId('combined-detail').textContent = describe('加购后', after);
+    const settlement = [
+      checkoutDiff('checkout-original', '原篮', before.total),
+      checkoutDiff('checkout-combined', '加购后', after.total)
+    ];
+    byId('checkout-diff').textContent = settlement.join(' · ');
+    byId('error').textContent = '';
+    return { rows: [...original, ...extra], before, after, delta, settlement, order: byId('order').selectedOptions[0].textContent };
+  } catch (error) {
+    ['orig-total', 'combined-total', 'hero-delta', 'delta'].forEach(id => { byId(id).textContent = '—'; });
+    ['orig-detail', 'combined-detail', 'checkout-diff'].forEach(id => { byId(id).textContent = ''; });
+    byId('error').textContent = error.message;
+    return null;
+  }
+}
+
+function cardSection(title, lines) {
+  const section = document.createElement('section');
+  const heading = document.createElement('h3');
+  heading.textContent = title;
+  section.append(heading);
+  for (const line of lines) {
+    const paragraph = document.createElement('p');
+    paragraph.textContent = line;
+    section.append(paragraph);
+  }
+  return section;
+}
+
+function renderCard(result, reveal = false) {
+  const card = byId('card');
+  const body = byId('card-body');
+  body.replaceChildren();
+  const checked = Array.from(document.querySelectorAll('#checklist input:checked'), input => input.value);
+  byId('print').disabled = !result || checked.length === 0;
+  if (!result || checked.length === 0) {
+    body.append(cardSection('等待核对', [result ? '至少勾选一项核对内容。' : '请先修正上方录入。']));
+    return;
+  }
+  body.append(cardSection(result.delta, ['原篮预计 ' + yuan(result.before.total) + ' · 加购后预计 ' + yuan(result.after.total)]));
+  if (checked.includes('products')) {
+    body.append(cardSection('适用商品', result.rows.length ? result.rows.map(row =>
+      row.name + ' · ' + yuan(row.price) + ' × ' + row.quantity + ' · ' +
+      (row.eligible ? '每件参与 ' + yuan(row.eligible) : '不参与优惠')
+    ) : ['购物篮为空']));
+  }
+  if (checked.includes('sequence')) {
+    body.append(cardSection('优惠叠加顺序', [result.order, describe('原篮', result.before), describe('加购后', result.after)]));
+  }
+  if (checked.includes('difference')) {
+    body.append(cardSection('结算页差价', result.settlement));
+  }
+  if (reveal) card.scrollIntoView({ block: 'start' });
+}
+
+function update() {
+  byId('card-status').textContent = '';
+  renderCard(refresh());
+}
+
+function loadExample() {
+  byId('original').replaceChildren();
+  byId('extra').replaceChildren();
+  rowNumber = 0;
+  addRow('original', ['188', '1', '188']);
+  addRow('original', ['15', '1', '0']);
+  addRow('extra', ['18', '1', '18']);
+  const example = {
+    'ship-original': '8', 'ship-combined': '0', 'full-threshold': '200', 'full-off': '30',
+    'coupon-threshold': '150', 'coupon-rate': '10', 'coupon-cap': '18', order: 'full',
+    'checkout-original': '193', 'checkout-combined': '174.40'
+  };
+  Object.entries(example).forEach(([id, value]) => { byId(id).value = value; });
+  document.querySelectorAll('#checklist input[type=checkbox]').forEach(box => { box.checked = true; });
+  update();
+}
+
+document.querySelectorAll('[data-add]').forEach(button => {
+  button.addEventListener('click', () => {
+    addRow(button.dataset.add).querySelector('input').focus();
+    update();
+  });
+});
+document.querySelector('.layout').addEventListener('input', update);
+document.querySelector('.layout').addEventListener('change', update);
+byId('example').addEventListener('click', loadExample);
+byId('generate').addEventListener('click', () => {
+  renderCard(refresh(), true);
+  byId('card-status').textContent = byId('print').disabled ? '请完成录入并至少勾选一项。' : '图卡已生成，可打印或保存 PDF。';
+});
+byId('print').addEventListener('click', () => window.print());
+byId('copy').addEventListener('click', async () => {
+  try {
+    await navigator.clipboard.writeText(publish);
+  } catch {
+    const field = document.createElement('textarea');
+    field.value = publish;
+    field.setAttribute('aria-label', '发布文案');
+    field.readOnly = true;
+    byId('card-status').replaceChildren(field);
+    field.select();
+    try {
+      if (!document.execCommand('copy')) return;
+    } catch {
+      return;
+    }
+  }
+  byId('card-status').textContent = '发布文案已复制。';
+});
+loadExample();
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/guides/phone-water-resistance-buying-guide/"><span class="ghub-tag">Guides</span><span>手机防水等级怎么看？IP 防护选购清单</span></a><a class="ghub-chip" href="https://yyh12366.github.io/guides/self-service-order-payment-guide/"><span class="ghub-tag">Guides</span><span>奶茶自助点单扣款后没出单处理清单</span></a><a class="ghub-chip" href="https://yyh12366.github.io/guides/aircon-seasonal-power/"><span class="ghub-tag">Guides</span><span>买空调前能效与耗电核对清单</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>
