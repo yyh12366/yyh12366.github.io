@@ -1,0 +1,253 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>本地大模型 KV 缓存显存计算器｜上下文与并发容量估算</title>
+<meta name="description" content="离线估算本地大模型 KV 缓存显存，比较不同上下文长度的开销，并按缓存预算反推每条并发序列的最大上下文。所有计算均在浏览器内完成。">
+<style>
+:root{color-scheme:light;--ink:#20203a;--muted:#59586d;--line:#dedce9;--violet:#5735b9;--paper:#f7f6fb;--mono:ui-monospace,SFMono-Regular,Consolas,monospace}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.6 system-ui,sans-serif}
+main{max-width:1120px;margin:auto;padding:30px 28px 50px}
+header{border-top:2px solid var(--ink);padding-top:16px;margin-bottom:32px}
+.strap{display:flex;justify-content:space-between;align-items:center;gap:10px;color:var(--muted);font-size:.82rem}
+.mark{display:inline-grid;place-items:center;width:31px;height:31px;margin-right:9px;background:var(--violet);color:white;border-radius:8px;font:700 13px var(--mono)}
+h1{font-size:clamp(2rem,5vw,3.5rem);letter-spacing:-.055em;line-height:1.15;margin:26px 0 12px}
+header p,p.hint{color:var(--muted);margin:0}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;align-items:stretch}
+.card{background:white;border:1px solid var(--line);border-radius:18px;padding:24px}
+h2{font-size:1.15rem;margin:0 0 14px}
+.fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+label{display:block;font-size:.86rem;font-weight:650}
+input{display:block;width:100%;margin-top:5px;padding:10px 11px;border:1px solid #c9c6da;border-radius:8px;background:#fbfaff;color:var(--ink);font:1rem var(--mono)}
+input:focus-visible{outline:2px solid var(--violet);outline-offset:2px}
+input[aria-invalid=true]{border-color:#aa2348}
+.budget{margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}
+.hint{font-size:.82rem;margin-top:8px!important}
+#error{margin:0;color:#952043;font-size:.86rem}
+#error:not(:empty){margin-top:9px}
+.result{background:#26203f;color:white;border:0;display:flex;flex-direction:column;justify-content:space-between;gap:24px}
+.result h2,.metric-label{color:#ddd4fa}
+output,.number{font-family:var(--mono);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+#usage{display:block;color:#e2d4ff;font-size:clamp(2rem,5vw,3.8rem);line-height:1.12;letter-spacing:-.06em;margin:14px 0}
+#rate,#budget-note{color:#ddd4fa;margin:0;font-size:.86rem}
+.result-bottom{border-top:1px solid #655a7b;padding-top:16px}
+#maximum{display:block;font-size:clamp(1.35rem,3vw,2rem);margin:3px 0}
+.lower{margin-top:20px}
+table{width:100%;border-collapse:collapse;text-align:left;font-size:.9rem;table-layout:fixed}
+th,td{padding:9px 8px;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
+th{color:var(--muted);font-size:.79rem}
+td:last-child,th:last-child{text-align:right}
+tr.current{color:var(--violet);background:#f0ebff;font-weight:700}
+.formula{padding:12px 14px;background:#f0ebff;border-radius:9px;color:#412a83;font-size:.88rem}
+.assumptions{margin:12px 0 0;padding-left:1.2em;color:var(--muted);font-size:.9rem}
+.assumptions li+li{margin-top:7px}
+@media(max-width:700px){main{padding:18px 15px 30px}.grid{grid-template-columns:1fr}.card{padding:17px}header{margin-bottom:23px}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/llm-kv-cache-calculator/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="本地大模型 KV 缓存显存计算器｜上下文与并发容量估算">
+<meta property="og:description" content="离线估算本地大模型 KV 缓存显存，比较不同上下文长度的开销，并按缓存预算反推每条并发序列的最大上下文。所有计算均在浏览器内完成。">
+<meta property="og:url" content="https://yyh12366.github.io/tools/llm-kv-cache-calculator/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="本地大模型 KV 缓存显存计算器｜上下文与并发容量估算">
+<meta name="twitter:description" content="离线估算本地大模型 KV 缓存显存，比较不同上下文长度的开销，并按缓存预算反推每条并发序列的最大上下文。所有计算均在浏览器内完成。">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<main>
+<header>
+<div class="strap"><span><span class="mark" aria-hidden="true">KV</span>推理容量规划</span><span>纯本地计算 · 离线可用</span></div>
+<h1>大模型 KV 缓存显存计算器</h1>
+<p>估算上下文与并发的缓存开销，或从显存预算反推每条序列的最大长度。</p>
+</header>
+<div class="grid">
+<section class="card" aria-labelledby="parameters">
+<h2 id="parameters">模型与推理参数</h2>
+<form id="calculator" autocomplete="off">
+<div class="fields">
+<label>层数<input id="layers" inputmode="numeric" maxlength="18" value="32"></label>
+<label>KV 头数<input id="heads" inputmode="numeric" maxlength="18" value="8"></label>
+<label>头维度<input id="dimension" inputmode="numeric" maxlength="18" value="128"></label>
+<label>每元素字节数<input id="bytes" inputmode="decimal" maxlength="24" value="2"></label>
+<label>上下文长度（token）<input id="context" inputmode="numeric" maxlength="18" value="8192"></label>
+<label>并发序列数<input id="sequences" inputmode="numeric" maxlength="18" value="1"></label>
+</div>
+<div class="budget">
+<label>缓存显存预算（GiB，选填）<input id="budget" inputmode="decimal" maxlength="24" value="8" aria-describedby="budget-hint"></label>
+<p class="hint" id="budget-hint">填写预留给 KV 缓存的容量。1 GiB = 1,073,741,824 字节。</p>
+</div>
+<p id="error" role="status"></p>
+</form>
+</section>
+<section class="card result" aria-labelledby="estimate">
+<div>
+<h2 id="estimate">预计 KV 缓存占用</h2>
+<output id="usage" aria-labelledby="estimate" for="layers heads dimension bytes context sequences"></output>
+<p id="rate"></p>
+</div>
+<div class="result-bottom">
+<div class="metric-label" id="capacity">预算内最大上下文 / 每条序列</div>
+<output id="maximum" aria-labelledby="capacity" for="layers heads dimension bytes sequences budget"></output>
+<p id="budget-note"></p>
+</div>
+</section>
+</div>
+<div class="grid lower">
+<section class="card" aria-labelledby="comparison">
+<h2 id="comparison">上下文长度对照</h2>
+<table aria-labelledby="comparison">
+<thead><tr><th scope="col">每条序列（token）</th><th scope="col">总缓存占用</th></tr></thead>
+<tbody id="comparison-rows"></tbody>
+</table>
+</section>
+<section class="card" aria-labelledby="assumptions">
+<h2 id="assumptions">公式与估算假设</h2>
+<p class="formula">总字节数 = 2 × 层数 × KV 头数 × 头维度 × 每元素字节数 × 上下文长度 × 并发序列数</p>
+<ul class="assumptions">
+<li>系数 2 分别计入 Key 和 Value。KV 头数取模型的键值头数。</li>
+<li>所有层采用相同的 KV 形状，并发序列等长。假设连续分配，无分页取整或跨序列共享。</li>
+<li>未计入模型权重、激活、量化元数据、显存碎片及其他运行时额外开销。</li>
+<li>反推结果向下取整，实际可用长度还受模型与推理框架的上下文上限约束。</li>
+</ul>
+</section>
+</div>
+</main>
+<script>
+'use strict';
+const get = id => document.getElementById(id);
+const integerIds = ['layers', 'heads', 'dimension', 'context', 'sequences'];
+const gib = 1024n ** 3n;
+const integerFormat = new Intl.NumberFormat('zh-CN');
+const referenceLengths = [1024n, 2048n, 4096n, 8192n, 16384n, 32768n, 65536n, 131072n];
+
+function decimal(value) {
+  if (!/^\d+(?:\.\d+)?$/.test(value)) return null;
+  const [whole, fraction = ''] = value.split('.');
+  return { numerator: BigInt(whole + fraction), scale: 10n ** BigInt(fraction.length) };
+}
+
+function memory(numerator, scale) {
+  const units = ['GiB', 'MiB', 'KiB', 'B'];
+  let divisor = gib;
+  for (const unit of units) {
+    const denominator = scale * divisor;
+    if (numerator >= denominator || divisor === 1n) {
+      const rounded = (numerator * 100n + denominator / 2n) / denominator;
+      if (rounded === 0n && numerator > 0n) return '< 0.01 B';
+      return integerFormat.format(rounded / 100n) + '.' +
+        String(rounded % 100n).padStart(2, '0') + ' ' + unit;
+    }
+    divisor /= 1024n;
+  }
+}
+
+function renderRows(context, bytesPerPosition, scale) {
+  const lengths = new Set(referenceLengths);
+  if (context !== null) lengths.add(context);
+  const rows = [...lengths].sort((a, b) => a < b ? -1 : Number(a > b)).map(length => {
+    const row = document.createElement('tr');
+    const label = row.insertCell();
+    label.textContent = integerFormat.format(length);
+    if (length === context) {
+      row.className = 'current';
+      label.textContent += '（当前）';
+    }
+    const estimate = row.insertCell();
+    estimate.className = 'number';
+    estimate.textContent = bytesPerPosition === null ? '—' : memory(length * bytesPerPosition, scale);
+    return row;
+  });
+  get('comparison-rows').replaceChildren(...rows);
+}
+
+function update() {
+  const invalid = [];
+  function validate(id, value, rule) {
+    const input = get(id);
+    if (rule) input.removeAttribute('aria-invalid');
+    else {
+      input.setAttribute('aria-invalid', 'true');
+      invalid.push(input.labels[0].textContent.trim());
+    }
+    return rule ? value : null;
+  }
+
+  const [layers, heads, dimension, context, sequences] = integerIds.map(id => {
+    const raw = get(id).value.trim();
+    const value = /^\d+$/.test(raw) ? BigInt(raw) : 0n;
+    return validate(id, value, value > 0n);
+  });
+  const bytes = decimal(get('bytes').value.trim());
+  validate('bytes', bytes, bytes !== null && bytes.numerator > 0n);
+
+  const rawBudget = get('budget').value.trim();
+  const budget = decimal(rawBudget);
+  validate('budget', budget, rawBudget === '' || budget !== null);
+
+  const perToken = [layers, heads, dimension].includes(null) || !bytes?.numerator
+    ? null : 2n * layers * heads * dimension * bytes.numerator;
+  const perPosition = perToken === null || sequences === null ? null : perToken * sequences;
+  const total = perPosition === null || context === null ? null : perPosition * context;
+  get('usage').textContent = total === null ? '—' : memory(total, bytes.scale);
+  get('rate').textContent = perToken === null ? '请检查模型参数。' :
+    '单条序列每 token：' + memory(perToken, bytes.scale);
+
+  const maximum = budget === null || perPosition === null ? null :
+    budget.numerator * gib * bytes.scale / (budget.scale * perPosition);
+  get('maximum').textContent = maximum === null ? '—' : integerFormat.format(maximum) + ' token';
+  get('budget-note').textContent = rawBudget === '' ? '填写缓存预算即可反推。' :
+    maximum === null ? '请检查预算和模型参数。' :
+    context === null ? '按当前模型参数与并发序列数计算。' :
+    context <= maximum ? '当前上下文在预算内。' : '当前上下文超过预算。';
+  get('error').textContent = invalid.length ? '请检查：' + invalid.join('、') +
+    '。层数、头数、头维度、长度和并发须为正整数。字节数须大于 0，预算可为 0。' : '';
+  renderRows(context, perPosition, bytes?.scale);
+}
+
+get('calculator').addEventListener('submit', event => event.preventDefault());
+get('calculator').addEventListener('input', update);
+update();
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/responsive-srcset-calculator/"><span class="ghub-tag">Tools</span><span>响应式图片 srcset 尺寸计算器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/title-length-preview/"><span class="ghub-tag">Tools</span><span>SEO标题长度检测器：字符计数与截断预览</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/c-struct-padding-calculator/"><span class="ghub-tag">Tools</span><span>C语言结构体大小计算器：对齐与填充</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>

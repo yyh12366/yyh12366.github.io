@@ -1,0 +1,260 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Travis CI 迁移 GitHub Actions 自检清单</title>
+<meta name="description" content="勾选语言版本矩阵、依赖缓存、构建产物与分支触发条件，实时生成 Travis CI 到 GitHub Actions 字段对照、迁移待办和双跑验证顺序，并复制 Markdown 清单。">
+<link rel="icon" href="data:,">
+<style>
+:root{color-scheme:dark;--bg:#101211;--panel:#191c19;--line:#343a33;--muted:#adb6aa;--text:#f3f5ed;--accent:#d5f978;--mono:ui-monospace,Consolas,monospace}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.65 system-ui,sans-serif}
+.wrap{width:min(1120px,calc(100% - 64px));margin:auto}
+header{border-bottom:1px solid var(--line)}
+header .wrap{min-height:64px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.brand,.route,.offline,.eyebrow,.count{font-family:var(--mono)}
+.brand{font-weight:700;display:flex;align-items:center;gap:10px}
+.icon{display:grid;place-items:center;width:29px;height:29px;background:var(--accent);color:var(--bg);border-radius:6px}
+.offline{font-size:12px;color:var(--muted)}
+.offline::before{content:"";display:inline-block;width:7px;height:7px;background:var(--accent);border-radius:50%;margin-right:8px}
+.hero{padding:49px 0 38px;background:radial-gradient(ellipse at 85% 0%,#303b22 0%,transparent 55%),linear-gradient(90deg,#ffffff08 1px,transparent 1px),linear-gradient(#ffffff08 1px,transparent 1px);background-size:auto,32px 32px,32px 32px;border-bottom:1px solid var(--line)}
+.route{color:var(--accent);font-size:13px;letter-spacing:.04em}
+h1{font-size:clamp(30px,5.7vw,65px);margin:8px 0 10px;line-height:1.16;letter-spacing:-.045em}
+.hero p{margin:0;color:var(--muted)}
+main{padding:26px 0 42px;display:grid;grid-template-columns:minmax(0, .79fr) minmax(0, 1.21fr);gap:18px;align-items:start}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;min-width:0}
+.panel-head{padding:20px;display:flex;align-items:center;justify-content:space-between;gap:10px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+h2,h3{margin:0;line-height:1.3}
+h2{font-size:21px}
+h3{font-size:16px}
+.eyebrow{color:var(--accent);font-size:11px;letter-spacing:.13em;margin-bottom:5px}
+button{cursor:pointer;border:1px solid var(--line);background:#242a23;border-radius:7px;color:var(--text);font:inherit;font-size:13px;font-weight:700;padding:8px 11px;min-height:42px}
+button:hover{border-color:var(--accent)}
+.primary{background:var(--accent);color:#151b0e;border-color:var(--accent)}
+.primary:hover{background:#e5ffa8}
+:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.actions{display:flex;gap:7px}
+.options,.results{padding:0 20px}
+fieldset{border:0;padding:0;margin:0;min-width:0}
+.group,article{padding:17px 0;border-bottom:1px solid var(--line)}
+.group:last-child,article:last-child{border-bottom:0}
+legend{font-weight:700;padding:0;margin-bottom:9px}
+.choices{display:flex;flex-wrap:wrap;gap:7px}
+label{cursor:pointer;display:inline-flex;align-items:center;gap:7px;border:1px solid var(--line);border-radius:6px;padding:6px 9px;min-height:42px;font-size:13px}
+label:has(input:checked){border-color:#718348;background:#262e1e;color:#ebffca}
+input{accent-color:var(--accent);margin:0;width:15px;height:15px}
+.note,.status{color:var(--muted);font-size:13px}
+.note{margin:0 20px 17px}
+.status{margin:0;padding:0 20px}
+.status:not(:empty){padding-top:12px}
+.section-title{display:flex;align-items:center;gap:9px;margin-bottom:10px}
+.count{font-size:11px;color:var(--accent);background:#29351e;padding:2px 6px;border-radius:4px}
+table{border-collapse:collapse;width:100%;table-layout:fixed;font-size:13px}
+th,td{text-align:left;vertical-align:top;overflow-wrap:anywhere;padding:8px 8px;border-bottom:1px solid var(--line)}
+th{color:var(--muted);background:#222620;font-weight:600}
+th:first-child{width:35%}
+tr:last-child td{border-bottom:0}
+code{font-family:var(--mono);color:#d9edbb;font-size:.94em}
+ul,ol{margin:0;padding-left:22px}
+li+li{margin-top:5px}
+li::marker{color:var(--accent)}
+footer{border-top:1px solid var(--line);padding:16px 0;color:var(--muted);font-size:13px}
+textarea{width:100%;min-height:155px;background:var(--bg);color:var(--text);border:1px solid var(--line);padding:9px}
+details{margin:0 20px 18px}
+summary{cursor:pointer;color:var(--muted);font-size:13px}
+@media(max-width:800px){main{grid-template-columns:minmax(0,1fr)}.wrap{width:calc(100% - 32px)}.hero{padding:33px 0 27px}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/travis-to-github-actions-checklist/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="Travis CI 迁移 GitHub Actions 自检清单">
+<meta property="og:description" content="勾选语言版本矩阵、依赖缓存、构建产物与分支触发条件，实时生成 Travis CI 到 GitHub Actions 字段对照、迁移待办和双跑验证顺序，并复制 Markdown 清单。">
+<meta property="og:url" content="https://yyh12366.github.io/tools/travis-to-github-actions-checklist/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="Travis CI 迁移 GitHub Actions 自检清单">
+<meta name="twitter:description" content="勾选语言版本矩阵、依赖缓存、构建产物与分支触发条件，实时生成 Travis CI 到 GitHub Actions 字段对照、迁移待办和双跑验证顺序，并复制 Markdown 清单。">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<header><div class="wrap"><div class="brand"><span class="icon" aria-hidden="true">↗</span> CI 迁移工具</div><span class="offline">离线可用</span></div></header>
+<section class="hero"><div class="wrap">
+<div class="route">TRAVIS CI → GITHUB ACTIONS</div>
+<h1>迁移自检清单</h1>
+<p>勾选现有 CI 能力，实时生成字段对照、迁移待办与双跑验证顺序。</p>
+</div></section>
+<main class="wrap">
+<section class="panel" aria-labelledby="input-title">
+<div class="panel-head"><div><div class="eyebrow">SOURCE / TRAVIS CI</div><h2 id="input-title">现有能力</h2></div><div class="actions"><button type="button" id="sample">载入虚构样例</button><button type="button" id="clear">清空</button></div></div>
+<form id="choices" class="options" autocomplete="off"></form>
+<p class="note">仅支持预设选项。选择只在当前页面内使用，刷新后恢复虚构样例。</p>
+</section>
+<section class="panel" aria-labelledby="output-title">
+<div class="panel-head"><div><div class="eyebrow">TARGET / GITHUB ACTIONS</div><h2 id="output-title">迁移计划</h2></div><button type="button" class="primary" id="copy">复制 Markdown</button></div>
+<p class="status" id="status" role="status"></p>
+<div id="results" class="results"></div>
+<details id="preview"><summary>查看 Markdown</summary><textarea id="markdown" aria-label="生成的 Markdown 清单" readonly spellcheck="false"></textarea></details>
+</section>
+<noscript>启用 JavaScript 后即可勾选选项并生成清单，所有操作均在本页完成。</noscript>
+</main>
+<footer><div class="wrap">本地生成 · 无上传 · 无持久化</div></footer>
+<script>
+'use strict';
+const groups = [
+  {title:'语言版本矩阵', options:[
+    ['node','Node.js 22 / 24','node_js','jobs.<job_id>.strategy.matrix.node-version → actions/setup-node 的 node-version','为 Node.js 22、24 建立矩阵；使用 setup-node 后安装依赖并执行相同测试。','逐版本核对 Node.js 版本、测试结果和退出码。'],
+    ['python','Python 3.12 / 3.13','python','jobs.<job_id>.strategy.matrix.python-version → actions/setup-python 的 python-version','为 Python 3.12、3.13 建立矩阵；使用 setup-python 后安装依赖并执行相同测试。','逐版本核对 Python 版本、测试结果和退出码。'],
+    ['java','Java 17 / 21','jdk','jobs.<job_id>.strategy.matrix.java-version → actions/setup-java 的 java-version','为 Java 17、21 建立矩阵，为 setup-java 指定 distribution 并执行相同测试。','逐版本核对 JDK 主版本、发行版、测试结果和退出码。']
+  ]},
+  {title:'依赖缓存', options:[
+    ['npm','npm 缓存','cache: npm','actions/setup-node 的 cache: npm 与 cache-dependency-path','指向 package-lock.json，缓存 npm 下载数据，并保留 npm ci 安装步骤。','在同一分支运行两次，核对首次未命中和再次命中时 npm ci 均成功。'],
+    ['pip','pip 缓存','cache.directories（pip 缓存目录）','actions/setup-python 的 cache: pip 与 cache-dependency-path','指定依赖文件路径作为缓存键输入，保留 pip install 安装步骤。','检查首次与重复运行的 pip 缓存状态，并核对安装结果。'],
+    ['custom','自定义目录缓存','cache.directories','actions/cache 的 path、key、restore-keys','核对缓存目录；按操作系统、工具版本和依赖文件哈希生成键，再评估是否需要恢复前缀。','验证精确命中和未命中均能构建，并检查依赖文件变化后主键更新。']
+  ]},
+  {title:'构建产物', options:[
+    ['build','构建包','script / after_success 中的打包与上传','actions/upload-artifact 的 name、path、if-no-files-found','将打包与上传拆成步骤；为各矩阵组合设置唯一产物名，缺少预期文件时设置 if-no-files-found: error。','下载同一提交的产物，对比文件清单，并对可复现文件比较校验和。'],
+    ['reports','测试报告','script / after_script 中的报告生成与收集','steps[*].if → actions/upload-artifact 的 path、name','为报告上传步骤设置 if: ${{ !cancelled() }}，让失败测试的报告也可上传；使用唯一产物名。','分别检查成功和失败运行的报告路径与内容，确认失败退出码仍保留。']
+  ]},
+  {title:'分支触发条件', options:[
+    ['push','推送 main / release/*','branches.only（推送分支允许列表）','on.push.branches','为推送配置 main 与 release/*；若需匹配多级发布分支，改用 release/**。','分别推送到允许与未允许的分支，核对两套 CI 的触发结果。'],
+    ['pr','PR 目标为 main','pull_request 构建设置与 branches.only','on.pull_request.branches','为 PR 配置目标分支 main，核对 opened、synchronize、reopened 是否覆盖期望活动。','创建目标分别为 main 和其他分支的 PR，更新提交并核对触发结果。'],
+    ['ignore','忽略 docs/* 推送分支','branches.except（推送分支排除列表）','on.push.branches-ignore 或 on.push.branches 内的排除模式','仅排除时用 branches-ignore；若同时设置允许列表，把 !docs/* 放在同一 branches 列表的正向模式之后。','推送到 docs/demo 与预期允许的分支，核对排除规则和实际结果。']
+  ]}
+];
+const sample = ['node','npm','build','push','pr'];
+const form = document.querySelector('#choices');
+const results = document.querySelector('#results');
+const status = document.querySelector('#status');
+const preview = document.querySelector('#preview');
+const markdown = document.querySelector('#markdown');
+const options = groups.flatMap(group => group.options);
+for (const group of groups) {
+  const container = document.createElement('div');
+  container.className = 'group';
+  const fieldset = document.createElement('fieldset');
+  const legend = document.createElement('legend');
+  legend.textContent = group.title;
+  const choices = document.createElement('div');
+  choices.className = 'choices';
+  for (const [id, label] of group.options) {
+    const input = document.createElement('input');
+    input.type = 'checkbox';
+    input.name = id;
+    input.checked = sample.includes(id);
+    const item = document.createElement('label');
+    item.append(input, label);
+    choices.append(item);
+  }
+  fieldset.append(legend, choices);
+  container.append(fieldset);
+  form.append(container);
+}
+function section(title, number, content) {
+  return '<article><div class="section-title"><span aria-hidden="true" class="count">' + number +
+    '</span><h3>' + title + '</h3></div>' + content + '</article>';
+}
+function render() {
+  status.textContent = '';
+  const selected = options.filter(([id]) => form.elements.namedItem(id).checked);
+  const has = id => selected.some(([key]) => key === id);
+  const empty = '请选择至少一项现有能力。';
+  if (!selected.length) {
+    results.innerHTML = ['字段对照','迁移待办','双跑验证顺序'].map((title, i) =>
+      section(title, '0' + (i + 1), '<p class="note">' + empty + '</p>')).join('');
+    markdown.value = '';
+    return;
+  }
+  const todos = ['在 .github/workflows/ 下建立工作流，核对 runner 和原有安装、构建、测试命令。', ...selected.map(row => row[4])];
+  if (has('npm') && !has('node')) todos.push('为 npm 缓存配置 setup-node，并指定项目使用的 Node.js 版本。');
+  if (has('pip') && !has('python')) todos.push('为 pip 缓存配置 setup-python，并指定项目使用的 Python 版本。');
+  if (['node','python','java'].filter(has).length > 1) todos.push('为不同语言拆分 job，各自展开版本矩阵；仅在需要验证跨语言组合时显式定义组合。');
+  if (!['push','ignore','pr'].some(has)) todos.push('核实原触发事件，再为工作流声明 on。');
+  const checks = [
+    '保留 Travis CI，在两套 CI 上运行同一提交，记录 runner、工具版本和各项检查结果。',
+    ...selected.filter(row => ['push','pr','ignore'].includes(row[0])).map(row => row[5]),
+    ...selected.filter(row => !['push','pr','ignore'].includes(row[0])).map(row => row[5]),
+    '确认预期触发、通过与失败结果一致后，将分支保护切换到 GitHub Actions 的实际检查名称，再停用 Travis CI。'
+  ];
+  const rows = selected.map(([, , source, target]) => '<tr><td><code>' + escapeHtml(source) +
+    '</code></td><td><code>' + escapeHtml(target) + '</code></td></tr>').join('');
+  results.innerHTML = section('字段对照','01','<table><thead><tr><th scope="col">Travis CI</th><th scope="col">GitHub Actions</th></tr></thead><tbody>' + rows + '</tbody></table>') +
+    section('迁移待办','02','<ul>' + todos.map(item => '<li>' + escapeHtml(item) + '</li>').join('') + '</ul>') +
+    section('双跑验证顺序','03','<ol>' + checks.map(item => '<li>' + escapeHtml(item) + '</li>').join('') + '</ol>');
+  const tick = String.fromCharCode(96);
+  markdown.value = [
+    '# Travis CI 迁移 GitHub Actions 自检清单','',
+    '## 字段对照','', '| Travis CI | GitHub Actions |','| --- | --- |',
+    ...selected.map(([, , source, target]) => '| ' + tick + source + tick + ' | ' + tick + target + tick + ' |'),
+    '', '## 迁移待办','', ...todos.map(item => '- [ ] ' + item),
+    '', '## 双跑验证顺序','', ...checks.map((item, i) => (i + 1) + '. ' + item),''
+  ].join('\n');
+}
+function escapeHtml(value) {
+  return value.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
+}
+function applyPreset(ids) {
+  for (const [id] of options) form.elements.namedItem(id).checked = ids.includes(id);
+  render();
+}
+form.addEventListener('change', render);
+document.querySelector('#sample').addEventListener('click', () => applyPreset(sample));
+document.querySelector('#clear').addEventListener('click', () => applyPreset([]));
+document.querySelector('#copy').addEventListener('click', async () => {
+  if (!markdown.value) {
+    status.textContent = '请先勾选至少一项能力。';
+    return;
+  }
+  try {
+    await navigator.clipboard.writeText(markdown.value);
+    status.textContent = 'Markdown 已复制。';
+  } catch {
+    preview.open = true;
+    markdown.focus();
+    markdown.select();
+    let copied = false;
+    try { copied = document.execCommand('copy'); } catch {}
+    status.textContent = copied ? 'Markdown 已复制。' : '已选中 Markdown，请使用浏览器的复制命令。';
+  }
+});
+render();
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/ci-build-minutes/"><span class="ghub-tag">Tools</span><span>CI 构建分钟与费用计算器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/salary-raise-calculator/"><span class="ghub-tag">Tools</span><span>涨薪计算器：涨幅、年包与首年增收</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/vertical-video-safe-area/"><span class="ghub-tag">Tools</span><span>竖屏视频字幕安全区预览工具</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>
