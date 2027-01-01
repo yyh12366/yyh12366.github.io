@@ -1,0 +1,342 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Compare SQL ROLLUP vs CUBE and explore PostgreSQL GROUPING SETS examples. Edit sample data, inspect subtotals and GROUPING flags, and copy runnable SQL offline.">
+<link rel="icon" href="data:,">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<title>SQL ROLLUP vs CUBE | Interactive GROUPING SETS Examples</title>
+<style>
+:root{color-scheme:dark;--bg:#101218;--panel:#191c25;--line:#333747;--muted:#aeb5ca;--text:#f1f2fa;--mint:#98f0c6;--violet:#d3c3ff;font:15px/1.55 system-ui,sans-serif}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 83% 0,#242039 0,transparent 37rem),var(--bg);color:var(--text)}
+main,.bar,footer{width:min(1180px,calc(100% - 40px));margin:auto}.top{border-bottom:1px solid var(--line);background:#101218a8}.bar{height:65px;display:flex;align-items:center;justify-content:space-between;gap:12px}.brand{font-weight:750;letter-spacing:-.025em;display:flex;align-items:center;gap:10px}.logo{display:grid;place-items:center;width:30px;height:30px;background:var(--mint);color:#15271f;border-radius:8px;font:bold 20px monospace}.offline{color:var(--muted);font-size:.78rem}.offline::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--mint);margin-right:7px}
+.hero{padding:46px 0 30px}.eyebrow,.step{font:700 .72rem/1.4 ui-monospace,monospace;letter-spacing:.12em;color:var(--mint);text-transform:uppercase}.hero h1{font-size:clamp(2.3rem,6vw,4.5rem);letter-spacing:-.065em;line-height:1.04;margin:12px 0 14px}.hero h1 span{color:var(--violet)}p{margin:0;color:var(--muted)}.hero p{font-size:1.08rem;max-width:680px}
+.grid{display:grid;grid-template-columns:minmax(0, .88fr) minmax(0,1.34fr);gap:18px;align-items:start}.stack{display:grid;gap:18px;min-width:0}.panel{background:var(--panel);border:1px solid var(--line);border-radius:15px;overflow:hidden;min-width:0;box-shadow:0 12px 32px #080a1033}.pad{padding:20px}.heading{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}h2{font-size:1.22rem;letter-spacing:-.025em;margin:3px 0 0}.intro{margin-top:6px;font-size:.88rem}.modes{margin:16px 0 12px;display:grid;grid-template-columns:.85fr .75fr 1.5fr;gap:4px;background:var(--bg);padding:4px;border:1px solid var(--line);border-radius:10px}.modes label{position:relative;cursor:pointer}.modes input{position:absolute;opacity:0}.modes span{display:block;text-align:center;padding:8px 3px;border-radius:6px;font-size:.76rem;font-weight:750;white-space:nowrap;color:var(--muted)}.modes input:checked+span{background:#343049;color:#eee6ff}.modes input:focus-visible+span{outline:2px solid var(--mint)}
+fieldset{border:0;padding:0;margin:0 0 12px;min-width:0}fieldset[hidden]{display:none}fieldset label{display:inline-flex;align-items:center;margin-right:7px;gap:3px;font-size:.8rem}input[type=checkbox]{accent-color:var(--mint)}legend{font-size:.82rem;color:var(--muted);padding:0;margin-bottom:4px}.sets{display:flex;gap:6px;flex-wrap:wrap;margin-top:9px}.chip{font: .76rem ui-monospace,monospace;background:#2b273d;color:var(--violet);padding:6px 8px;border-radius:6px;overflow-wrap:anywhere}code,pre{font-family:ui-monospace,monospace}.caption{font-size:.79rem}
+.scroll{overflow:auto}.scroll:focus-visible,button:focus-visible,input:focus-visible{outline:2px solid var(--mint);outline-offset:-2px}table{width:100%;border-collapse:collapse;text-align:left;font-size:.83rem}th,td{padding:8px 10px;border-bottom:1px solid var(--line)}th{background:#202330;color:var(--muted);font-size:.73rem;white-space:nowrap}tr:last-child td{border-bottom:0}.editor th:first-child,.editor td:first-child{width:31px;text-align:center;color:var(--muted)}.editor td{padding:5px}.editor td:last-child{width:38px}.editor input{width:100%;min-width:55px;border:1px solid var(--line);border-radius:6px;background:#131620;color:var(--text);font:inherit;padding:6px}.editor input::placeholder{color:#aeb5ca;font-style:italic}.editor input[aria-invalid=true]{border-color:#ff9f9f}
+button{cursor:pointer;font:inherit;font-size:.8rem;font-weight:650;color:var(--text);background:#252938;border:1px solid var(--line);border-radius:8px;padding:7px 11px}button:hover{background:#34394e}button:disabled{cursor:default;opacity:.55}.remove{padding:3px 8px;color:var(--muted);background:transparent;border-color:transparent;font-size:1rem}.actions{display:flex;gap:9px;align-items:center;flex-wrap:wrap}.primary{background:var(--mint);color:#12281d;border-color:transparent}.primary:hover{background:#bef8db}.error{color:#ffaeae;font-size:.83rem;margin-top:8px}.error:empty{display:none}
+.results th,.results td{padding:10px 12px}.results td{overflow-wrap:anywhere}.results th:first-child{min-width:94px}.results th:nth-child(2){min-width:96px}.results td:nth-child(n+3),.results th:nth-child(n+3){text-align:right;font-variant-numeric:tabular-nums}.results tbody tr[data-kind=subtotal]{background:#252137}.results tbody tr[data-kind=total]{background:#1b332d}.legend{display:flex;gap:8px 16px;flex-wrap:wrap;border-top:1px solid var(--line);font-size:.78rem;color:var(--muted);padding:12px 20px}.null-data{color:#f3c991;font: .74rem ui-monospace,monospace}.null-group{color:var(--violet);font: .74rem ui-monospace,monospace}.flag{font: .8rem ui-monospace,monospace;color:var(--mint)}.count{border:1px solid var(--line);border-radius:99px;padding:3px 9px;font-size:.75rem;color:var(--mint)}
+pre{margin:0;padding:16px 20px;background:#12141d;border-top:1px solid var(--line);overflow:auto;font-size:.79rem;color:#d7cff5;max-height:290px;tab-size:2}.copy-status{font-size:.77rem;color:var(--mint);min-height:1.2em}.copy-status:empty{display:none}footer{color:var(--muted);font-size:.8rem;padding:23px 0 30px}
+@media(max-width:820px){.grid{grid-template-columns:1fr}.hero{padding-top:32px}}@media(max-width:430px){main,.bar,footer{width:calc(100% - 24px)}.pad{padding:15px}.results td,.results th{padding:8px}.offline{font-size:.7rem}.hero p{font-size:1rem}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/sql-grouping-sets/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="SQL ROLLUP vs CUBE | Interactive GROUPING SETS Examples">
+<meta property="og:description" content="Compare SQL ROLLUP vs CUBE and explore PostgreSQL GROUPING SETS examples. Edit sample data, inspect subtotals and GROUPING flags, and copy runnable SQL offline.">
+<meta property="og:url" content="https://yyh12366.github.io/tools/sql-grouping-sets/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="SQL ROLLUP vs CUBE | Interactive GROUPING SETS Examples">
+<meta name="twitter:description" content="Compare SQL ROLLUP vs CUBE and explore PostgreSQL GROUPING SETS examples. Edit sample data, inspect subtotals and GROUPING flags, and copy runnable SQL offline.">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<header class="top"><div class="bar"><div class="brand"><span class="logo" aria-hidden="true">∑</span> SQL Subtotal Lab</div><span class="offline">Runs offline</span></div></header>
+<main>
+  <div class="hero">
+    <div class="eyebrow">PostgreSQL practice</div>
+    <h1>SQL ROLLUP <span>vs</span> CUBE</h1>
+    <p>Explore GROUPING SETS with an editable sample dataset. Compare subtotals and see exactly which NULLs come from the source data.</p>
+  </div>
+  <div class="grid">
+    <div class="stack">
+      <section class="panel pad" aria-labelledby="group-title">
+        <div class="step">01 / Group</div><h2 id="group-title">Grouping mode</h2>
+        <div class="modes" role="radiogroup" aria-labelledby="group-title">
+          <label><input type="radio" name="mode" value="ROLLUP" checked><span>ROLLUP</span></label>
+          <label><input type="radio" name="mode" value="CUBE"><span>CUBE</span></label>
+          <label><input type="radio" name="mode" value="GROUPING SETS"><span>GROUPING SETS</span></label>
+        </div>
+        <fieldset id="custom" hidden><legend>Include these grouping sets</legend>
+          <label><input type="checkbox" value="0" checked><code>(region, product)</code></label>
+          <label><input type="checkbox" value="1"><code>(region)</code></label>
+          <label><input type="checkbox" value="2" checked><code>(product)</code></label>
+          <label><input type="checkbox" value="3" checked><code>()</code></label>
+        </fieldset>
+        <p id="mode-note" class="intro"></p>
+        <p class="caption" style="margin-top:12px">Expanded grouping sets</p><div id="sets" class="sets"></div>
+      </section>
+      <section class="panel" aria-labelledby="data-title">
+        <div class="pad">
+          <div class="heading"><div><div class="step">02 / Edit</div><h2 id="data-title">Source data</h2></div><button id="reset" type="button">Reset sample</button></div>
+          <p class="intro" id="data-help">Fictional sales. Clear a cell to enter NULL. Amounts accept signed whole numbers.</p>
+        </div>
+        <div class="scroll editor" tabindex="0" aria-label="Editable source data table">
+          <table><thead><tr><th scope="col">#</th><th scope="col">Region</th><th scope="col">Product</th><th scope="col">Amount</th><th scope="col"><span aria-label="Row actions">×</span></th></tr></thead><tbody id="data"></tbody></table>
+        </div>
+        <div class="pad">
+          <div class="actions"><button id="add" type="button" class="primary">+ Add row</button><span class="caption" id="source-count"></span></div>
+          <p id="error" class="error" role="status"></p>
+        </div>
+      </section>
+    </div>
+    <div class="stack">
+      <section class="panel" aria-labelledby="results-title">
+        <div class="pad">
+          <div class="heading"><div><div class="step">03 / Inspect</div><h2 id="results-title">Grouped results</h2></div><span class="count" id="result-count" aria-live="polite"></span></div>
+          <p class="intro">Results update as you edit. <code>GROUPING(region, product)</code> adds 2 when region is omitted and 1 when product is omitted.</p>
+        </div>
+        <div class="scroll results" tabindex="0" aria-label="Grouped results table">
+          <table><thead><tr><th scope="col">Region</th><th scope="col">Product</th><th scope="col">SUM(amount)</th><th scope="col">COUNT(*)</th><th scope="col">COUNT(amount)</th><th scope="col">GROUPING</th></tr></thead><tbody id="results"></tbody></table>
+        </div>
+        <div class="legend"><span><span class="null-data">NULL</span> · from source (bit 0)</span><span><span class="null-group">NULL</span> · subtotal placeholder (bit 1)</span></div>
+      </section>
+      <section class="panel" aria-labelledby="sql-title">
+        <div class="pad heading"><div><div class="step">04 / Copy</div><h2 id="sql-title">PostgreSQL query</h2></div><button id="copy" type="button">Copy SQL</button></div>
+        <pre id="sql-preview" tabindex="0" aria-label="Generated PostgreSQL query"><code id="sql"></code></pre>
+        <div class="pad copy-status" id="copy-status" role="status"></div>
+      </section>
+    </div>
+  </div>
+</main>
+<footer>SQL Subtotal Lab · Two dimensions, one measure</footer>
+<script>
+'use strict';
+
+const dimensions = ['region', 'product'];
+const groupingSets = [[0, 1], [0], [1], []];
+const setLabels = groupingSets.map(set => '(' + set.map(index => dimensions[index]).join(', ') + ')');
+const modes = {
+  ROLLUP: { sets: [0, 1, 3], note: 'Rolls up the hierarchy from region and product to region, then to the grand total.' },
+  CUBE: { sets: [0, 1, 2, 3], note: 'Includes every combination of the two dimensions, including both kinds of subtotal.' },
+  'GROUPING SETS': { note: 'Choose exactly which detail groups, subtotals, and totals to include.' }
+};
+const sample = [
+  ['Moss Bay', 'Paper Kites', '120'],
+  ['Moss Bay', 'Tin Boats', '80'],
+  ['Cloud Vale', 'Paper Kites', '95'],
+  ['Cloud Vale', 'Tin Boats', null],
+  ['Moss Bay', null, '40'],
+  [null, 'Paper Kites', '60']
+];
+const $ = id => document.getElementById(id);
+const custom = $('custom');
+const data = $('data');
+const results = $('results');
+
+function addRow(values = []) {
+  const row = data.insertRow();
+  row.insertCell();
+  for (const [index, name] of [...dimensions, 'amount'].entries()) {
+    const input = document.createElement('input');
+    input.dataset.column = name;
+    input.value = values[index] ?? '';
+    input.placeholder = 'NULL';
+    input.autocomplete = 'off';
+    input.spellcheck = false;
+    row.insertCell().append(input);
+  }
+  const remove = document.createElement('button');
+  remove.type = 'button';
+  remove.className = 'remove';
+  remove.textContent = '×';
+  remove.addEventListener('click', () => {
+    const next = row.nextElementSibling || row.previousElementSibling;
+    row.remove();
+    labelRows();
+    render();
+    (next?.querySelector('.remove') || $('add')).focus();
+  });
+  row.insertCell().append(remove);
+  return row;
+}
+
+function labelRows() {
+  Array.from(data.rows).forEach((row, index) => {
+    const number = index + 1;
+    row.cells[0].textContent = number;
+    for (const input of row.querySelectorAll('input')) {
+      input.setAttribute('aria-label', 'Row ' + number + ', ' + input.dataset.column);
+    }
+    row.querySelector('.remove').setAttribute('aria-label', 'Delete row ' + number);
+  });
+}
+
+function readRows() {
+  const rows = Array.from(data.rows, row => [...row.querySelectorAll('input')]);
+  let invalid = 0;
+  const values = rows.map(([region, product, amount]) => {
+    const number = amount.value.trim();
+    const valid = number === '' || /^[+-]?\d{1,100}$/.test(number);
+    amount.setAttribute('aria-invalid', String(!valid));
+    if (!valid) invalid++;
+    return [region.value || null, product.value || null, valid && number ? BigInt(number) : null];
+  });
+  return { values, invalid };
+}
+
+function aggregate(rows, set) {
+  const groups = new Map();
+  const mask = (set.includes(0) ? 0 : 2) | (set.includes(1) ? 0 : 1);
+  const emptyGroup = keys => ({ keys, mask, sum: null, count: 0, measured: 0 });
+  if (!set.length) groups.set('[]', emptyGroup([null, null]));
+  for (const row of rows) {
+    const key = JSON.stringify(set.map(index => row[index]));
+    if (!groups.has(key)) {
+      groups.set(key, emptyGroup(dimensions.map((_, index) => set.includes(index) ? row[index] : null)));
+    }
+    const group = groups.get(key);
+    group.count++;
+    if (row[2] !== null) {
+      group.sum = (group.sum ?? 0n) + row[2];
+      group.measured++;
+    }
+  }
+  return [...groups.values()];
+}
+
+function renderGroup(group) {
+  const row = results.insertRow();
+  row.dataset.kind = group.mask === 0 ? 'detail' : group.mask === 3 ? 'total' : 'subtotal';
+  group.keys.forEach((value, index) => {
+    const cell = row.insertCell();
+    if (value !== null) {
+      cell.textContent = value;
+      return;
+    }
+    const placeholder = Boolean(group.mask & (2 >> index));
+    const badge = document.createElement('span');
+    badge.className = placeholder ? 'null-group' : 'null-data';
+    badge.title = placeholder ? 'Subtotal placeholder NULL' : 'Source-data NULL';
+    badge.textContent = 'NULL';
+    badge.setAttribute('aria-label', badge.title);
+    cell.append(badge);
+  });
+  const sum = row.insertCell();
+  sum.textContent = group.sum ?? 'NULL';
+  if (group.sum === null) sum.className = 'null-data';
+  row.insertCell().textContent = group.count;
+  row.insertCell().textContent = group.measured;
+  const flag = row.insertCell();
+  flag.textContent = group.mask;
+  flag.className = 'flag';
+}
+
+function sqlText(value) {
+  if (value === null) return 'NULL::text COLLATE "C"';
+  return "E'" + value.replaceAll('\\', '\\\\').replaceAll("'", "''") + "'::text COLLATE \"C\"";
+}
+
+function buildSQL(rows, mode, sets) {
+  const source = rows.length
+    ? '  VALUES\n' + rows.map(([region, product, amount]) =>
+      '    (' + [sqlText(region), sqlText(product), (amount ?? 'NULL') + '::numeric'].join(', ') + ')'
+    ).join(',\n')
+    : '  SELECT NULL::text COLLATE "C", NULL::text COLLATE "C", NULL::numeric\n  WHERE FALSE';
+  const clause = mode === 'GROUPING SETS'
+    ? mode + ' (' + sets.map(index => setLabels[index]).join(', ') + ')'
+    : mode + ' (region, product)';
+  return 'WITH sales(region, product, amount) AS (\n' + source + '\n)\n' +
+    'SELECT region, product,\n' +
+    '       SUM(amount) AS sum_amount,\n' +
+    '       COUNT(*) AS row_count,\n' +
+    '       COUNT(amount) AS amount_count,\n' +
+    '       GROUPING(region, product) AS grouping_mask\n' +
+    'FROM sales\nGROUP BY ' + clause + ';';
+}
+
+function render() {
+  const mode = document.querySelector('[name="mode"]:checked').value;
+  custom.hidden = mode !== 'GROUPING SETS';
+  const sets = modes[mode].sets ?? [...custom.querySelectorAll('input:checked')].map(input => Number(input.value));
+  $('mode-note').textContent = modes[mode].note;
+  $('sets').replaceChildren(...sets.map(index => {
+    const chip = document.createElement('code');
+    chip.className = 'chip';
+    chip.textContent = setLabels[index];
+    return chip;
+  }));
+  const { values, invalid } = readRows();
+  $('source-count').textContent = values.length + (values.length === 1 ? ' source row' : ' source rows');
+  $('error').textContent = invalid ? 'Enter a signed whole number of up to 100 digits or clear the amount.' : '';
+  results.replaceChildren();
+  $('copy-status').textContent = '';
+  const message = invalid ? 'Fix invalid amounts to view results.' : sets.length ? '' : 'Select at least one grouping set.';
+  $('copy').disabled = Boolean(message);
+  $('sql').textContent = message || buildSQL(values, mode, sets);
+  const groups = message ? [] : sets.flatMap(index => aggregate(values, groupingSets[index]));
+  groups.forEach(renderGroup);
+  $('result-count').textContent = message ? 'Paused' : groups.length + (groups.length === 1 ? ' result row' : ' result rows');
+  if (!groups.length) {
+    const cell = results.insertRow().insertCell();
+    cell.colSpan = 6;
+    cell.textContent = message || 'No groups match the empty source table.';
+  }
+}
+
+function resetData() {
+  data.replaceChildren();
+  sample.forEach(values => addRow(values));
+  labelRows();
+  render();
+}
+
+$('reset').addEventListener('click', resetData);
+$('add').addEventListener('click', () => {
+  const row = addRow();
+  labelRows();
+  render();
+  row.querySelector('input').focus();
+});
+data.addEventListener('input', render);
+document.querySelector('.modes').addEventListener('change', render);
+custom.addEventListener('change', render);
+$('copy').addEventListener('click', async () => {
+  const sql = $('sql');
+  try {
+    await navigator.clipboard.writeText(sql.textContent);
+    $('copy-status').textContent = 'SQL copied.';
+  } catch {
+    const range = document.createRange();
+    range.selectNodeContents(sql);
+    const selection = window.getSelection();
+    selection.removeAllRanges();
+    selection.addRange(range);
+    const copied = document.execCommand('copy');
+    if (!copied) $('sql-preview').focus();
+    $('copy-status').textContent = copied ? 'SQL copied.' : 'SQL selected. Use Ctrl+C or Command+C to copy.';
+  }
+});
+resetData();
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/order-timeout-queue-simulator/"><span class="ghub-tag">Tools</span><span>订单超时关单与延迟消息模拟器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/mac-unified-memory-calculator/"><span class="ghub-tag">Tools</span><span>MacBook 统一内存选购计算器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/lockfree-cas-visualizer/"><span class="ghub-tag">Tools</span><span>无锁编程 CAS 并发演练器</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>

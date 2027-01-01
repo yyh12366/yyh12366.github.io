@@ -1,0 +1,276 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Git Reset Simulator — Soft, Mixed, Hard &amp; Staging Area</title>
+<meta name="description" content="Compare git reset --soft, --mixed, and --hard with an interactive before-and-after view of HEAD, the staging area, and the working tree. Try a path-level git reset to update the staging area for one file.">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<link rel="icon" href="data:,">
+<style>
+:root{color-scheme:light;--ink:#222928;--muted:#535c54;--paper:#f7f5ee;--line:#d6d8cb;--green:#dce9cb;--orange:#ffd8bf;--dark:#202925;font-family:system-ui,sans-serif;color:var(--ink);background:var(--paper)}
+*{box-sizing:border-box}
+body{margin:0}
+.wrap{width:min(1100px,calc(100% - 48px));margin:auto}
+header{background:var(--dark);color:#f7f5ee;border-bottom:5px solid #c8daab}
+.top{display:flex;gap:16px;justify-content:space-between;align-items:center;padding:20px 0;border-bottom:1px solid #526056}
+.brand{font-weight:750;letter-spacing:.01em}
+.mark{display:inline-block;color:#c8daab;margin-right:9px;font-family:monospace}
+a{color:inherit;text-underline-offset:4px}
+.hero{padding:46px 0 52px}
+h1,h2,p{margin:0}
+h1{font:normal clamp(3rem,8vw,6rem)/.98 Georgia,serif;letter-spacing:-.065em}
+.hero p{color:#e0e6db;margin-top:19px;font-size:1.05rem;max-width:51ch;line-height:1.55}
+main{padding:32px 0 56px}
+.panel{border:1px solid var(--line);border-radius:16px;background:#fffef9;overflow:hidden}
+.lab{display:grid;grid-template-columns:minmax(225px,1fr) minmax(0,2.55fr)}
+.controls{padding:24px;background:#eeefe4;border-right:1px solid var(--line)}
+.result{padding:24px;min-width:0}
+h2{font:normal 2rem/1.12 Georgia,serif;letter-spacing:-.035em}
+label,legend{font-size:.85rem;font-weight:750}
+label{display:block;margin-bottom:7px}
+.control-group{margin-top:22px}
+select,button{font:inherit;color:inherit}
+select{width:100%;padding:9px 10px;background:#fffef9;border:1px solid #a9afa0;border-radius:7px}
+fieldset{border:0;padding:0;margin:22px 0 0;min-width:0}
+legend{padding:0;margin-bottom:7px}
+.mode{position:relative;display:block;margin:0 0 6px;cursor:pointer}
+.mode input{position:absolute;opacity:0}
+.mode span{display:block;padding:9px 11px;border:1px solid #a9afa0;border-radius:7px;background:#fffef9;font:700 .88rem ui-monospace,monospace}
+.mode input:checked+span{background:#dce9cb;border-color:#60774a;box-shadow:inset 3px 0 #60774a}
+:focus-visible,.mode input:focus-visible+span{outline:3px solid #a74218;outline-offset:3px}
+.command{margin:15px 0;background:var(--dark);color:#edf5e6;padding:13px 15px;border-radius:8px;overflow-wrap:anywhere}
+.command::before{content:"$ ";color:#b9d392}
+code{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:.93em}
+.summary,.intro,.note{line-height:1.55;color:var(--muted);font-size:.92rem}
+.matrix{margin:17px 0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.card{border:1px solid var(--line);border-radius:9px;overflow:hidden;min-width:0}
+.card h3{margin:0;padding:9px 11px;background:#eeefe4;font-size:.9rem}
+.card dl{margin:0}
+.card dl div{padding:8px 11px}
+.card dl div+div{border-top:1px solid var(--line);background:#f4f7ed}
+dt{font-size:.72rem;color:var(--muted);font-weight:750}
+dd{margin:4px 0 0;line-height:1.35;overflow-wrap:anywhere}
+.loss{padding:11px 13px;border-radius:8px;background:#ecefe4;font-size:.88rem;line-height:1.45}
+.loss[data-loss="true"]{background:var(--orange)}
+.loss strong{display:block;margin-bottom:2px}
+.loss ul{margin:3px 0;padding-left:19px}
+.path{margin-top:22px;padding:24px}
+.path .intro{margin-top:8px;max-width:74ch}
+.path-controls{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:15px}
+button{background:var(--dark);color:#fffef9;border:1px solid var(--dark);border-radius:7px;padding:8px 12px;cursor:pointer;font-weight:650}
+button[aria-pressed="true"]{background:var(--green);color:var(--ink)}
+footer{border-top:1px solid var(--line);padding:15px 0;color:var(--muted);font-size:.82rem}
+@media(max-width:760px){.lab{grid-template-columns:1fr}.controls{border-right:0;border-bottom:1px solid var(--line)}fieldset{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.mode span{padding:9px 6px;text-align:center}}
+@media(max-width:490px){.wrap{width:calc(100% - 24px)}.hero{padding:34px 0 38px}.controls,.result,.path{padding:15px}.matrix{grid-template-columns:1fr}.card dl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.card dl div+div{border-top:0;border-left:1px solid var(--line)}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/git-reset-mode/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="Git Reset Simulator — Soft, Mixed, Hard &amp; Staging Area">
+<meta property="og:description" content="Compare git reset --soft, --mixed, and --hard with an interactive before-and-after view of HEAD, the staging area, and the working tree. Try a path-level git…">
+<meta property="og:url" content="https://yyh12366.github.io/tools/git-reset-mode/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="Git Reset Simulator — Soft, Mixed, Hard &amp; Staging Area">
+<meta name="twitter:description" content="Compare git reset --soft, --mixed, and --hard with an interactive before-and-after view of HEAD, the staging area, and the working tree. Try a path-level git…">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <div class="top"><div class="brand"><span class="mark" aria-hidden="true">↶</span>Git Reset Simulator</div><a href="#path-reset">Path reset ↓</a></div>
+    <div class="hero"><h1>Git reset, visualized.</h1><p>Choose a commit and see what Git moves, what it keeps, and which tracked edits it would discard.</p></div>
+  </div>
+</header>
+<main class="wrap">
+  <section class="panel lab" aria-labelledby="lab-heading">
+    <div class="controls">
+      <h2 id="lab-heading">Commit reset</h2>
+      <div class="control-group">
+        <label for="target">Target commit</label>
+        <select id="target">
+          <option value="b72e4c1">b72e4c1 · Draft route</option>
+          <option value="a10f3d2">a10f3d2 · First sketch</option>
+          <option value="c83a5d9">c83a5d9 · Mark trail</option>
+        </select>
+      </div>
+      <fieldset>
+        <legend>Reset mode</legend>
+        <label class="mode"><input type="radio" name="mode" value="soft" checked><span>--soft</span></label>
+        <label class="mode"><input type="radio" name="mode" value="mixed"><span>--mixed</span></label>
+        <label class="mode"><input type="radio" name="mode" value="hard"><span>--hard</span></label>
+      </fieldset>
+      <div class="control-group">
+        <label for="scenario">Starting edits</label>
+        <select id="scenario">
+          <option value="both">Staged + unstaged</option>
+          <option value="staged">Staged only</option>
+          <option value="unstaged">Unstaged only</option>
+        </select>
+      </div>
+    </div>
+    <div class="result" aria-live="polite" aria-atomic="true">
+      <h2><code>trail.txt</code></h2>
+      <p class="intro">Each snapshot shows the file’s single line of text.</p>
+      <p class="command"><code id="command"></code></p>
+      <p class="summary" id="summary"></p>
+      <div class="matrix" id="comparison"></div>
+      <div class="loss" id="loss"></div>
+    </div>
+  </section>
+  <section class="panel path" id="path-reset" aria-labelledby="path-heading">
+    <h2 id="path-heading">Reset a single path</h2>
+    <p class="intro">In this separate example, two files are staged. Resetting <code>map.txt</code> copies its version from HEAD into the staging area. The staging entry for <code>camp.txt</code> stays as it was.</p>
+    <p class="command"><code>git reset HEAD -- map.txt</code></p>
+    <div class="path-controls"><button type="button" id="path-toggle" aria-pressed="false">Apply path reset</button><p class="note" id="path-status" role="status">Ready to reset map.txt.</p></div>
+    <div class="matrix" id="path-comparison"></div>
+  </section>
+</main>
+<footer><div class="wrap">Fictional commits and files · Runs offline</div></footer>
+<script>
+'use strict';
+
+const commits = {
+  a10f3d2: 'Sketch',
+  b72e4c1: 'Creek route',
+  c83a5d9: 'Ridge trail'
+};
+const current = 'c83a5d9';
+const scenarios = {
+  staged: ['Ridge lookout', 'Ridge lookout'],
+  unstaged: [commits[current], 'Ridge trail + spring'],
+  both: ['Ridge lookout', 'Ridge lookout + spring']
+};
+const summaries = {
+  soft: 'HEAD moves to the target. The staging area and working tree keep their snapshots.',
+  mixed: 'HEAD and the staging area match the target. The working tree keeps its snapshot.',
+  hard: 'HEAD, the staging area, and the working tree all match the target.'
+};
+const labels = ['HEAD', 'Staging area', 'Working tree'];
+const byId = (id) => document.getElementById(id);
+
+function addElement(parent, tag, value) {
+  const element = document.createElement(tag);
+  if (value !== undefined) element.textContent = value;
+  parent.append(element);
+  return element;
+}
+
+function renderComparison(container, before, after) {
+  container.replaceChildren();
+  labels.forEach((label, index) => {
+    const card = addElement(container, 'div');
+    card.className = 'card';
+    addElement(card, 'h3', label);
+    const list = addElement(card, 'dl');
+    [['Before', before[index]], ['After', after[index]]].forEach(([time, value]) => {
+      const entry = addElement(list, 'div');
+      addElement(entry, 'dt', time);
+      value.split('\n').forEach((line) => addElement(addElement(entry, 'dd'), 'code', line));
+    });
+  });
+}
+
+function renderCommit() {
+  const target = byId('target').value;
+  const mode = document.querySelector('input[name="mode"]:checked').value;
+  const [index, work] = scenarios[byId('scenario').value];
+  const targetContent = commits[target];
+  const afterIndex = mode === 'soft' ? index : targetContent;
+  const afterWork = mode === 'hard' ? targetContent : work;
+
+  byId('command').textContent = 'git reset --' + mode + ' ' + target;
+  byId('summary').textContent = summaries[mode];
+  renderComparison(byId('comparison'),
+    [current + '\n' + commits[current], index, work],
+    [target + '\n' + targetContent, afterIndex, afterWork]);
+
+  const overwritten = [];
+  if (mode === 'hard' && index !== commits[current] && index !== targetContent) {
+    overwritten.push('Staged snapshot of trail.txt: ' + index);
+  }
+  if (mode === 'hard' && work !== index && work !== targetContent) {
+    overwritten.push('Unstaged snapshot of trail.txt: ' + work);
+  }
+
+  const loss = byId('loss');
+  loss.replaceChildren();
+  loss.dataset.loss = String(overwritten.length > 0);
+  if (overwritten.length) {
+    addElement(loss, 'strong', 'Tracked edits discarded');
+    const list = addElement(loss, 'ul');
+    overwritten.forEach((edit) => addElement(list, 'li', edit));
+  } else {
+    addElement(loss, 'strong', 'Tracked edits discarded: none');
+    if (mode === 'mixed' && index !== commits[current]) {
+      addElement(loss, 'div', 'The staged snapshot is replaced. The file on disk keeps all of its starting edits.');
+    }
+  }
+}
+
+const pathHead = 'map.txt · valley\ncamp.txt · north';
+const pathIndex = 'map.txt · ridge\ncamp.txt · west';
+let pathApplied = false;
+
+function renderPath() {
+  renderComparison(byId('path-comparison'),
+    [current + '\n' + pathHead, pathIndex, pathIndex],
+    [current + '\n' + pathHead, pathApplied ? 'map.txt · valley\ncamp.txt · west' : pathIndex, pathIndex]);
+}
+
+byId('path-toggle').addEventListener('click', (event) => {
+  pathApplied = !pathApplied;
+  event.currentTarget.textContent = pathApplied ? 'Restore example' : 'Apply path reset';
+  event.currentTarget.setAttribute('aria-pressed', String(pathApplied));
+  byId('path-status').textContent = pathApplied
+    ? 'map.txt is now unstaged. camp.txt is still staged.'
+    : 'Ready to reset map.txt.';
+  renderPath();
+});
+
+document.querySelectorAll('select, input[name="mode"]').forEach((control) => {
+  control.addEventListener('change', renderCommit);
+});
+renderCommit();
+renderPath();
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/semver-npm-range-matcher/"><span class="ghub-tag">Tools</span><span>SemVer 版本比较与 npm 依赖范围测试器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/rgbd-camera-bandwidth-calculator/"><span class="ghub-tag">Tools</span><span>RGB-D 深度相机带宽与录像容量计算器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/backtest-evidence-checker/"><span class="ghub-tag">Tools</span><span>量化回测结论复核工具</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>
