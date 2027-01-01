@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Feature Flag 过期与下线自检工具</title>
+<meta name="description" content="用匿名示例评估功能开关是否过期，查看逐项判断依据，核对开关配置、旧代码分支与监控告警，并打印下线核对卡。">
+<style>
+:root{color-scheme:light;--paper:#f5f4ef;--white:#fffefa;--ink:#152d27;--muted:#4f6158;--line:#d9dfd5;--green:#164b3a;--lime:#dcf49c;--soft:#eef2e8}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.6 system-ui,-apple-system,sans-serif;outline-offset:3px}
+.wrap{width:min(1120px,calc(100% - 48px));margin:auto}.top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:22px 0;font-weight:700}.brand{display:flex;gap:10px;align-items:center;letter-spacing:.04em}.mark{width:30px;height:30px;display:grid;place-items:center;border-radius:8px;background:var(--green);color:var(--lime);font-size:20px}.privacy{font-size:12px;color:var(--muted)}
+.hero{position:relative;isolation:isolate;overflow:hidden;background:#113d30;color:#fffefa;border-radius:24px;padding:44px 42px;margin-bottom:24px}.hero h1{font-size:clamp(30px,5vw,55px);line-height:1.12;letter-spacing:-.045em;margin:0 0 16px}.hero h1 span{display:block;color:var(--lime)}.hero p{color:#e0ebdd;margin:0;max-width:34em}.art{position:absolute;z-index:-1;right:4%;top:50%;translate:0 -50%;width:32%;height:220px;display:grid;place-content:center;gap:13px;background:radial-gradient(circle,#b9db9b44 1px,transparent 1.5px) 0 0/13px 13px;mask-image:linear-gradient(to right,transparent,black 22%,black 80%,transparent)}.art i{display:block;width:124px;height:42px;border:1px solid #abd19470;background:#1e503f;border-radius:40px;position:relative;rotate:-12deg}.art i:after{content:"";position:absolute;top:5px;left:6px;width:30px;height:30px;border-radius:50%;background:#8eb4a0}.art i:nth-child(2){background:#a7c576;translate:24px 0}.art i:nth-child(2):after{left:auto;right:6px;background:#e9ffc3}.art i:nth-child(3){translate:48px 0}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:20px;align-items:start}.panel{background:var(--white);border:1px solid var(--line);border-radius:19px;padding:24px;min-width:0}.head{display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:17px}h2{font-size:22px;letter-spacing:-.025em;margin:0}h3,p{margin:0}.hint,.reason,.foot{color:var(--muted);font-size:13px}.fields{display:grid;grid-template-columns:1fr 1fr;gap:15px 12px}.fields label{display:grid;gap:5px;font-weight:650;font-size:13px;min-width:0}select{width:100%;min-width:0;border:1px solid var(--line);background:var(--paper);color:var(--ink);border-radius:9px;padding:9px 6px}.threshold{grid-column:1/-1;background:var(--soft);border-radius:12px;padding:12px;margin-top:2px}.range{display:flex;align-items:center;gap:12px}.range input{width:100%;min-width:0;margin:5px 0}.range output{min-width:5em;text-align:center;background:var(--white);border-radius:6px;padding:3px 5px}.examples{display:flex;flex-wrap:wrap;gap:7px;margin-top:16px}.chip,.print,.copy{border-radius:9px;padding:7px 10px;border:1px solid var(--line);color:var(--ink);background:var(--white);font-size:13px}.chip[aria-pressed=true]{background:var(--soft);border-color:#8ba594}.chip:hover,.copy:hover{background:var(--soft)}
+.verdict{padding:13px 15px;border-radius:10px;background:#e7f2dc;border-left:4px solid #527c2b;margin-bottom:9px}.verdict[data-state="待确认"]{background:#fff1d4;border-color:#a46b15}.verdict[data-state="需保留"]{background:#f5e7e0;border-color:#a55038}.verdict strong{display:block;font-size:21px}.reasons{list-style:none;padding:0;margin:0}.reasons li{display:grid;grid-template-columns:5.1em 1fr;gap:8px;padding:7px 0;border-bottom:1px solid var(--line)}.reasons li:last-child{border-bottom:0}.reasons b{font-size:13px}
+.card{margin-top:20px}.print{background:var(--green);color:white;border-color:var(--green);font-weight:650}.print:hover{background:#25624d}.checklist{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.checklist label{display:grid;grid-template-columns:auto 1fr;gap:9px;padding:13px;background:var(--soft);border-radius:10px;cursor:pointer}.checklist input{width:17px;height:17px;margin:4px 0 0}.checklist b{display:block}.foot{padding:19px 0 25px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}dialog{max-width:min(500px,calc(100% - 32px));border:1px solid var(--line);border-radius:14px;padding:20px;color:var(--ink)}dialog::backdrop{background:#152d2780}dialog p{margin:10px 0;user-select:all}.print-only{display:none}
+@media(max-width:780px){.layout{grid-template-columns:1fr}.art{opacity:.55;right:2%}.hero{padding:32px 26px}.checklist{grid-template-columns:1fr}}
+@media(max-width:440px){.wrap{width:calc(100% - 28px)}.panel{padding:16px}.art{display:none}.top{padding:15px 0}.hero{padding:24px 18px;border-radius:18px}.hero h1{font-size:30px}}
+@media print{@page{margin:14mm}body,.panel,.checklist label{background:white;color:black}.wrap{width:100%}.top,.hero,.layout,.foot,.print,dialog{display:none!important}.card{margin:0;border:0;padding:0}.print-only{display:block;margin:0 0 14px}.checklist{display:block}.checklist label{border:1px solid #aaa;margin:8px 0;break-inside:avoid}.checklist input{display:none}.checklist label:before{content:"□"}.checklist label:has(input:checked):before{content:"☑"}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/stale-feature-flag-checklist/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="Feature Flag 过期与下线自检工具">
+<meta property="og:description" content="用匿名示例评估功能开关是否过期，查看逐项判断依据，核对开关配置、旧代码分支与监控告警，并打印下线核对卡。">
+<meta property="og:url" content="https://yyh12366.github.io/tools/stale-feature-flag-checklist/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="Feature Flag 过期与下线自检工具">
+<meta name="twitter:description" content="用匿名示例评估功能开关是否过期，查看逐项判断依据，核对开关配置、旧代码分支与监控告警，并打印下线核对卡。">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<div class="wrap">
+<header class="top"><div class="brand"><span class="mark" aria-hidden="true">✓</span>功能开关自检</div><span class="privacy">匿名示例 · 本地运行</span></header>
+<main>
+<section class="hero"><div class="art" aria-hidden="true"><i></i><i></i><i></i></div><h1>Feature Flag<span>过期与下线自检</span></h1><p>评估功能开关是否具备清理条件，逐项核对下线准备。</p></section>
+<div class="layout">
+<section class="panel" aria-labelledby="settings"><div class="head"><h2 id="settings">匿名开关配置</h2><span class="hint">选择示例或调整参数</span></div>
+<form id="settings-form" autocomplete="off">
+<div class="fields">
+<label>开关类型<select id="type"><option value="release">发布开关</option><option value="experiment">实验开关</option><option value="ops">运维开关</option><option value="permission">权限开关</option></select></label>
+<label>启用天数<select id="days"><option>0</option><option>7</option><option>14</option><option>30</option><option>60</option><option selected>90</option><option>180</option><option>365</option></select></label>
+<label>覆盖比例<select id="coverage"><option value="0">0%</option><option value="10">10%</option><option value="25">25%</option><option value="50">50%</option><option value="90">90%</option><option value="100" selected>100%</option></select></label>
+<label>回滚用途<select id="rollback"><option value="none">已确认无需回滚</option><option value="unknown">尚未确认</option><option value="needed">仍用于回滚</option></select></label>
+<label>测试状态<select id="tests"><option value="passed">下线验证通过</option><option value="pending">尚未完成</option><option value="failed">下线验证失败</option></select></label>
+<div class="threshold"><label for="threshold">过期阈值</label><div class="range"><input id="threshold" type="range" min="1" max="365" value="60" aria-describedby="threshold-help"><output id="threshold-value" for="threshold">60 天</output></div><p class="hint" id="threshold-help">可设 1–365 天，启用天数达到阈值即视为过期。</p></div>
+</div>
+<div class="examples" aria-label="匿名示例">
+<button class="chip" type="button" data-example="release">全量发布</button>
+<button class="chip" type="button" data-example="experiment">分流实验</button>
+<button class="chip" type="button" data-example="ops">应急回滚</button>
+</div>
+</form></section>
+<section class="panel" aria-labelledby="assessment"><div class="head"><h2 id="assessment">判断结果</h2><span class="hint">随参数更新</span></div>
+<div id="verdict" class="verdict" data-state="可清理" role="status"><strong id="status">可清理</strong><p id="summary">可进入下线核对流程。</p></div>
+<ul class="reasons" id="reasons"></ul>
+</section>
+</div>
+<section class="panel card" aria-labelledby="check-title">
+<div class="head"><div><h2 id="check-title">下线核对卡</h2><p class="hint" id="count" role="status">已核对 0 / 3 项</p></div><button class="print" id="print" type="button">打印核对卡</button></div>
+<div class="print-only" id="print-summary"></div>
+<div class="checklist" id="checklist">
+<label><input type="checkbox"><span><b>开关配置</b><span class="hint">核对默认值、覆盖范围与环境差异，确认配置移除顺序。</span></span></label>
+<label><input type="checkbox"><span><b>旧代码分支</b><span class="hint">确认保留的执行路径，验证清理旧分支后的关键场景。</span></span></label>
+<label><input type="checkbox"><span><b>监控告警</b><span class="hint">确认关键指标和告警仍覆盖下线后的行为，明确异常处置方式。</span></span></label>
+</div>
+</section>
+</main>
+<footer class="foot"><span>输入仅用于当前页面评估，刷新后恢复默认。</span><button class="copy" id="copy" type="button">复制发布文案</button><span id="copy-status" role="status"></span></footer>
+</div>
+<dialog id="copy-dialog" aria-labelledby="copy-title"><h2 id="copy-title">发布文案</h2><p>已选中文案，可使用系统复制命令。</p><p id="copy-text"></p><form method="dialog"><button class="copy">关闭</button></form></dialog>
+<script>
+"use strict";
+const byId = id => document.getElementById(id);
+const fields = ["type", "days", "coverage", "rollback", "tests"].map(byId);
+const examples = {
+  release: ["release", "90", "100", "none", "passed"],
+  experiment: ["experiment", "30", "50", "unknown", "pending"],
+  ops: ["ops", "180", "100", "needed", "passed"]
+};
+const typeReasons = {
+  release: "发布开关可在全量稳定后评估清理。",
+  experiment: "先确认实验已结束、结论已归档且保留路径已确定。",
+  ops: "运维开关可能承担长期控制职责，需保留并复核用途。",
+  permission: "权限开关可能承担长期访问控制职责，需保留并复核用途。"
+};
+const rollbackReasons = {none: "已确认下线后无需依赖此开关回滚。", unknown: "需确认下线后是否仍依赖此开关回滚。", needed: "仍依赖此开关回滚，需保留。"};
+const testReasons = {passed: "拟保留路径的下线验证已通过。", pending: "下线验证待完成。", failed: "下线验证失败，需保留至问题解决。"};
+const checks = Array.from(byId("checklist").querySelectorAll("input"));
+const buttons = Array.from(document.querySelectorAll("[data-example]"));
+function assess() {
+  const [type, days, coverage, rollback, tests] = fields.map(field => field.value);
+  const threshold = Number(byId("threshold").value);
+  const expired = Number(days) >= threshold;
+  const full = coverage === "100";
+  const retain = type === "ops" || type === "permission" || rollback === "needed" || tests === "failed";
+  const clear = type === "release" && expired && full && rollback === "none" && tests === "passed";
+  const state = retain ? "需保留" : clear ? "可清理" : "待确认";
+  const summaries = {"需保留": "至少一项条件要求继续保留开关。", "可清理": "评估条件已满足，可进入下线核对流程。", "待确认": "请核实下列条件后再决定是否下线。"};
+  byId("threshold-value").textContent = threshold + " 天";
+  byId("verdict").dataset.state = state;
+  byId("status").textContent = state;
+  byId("summary").textContent = summaries[state];
+  const reasons = [
+    ["开关类型", typeReasons[type]],
+    ["启用天数", `${days} 天，${expired ? "已达到" : "尚未达到"} ${threshold} 天阈值。`],
+    ["覆盖比例", full ? "100% 覆盖，满足全量条件。" : `${coverage}% 覆盖，需确认剩余流量及最终保留路径。`],
+    ["回滚用途", rollbackReasons[rollback]],
+    ["测试状态", testReasons[tests]]
+  ];
+  byId("reasons").replaceChildren(...reasons.map(([label, reason]) => {
+    const item = document.createElement("li");
+    const name = document.createElement("b");
+    const detail = document.createElement("span");
+    name.textContent = label;
+    detail.className = "reason";
+    detail.textContent = reason;
+    item.append(name, detail);
+    return item;
+  }));
+  const selected = fields.map(field => field.selectedOptions[0].textContent);
+  byId("print-summary").textContent = `评估：${state} · ${selected[0]} · 启用 ${days} 天 · 阈值 ${threshold} 天 · 覆盖 ${selected[2]} · ${selected[3]} · ${selected[4]}`;
+  for (const button of buttons) {
+    const matches = fields.every((field, index) => field.value === examples[button.dataset.example][index]);
+    button.setAttribute("aria-pressed", String(matches));
+  }
+}
+function updateCount() {
+  byId("count").textContent = `已核对 ${checks.filter(check => check.checked).length} / ${checks.length} 项`;
+}
+function configurationChanged() {
+  for (const check of checks) check.checked = false;
+  updateCount();
+  assess();
+}
+byId("settings-form").addEventListener("input", configurationChanged);
+for (const button of buttons) button.addEventListener("click", () => {
+  const values = examples[button.dataset.example];
+  if (fields.every((field, index) => field.value === values[index])) return;
+  fields.forEach((field, index) => { field.value = values[index]; });
+  configurationChanged();
+});
+byId("checklist").addEventListener("change", updateCount);
+byId("print").addEventListener("click", () => window.print());
+const announcement = "Feature Flag 过期与下线自检工具上线了。用匿名示例评估开关是否可清理，逐项查看判断依据，核对开关配置、旧代码分支与监控告警，并打印下线核对卡。页面支持离线使用，无需提供任何项目数据。";
+byId("copy").addEventListener("click", async () => {
+  try {
+    await navigator.clipboard.writeText(announcement);
+    byId("copy-status").textContent = "发布文案已复制";
+  } catch {
+    const copyText = byId("copy-text");
+    copyText.textContent = announcement;
+    byId("copy-dialog").showModal();
+    const range = document.createRange();
+    range.selectNodeContents(copyText);
+    const selection = window.getSelection();
+    selection.removeAllRanges();
+    selection.addRange(range);
+  }
+});
+window.addEventListener("pageshow", event => {
+  if (event.persisted) return;
+  byId("settings-form").reset();
+  configurationChanged();
+});
+assess();
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/markdown-table-column-checker/"><span class="ghub-tag">Tools</span><span>PDF转Markdown表格错列自检工具</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/dmarc-reject-readiness/"><span class="ghub-tag">Tools</span><span>DMARC 拒收策略上线自检工具</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/css-border-image/"><span class="ghub-tag">Tools</span><span>CSS 渐变边框生成器</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>
