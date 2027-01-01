@@ -1,0 +1,223 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="离线模拟浏览器接收和发送 Cookie 的条件，交互检查 SameSite、Secure、HttpOnly、Domain 和 Path，附登录态、跨站嵌入与子域共享示例。">
+<meta name="theme-color" content="#f8f4ed">
+<title>浏览器 Cookie 属性自检工具</title>
+<style>
+:root{color-scheme:light;--paper:#f8f4ed;--card:#fffdfa;--ink:#28221f;--muted:#655950;--line:#e6dace;--accent:#a43d28;--soft:#fae9e0;--green:#255d44;--green-bg:#e9f3ea}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.65 system-ui,sans-serif}button,select,input{font:inherit}button,select{cursor:pointer}button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(--accent);outline-offset:3px}.wrap{width:min(1120px,calc(100% - 48px));margin:auto}
+header{border-bottom:1px solid var(--line)}.top{display:flex;align-items:center;justify-content:space-between;padding:16px 0;gap:12px}.brand{font-weight:750;display:flex;align-items:center;gap:10px}.mark{display:grid;place-items:center;width:32px;height:32px;border-radius:9px;background:var(--accent);color:white;font:700 16px ui-monospace,monospace}.offline{color:var(--green);font-size:13px}.offline::before{content:"";display:inline-block;width:7px;height:7px;background:currentColor;border-radius:50%;margin-right:7px}
+.hero{padding:42px 0 29px}.hero h1{font-size:clamp(31px,5.1vw,55px);letter-spacing:-.045em;line-height:1.15;margin:0 0 13px}.hero h1 span{color:var(--accent)}.hero p{color:var(--muted);margin:0}.presets{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:22px}.presets strong{font-size:13px;margin-right:6px}.presets button{border:1px solid var(--line);border-radius:100px;background:var(--card);padding:5px 14px;color:var(--ink)}.presets button[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:white}
+.layout{display:grid;grid-template-columns:1fr 1fr;gap:18px;align-items:start}.panel{background:var(--card);border:1px solid var(--line);border-radius:18px;overflow:hidden;box-shadow:0 4px 18px #48240b08}.head{padding:16px 23px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:10px}.head span{color:var(--accent);background:var(--soft);border-radius:7px;width:29px;height:29px;display:grid;place-items:center;font:700 14px ui-monospace,monospace}.head h2{font-size:18px;margin:0}.body{padding:17px 23px 21px}
+fieldset{border:0;margin:0;padding:0;min-width:0}fieldset+fieldset{border-top:1px solid var(--line);margin-top:15px;padding-top:12px}.group-title{font-weight:750;margin:0 0 8px;font-size:14px}.fields{display:grid;grid-template-columns:1fr 1fr;gap:9px 12px}.fields label{display:grid;gap:3px;font-size:13px;color:var(--muted)}select{min-width:0;width:100%;border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:8px;padding:6px 8px}.switches{display:flex;flex-wrap:wrap;gap:14px;margin-top:12px}.switches label{display:flex;align-items:center;gap:6px;font-size:13px;cursor:pointer}.switches input{appearance:none;width:31px;height:18px;border:1px solid #9c887a;background:#e6dace;border-radius:20px;margin:0;position:relative;cursor:pointer}.switches input::before{content:"";position:absolute;width:12px;height:12px;border-radius:50%;background:white;top:2px;left:2px}.switches input:checked{background:var(--accent);border-color:var(--accent)}.switches input:checked::before{left:15px}
+.sample{margin:0 0 12px;background:#312620;color:#fff3e7;border-radius:10px;padding:10px 13px}.sample small{color:#e6b9a7;display:block;font-size:12px;margin-bottom:2px}code{font-family:ui-monospace,monospace;overflow-wrap:anywhere;font-size:12px}.route{color:var(--muted);font-size:12px;margin:0 0 11px}.result{border:1px solid var(--line);border-radius:10px;padding:8px 11px;margin-top:7px}.result div{display:flex;justify-content:space-between;align-items:center;gap:8px}.result strong{font-size:14px}.result p{margin:3px 0 0;color:var(--muted);font-size:13px}.badge{background:var(--green-bg);color:var(--green);padding:1px 8px;border-radius:30px;font-size:12px;font-weight:700;white-space:nowrap}.badge[data-state=no]{background:var(--soft);color:var(--accent)}.badge[data-state=maybe]{background:#f6edd6;color:#715116}
+details{margin:17px 0;border:1px solid var(--line);border-radius:12px;background:var(--card);padding:10px 15px;color:var(--muted);font-size:13px}summary{cursor:pointer;color:var(--ink);font-weight:700}details ul{padding-left:20px;margin:8px 0}footer{padding:2px 0 18px;color:var(--muted);font-size:12px}
+@media(max-width:730px){.wrap{width:calc(100% - 28px)}.hero{padding:28px 0 20px}.layout{grid-template-columns:1fr}.body,.head{padding-left:15px;padding-right:15px}}
+@media(max-width:340px){.fields{grid-template-columns:1fr}.offline{display:none}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/cookie-attribute-checker/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="浏览器 Cookie 属性自检工具">
+<meta property="og:description" content="离线模拟浏览器接收和发送 Cookie 的条件，交互检查 SameSite、Secure、HttpOnly、Domain 和 Path，附登录态、跨站嵌入与子域共享示例。">
+<meta property="og:url" content="https://yyh12366.github.io/tools/cookie-attribute-checker/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="浏览器 Cookie 属性自检工具">
+<meta name="twitter:description" content="离线模拟浏览器接收和发送 Cookie 的条件，交互检查 SameSite、Secure、HttpOnly、Domain 和 Path，附登录态、跨站嵌入与子域共享示例。">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<header><div class="wrap top"><div class="brand"><span class="mark" aria-hidden="true">{ }</span> Web 工具箱</div><div class="offline">离线模拟</div></div></header>
+<main class="wrap">
+<section class="hero">
+<h1>浏览器 <span>Cookie</span> 属性自检</h1>
+<p>组合 Cookie 属性和请求场景，即时查看接收、发送和脚本读取结果。</p>
+<div class="presets" aria-label="场景示例"><strong>载入示例</strong><button type="button" data-preset="login" aria-pressed="true">登录态</button><button type="button" data-preset="embed" aria-pressed="false">跨站嵌入</button><button type="button" data-preset="share" aria-pressed="false">子域共享</button></div>
+</section>
+<div class="layout">
+<section class="panel" aria-labelledby="config"><div class="head"><span aria-hidden="true">≡</span><h2 id="config">模拟配置</h2></div>
+<form id="settings" class="body" autocomplete="off">
+<fieldset aria-labelledby="scene"><h3 class="group-title" id="scene">请求场景</h3>
+<div class="fields">
+<label>设置 Cookie 时<select name="setting"><option value="first">同站响应</option><option value="frame">跨站嵌入响应</option><option value="nav">跨站顶级导航响应</option></select></label>
+<label>后续发送场景<select name="request"><option value="same">同站请求</option><option value="get">跨站顶级导航 · GET</option><option value="post">跨站顶级导航 · POST</option><option value="frame">跨站嵌入或子资源</option></select></label>
+<label>请求主机<select name="host"><option value="app.example.com">app.example.com</option><option value="api.example.com">api.example.com</option><option value="example.org">example.org</option></select></label>
+<label>请求路径<select name="target"><option>/app/dashboard</option><option>/app</option><option>/application</option><option>/</option></select></label>
+</div>
+<div class="switches"><label><input name="https" type="checkbox" role="switch" checked>使用 HTTPS</label></div>
+</fieldset>
+<fieldset aria-labelledby="attributes"><h3 class="group-title" id="attributes">Cookie 属性</h3>
+<div class="fields">
+<label>SameSite<select name="site"><option>Lax</option><option>Strict</option><option>None</option><option value="default">省略</option></select></label>
+<label>Domain<select name="domain"><option value="">省略 · 仅设置主机</option><option>example.com</option><option>app.example.com</option><option>example.org</option><option>com</option></select></label>
+<label>Path<select name="path"><option>/</option><option>/app</option><option value="">省略 · 默认路径</option></select></label>
+</div>
+<div class="switches"><label><input name="secure" type="checkbox" role="switch" checked>Secure</label><label><input name="httpOnly" type="checkbox" role="switch" checked>HttpOnly</label></div>
+</fieldset>
+</form>
+</section>
+<section class="panel" aria-labelledby="outcome"><div class="head"><span aria-hidden="true">↳</span><h2 id="outcome">模拟结果</h2></div>
+<div class="body">
+<div class="sample"><small>示例响应头</small><code id="header"></code></div>
+<p class="route" id="route"></p>
+<div id="results" aria-live="polite" aria-atomic="true">
+<div class="result"><div><strong>接收 Cookie</strong><span id="receive-state" class="badge"></span></div><p id="receive-reason"></p></div>
+<div class="result"><div><strong>发送 Cookie</strong><span id="send-state" class="badge"></span></div><p id="send-reason"></p></div>
+<div class="result"><div><strong>目标页面脚本读取</strong><span id="read-state" class="badge"></span></div><p id="read-reason"></p></div>
+</div>
+<noscript><p>请启用浏览器 JavaScript 以运行本地模拟。</p></noscript>
+</div></section>
+</div>
+<details open><summary>浏览器差异与模拟范围</summary><ul>
+<li>现代浏览器通常将省略 SameSite 按 Lax 处理。Chromium 系浏览器可能对刚设置约两分钟内的此类 Cookie 放行跨站顶级 POST，显式 Lax 无此例外。</li>
+<li>Safari 默认阻止第三方 Cookie。Firefox 的全面 Cookie 保护通常按顶级站点分区。Chrome 的第三方 Cookie 行为受用户设置、隐私模式和管理策略影响。</li>
+<li>设置源固定为 <code>app.example.com/app/login</code>。HTTPS 开关同时应用于设置和目标 URL。跨站场景使用另一顶级站点或发起站点，目标改为 <code>example.org</code> 时也会按跨站处理。</li>
+<li>模拟单个新 Cookie 和常规请求，省略重定向、存储访问授权、Fetch 凭据模式与分区属性。页面仅计算规则，运行时不写入实际 Cookie。</li>
+</ul></details>
+<footer>示例使用保留域名与占位值，所有计算均在本页完成。</footer>
+</main>
+<script>
+'use strict';
+const sourceHost = 'app.example.com';
+const sourcePath = '/app/login';
+const defaultPath = sourcePath.slice(0, sourcePath.lastIndexOf('/'));
+const form = document.getElementById('settings');
+const presets = {
+  login: {setting:'first', request:'same', host:sourceHost, target:'/app/dashboard', https:true, site:'Lax', domain:'', path:'/', secure:true, httpOnly:true},
+  embed: {setting:'frame', request:'frame', host:sourceHost, target:'/app/dashboard', https:true, site:'None', domain:'', path:'/', secure:true, httpOnly:true},
+  share: {setting:'first', request:'same', host:'api.example.com', target:'/app/dashboard', https:true, site:'Lax', domain:'example.com', path:'/app', secure:true, httpOnly:true}
+};
+const presetButtons = document.querySelectorAll('[data-preset]');
+function outcome(state, reason) { return {state, reason}; }
+function domainMatches(host, domain) {
+  return host === domain || host.endsWith('.' + domain);
+}
+function pathMatches(target, path) {
+  return target === path || target.startsWith(path.endsWith('/') ? path : path + '/');
+}
+function receiveCookie(config) {
+  if (config.secure && !config.https) return outcome('no', '普通 HTTP 响应不能设置带 Secure 的 Cookie。');
+  if (config.site === 'None' && !config.secure) return outcome('no', '现代浏览器要求 SameSite=None 同时设置 Secure。');
+  if (config.domain === 'com') return outcome('no', 'com 是公共后缀，不能作为这个 Cookie 的 Domain。');
+  if (config.domain && !domainMatches(sourceHost, config.domain)) return outcome('no', '设置主机不属于所选 Domain。');
+  if (config.setting === 'frame') {
+    if (config.site !== 'None') return outcome('no', '跨站嵌入响应不能设置 Lax、Strict 或按 Lax 处理的 Cookie。');
+    return outcome('maybe', '属性允许接收，浏览器的第三方 Cookie 策略可能拦截或分区存储。');
+  }
+  return outcome('yes', config.setting === 'nav' ? '跨站顶级导航的响应可以设置符合其他条件的 Cookie。' : '同站响应满足当前 Cookie 的设置条件。');
+}
+function sendCookie(config, received, scopeFailure, request) {
+  if (received.state === 'no') return outcome('no', '设置响应未被接收，没有可发送的示例 Cookie。');
+  if (scopeFailure) return outcome('no', scopeFailure);
+  if (request !== 'same') {
+    if (config.site === 'Strict') return outcome('no', 'SameSite=Strict 只在同站请求中发送。');
+    if (config.site !== 'None' && request !== 'get') {
+      if (config.site === 'default' && request === 'post') return outcome('maybe', '默认 Lax 通常阻止跨站 POST，部分浏览器可能放行近期设置的 Cookie。');
+      return outcome('no', 'Lax 允许跨站顶级 GET 导航，当前场景不满足该条件。');
+    }
+    if (request === 'frame') return outcome('maybe', 'SameSite=None 允许跨站发送，仍取决于第三方策略和分区是否匹配。');
+  }
+  if (received.state === 'maybe') return outcome('maybe', '请求属性允许发送，仍取决于 Cookie 是否已接收及分区是否匹配。');
+  return outcome('yes', request === 'get' && config.site !== 'None' ? 'Lax 允许在跨站顶级 GET 导航中发送。' : '请求满足当前 Cookie 的发送条件。');
+}
+function readCookie(config, received, scopeFailure, request, sent) {
+  if (received.state === 'no') return outcome('no', '设置响应未被接收，没有可读取的示例 Cookie。');
+  if (scopeFailure) return outcome('no', scopeFailure);
+  if (config.httpOnly) return outcome('no', 'HttpOnly 使 Cookie 对目标页面的 document.cookie 不可见。');
+  if (request === 'frame' && sent.state === 'no') return outcome('no', '当前 SameSite 属性也限制跨站嵌入页面访问此 Cookie。');
+  if (request === 'frame' || received.state === 'maybe') return outcome('maybe', '读取取决于第三方 Cookie 策略以及当前存储分区。');
+  return outcome('yes', '目标页面已满足作用域条件，且 Cookie 未设置 HttpOnly。');
+}
+function show(id, result, positive, negative) {
+  const badge = document.getElementById(id + '-state');
+  badge.dataset.state = result.state;
+  badge.textContent = {yes:positive, no:negative, maybe:'视情况而定'}[result.state];
+  document.getElementById(id + '-reason').textContent = result.reason;
+}
+function render() {
+  const config = {};
+  for (const field of form.elements) {
+    if (field.name) config[field.name] = field.type === 'checkbox' ? field.checked : field.value;
+  }
+  const parts = ['session=demo'];
+  if (config.site !== 'default') parts.push('SameSite=' + config.site);
+  if (config.domain) parts.push('Domain=' + config.domain);
+  if (config.path) parts.push('Path=' + config.path);
+  if (config.secure) parts.push('Secure');
+  if (config.httpOnly) parts.push('HttpOnly');
+  document.getElementById('header').textContent = 'Set-Cookie: ' + parts.join('; ');
+  const protocol = config.https ? 'https://' : 'http://';
+  const request = config.request === 'same' && config.host === 'example.org' ? 'frame' : config.request;
+  const routeNote = request !== config.request ? '（跨站子资源）' : '';
+  document.getElementById('route').textContent = '设置于 ' + protocol + sourceHost + sourcePath + ' → 请求 ' + protocol + config.host + config.target + routeNote;
+  const received = receiveCookie(config);
+  const inDomain = config.domain ? domainMatches(config.host, config.domain) : config.host === sourceHost;
+  const path = config.path || defaultPath;
+  let scopeFailure = '';
+  if (!inDomain) scopeFailure = config.domain ? '请求主机与 Domain 不匹配。' : '省略 Domain 时，Cookie 仅适用于设置主机。';
+  else if (!pathMatches(config.target, path)) scopeFailure = '请求路径与 Cookie 路径 ' + path + ' 不匹配。';
+  const sent = sendCookie(config, received, scopeFailure, request);
+  show('receive', received, '可接收', '拒绝接收');
+  show('send', sent, '会发送', '不发送');
+  show('read', readCookie(config, received, scopeFailure, request, sent), '可读取', '不可读取');
+  for (const button of presetButtons) {
+    const active = Object.entries(presets[button.dataset.preset]).every(([key, value]) => config[key] === value);
+    button.setAttribute('aria-pressed', String(active));
+  }
+}
+for (const button of presetButtons) {
+  button.addEventListener('click', () => {
+    for (const [name, value] of Object.entries(presets[button.dataset.preset])) {
+      const field = form.elements.namedItem(name);
+      if (field.type === 'checkbox') field.checked = value;
+      else field.value = value;
+    }
+    render();
+  });
+}
+form.addEventListener('change', render);
+render();
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/sql-null-logic/"><span class="ghub-tag">Tools</span><span>SQL NULL 三值逻辑练习台</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/llm-batch-padding/"><span class="ghub-tag">Tools</span><span>大模型批处理填充浪费计算器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/http-content-type-check/"><span class="ghub-tag">Tools</span><span>HTTP Content-Type 与文件类型检查器</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>
