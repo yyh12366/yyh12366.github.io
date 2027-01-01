@@ -1,0 +1,255 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Spring Boot 升级 JDK 25 自检清单 · Java 迁移计划</title>
+<meta name="description" content="按当前 JDK、Spring Boot、构建工具和部署方式生成 JDK 25 迁移清单，核对官方兼容矩阵，逐项勾选并打印计划。纯静态、离线可用。">
+<style>
+:root{color-scheme:light;--ink:#172722;--muted:#52645b;--paper:#f5f6ef;--line:#dce2d6;--accent:#dbfa83}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.6 system-ui,sans-serif}
+button,select{font:inherit}button,select,summary{cursor:pointer}
+:focus-visible{outline:3px solid #57852e;outline-offset:4px}
+.wrap{width:min(1120px,calc(100% - 48px));margin:auto}
+.hero{background:#182d26;color:#fff;border-bottom:4px solid var(--accent);overflow:hidden}
+.brand{padding:18px 0;border-bottom:1px solid #3b5046;font-size:13px;letter-spacing:.12em}
+.brand b{display:inline-grid;place-items:center;background:var(--accent);color:#182d26;width:27px;height:27px;border-radius:7px;margin-right:9px;letter-spacing:0}
+.intro{position:relative;padding:45px 0 52px;isolation:isolate}
+.kicker{color:var(--accent);font:700 13px ui-monospace,monospace;letter-spacing:.1em}
+h1{font-size:clamp(32px,5vw,60px);line-height:1.12;letter-spacing:-.05em;margin:13px 0 14px}
+h1 span{color:var(--accent)}
+.intro p{color:#d0ded4;margin:0;max-width:480px}
+.art{position:absolute;z-index:-1;right:0;top:0;height:100%;width:34%;display:grid;place-items:center;background:repeating-linear-gradient(0deg,transparent 0 23px,#a9d5a81c 24px),repeating-linear-gradient(90deg,transparent 0 23px,#a9d5a81c 24px);color:#dbfa8350;font:700 clamp(75px,13vw,155px)/1 ui-monospace,monospace;mask-image:linear-gradient(90deg,transparent,black 25%)}
+main{padding:28px 0 46px}
+.panel,.group,details{background:#fff;border:1px solid var(--line);border-radius:15px}
+.panel{padding:22px 24px}
+h2,h3,p{margin-top:0}
+h2{font-size:23px;margin-bottom:4px}
+.sub{color:var(--muted);margin-bottom:17px}
+.fields{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+label.field{font-weight:650;font-size:13px;display:block}
+select{display:block;width:100%;margin-top:6px;padding:10px 8px;border:1px solid #cbd6cb;border-radius:8px;background:#f9faf6;color:var(--ink);min-height:44px}
+.status{margin:15px 0 0;padding:10px 12px;border-radius:8px;background:#edf4e6;color:#25442d;font-size:13px}
+.status.pending{background:#fff3d9;color:#644400}
+.plan-head{display:flex;gap:13px;align-items:center;justify-content:space-between;margin:24px 0 12px}
+.actions{display:flex;align-items:center;gap:12px}
+button{background:#203c30;border:0;color:white;border-radius:8px;padding:10px 15px;font-weight:650;white-space:nowrap}
+button:hover{background:#355845}
+.progress{color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
+progress{display:block;width:100%;height:6px;appearance:none;border:0;border-radius:12px;overflow:hidden;margin:0 0 16px;background:#e4e9df}
+progress::-webkit-progress-bar{background:#e4e9df}progress::-webkit-progress-value{background:#628a3e}progress::-moz-progress-bar{background:#628a3e}
+.cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}
+.group{padding:16px 19px}
+.group:last-child{grid-column:1/-1}
+h3{margin-bottom:8px;font-size:16px;display:flex;align-items:center;gap:9px}
+.tag{padding:2px 6px;border-radius:5px;background:#eaf2df;color:#3f6035;font:700 12px ui-monospace,monospace}
+.task{display:flex;align-items:flex-start;gap:10px;padding:9px 0;cursor:pointer;overflow-wrap:anywhere}
+.task+.task{border-top:1px solid #edf0e9}
+.task input{accent-color:#426a2e;width:17px;height:17px;flex:none;margin:4px 0 0}
+.task:has(input:checked){color:#52645b}
+details{margin-top:18px;padding:0 20px}
+summary{font-weight:700;padding:13px 0}
+.table-wrap{overflow:auto}
+table{border-collapse:collapse;width:100%;font-size:13px}
+caption{text-align:left;color:var(--muted);padding-bottom:8px}
+th,td{text-align:left;padding:8px;border-bottom:1px solid var(--line)}
+th{background:#eef3e8}
+a{color:#315922;text-underline-offset:3px}
+.note{font-size:13px;color:var(--muted);margin:12px 0}
+footer{border-top:1px solid var(--line);padding:17px 0 24px;color:var(--muted);font-size:13px}
+.print-only{display:none}
+@media(max-width:750px){.fields{grid-template-columns:repeat(2,minmax(0,1fr))}.art{opacity:.5}}
+@media(max-width:560px){.wrap{width:calc(100% - 28px)}.intro{padding:30px 0}.panel,.group{padding:14px}.cards{grid-template-columns:1fr}.plan-head{flex-wrap:wrap}.art{display:none}th,td{min-width:77px}.fields{gap:10px}}
+@media print{
+@page{margin:12mm}
+body,.hero{background:white;color:#111;font-size:10pt}.wrap{width:100%}.hero{border:0}.intro{padding:0}.intro p,.panel,.brand,.art,.kicker,button,progress,footer,details{display:none}h1{font-size:24pt;margin:0}h1 span{color:inherit}.print-only{display:block}main{padding:0}.plan-head{margin:9px 0}.cards{display:block}.group{margin-bottom:6px;padding:6px 10px;break-inside:avoid}.task{padding:3px 0}.task input{display:none}.task span::before{content:'□ ';font-weight:bold}.task input:checked+span::before{content:'☑ '}.tag{color:#111;background:none}
+}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/jdk25-spring-boot-upgrade-checklist/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="Spring Boot 升级 JDK 25 自检清单 · Java 迁移计划">
+<meta property="og:description" content="按当前 JDK、Spring Boot、构建工具和部署方式生成 JDK 25 迁移清单，核对官方兼容矩阵，逐项勾选并打印计划。纯静态、离线可用。">
+<meta property="og:url" content="https://yyh12366.github.io/tools/jdk25-spring-boot-upgrade-checklist/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="Spring Boot 升级 JDK 25 自检清单 · Java 迁移计划">
+<meta name="twitter:description" content="按当前 JDK、Spring Boot、构建工具和部署方式生成 JDK 25 迁移清单，核对官方兼容矩阵，逐项勾选并打印计划。纯静态、离线可用。">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<header class="hero"><div class="wrap">
+<div class="brand"><b aria-hidden="true">↗</b> JAVA 迁移工具</div>
+<div class="intro"><div class="art" aria-hidden="true">25</div>
+<div class="kicker">JAVA PLATFORM / MIGRATION</div>
+<h1>Spring Boot 升级 <span>JDK 25</span><br>自检清单</h1>
+<p>根据现有环境生成迁移计划，逐项验证构建、部署与回滚。</p>
+</div></div></header>
+<main class="wrap">
+<section class="panel" aria-labelledby="config">
+<h2 id="config">当前环境</h2>
+<p class="sub">选择与项目一致的配置，清单随选择更新。</p>
+<div class="fields">
+<label class="field">当前 JDK<select id="jdk">
+<option>8</option><option>11</option><option selected>17</option><option>21</option><option>24</option><option>25</option><option value="other">其他版本</option>
+</select></label>
+<label class="field">Spring Boot<select id="boot">
+<option value="3.5.16">3.5.16</option><option value="4.0.11">4.0.11</option><option value="3.4.13">3.4.13</option><option value="other">其他版本</option>
+</select></label>
+<label class="field">构建工具<select id="build">
+<option value="maven">Maven 3.9.x</option><option value="gradle8">Gradle 8.x</option><option value="gradle9">Gradle 9.1–9.x</option><option value="other">其他版本</option>
+</select></label>
+<label class="field">部署方式<select id="deploy">
+<option value="k8s">Kubernetes</option><option value="docker">Docker / OCI 容器</option><option value="jar">主机 / 可执行 JAR</option><option value="war">外置 Servlet 容器 / WAR</option><option value="other">其他方式</option>
+</select></label>
+</div>
+<p id="status" class="status" role="status"></p>
+</section>
+<noscript><p>启用 JavaScript 后即可生成和勾选清单。</p></noscript>
+<p id="print-env" class="print-only"></p>
+<p id="print-status" class="print-only"></p>
+<section aria-labelledby="plan">
+<div class="plan-head"><h2 id="plan">迁移计划</h2><div class="actions"><span id="count" class="progress" aria-live="polite"></span><button id="print" type="button">打印计划</button></div></div>
+<progress id="progress" aria-label="清单完成进度" max="1" value="0"></progress>
+<div id="cards" class="cards"></div>
+</section>
+<details>
+<summary>查看官方兼容矩阵与来源</summary>
+<div class="table-wrap" tabindex="0" role="region" aria-label="官方兼容矩阵">
+<table>
+<caption>核对日期 <time datetime="2027-01-02">2027-01-02</time> · 按文档列出的具体版本核对</caption>
+<thead><tr><th scope="col">组件</th><th scope="col">官方范围</th><th scope="col">JDK 25</th><th scope="col">来源</th></tr></thead>
+<tbody>
+<tr><th scope="row">Spring Boot 3.4.13</th><td>Java 17–24；Gradle 7.6.4+ 或 8.4+（各自主版本内）</td><td>超出声明范围</td><td><a href="https://docs.spring.io/spring-boot/3.4/system-requirements.html">系统要求</a></td></tr>
+<tr><th scope="row">Spring Boot 3.5.16</th><td>Java 17–25；Gradle 7.6.4+ 或 8.4+（各自主版本内）</td><td>Java 范围覆盖</td><td><a href="https://docs.spring.io/spring-boot/3.5/system-requirements.html">系统要求</a></td></tr>
+<tr><th scope="row">Spring Boot 4.0.11</th><td>Java 17–27；Gradle 8.14+（8.x）或 9.x</td><td>Java 范围覆盖</td><td><a href="https://docs.spring.io/spring-boot/4.0/system-requirements.html">系统要求</a></td></tr>
+<tr><th scope="row">Gradle 8.x / 9.x</th><td>JDK 25 工具链及 Gradle JVM 均从 9.1.0 起</td><td>8.x 未覆盖；9.1+ 覆盖</td><td><a href="https://docs.gradle.org/current/userguide/compatibility.html#java">Java 兼容表</a></td></tr>
+<tr><th scope="row">Maven 3.9.x</th><td>上述 Boot 版本均要求 Maven 3.6.3+</td><td>插件与 JDK 25 组合待核实</td><td><a href="https://docs.spring.io/spring-boot/3.5/system-requirements.html">构建工具要求</a></td></tr>
+</tbody></table></div>
+<p class="note">Boot 的 Java 范围、构建工具范围和部署环境需分别核对。来源链接仅在主动打开时需要联网。</p>
+</details>
+</main>
+<footer><div class="wrap">离线运行 · 无上传、持久存储或遥测 · 刷新后清空勾选</div></footer>
+<script>
+'use strict';
+const byId = id => document.getElementById(id);
+const fields = ['jdk', 'boot', 'build', 'deploy'].map(byId);
+const bootLimits = {'3.4.13': 24, '3.5.16': 25, '4.0.11': 27};
+const deployment = {
+  k8s: ['固定运行镜像摘要，核对节点架构和资源限制，以新 Pod 验证探针、滚动发布和 SIGTERM 优雅退出。','演练恢复上一版 Deployment 和镜像摘要，验证滚动完成、探针与流量恢复。'],
+  docker: ['固定运行镜像摘要，核对基础镜像架构、CA 证书及容器内存限制，并验证停止信号和健康检查。','以原镜像摘要和配置重建容器，验证健康检查和流量恢复。'],
+  jar: ['在服务启动账户下核对 java -version、JDK 路径、服务配置和退出信号处理。','恢复旧 JAR、原 JDK 路径和服务配置，重启并验证健康端点。'],
+  war: ['核对外置容器对 JDK 25、目标 Boot Servlet 规范及 WAR 部署的支持，验证类加载和应用启动。','恢复旧 WAR、原容器版本及 JVM 配置，验证重新部署后流量恢复。'],
+  other: ['待核实部署平台对 JDK 25 的支持，验证启动、健康检查和退出行为。','演练恢复上一版部署产物、JDK 和配置，验证流量恢复。']
+};
+const buildSteps = {
+  maven: ['核对 Maven Wrapper、Compiler、Surefire、Failsafe 和注解处理器版本，验证在 JDK 25 上完成构建和测试。','通过 maven.compiler.release 或项目现有配置明确编译目标，核对生效 POM。'],
+  gradle8: ['先选定支持 Gradle 9.1+ 的 Boot 版本，再升级 Wrapper 和构建插件，验证 JDK 25 工具链和 Gradle JVM。','配置 Java toolchain，并用 options.release 明确编译目标。'],
+  gradle9: ['固定 Gradle Wrapper 和插件版本，核对 Gradle JVM 与 Java 工具链实际使用的版本。','配置 Java toolchain，并用 options.release 明确编译目标。'],
+  other: ['待核实构建工具、编译插件与测试插件在 JDK 25 下的支持范围。','通过构建工具明确设置 Java release，核对实际生效值。']
+};
+function updateProgress() {
+  const boxes = [...byId('cards').querySelectorAll('input')];
+  const done = boxes.filter(box => box.checked).length;
+  byId('count').textContent = `已完成 ${done} / ${boxes.length}`;
+  byId('progress').max = boxes.length;
+  byId('progress').value = done;
+}
+function render() {
+  const [jdk, boot, build, deploy] = fields.map(field => field.value);
+  const limit = bootLimits[boot];
+  const notes = [];
+  if (!limit) notes.push('Spring Boot 补丁版本待核实');
+  if (limit && limit < 25) notes.push('JDK 25 超出当前 Boot 声明范围，先升级 Boot');
+  if (jdk === 'other') notes.push('当前 JDK 待核实');
+  if (limit && (Number(jdk) < 17 || Number(jdk) > limit)) notes.push('当前 JDK 超出所选 Boot 声明范围');
+  if (build === 'gradle8') notes.push('Gradle 8.x 未覆盖 JDK 25 工具链和 Gradle JVM');
+  if (build === 'gradle9' && (boot === '3.4.13' || boot === '3.5.16')) notes.push('当前 Boot 文档未列出 Gradle 9.x');
+  if (build === 'maven') notes.push('Maven 插件与 JDK 25 组合待核实');
+  if (build === 'other') notes.push('构建工具待核实');
+  if (deploy === 'war' || deploy === 'other') notes.push('部署平台兼容性待核实');
+  const status = notes.length ? `待核实 · ${notes.join('；')}。` : '官方版本范围覆盖 JDK 25 · 项目依赖、镜像和部署环境仍需实测。';
+  byId('status').textContent = status;
+  byId('status').classList.toggle('pending', notes.length > 0);
+  byId('print-env').textContent = fields.map(field => `${field.parentElement.firstChild.textContent}${field.selectedOptions[0].textContent}`).join(' / ') + ' → JDK 25';
+  byId('print-status').textContent = status;
+  const launch = deploy === 'k8s' || deploy === 'docker'
+    ? '分别验证 CI 构建镜像及生产运行镜像的 Java 版本、架构和摘要。'
+    : '锁定 CI 构建镜像，核对部署主机或平台实际使用的 JDK 25。';
+  const groups = [
+    ['依赖兼容', [limit && limit < 25 ? '先选用明确支持 Java 25 的 Boot 补丁版本，并按版本顺序核对迁移指南。' : '核对目标 Boot 补丁版本及其 BOM，记录直接与传递依赖版本。', buildSteps[build][0], '重点验证字节码工具、覆盖率、监控代理、驱动和 JNI 库。']],
+    ['编译目标', [buildSteps[build][1], '先用 JDK 25 验证现有 release；确认产物只在 JDK 25 及兼容环境运行后，再按需提升 release 至 25。', '检查产物字节码，并在承诺支持的最低运行时执行启动与集成测试。']],
+    ['CI 镜像', [launch, '检查 CI 日志中的 java -version、构建工具版本和实际工具链，隔离不同 JDK 的缓存。', '在 JDK 25 流水线执行干净构建、测试及产物启动验证。']],
+    ['运行参数', [deployment[deploy][0], '核对 JVM 参数、GC、内存、javaagent、模块开放选项及本地库，检查启动告警并对比负载指标。']],
+    ['回滚验证', ['保留上一版产物、JDK 和配置版本，验证数据库变更与旧应用兼容。', deployment[deploy][1], '记录灰度停止条件及责任分工，演练后核对关键请求、错误率和数据一致性。']]
+  ];
+  byId('cards').replaceChildren(...groups.map(([title, tasks], index) => {
+    const section = document.createElement('section');
+    section.className = 'group';
+    const heading = document.createElement('h3');
+    const tag = document.createElement('span');
+    tag.className = 'tag';
+    tag.setAttribute('aria-hidden', 'true');
+    tag.textContent = String(index + 1).padStart(2, '0');
+    heading.append(tag, title);
+    section.append(heading);
+    for (const task of tasks) {
+      const label = document.createElement('label');
+      label.className = 'task';
+      const box = document.createElement('input');
+      box.type = 'checkbox';
+      box.autocomplete = 'off';
+      const wording = document.createElement('span');
+      wording.textContent = task;
+      label.append(box, wording);
+      section.append(label);
+    }
+    return section;
+  }));
+  updateProgress();
+}
+fields.forEach(field => field.addEventListener('change', render));
+byId('cards').addEventListener('change', updateProgress);
+byId('print').addEventListener('click', () => window.print());
+render();
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/confusion-matrix-calculator/"><span class="ghub-tag">Tools</span><span>二分类混淆矩阵计算器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/critical-path-calculator/"><span class="ghub-tag">Tools</span><span>项目关键路径计算器：工期与任务浮动时间</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/screen-ppi-aspect-calculator/"><span class="ghub-tag">Tools</span><span>屏幕 PPI 与长宽比计算器</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>

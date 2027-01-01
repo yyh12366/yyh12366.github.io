@@ -1,0 +1,274 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WebSocket 断线重连退避计算器</title>
+<meta name="description" content="离线模拟 WebSocket 断线重连，对比固定间隔、指数退避与随机抖动的每秒请求峰值、累计等待时长和逐次重连时间。">
+<meta name="theme-color" content="#f6f4ee">
+<style>
+:root{color-scheme:light;--paper:#f6f4ee;--card:#fffdf8;--ink:#252721;--muted:#626459;--line:#deddd2;--accent:#964227;--green:#29634d;--radius:18px}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.55 system-ui,sans-serif}button,input{font:inherit}button{cursor:pointer}button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid var(--green);outline-offset:3px}
+.wrap{max-width:1250px;margin:auto;padding:0 32px}.bar{border-bottom:1px solid var(--line)}.bar .wrap{height:65px;display:flex;align-items:center;justify-content:space-between;gap:12px}.brand{display:flex;align-items:center;gap:10px;font-weight:740;letter-spacing:.02em}.mark{display:grid;place-items:center;width:33px;height:33px;background:var(--ink);border-radius:9px;color:#fff;font: bold 19px monospace}.local{color:var(--green);font-size:13px;white-space:nowrap}.local:before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:currentColor;margin-right:7px}
+header{padding:44px 0 32px}h1{font-size:clamp(28px,5vw,49px);margin:0;letter-spacing:-.045em;line-height:1.13}p{margin:0}header p{margin-top:13px;color:var(--muted)}
+.layout{display:grid;grid-template-columns:280px minmax(0,1fr);gap:20px;align-items:start}.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:20px}.stack{display:grid;gap:16px;min-width:0}h2{margin:0;font-size:19px;letter-spacing:-.025em}.sub{color:var(--muted);font-size:13px;margin-top:3px}.fields{display:grid;gap:15px;margin:21px 0 19px}label{display:block;font-weight:650;font-size:13px}label small{float:right;color:var(--muted);font-weight:400}input{width:100%;margin-top:5px;padding:8px 10px;color:var(--ink);background:#faf9f3;border:1px solid var(--line);border-radius:8px;font-variant-numeric:tabular-nums}.action{width:100%;border:0;border-radius:9px;background:#292d24;color:white;padding:10px;font-weight:700}.action:hover{background:#41483a}.hint{margin-top:13px;color:var(--muted);font-size:12px}
+.panel-head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}.switch{display:flex;gap:3px;background:#f0eee6;padding:3px;border-radius:9px;flex-wrap:wrap}.switch button{border:0;background:transparent;color:var(--muted);padding:5px 9px;border-radius:6px;font-size:12px;white-space:nowrap}.switch button[aria-pressed=true]{background:var(--card);color:var(--ink);box-shadow:0 1px 3px #25272123;font-weight:700}
+.metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin:17px 0 13px}.metric{padding:10px 12px;border-radius:10px;background:#f6f4ed}.metric span{display:block;color:var(--muted);font-size:12px}.metric strong{display:block;font-size:clamp(16px,3vw,24px);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}.metric:first-child strong{color:var(--accent)}
+canvas{display:block;width:100%;height:224px}.chart-note{color:var(--muted);font-size:12px;min-height:1.55em}.scroll{overflow:auto}table{border-collapse:collapse;width:100%;margin-top:10px;font-size:13px;white-space:nowrap;font-variant-numeric:tabular-nums}th,td{text-align:right;padding:9px 8px;border-bottom:1px solid var(--line)}th:first-child,td:first-child{text-align:left;padding-left:0}th{font-weight:600;color:var(--muted)}tbody tr:last-child td{border-bottom:0}.selected td:first-child{font-weight:750;color:var(--accent)}details summary{cursor:pointer;font-weight:700}footer{padding:24px 0 32px;color:var(--muted);font-size:12px}
+@media(max-width:760px){.wrap{padding:0 16px}.layout{grid-template-columns:1fr}header{padding:30px 0 23px}.fields{grid-template-columns:repeat(2,minmax(0,1fr))}.card{padding:15px}}
+@media(max-width:350px){.fields{grid-template-columns:1fr}.metric{padding:8px}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/websocket-reconnect-backoff-calculator/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="WebSocket 断线重连退避计算器">
+<meta property="og:description" content="离线模拟 WebSocket 断线重连，对比固定间隔、指数退避与随机抖动的每秒请求峰值、累计等待时长和逐次重连时间。">
+<meta property="og:url" content="https://yyh12366.github.io/tools/websocket-reconnect-backoff-calculator/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="WebSocket 断线重连退避计算器">
+<meta name="twitter:description" content="离线模拟 WebSocket 断线重连，对比固定间隔、指数退避与随机抖动的每秒请求峰值、累计等待时长和逐次重连时间。">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<div class="bar"><div class="wrap"><div class="brand"><span class="mark" aria-hidden="true">↻</span> WebSocket 工具箱</div><span class="local">离线模拟</span></div></div>
+<main class="wrap">
+<header><h1>WebSocket 断线重连退避计算器</h1><p>模拟一批客户端同时断线，比较三种重试策略的请求峰值和累计等待。</p></header>
+<div class="layout">
+<form id="controls" class="card">
+<h2>模拟参数</h2><p class="sub">所有客户端在第 0 秒断线。</p>
+<div class="fields">
+<label>模拟客户端数 <small>个</small><input name="clients" type="number" min="1" max="20000" value="1000" required></label>
+<label>初始重试间隔 <small>秒</small><input name="initial" type="number" min="0.001" max="3600" step="any" value="1" required></label>
+<label>退避倍数 <small>×</small><input name="factor" type="number" min="1" max="100" step="any" value="2" required></label>
+<label>最大间隔 <small>秒</small><input name="cap" type="number" min="0.001" max="3600" step="any" value="30" required></label>
+<label>重试次数 <small>次</small><input name="retries" type="number" min="1" max="50" value="8" required></label>
+</div>
+<button class="action" type="submit">运行模拟 <span aria-hidden="true">→</span></button>
+<p class="hint">每次重试均视为失败。输入和结果仅保留在当前页面内存中。</p>
+</form>
+<div class="stack">
+<section class="card" aria-labelledby="chart-title">
+<div class="panel-head"><div><h2 id="chart-title">每秒请求分布</h2><p class="sub" id="strategy-desc"></p></div>
+<div class="switch" role="group" aria-label="查看重连策略">
+<button type="button" data-mode="0" aria-pressed="false">固定间隔</button><button type="button" data-mode="1" aria-pressed="false">指数退避</button><button type="button" data-mode="2" aria-pressed="true">随机抖动</button>
+</div></div>
+<div class="metrics" aria-live="polite"><div class="metric"><span>峰值 · 请求/秒</span><strong id="peak"></strong></div><div class="metric"><span>平均累计等待 · 秒</span><strong id="mean"></strong></div><div class="metric"><span>总请求数</span><strong id="total"></strong></div></div>
+<canvas id="chart" role="img" aria-label="每秒请求分布图"></canvas>
+<p class="chart-note" id="chart-note"></p>
+</section>
+<section class="card"><h2>同批客户端对比</h2><p class="sub">累计等待指断线至最后一次重试的时间。</p>
+<div class="scroll"><table aria-label="策略对比"><thead><tr><th scope="col">策略</th><th scope="col">峰值（请求/秒）</th><th scope="col">峰值所在秒</th><th scope="col">平均等待（秒）</th><th scope="col">最长等待（秒）</th></tr></thead><tbody id="comparison"></tbody></table></div>
+</section>
+<section class="card"><h2>逐次重连时间表</h2><p class="sub" id="schedule-desc"></p><div class="scroll"><table aria-label="逐次重连时间表"><thead><tr><th scope="col">重试</th><th scope="col">间隔上限（秒）</th><th scope="col">最早（秒）</th><th scope="col">平均（秒）</th><th scope="col">最晚（秒）</th></tr></thead><tbody id="schedule"></tbody></table></div></section>
+<details class="card"><summary>查看每秒请求明细</summary><p class="sub" id="bin-desc"></p><div class="scroll"><table aria-label="每秒请求明细"><thead><tr><th scope="col">秒</th><th scope="col">请求数</th></tr></thead><tbody id="bins"></tbody></table></div><div class="panel-head"><button type="button" id="prev">上一页</button><span id="page-label"></span><button type="button" id="next">下一页</button></div></details>
+</div></div>
+<footer>时间从断线时开始计算，按 [秒, 秒 + 1) 统计请求。并列峰值显示最早出现的秒。</footer>
+</main>
+<script>
+'use strict';
+const byId = id => document.getElementById(id);
+const names = ['固定间隔', '指数退避', '随机抖动'];
+const descriptions = ['每次使用相同的间隔，并应用最大间隔。', '每次将间隔按倍数增长，达到上限后保持。', '每次在 0 到指数退避上限之间均匀抽样。'];
+const format = new Intl.NumberFormat('zh-CN', {maximumFractionDigits: 6});
+const fmt = value => format.format(value);
+const controls = byId('controls');
+const canvas = byId('chart');
+const context = canvas.getContext('2d');
+const tabs = [...document.querySelectorAll('[data-mode]')];
+let selected = 2;
+let results = [];
+let domain = 1;
+let chartPeak = 1;
+let page = 0;
+let chartBounds;
+
+function simulate(config, mode) {
+  const {clients, initial, factor, cap, retries} = config;
+  const times = new Float64Array(clients);
+  const buckets = new Map();
+  const schedule = [];
+  let seed = 20270101;
+  let limit = Math.min(initial, cap);
+  for (let attempt = 0; attempt < retries; attempt++) {
+    let earliest = Infinity;
+    let latest = 0;
+    let sum = 0;
+    for (let client = 0; client < clients; client++) {
+      let delay = limit;
+      if (mode === 2) {
+        seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+        delay *= seed / 4294967296;
+      }
+      const time = times[client] + delay;
+      times[client] = time;
+      earliest = Math.min(earliest, time);
+      latest = Math.max(latest, time);
+      sum += time;
+      const nearestSecond = Math.round(time);
+      const second = Math.abs(time - nearestSecond) <= 64 * Number.EPSILON * time
+        ? nearestSecond : Math.floor(time);
+      buckets.set(second, (buckets.get(second) || 0) + 1);
+    }
+    schedule.push({limit, earliest, mean: sum / clients, latest});
+    if (mode !== 0) limit = Math.min(limit * factor, cap);
+  }
+  const bins = [...buckets].sort(([a], [b]) => a - b);
+  const [peakSecond, peak] = bins.reduce((best, bin) => bin[1] > best[1] ? bin : best);
+  return {bins, schedule, peak, peakSecond, total: clients * retries, last: schedule.at(-1)};
+}
+
+function draw() {
+  if (!results.length || !context) return;
+  const width = canvas.clientWidth;
+  const height = canvas.clientHeight;
+  const scale = window.devicePixelRatio || 1;
+  canvas.width = Math.round(width * scale);
+  canvas.height = Math.round(height * scale);
+  context.setTransform(scale, 0, 0, scale, 0, 0);
+  const left = Math.min(69, Math.max(42, fmt(chartPeak).length * 7 + 8));
+  const top = 14;
+  const plotWidth = Math.max(1, width - left - 12);
+  const plotHeight = height - top - 30;
+  chartBounds = {left, plotWidth};
+  context.font = '11px system-ui';
+  context.fillStyle = '#626459';
+  context.textAlign = 'right';
+  const divisions = Math.min(chartPeak, 4);
+  for (let i = 0; i <= divisions; i++) {
+    const value = Math.round(chartPeak * i / divisions);
+    const y = top + plotHeight * (1 - value / chartPeak);
+    context.fillText(fmt(value), left - 7, y + 4);
+    context.strokeStyle = '#deddd2';
+    context.beginPath();
+    context.moveTo(left, y);
+    context.lineTo(left + plotWidth, y);
+    context.stroke();
+  }
+  const columns = new Map();
+  const columnCount = Math.max(1, Math.floor(plotWidth));
+  for (const [second, count] of results[selected].bins) {
+    const column = Math.floor(second / domain * columnCount);
+    columns.set(column, Math.max(count, columns.get(column) || 0));
+  }
+  context.fillStyle = ['#68785b', '#64578b', '#b25636'][selected];
+  const barWidth = Math.max(1, plotWidth / domain * .82);
+  for (const [column, count] of columns) {
+    const barHeight = Math.max(1, count / chartPeak * plotHeight);
+    context.fillRect(left + column, top + plotHeight - barHeight, barWidth, barHeight);
+  }
+  context.fillStyle = '#626459';
+  const ticks = Math.min(domain, plotWidth < 310 ? 2 : 5);
+  for (let i = 0; i <= ticks; i++) {
+    const second = Math.round(domain * i / ticks);
+    context.textAlign = i === 0 ? 'left' : i === ticks ? 'right' : 'center';
+    context.fillText(fmt(second) + ' 秒', left + second / domain * plotWidth, height - 8);
+  }
+  canvas.setAttribute('aria-label', names[selected] + '每秒请求分布图，峰值 ' + fmt(results[selected].peak) + ' 请求每秒');
+  byId('chart-note').textContent = domain > columnCount
+    ? '三种策略共用坐标轴。像素不足时，每列显示覆盖秒中的最高请求数。'
+    : '三种策略共用坐标轴。每柱代表一秒内的请求数。';
+}
+
+function renderBins() {
+  const {bins} = results[selected];
+  const size = 25;
+  const pages = Math.ceil(bins.length / size);
+  byId('bins').innerHTML = bins.slice(page * size, (page + 1) * size).map(([second, count]) =>
+    '<tr><td>' + fmt(second) + '</td><td>' + fmt(count) + '</td></tr>').join('');
+  byId('bin-desc').textContent = names[selected] + ' · 仅列出有请求的秒。';
+  byId('page-label').textContent = (page + 1) + ' / ' + pages;
+  byId('prev').disabled = page === 0;
+  byId('next').disabled = page + 1 === pages;
+}
+
+function render() {
+  const model = results[selected];
+  tabs.forEach((tab, i) => tab.setAttribute('aria-pressed', String(i === selected)));
+  byId('strategy-desc').textContent = descriptions[selected];
+  byId('peak').textContent = fmt(model.peak);
+  byId('mean').textContent = fmt(model.last.mean);
+  byId('total').textContent = fmt(model.total);
+  byId('comparison').innerHTML = results.map((result, i) =>
+    '<tr class="' + (i === selected ? 'selected' : '') + '"><td>' + names[i] + '</td><td>' +
+    [result.peak, result.peakSecond, result.last.mean, result.last.latest].map(fmt).join('</td><td>') + '</td></tr>').join('');
+  byId('schedule-desc').textContent = names[selected] + ' · 最早、平均和最晚均为断线后的累计时间。';
+  byId('schedule').innerHTML = model.schedule.map((row, i) =>
+    '<tr><td>第 ' + (i + 1) + ' 次</td><td>' +
+    [row.limit, row.earliest, row.mean, row.latest].map(fmt).join('</td><td>') + '</td></tr>').join('');
+  renderBins();
+  draw();
+}
+
+function run() {
+  const config = Object.fromEntries([...new FormData(controls)].map(([key, value]) => [key, Number(value)]));
+  results = names.map((_, mode) => simulate(config, mode));
+  domain = 1 + Math.max(...results.map(result => result.bins.at(-1)[0]));
+  chartPeak = Math.max(...results.map(result => result.peak));
+  page = 0;
+  render();
+}
+
+controls.addEventListener('submit', event => {
+  event.preventDefault();
+  run();
+});
+tabs.forEach((tab, i) => tab.addEventListener('click', () => {
+  selected = i;
+  page = 0;
+  render();
+}));
+byId('prev').addEventListener('click', () => { page--; renderBins(); });
+byId('next').addEventListener('click', () => { page++; renderBins(); });
+canvas.addEventListener('pointermove', event => {
+  if (!chartBounds) return;
+  const {left, plotWidth} = chartBounds;
+  const x = event.clientX - canvas.getBoundingClientRect().left - left;
+  if (x < 0 || x >= plotWidth || domain > plotWidth) return;
+  const second = Math.floor(x / plotWidth * domain);
+  const entry = results[selected].bins.find(([bin]) => bin === second);
+  byId('chart-note').textContent = '第 ' + fmt(second) + ' 秒 · ' + fmt(entry ? entry[1] : 0) + ' 个请求';
+});
+canvas.addEventListener('pointerleave', draw);
+new ResizeObserver(draw).observe(canvas);
+run();
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/ci-build-minutes/"><span class="ghub-tag">Tools</span><span>CI 构建分钟与费用计算器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/salary-raise-calculator/"><span class="ghub-tag">Tools</span><span>涨薪计算器：涨幅、年包与首年增收</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/vertical-video-safe-area/"><span class="ghub-tag">Tools</span><span>竖屏视频字幕安全区预览工具</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>
