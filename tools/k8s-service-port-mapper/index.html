@@ -1,0 +1,221 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kubernetes port vs targetPort vs nodePort | Service Port Mapper</title>
+<meta name="description" content="Explore Kubernetes port vs targetPort vs nodePort. Trace ClusterIP and NodePort traffic to a Pod, diagnose named port and protocol mismatches, and copy Service YAML offline.">
+<style>
+:root{color-scheme:light;--paper:#f8f7fb;--ink:#211934;--muted:#5d5570;--line:#ded9e8;--purple:#542db1;--lav:#eee8ff;--mono:ui-monospace,SFMono-Regular,Consolas,monospace}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.5 system-ui,sans-serif}header{border-bottom:1px solid var(--line);background:#fff}.bar,main,footer{max-width:1240px;margin:auto;padding-inline:clamp(16px,4vw,48px)}.bar,footer{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-block:15px}.brand{font-weight:750;display:flex;align-items:center;gap:10px}.mark,.icon{display:grid;place-items:center;border-radius:9px;background:var(--lav);color:var(--purple);width:35px;height:35px;font-size:21px}.offline,.eyebrow,.kicker{font:700 11px/1.4 var(--mono);letter-spacing:.11em;text-transform:uppercase}.offline{color:#2d6555;white-space:nowrap}.hero{padding-block:34px 26px}.eyebrow{color:var(--purple)}h1{font-size:clamp(34px,5vw,60px);letter-spacing:-.065em;line-height:1.06;margin:8px 0 10px}p{margin:0}.hero p,small,.muted{color:var(--muted)}.layout{display:grid;grid-template-columns:minmax(260px,340px) minmax(0,1fr);gap:20px;align-items:start}.panel{background:#fff;border:1px solid var(--line);border-radius:16px;overflow:hidden}.pad,.panel-head,form{padding:18px 20px}.panel-head{display:flex;justify-content:space-between;align-items:center;gap:12px;border-bottom:1px solid var(--line)}h2{font-size:17px;letter-spacing:-.025em;margin:0}.panel-head small{display:block;margin-top:2px}button,input,select{font:inherit;color:inherit}button{cursor:pointer;font-weight:650;padding:7px 11px;border:1px solid var(--line);border-radius:8px;background:white}button:hover{background:var(--lav)}button:disabled{opacity:.5;cursor:default}:focus-visible{outline:2px solid var(--purple);outline-offset:2px}fieldset{margin:0;padding:0;border:0;min-width:0}fieldset+fieldset{border-top:1px solid var(--line);margin-top:16px;padding-top:14px}legend{float:left;width:100%;padding:0;margin:0 0 9px;color:var(--purple)}.fields{clear:both;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.wide{grid-column:1/-1}label{display:grid;gap:4px;font-size:12px;font-weight:650;min-width:0}input,select{width:100%;min-width:0;border:1px solid var(--line);border-radius:8px;background:#faf9fd;padding:7px 8px;font-size:14px}input[aria-invalid=true]{border-color:#a93250}[hidden]{display:none!important}.hint{font-size:11px;color:var(--muted)}.right{display:grid;gap:16px;min-width:0}.canvas{padding:28px 16px;background-color:#f5f1ff;background-image:radial-gradient(#cfc2ec 1px,transparent 1px);background-size:15px 15px}.flow{display:grid;grid-template-columns:minmax(0,1fr) 42px minmax(0,1fr) 42px minmax(0,1fr);align-items:center}.card{min-width:0;border:1px solid #d8cdeb;border-radius:12px;background:white;padding:12px;box-shadow:0 4px 0 #e7def7}.card strong,.card code{display:block;overflow-wrap:anywhere}.card strong{margin:7px 0 3px}.card code{font:12px/1.55 var(--mono);color:var(--purple)}.arrow{text-align:center;color:var(--purple);font-size:24px}.arrow.bad{color:#a93250}.status{margin:12px 16px;padding:9px 11px;background:#e9f7ee;color:#20583e;border-radius:8px;font-size:13px;overflow-wrap:anywhere}.status.bad{background:#fff0f2;color:#922c48}.yaml{background:#211934;color:#eee9ff}.yaml .panel-head{border-color:#453955}.yaml small{color:#cbbfdf}.yaml button{background:#36294d;color:white;border-color:#66577a}.yaml button:hover{background:#513e70}pre{margin:0;padding:14px 20px;font:12px/1.5 var(--mono);overflow:auto}.key{color:#c5aaff}.val{color:#a9e5bf}.copy-note{font-size:12px;color:#d9cbed;padding:0 20px 10px}.guide{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:18px}.guide section{padding:12px 15px}.guide code{color:var(--purple);font-weight:700}.guide p,footer{font-size:12px;color:var(--muted)}footer{margin-top:8px;padding-bottom:24px}
+@media(max-width:860px){.layout{grid-template-columns:minmax(224px,275px) minmax(0,1fr)}.flow{grid-template-columns:minmax(0,1fr) 24px minmax(0,1fr) 24px minmax(0,1fr)}.card{padding:9px}}
+@media(max-width:660px){.layout{grid-template-columns:minmax(0,1fr)}.guide{grid-template-columns:1fr}.bar{font-size:13px}}
+@media(max-width:390px){.flow{grid-template-columns:1fr}.arrow{transform:rotate(90deg)}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/k8s-service-port-mapper/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="Kubernetes port vs targetPort vs nodePort | Service Port Mapper">
+<meta property="og:description" content="Explore Kubernetes port vs targetPort vs nodePort. Trace ClusterIP and NodePort traffic to a Pod, diagnose named port and protocol mismatches, and copy Servi…">
+<meta property="og:url" content="https://yyh12366.github.io/tools/k8s-service-port-mapper/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="Kubernetes port vs targetPort vs nodePort | Service Port Mapper">
+<meta name="twitter:description" content="Explore Kubernetes port vs targetPort vs nodePort. Trace ClusterIP and NodePort traffic to a Pod, diagnose named port and protocol mismatches, and copy Servi…">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<header><div class="bar"><div class="brand"><span class="mark" aria-hidden="true">⎈</span>Kubernetes Networking</div><span class="offline">● Offline tool</span></div></header>
+<main>
+<div class="hero"><span class="eyebrow">Networking / Services</span><h1>Service Port Mapper</h1><p>Trace Kubernetes traffic from client to Pod and see how <code>port</code>, <code>targetPort</code>, and <code>nodePort</code> fit together.</p></div>
+<div class="layout">
+<section class="panel" aria-labelledby="config"><div class="panel-head"><h2 id="config">Configuration</h2><button type="reset" form="settings">Reset</button></div>
+<form id="settings">
+<fieldset><legend class="kicker">Service</legend><div class="fields">
+<label>Service type<select id="type"><option>ClusterIP</option><option selected>NodePort</option></select></label>
+<label>Protocol<select id="protocol"><option>TCP</option><option>UDP</option><option>SCTP</option></select></label>
+<label>Service port<input id="port" type="number" min="1" max="65535" value="80" required></label>
+<label id="nodeField">Node port<input id="nodePort" type="number" min="1" max="65535" value="30080" required></label>
+<div class="wide fields" id="rangeFields"><label>NodePort range start<input id="rangeStart" type="number" min="1" max="65535" value="30000" required></label><label>Range end<input id="rangeEnd" type="number" min="1" max="65535" value="32767" required></label><p class="hint wide">Match the API server’s configured range.</p></div>
+<label class="wide">Target port mode<select id="mode"><option value="number">Numeric targetPort</option><option value="name" selected>Named targetPort</option><option value="omit">Omit targetPort</option></select></label>
+<label class="wide" id="targetField"><span id="targetLabel">Target port name</span><input id="target" value="http" required spellcheck="false"></label>
+</div></fieldset>
+<fieldset><legend class="kicker">Pod</legend><div class="fields">
+<label class="wide">Container port name <span class="hint">Optional for numeric targets</span><input id="podName" value="http" spellcheck="false"></label>
+<label>Container port<input id="podPort" type="number" min="1" max="65535" value="8080" required></label>
+<label>Pod protocol<select id="podProtocol"><option>TCP</option><option>UDP</option><option>SCTP</option></select></label>
+</div></fieldset>
+</form></section>
+<div class="right">
+<section class="panel" aria-labelledby="path"><div class="panel-head"><div><h2 id="path">Traffic path</h2><small>Client → Service → Pod</small></div><span class="eyebrow" id="routeType"></span></div>
+<div class="canvas"><div class="flow">
+<div class="card"><span class="icon" aria-hidden="true">▣</span><strong>Client</strong><code id="client"></code></div>
+<div class="arrow" aria-hidden="true">→</div>
+<div class="card"><span class="icon" aria-hidden="true">◇</span><strong>Service</strong><code id="service"></code></div>
+<div class="arrow" id="hop" aria-hidden="true">→</div>
+<div class="card"><span class="icon" aria-hidden="true">⬡</span><strong>Pod</strong><code id="pod"></code><code id="podDetail"></code></div>
+</div></div><p id="status" class="status" role="status"></p></section>
+<section class="panel yaml" aria-labelledby="manifest"><div class="panel-head"><div><h2 id="manifest">Service YAML</h2><small>Generated manifest</small></div><button id="copy" type="button">Copy YAML</button></div><pre><code id="yaml"></code></pre><p id="copyNote" class="copy-note" role="status" hidden></p></section>
+</div></div>
+<div class="guide" aria-label="Port definitions">
+<section class="panel"><code>port</code><p>The port clients use on the Service’s cluster IP.</p></section>
+<section class="panel"><code>targetPort</code><p>The port on the selected Pod. Defaults to the Service port when omitted.</p></section>
+<section class="panel"><code>nodePort</code><p>The port exposed on eligible node addresses by a NodePort Service.</p></section>
+</div>
+</main>
+<footer><span>Kubernetes Service Port Mapper</span><span>Runs locally in your browser</span></footer>
+<script>
+'use strict';
+const get = id => document.getElementById(id);
+const form = get('settings');
+const values = () => Object.fromEntries([...form.querySelectorAll('input, select')].map(field => [field.id, field.value]));
+const isPort = value => /^\d+$/.test(value) && Number(value) >= 1 && Number(value) <= 65535;
+const isName = value => /^[a-z0-9](?:[a-z0-9-]{0,13}[a-z0-9])?$/.test(value) && /[a-z]/.test(value) && !value.includes('--');
+const drafts = {number: '8080', name: 'http'};
+let previousMode = 'name';
+let yamlText = '';
+function showYaml(lines) {
+  yamlText = lines.join('\n');
+  get('yaml').replaceChildren(...lines.flatMap(line => {
+    const match = line.match(/^(.*?)([\w]+:)(.*)$/);
+    if (!match) return [document.createTextNode(line + '\n')];
+    const key = document.createElement('span');
+    const value = document.createElement('span');
+    key.className = 'key';
+    value.className = 'val';
+    key.textContent = match[2];
+    value.textContent = match[3];
+    return [document.createTextNode(match[1]), key, value, document.createTextNode('\n')];
+  }));
+  get('copy').disabled = !lines.length;
+}
+function render() {
+  const v = values();
+  const node = v.type === 'NodePort';
+  get('nodeField').hidden = get('rangeFields').hidden = !node;
+  get('targetField').hidden = v.mode === 'omit';
+  get('targetLabel').textContent = v.mode === 'name' ? 'Target port name' : 'Target port number';
+  get('target').inputMode = v.mode === 'name' ? 'text' : 'numeric';
+  for (const id of ['nodePort', 'rangeStart', 'rangeEnd']) get(id).disabled = !node;
+  get('target').disabled = v.mode === 'omit';
+  form.querySelectorAll('[aria-invalid]').forEach(field => field.removeAttribute('aria-invalid'));
+  const errors = [];
+  function check(valid, id, message) {
+    if (valid) return;
+    get(id).setAttribute('aria-invalid', 'true');
+    errors.push(message);
+  }
+  check(isPort(v.port), 'port', 'Service port must be an integer from 1 to 65535.');
+  if (node) {
+    check(isPort(v.rangeStart), 'rangeStart', 'Range start must be an integer from 1 to 65535.');
+    check(isPort(v.rangeEnd) && Number(v.rangeEnd) >= Number(v.rangeStart), 'rangeEnd', 'Range end must be a valid port at or above the range start.');
+    check(isPort(v.nodePort) && Number(v.nodePort) >= Number(v.rangeStart) && Number(v.nodePort) <= Number(v.rangeEnd), 'nodePort', 'Node port must be within the configured range.');
+  }
+  if (v.mode === 'name') check(isName(v.target), 'target', 'Target port name must be 1–15 lowercase letters, digits, or hyphens, with a letter and no leading, trailing, or consecutive hyphens.');
+  if (v.mode === 'number') check(isPort(v.target), 'target', 'Target port must be an integer from 1 to 65535.');
+  const validManifest = errors.length === 0;
+  check(isPort(v.podPort), 'podPort', 'Container port must be an integer from 1 to 65535.');
+  check(!v.podName || isName(v.podName), 'podName', 'Container port name must follow the same naming rules as a named targetPort.');
+  const issues = [...errors];
+  const named = v.mode === 'name';
+  const targetNumber = Number(v.mode === 'omit' ? v.port : v.target);
+  if (!errors.length) {
+    if (named && v.target !== v.podName) issues.push('Unresolved named port: the Pod has no port named ' + v.target + '.');
+    if (v.protocol !== v.podProtocol) {
+      issues.push('Protocol mismatch: Service uses ' + v.protocol + ', Pod uses ' + v.podProtocol + '.');
+      if (named && v.target === v.podName) issues.push('Unresolved named port: Kubernetes also matches the protocol.');
+    }
+    if (!named && targetNumber !== Number(v.podPort)) issues.push('Port mismatch: traffic targets ' + targetNumber + ', but the modeled Pod port is ' + Number(v.podPort) + '.');
+  }
+  const portDisplay = value => isPort(value) ? Number(value) : '—';
+  get('routeType').textContent = v.type;
+  get('client').textContent = node ? 'Node:' + portDisplay(v.nodePort) : 'ClusterIP:' + portDisplay(v.port);
+  get('service').textContent = 'port ' + portDisplay(v.port) + ' / ' + v.protocol;
+  get('pod').textContent = 'port ' + portDisplay(v.podPort) + ' / ' + v.podProtocol;
+  get('podDetail').textContent = v.podName && isName(v.podName) ? 'name: ' + v.podName : '';
+  get('hop').textContent = issues.length ? '×' : '→';
+  get('hop').classList.toggle('bad', !!issues.length);
+  get('status').classList.toggle('bad', !!issues.length);
+  get('status').textContent = issues.join(' ') || (named
+    ? 'Resolved · ' + v.target + ' → ' + Number(v.podPort) + '/' + v.protocol
+    : 'Matched · ' + (v.mode === 'omit' ? 'targetPort defaults to port ' : 'targetPort maps to ') + targetNumber + '/' + v.protocol);
+  get('copyNote').hidden = true;
+  showYaml(validManifest ? [
+    'apiVersion: v1', 'kind: Service', 'metadata:', '  name: demo-service',
+    'spec:', '  type: ' + v.type, '  selector:', '    app: demo-app', '  ports:',
+    '    - protocol: ' + v.protocol, '      port: ' + Number(v.port),
+    ...(v.mode === 'omit' ? [] : ['      targetPort: ' + (named ? '"' + v.target + '"' : targetNumber)]),
+    ...(node ? ['      nodePort: ' + Number(v.nodePort)] : []), ''
+  ] : []);
+}
+form.addEventListener('submit', event => event.preventDefault());
+form.addEventListener('input', () => {
+  const mode = get('mode').value;
+  if (mode !== previousMode) {
+    if (previousMode !== 'omit') drafts[previousMode] = get('target').value;
+    get('target').value = drafts[mode] ?? '';
+    previousMode = mode;
+  }
+  render();
+});
+form.addEventListener('reset', () => setTimeout(() => {
+  Object.assign(drafts, {number: '8080', name: 'http'});
+  previousMode = 'name';
+  render();
+}, 0));
+get('copy').addEventListener('click', async () => {
+  const note = get('copyNote');
+  try {
+    await navigator.clipboard.writeText(yamlText);
+    note.textContent = 'Copied to clipboard.';
+  } catch {
+    const range = document.createRange();
+    range.selectNodeContents(get('yaml'));
+    const selection = window.getSelection();
+    selection.removeAllRanges();
+    selection.addRange(range);
+    note.textContent = document.execCommand('copy') ? 'Copied to clipboard.' : 'YAML selected. Press Ctrl+C or ⌘C to copy.';
+  }
+  note.hidden = false;
+});
+render();
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/ai-image-batch-planner/"><span class="ghub-tag">Tools</span><span>AI 批量生图工期与预算计算器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/ev-charging-time-calculator/"><span class="ghub-tag">Tools</span><span>电动车充电时间计算器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/particle-simulation-vram-calculator/"><span class="ghub-tag">Tools</span><span>GPU 粒子仿真显存计算器</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>
