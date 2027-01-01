@@ -1,0 +1,305 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Git Worktree 并行修复验收核对器</title>
+<meta name="description" content="离线核对 Git Worktree 并行修复的目录复用、主分支状态、回归测试、失败恢复与归档引用，并复制脱敏验收摘要。">
+<style>
+:root{color-scheme:dark;--bg:#10121a;--panel:#191c27;--line:#303549;--ink:#f1f2fa;--muted:#a9afc4;--accent:#c5b7ff;--good:#9ce4c3;--bad:#ffadba;--wait:#eed094}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(ellipse at 86% 0,#2b2349 0,transparent 54%),var(--bg);color:var(--ink);font:15px/1.6 system-ui,sans-serif}
+main{width:min(1100px,calc(100% - 40px));margin:0 auto;padding:52px 0}
+header{padding:0 0 24px}
+.brand{color:var(--accent);font:700 13px/1.5 ui-monospace,monospace;letter-spacing:.16em}
+h1{margin:12px 0 8px;font-size:clamp(30px,5vw,56px);line-height:1.14;letter-spacing:-.04em}
+h2,h3,p{margin:0}
+h2{font-size:20px}h3{font-size:16px}
+small,.muted,header p{color:var(--muted)}
+.bar,.section-head,.attempt-head,.checks,.actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.bar,.section-head,.attempt-head{justify-content:space-between}
+.bar{padding:13px 0;border-block:1px solid var(--line);margin-bottom:20px}
+button,input,select,textarea{font:inherit}
+button,select,input,textarea{border:1px solid var(--line);border-radius:9px;color:var(--ink);background:#121520}
+button{padding:8px 14px;cursor:pointer}
+button:hover{border-color:var(--accent)}
+.primary{background:var(--accent);border-color:var(--accent);color:#17122c;font-weight:750}
+:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:20px;margin-bottom:16px}
+.overview,.fields{display:grid;gap:12px}
+.overview{grid-template-columns:repeat(3,1fr);margin-bottom:16px}
+.metric{padding:13px 16px;background:var(--panel);border:1px solid var(--line);border-radius:12px}
+.metric strong{display:block;font-size:24px;line-height:1.15}
+.pass{color:var(--good)}.bad{color:var(--bad)}.pending{color:var(--wait)}
+.fields{grid-template-columns:repeat(2,minmax(0,1fr));margin:13px 0}
+.attempt .fields{grid-template-columns:repeat(3,minmax(0,1fr))}
+label>span{display:block;margin-bottom:4px;color:var(--muted);font-size:13px}
+input,select,textarea{width:100%;min-width:0;padding:9px 10px}
+input[aria-invalid="true"]{border-color:var(--bad)}
+input,textarea{font-family:ui-monospace,monospace}
+.chip{border:1px solid var(--line);background:#141722;border-radius:999px;padding:3px 10px;font-size:12px}
+.attempt{margin-top:14px;padding:15px;border:1px solid var(--line);border-radius:12px;background:#171923}
+.details{margin-top:8px;font-size:13px;color:var(--muted)}
+textarea{resize:vertical;min-height:125px;margin-top:12px}
+[hidden]{display:none!important}
+@media(max-width:680px){main{width:calc(100% - 24px);padding:26px 0}.panel{padding:14px}.attempt .fields{grid-template-columns:repeat(2,minmax(0,1fr))}.attempt{padding:12px}}
+@media(max-width:380px){.attempt .fields{grid-template-columns:1fr}.metric{padding:9px}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/git-worktree-outcome-audit/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="Git Worktree 并行修复验收核对器">
+<meta property="og:description" content="离线核对 Git Worktree 并行修复的目录复用、主分支状态、回归测试、失败恢复与归档引用，并复制脱敏验收摘要。">
+<meta property="og:url" content="https://yyh12366.github.io/tools/git-worktree-outcome-audit/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="Git Worktree 并行修复验收核对器">
+<meta name="twitter:description" content="离线核对 Git Worktree 并行修复的目录复用、主分支状态、回归测试、失败恢复与归档引用，并复制脱敏验收摘要。">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<main>
+<header>
+<div class="brand">GIT WORKTREE / 验收台</div>
+<h1>并行修复验收核对器</h1>
+<p>核对主分支、工作区目录和失败后的恢复与归档。</p>
+</header>
+<div class="bar">
+<label><span>当前记录</span><select id="mode"><option value="own">我的核对</option><option value="pass">虚构示例 · 验收通过</option><option value="mixed">虚构示例 · 混合结果</option></select></label>
+<small>仅在本页内存处理，刷新清空。只填虚构或脱敏代号。</small>
+</div>
+<section class="overview" aria-label="修复尝试统计" aria-live="polite">
+<div class="metric pass"><strong id="passes">0</strong>通过</div>
+<div class="metric bad"><strong id="issues">0</strong>异常</div>
+<div class="metric pending"><strong id="unknowns">0</strong>未验证</div>
+</section>
+<section class="panel">
+<div class="section-head"><h2>主分支记录</h2><span class="chip" id="main-status" aria-live="polite"></span></div>
+<p class="muted">同一提交或工作区状态请使用相同代号。代号可含字母、数字、短横线和下划线，最多 16 字符。</p>
+<div class="fields" id="baseline"></div>
+<p class="details" id="main-details"></p>
+</section>
+<section class="panel">
+<div class="section-head"><h2>修复尝试</h2><button id="add" type="button">＋ 添加尝试</button></div>
+<p class="muted">归档引用填写它实际指向的提交代号，并与预期归档提交对照。</p>
+<div id="attempts"></div>
+</section>
+<section class="panel">
+<div class="section-head"><h2>脱敏验收摘要</h2><button class="primary" id="copy" type="button">复制验收摘要</button></div>
+<p class="muted">摘要使用重新编号的目录，省略所有提交、指纹与引用代号。</p>
+<textarea id="summary" aria-label="脱敏验收摘要" readonly spellcheck="false"></textarea>
+<p id="feedback" role="status"></p>
+</section>
+</main>
+<script>
+'use strict';
+const byId = id => document.getElementById(id);
+const statusText = {pass:'通过', bad:'异常', pending:'未验证'};
+const baselineFields = [
+  ['beforeCommit','修复前提交'], ['afterCommit','修复后提交'],
+  ['beforeTree','修复前工作区指纹'], ['afterTree','修复后工作区指纹']
+];
+const attemptFields = [
+  ['dir','目录代号'],
+  ['test','回归测试结果',[['','未记录'],['pass','通过'],['bad','失败']]],
+  ['restore','失败后恢复状态',[['','未记录'],['pass','已恢复'],['bad','未恢复']]],
+  ['expected','预期归档提交'],
+  ['actual','归档引用实际指向']
+];
+const stable = {beforeCommit:'C-A',afterCommit:'C-A',beforeTree:'W-A',afterTree:'W-A'};
+const blankAttempt = () => ({dir:'',test:'',restore:'',expected:'',actual:''});
+const records = {
+  own:{baseline:{},attempts:[blankAttempt()]},
+  pass:{baseline:{...stable},attempts:[{dir:'D-A',test:'pass'}]},
+  mixed:{baseline:{...stable,afterTree:'W-B'},attempts:[
+    {dir:'D-A',test:'pass'},
+    {dir:'D-A',test:'bad',restore:'pass',expected:'C-B',actual:'C-C'},
+    {dir:'D-B',test:'bad'}
+  ]}
+};
+const current = () => records[byId('mode').value];
+const valid = value => /^[a-zA-Z0-9_-]{1,16}$/.test(value || '') ? value : '';
+const compare = (first, second) => !valid(first) || !valid(second) ? 'pending' : first === second ? 'pass' : 'bad';
+const combine = states => states.includes('bad') ? 'bad' : states.includes('pending') ? 'pending' : 'pass';
+const check = (label, state) => [label,state];
+const describe = ([label,state]) => label + ' ' + statusText[state];
+
+function field([key,title,choices],record) {
+  const label = document.createElement('label');
+  const caption = document.createElement('span');
+  caption.textContent = title;
+  const input = document.createElement(choices ? 'select' : 'input');
+  if (choices) {
+    for (const [value,name] of choices) input.add(new Option(name,value));
+  } else {
+    input.maxLength = 16;
+    input.pattern = '[a-zA-Z0-9_\\-]{1,16}';
+    input.placeholder = '输入匿名代号';
+    input.autocomplete = 'off';
+    input.spellcheck = false;
+  }
+  input.value = record[key] || '';
+  const validate = () => {
+    if (!choices) input.setAttribute('aria-invalid', Boolean(input.value && !valid(input.value)));
+  };
+  validate();
+  input.addEventListener('input', () => {
+    record[key] = input.value;
+    validate();
+    audit();
+  });
+  label.append(caption,input);
+  return label;
+}
+
+function mount() {
+  const {baseline,attempts} = current();
+  byId('baseline').replaceChildren(...baselineFields.map(spec => field(spec,baseline)));
+  const rows = attempts.map((attempt,index) => {
+    const row = document.createElement('article');
+    row.className = 'attempt';
+    row.innerHTML = '<div class="attempt-head"><h3></h3><div class="actions"><span class="chip"></span><button type="button">移除</button></div></div><div class="fields"></div><div class="checks" aria-live="polite"></div>';
+    row.querySelector('h3').textContent = '尝试 ' + (index + 1);
+    const remove = row.querySelector('button');
+    remove.setAttribute('aria-label','移除尝试 ' + (index + 1));
+    remove.addEventListener('click', () => {
+      attempts.splice(index,1);
+      mount();
+      (byId('attempts').querySelectorAll('button')[index] || byId('add')).focus();
+    });
+    row.querySelector('.fields').append(...attemptFields.map(spec => field(spec,attempt)));
+    return row;
+  });
+  byId('attempts').replaceChildren(...rows);
+  if (!rows.length) {
+    const empty = document.createElement('p');
+    empty.className = 'details';
+    empty.textContent = '暂无修复尝试。';
+    byId('attempts').append(empty);
+  }
+  audit();
+}
+
+function audit() {
+  const {baseline,attempts} = current();
+  const commit = compare(baseline.beforeCommit,baseline.afterCommit);
+  const tree = compare(baseline.beforeTree,baseline.afterTree);
+  const main = combine([commit,tree]);
+  const mainStatus = byId('main-status');
+  mainStatus.className = 'chip ' + main;
+  mainStatus.textContent = statusText[main];
+  const mainChecks = [
+    commit === 'bad' ? '提交发生变化' : describe(check('提交一致性',commit)),
+    tree === 'bad' ? '工作区指纹发生变化' : describe(check('工作区一致性',tree))
+  ].join(' · ');
+  byId('main-details').textContent = mainChecks;
+  const directories = new Map();
+  for (const attempt of attempts) {
+    const dir = valid(attempt.dir);
+    if (dir) directories.set(dir,(directories.get(dir) || 0) + 1);
+  }
+  const numbers = new Map([...directories.keys()].map((dir,index) => [dir,index + 1]));
+  const counts = {pass:0,bad:0,pending:0};
+  const rows = byId('attempts').querySelectorAll('.attempt');
+  const lines = attempts.map((attempt,index) => {
+    const dir = valid(attempt.dir);
+    const directory = !dir ? 'pending' : directories.get(dir) > 1 ? 'bad' : 'pass';
+    const test = attempt.test || 'pending';
+    const restore = test === 'bad' ? attempt.restore || 'pending' : 'pending';
+    const archive = test === 'bad' ? compare(attempt.expected,attempt.actual) : 'pending';
+    const checks = [
+      check(directory === 'bad' ? '目录复用' : '目录独立性',directory),
+      check(test === 'bad' ? '回归失败' : '回归测试',test),
+      check(restore === 'bad' ? '恢复未完成' : '失败后恢复',restore),
+      check(archive === 'bad' ? '引用指向不符' : '失败归档',archive)
+    ];
+    const result = combine([main,directory,test,...(test === 'bad' ? [restore,archive] : [])]);
+    counts[result]++;
+    const row = rows[index];
+    const badge = row.querySelector('.chip');
+    badge.className = 'chip ' + result;
+    badge.textContent = statusText[result];
+    row.querySelector('.checks').replaceChildren(...checks.map(item => {
+      const tag = document.createElement('span');
+      tag.className = 'chip ' + item[1];
+      tag.textContent = describe(item);
+      return tag;
+    }));
+    return '尝试 ' + (index + 1) + (dir ? '（目录 ' + numbers.get(dir) + '）' : '') +
+      ' · ' + statusText[result] + '｜' + checks.map(describe).join(' · ');
+  });
+  byId('passes').textContent = counts.pass;
+  byId('issues').textContent = counts.bad;
+  byId('unknowns').textContent = counts.pending;
+  byId('summary').value = [
+    'Git Worktree 并行修复验收摘要' + (byId('mode').value === 'own' ? '' : '（虚构示例）'),
+    '主分支 ' + statusText[main] + '｜' + mainChecks,
+    '尝试共 ' + attempts.length + ' 项 · 通过 ' + counts.pass + ' · 异常 ' + counts.bad + ' · 未验证 ' + counts.pending,
+    ...lines
+  ].join('\n');
+  byId('feedback').textContent = '';
+}
+
+byId('mode').addEventListener('change',mount);
+byId('add').addEventListener('click',() => {
+  current().attempts.push(blankAttempt());
+  mount();
+  byId('attempts').lastElementChild.querySelector('input').focus();
+});
+byId('copy').addEventListener('click',async () => {
+  const summary = byId('summary');
+  try {
+    await navigator.clipboard.writeText(summary.value);
+  } catch {
+    summary.focus();
+    summary.select();
+    try {
+      if (!document.execCommand('copy')) throw new Error();
+    } catch {
+      byId('feedback').textContent = '摘要已选中，请用设备的复制命令。';
+      return;
+    }
+  }
+  byId('feedback').textContent = '已复制脱敏验收摘要。';
+});
+mount();
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/sql-join-visualizer/"><span class="ghub-tag">Tools</span><span>SQL JOIN 可视化演练器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/video-bitrate-file-size-calculator/"><span class="ghub-tag">Tools</span><span>视频大小与码率计算器：按上传限额反推</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/delayed-queue-backlog-calculator/"><span class="ghub-tag">Tools</span><span>消息队列积压计算器：延迟消息与清空时间</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>
