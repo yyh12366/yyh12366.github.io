@@ -1,0 +1,311 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="离线语音活动检测（VAD）模拟器。用三组合成音量曲线调节音量门限、分析帧长、连续触发和静音挂起，实时查看断句、误触发、漏检和边界延迟。">
+<title>语音活动检测阈值与断句模拟器 · VAD 实验台</title>
+<style>
+:root{color-scheme:dark;--bg:#0d1119;--panel:#151c27;--edge:#293445;--text:#edf2f9;--muted:#a4b2c6;--mint:#62ebc7;--amber:#ffcd82;--blue:#a9baff}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 14% 0%,#18302f 0%,transparent 42%),var(--bg);color:var(--text);font:15px/1.55 system-ui,sans-serif}button,input{font:inherit}button{cursor:pointer}.shell{max-width:1264px;margin:auto;padding:0 36px}.bar{border-bottom:1px solid #ffffff16}.bar .shell{height:66px;display:flex;align-items:center;justify-content:space-between;gap:12px}.brand,.offline{display:flex;align-items:center;gap:10px}.brand{font-weight:750}.offline{font-size:12px;color:var(--muted)}.dot{width:7px;height:7px;border-radius:50%;background:var(--mint)}.mark{display:flex;align-items:center;gap:3px;padding:8px;background:#62ebc71b;border:1px solid #62ebc747;border-radius:8px}.mark i{width:2px;background:var(--mint);height:8px}.mark i:nth-child(2){height:15px}.mark i:nth-child(3){height:11px}
+.hero{padding:37px 0 24px}.kicker{color:var(--mint);font:700 12px ui-monospace,monospace;letter-spacing:.15em}h1{font-size:clamp(29px,5vw,52px);letter-spacing:-.055em;line-height:1.13;margin:12px 0}p{margin:0;color:var(--muted)}.scenes{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:25px}.scene{text-align:left;padding:12px 15px;background:#151d29;border:1px solid var(--edge);border-radius:10px;color:var(--text)}.scene span{display:block;color:var(--muted);font-size:12px;margin-top:2px}.scene[aria-pressed=true]{border-color:#62ebc78c;background:#19312f;color:var(--mint)}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 302px;gap:16px;align-items:start}.card{border:1px solid var(--edge);background:var(--panel);border-radius:15px;min-width:0}.primary,.controls{padding:20px}.head{display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap}h2{margin:0;font-size:18px}.hint,.head small{color:var(--muted);font-size:12px}.chart{display:block;width:100%;height:330px;margin-top:12px;background:#101620;border:1px solid #293445;border-radius:10px;touch-action:pan-x pan-y}.chart text{fill:var(--muted);font:11px system-ui,sans-serif}.chart .threshold-text{fill:var(--amber)}.grip{cursor:ns-resize;touch-action:none}.legend{display:flex;flex-wrap:wrap;gap:6px 15px;margin:13px 0 0;font-size:12px;color:var(--muted)}.legend span::before{display:inline-block;content:"";width:12px;height:3px;vertical-align:middle;margin-right:6px;background:var(--key)}.metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:16px}.metric{background:#101620;border:1px solid var(--edge);border-radius:9px;padding:10px}.metric div{font-size:12px;color:var(--muted)}.metric strong{display:block;font:700 clamp(15px,2.2vw,23px) ui-monospace,monospace;margin-top:5px;white-space:nowrap}.metric strong small{font-size:11px}.metric:nth-child(-n+2) strong{color:var(--amber)}
+.control{margin-top:17px}.label{display:flex;justify-content:space-between;align-items:baseline;gap:6px;font-size:13px;font-weight:650}.label output{color:var(--mint);font:700 13px ui-monospace,monospace;white-space:nowrap}.bounds{display:flex;justify-content:space-between;color:var(--muted);font-size:11px}input[type=range]{width:100%;height:22px;margin:3px 0 0;accent-color:var(--mint);cursor:pointer}.actions{display:flex;gap:8px;margin-top:19px}.actions button{border:1px solid var(--edge);border-radius:8px;padding:8px 10px;color:var(--text);background:#202b3a}.actions .copy{flex:1;background:var(--mint);color:#0d2923;font-weight:750;border-color:var(--mint)}button:focus-visible,input:focus-visible{outline:2px solid var(--amber);outline-offset:3px}#status{display:block;margin-top:7px;min-height:1.4em}.notes{margin:15px 0 26px;color:var(--muted);font-size:12px}.notes summary{cursor:pointer}.notes p{margin-top:7px}.intervals{margin-top:12px;overflow-wrap:anywhere}.intervals b{color:var(--text);font-weight:600}.manual{width:100%;height:110px;margin-top:6px;background:#101620;color:var(--text)}
+@media(max-width:860px){.shell{padding:0 22px}.layout{grid-template-columns:minmax(0,1fr) 254px}.primary,.controls{padding:14px}}
+@media(max-width:700px){.layout{grid-template-columns:1fr}.hero{padding-top:28px}.controls{padding:16px}.shell{padding:0 14px}.chart{height:285px}.bar .shell{height:54px}}
+@media(max-width:400px){.scene{padding:8px 6px}.scene span{font-size:11px}.scene{font-size:13px}.metric{padding:7px 4px}.metric div{font-size:11px}.primary{padding:10px}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/vad-threshold-playground/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="语音活动检测阈值与断句模拟器 · VAD 实验台">
+<meta property="og:description" content="离线语音活动检测（VAD）模拟器。用三组合成音量曲线调节音量门限、分析帧长、连续触发和静音挂起，实时查看断句、误触发、漏检和边界延迟。">
+<meta property="og:url" content="https://yyh12366.github.io/tools/vad-threshold-playground/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="语音活动检测阈值与断句模拟器 · VAD 实验台">
+<meta name="twitter:description" content="离线语音活动检测（VAD）模拟器。用三组合成音量曲线调节音量门限、分析帧长、连续触发和静音挂起，实时查看断句、误触发、漏检和边界延迟。">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<header class="bar"><div class="shell"><div class="brand"><span class="mark" aria-hidden="true"><i></i><i></i><i></i></span> VAD 实验台</div><div class="offline"><span class="dot"></span> 离线运行 · 合成数据</div></div></header>
+<main class="shell">
+<section class="hero">
+<div class="kicker">VOICE ACTIVITY DETECTION</div>
+<h1>语音活动检测阈值与断句模拟器</h1>
+<p>拖动门限，观察同一段音量曲线在不同参数下如何被切分。</p>
+<div class="scenes" role="group" aria-label="合成场景">
+<button class="scene" type="button" data-scene="quiet" aria-pressed="true">安静讲话<span>低底噪 · 低音量</span></button>
+<button class="scene" type="button" data-scene="noise" aria-pressed="false">持续底噪<span>噪声接近门限</span></button>
+<button class="scene" type="button" data-scene="pause" aria-pressed="false">句中停顿<span>短停顿可能被切开</span></button>
+</div>
+</section>
+<div class="layout">
+<section class="card primary" aria-labelledby="timeline-title">
+<div class="head"><h2 id="timeline-title">音量与断句时间轴</h2><small>0–8 秒 · dBFS</small></div>
+<svg id="chart" class="chart" aria-label="音量曲线、检测片段和预设语音区间" aria-describedby="intervals"></svg>
+<div class="legend"><span style="--key:var(--mint)">合成音量</span><span style="--key:var(--amber)">触发门限</span><span style="--key:var(--blue)">预设语音</span><span style="--key:#28ad90">检测片段</span></div>
+<div class="metrics" aria-label="检测统计">
+<div class="metric"><div>误触发时长</div><strong id="false-positive"></strong></div>
+<div class="metric"><div>漏检时长</div><strong id="false-negative"></strong></div>
+<div class="metric"><div>平均起点延迟</div><strong id="start-delay"></strong></div>
+<div class="metric"><div>平均终点延迟</div><strong id="end-delay"></strong></div>
+</div>
+<div id="intervals" class="hint intervals"></div>
+</section>
+<section class="card controls" aria-labelledby="controls-title">
+<div class="head"><h2 id="controls-title">检测参数</h2></div>
+<p class="hint">滑块与图中门限同步，切换场景保留参数。</p>
+<div id="controls"></div>
+<div class="actions"><button type="button" class="copy" id="copy">复制参数</button><button type="button" id="reset">重置</button></div>
+<output id="status" class="hint" role="status"></output>
+<textarea class="manual" id="manual" aria-label="可手动复制的参数" readonly hidden></textarea>
+</section>
+</div>
+<details class="notes"><summary>了解检测规则与统计口径</summary>
+<p>每帧以线性功率平均后换算为 dBFS。帧电平达到门限时累计触发时长，低于门限时累计静音挂起时长。两种状态均在满足条件的帧末切换，0 ms 挂起在首个低电平帧末关闭。曲线结束时截断检测片段。</p>
+<p>误触发是落在预设语音区间外的检测时长，漏检是预设语音区间内未被覆盖的时长。每段有检测重叠的预设语音，用首个重叠片段的起点和最后一个重叠片段的终点计算延迟。正值表示偏晚，负值表示偏早，无重叠时显示破折号。句中短停顿计入同一预设语音区间。</p>
+</details>
+</main>
+<script>
+'use strict';
+const duration = 8000;
+const sampleMs = 5;
+const scenarios = {
+  quiet: { label:'安静讲话', truth:[[800,2740],[3575,5160],[5900,7340]], speech:[[800,2740],[3575,5160],[5900,7340]], floor:-59, voice:-30 },
+  noise: { label:'持续底噪', truth:[[1090,2940],[4080,6440]], speech:[[1090,2940],[4080,6440]], floor:-42, voice:-24 },
+  pause: { label:'句中停顿', truth:[[700,4800],[5600,7240]], speech:[[700,2040],[2290,3440],[3890,4800],[5600,7240]], floor:-57, voice:-23 }
+};
+const fields = [
+  { key:'threshold', label:'音量门限', min:-70,max:-10,step:1,value:-40,unit:'dBFS' },
+  { key:'frame', label:'分析帧长', min:5,max:100,step:5,value:25,unit:'ms' },
+  { key:'trigger', label:'连续触发时长', min:0,max:500,step:10,value:100,unit:'ms' },
+  { key:'hang', label:'静音挂起时长', min:0,max:1000,step:10,value:300,unit:'ms' }
+];
+const $ = id => document.getElementById(id);
+let selected = 'quiet';
+let levels = [];
+let result;
+let plot;
+let dragId = null;
+const chart = $('chart');
+
+function synthesize(scene) {
+  let seed = 137;
+  return Array.from({length:duration/sampleMs}, (_, i) => {
+    const t = i * sampleMs + sampleMs/2;
+    seed = (Math.imul(seed,1664525) + 1013904223) >>> 0;
+    const jitter = (seed/4294967296 - .5) * 5;
+    const floor = scene.floor + 3.8*Math.sin(t/230) + 2.6*Math.sin(t/69) + jitter;
+    const span = scene.speech.find(([a,b]) => t>=a && t<b);
+    if (!span) return floor;
+    const [a,b] = span;
+    const edge = Math.min(1,(t-a)/80,(b-t)/95);
+    const envelope = scene.voice + 4*Math.sin(t/59) + 3.3*Math.sin(t/28) + jitter;
+    return Math.max(floor,envelope - (1-edge)*23);
+  });
+}
+
+function detect(samples, params) {
+  const segments = [];
+  let run = 0;
+  let start = null;
+  for (let t=0; t<duration; t+=params.frame) {
+    const end = Math.min(t+params.frame,duration);
+    let power = 0;
+    for (let i=t/sampleMs; i<end/sampleMs; i++) power += 10**(samples[i]/10);
+    const db = 10*Math.log10(power/((end-t)/sampleMs));
+    const above = db >= params.threshold;
+    if (above === (start !== null)) {
+      run = 0;
+      continue;
+    }
+    run += end-t;
+    if (start === null && run >= params.trigger) {
+      start = end;
+      run = 0;
+    } else if (start !== null && run >= params.hang) {
+      segments.push([start,end]);
+      start = null;
+      run = 0;
+    }
+  }
+  if (start !== null && start<duration) segments.push([start,duration]);
+  return segments;
+}
+
+const spanLength = spans => spans.reduce((total,[a,b]) => total+b-a,0);
+const overlap = ([a,b],[c,d]) => Math.max(0,Math.min(b,d)-Math.max(a,c));
+
+function stats(truth, detected) {
+  let shared = 0;
+  const starts = [];
+  const ends = [];
+  for (const target of truth) {
+    const matches = detected.filter(segment => {
+      const common = overlap(target,segment);
+      shared += common;
+      return common>0;
+    });
+    if (matches.length) {
+      starts.push(matches[0][0]-target[0]);
+      ends.push(matches.at(-1)[1]-target[1]);
+    }
+  }
+  const avg = values => values.length ? Math.round(values.reduce((a,b)=>a+b,0)/values.length) : null;
+  return { fp:spanLength(detected)-shared, fn:spanLength(truth)-shared, start:avg(starts), end:avg(ends) };
+}
+
+function draw() {
+  const w = chart.clientWidth;
+  const h = chart.clientHeight;
+  if (w<100 || h<100) return;
+  const left=47, right=w-17, top=20, bottom=h-95;
+  const x = t => left+(right-left)*t/duration;
+  const y = db => top+(bottom-top)*(-10-db)/60;
+  plot = {top,bottom,h};
+  chart.setAttribute('viewBox',`0 0 ${w} ${h}`);
+  const thresholdY = y(result.params.threshold);
+  const samples = levels.map((db,i) => `${x((i+.5)*sampleMs).toFixed(2)},${y(Math.max(-70,Math.min(-10,db))).toFixed(2)}`).join(' ');
+  const grid = [-10,-20,-30,-40,-50,-60,-70].map(db =>
+    `<path d="M${left} ${y(db)}H${right}" stroke="#293547"/><text x="${left-8}" y="${y(db)+4}" text-anchor="end">${db}</text>`).join('');
+  const ticks = Array.from({length:9},(_,i) => {
+    const xx = x(i*1000);
+    return `<path d="M${xx} ${top}V${h-29}" stroke="#263244"/>`+
+      (w>=460 || i%2===0 ? `<text x="${xx}" y="${h-9}" text-anchor="middle">${i}s</text>` : '');
+  }).join('');
+  const lane = (spans,yy,label,fill,stroke) =>
+    `<text x="${left-8}" y="${yy+12}" text-anchor="end">${label}</text><rect x="${left}" y="${yy}" width="${right-left}" height="16" rx="4" fill="#1c2737"/>`+
+    spans.map(([a,b]) => `<rect x="${x(a)}" y="${yy}" width="${x(b)-x(a)}" height="16" rx="2" fill="${fill}"><title>${seconds(a)}–${seconds(b)} s</title></rect><path d="M${x(a)} ${yy-2}v20 M${x(b)} ${yy-2}v20" stroke="${stroke}"/>`).join('');
+  chart.innerHTML = `<defs><linearGradient id="area" x2="0" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#62ebc7" stop-opacity=".27"/><stop offset="100%" stop-color="#62ebc7" stop-opacity=".02"/></linearGradient></defs>
+    ${grid}${ticks}
+    <polygon points="${left},${bottom} ${samples} ${right},${bottom}" fill="url(#area)"/>
+    <polyline points="${samples}" fill="none" stroke="#62ebc7" stroke-width="1.4" stroke-linejoin="round"/>
+    ${lane(result.truth,h-70,'预设','#6577bb','#a9baff')}
+    ${lane(result.detected,h-44,'检测','#248b76','#62ebc7')}
+    <g class="grip"><path d="M${left} ${thresholdY}H${right}" stroke="transparent" stroke-width="24"/><path d="M${left} ${thresholdY}H${right}" stroke="#ffcd82" stroke-dasharray="6 4"/><rect x="${right-62}" y="${thresholdY-10}" width="62" height="20" rx="5" fill="#422f1c"/><text class="threshold-text" x="${right-31}" y="${thresholdY+4}" text-anchor="middle">${result.params.threshold} dB</text></g>`;
+}
+
+const seconds = ms => (ms/1000).toFixed(3);
+const rangeText = spans => spans.length ? spans.map(([a,b])=>`${seconds(a)}–${seconds(b)} s`).join('、') : '无';
+function update() {
+  const params = Object.fromEntries(fields.map(field => {
+    const value = $(field.key).valueAsNumber;
+    $(field.key+'-value').textContent = `${value} ${field.unit}`;
+    return [field.key,value];
+  }));
+  const truth = scenarios[selected].truth;
+  const detected = detect(levels,params);
+  result = {params,truth,detected};
+  const {fp,fn,start,end} = stats(truth,detected);
+  const show = (id,value,signed=false) => {
+    $(id).textContent = value===null ? '—' : `${signed && value>0 ? '+' : ''}${value} ms`;
+  };
+  show('false-positive',fp);
+  show('false-negative',fn);
+  show('start-delay',start,true);
+  show('end-delay',end,true);
+  $('intervals').innerHTML = `<b>预设语音</b> ${rangeText(truth)}<br><b>检测片段</b> ${rangeText(detected)}`;
+  $('status').textContent = '';
+  $('manual').hidden = true;
+  draw();
+}
+
+$('controls').innerHTML = fields.map(f => `<div class="control"><div class="label"><label for="${f.key}">${f.label}</label><output id="${f.key}-value" for="${f.key}"></output></div><input type="range" id="${f.key}" min="${f.min}" max="${f.max}" step="${f.step}" value="${f.value}"><div class="bounds" aria-hidden="true"><span>${f.min} ${f.unit}</span><span>${f.max} ${f.unit}</span></div></div>`).join('');
+$('controls').addEventListener('input',update);
+function selectScene(key) {
+  selected = key;
+  levels = synthesize(scenarios[key]);
+  document.querySelectorAll('.scene').forEach(button => button.setAttribute('aria-pressed',String(button.dataset.scene===key)));
+  update();
+}
+document.querySelector('.scenes').addEventListener('click', event => {
+  const button = event.target.closest('.scene');
+  if (button) selectScene(button.dataset.scene);
+});
+$('reset').addEventListener('click',() => {
+  for (const field of fields) $(field.key).value = field.value;
+  update();
+});
+
+function dragThreshold(event) {
+  const rect = chart.getBoundingClientRect();
+  const position = (event.clientY-rect.top-chart.clientTop)/plot.h;
+  const db = Math.round(-10-60*(position*plot.h-plot.top)/(plot.bottom-plot.top));
+  $('threshold').value = Math.max(-70,Math.min(-10,db));
+  update();
+}
+chart.addEventListener('pointerdown',event => {
+  if (!event.isPrimary || event.button!==0 || !event.target.closest('.grip')) return;
+  event.preventDefault();
+  dragId = event.pointerId;
+  chart.setPointerCapture(dragId);
+  dragThreshold(event);
+});
+chart.addEventListener('pointermove',event => {
+  if (event.pointerId===dragId) dragThreshold(event);
+});
+chart.addEventListener('lostpointercapture',() => { dragId = null; });
+
+$('copy').addEventListener('click',async () => {
+  const content = [`场景：${scenarios[selected].label}`,...fields.map(f=>`${f.label}：${result.params[f.key]} ${f.unit}`)].join('\n');
+  try {
+    await navigator.clipboard.writeText(content);
+    $('status').textContent = '参数已复制';
+  } catch {
+    const manual = $('manual');
+    manual.hidden = false;
+    manual.value = content;
+    manual.focus();
+    manual.select();
+    if (document.execCommand('copy')) {
+      $('copy').focus();
+      manual.hidden = true;
+      $('status').textContent = '参数已复制';
+    } else {
+      $('status').textContent = '参数已选中，可手动复制';
+    }
+  }
+});
+selectScene(selected);
+new ResizeObserver(draw).observe(chart);
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/board-cutting-calculator/"><span class="ghub-tag">Tools</span><span>板材切割排料计算器：锯缝与余料怎么算</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/ieee754-float-inspector/"><span class="ghub-tag">Tools</span><span>IEEE 754 浮点数转换器：位布局与舍入误差</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/ssd-iops-throughput-calculator/"><span class="ghub-tag">Tools</span><span>SSD 性能换算器：IOPS、吞吐量与拷贝耗时</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>
