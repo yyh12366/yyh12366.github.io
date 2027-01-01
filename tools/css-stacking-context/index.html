@@ -1,0 +1,421 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CSS Stacking Context &amp; Z-Index Playground</title>
+<meta name="description" content="Explore CSS stacking contexts in an interactive z-index playground. Change position, z-index, opacity, transform, and isolation, then inspect the browser paint order, context tree, and copyable CSS.">
+<link rel="icon" href="data:,">
+<style>
+:root{color-scheme:light;--ink:#192624;--muted:#51635f;--line:#dbe4df;--paper:#f5f7f3;--green:#12604d;--mono:ui-monospace,SFMono-Regular,Consolas,monospace}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.55 system-ui,sans-serif}
+main{max-width:1160px;margin:auto;padding:0 28px 50px}
+header{padding:42px 0 27px}
+.brand{font:700 12px/1.2 var(--mono);letter-spacing:.15em;text-transform:uppercase;color:var(--green);display:flex;align-items:center;gap:9px}
+.brand b{display:grid;place-items:center;background:#d6ebe2;border-radius:6px;width:26px;height:26px;font-size:18px}
+h1,h2,p{margin:0}
+h1{font-size:clamp(30px,5.5vw,57px);line-height:1.07;letter-spacing:-.065em;margin:14px 0 9px}
+header p,.sub{color:var(--muted)}
+.presets{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+.presets strong{margin-right:5px;font-size:13px}
+button,select,input{font:inherit;color:inherit}
+button,select,input[type=number]{border:1px solid #cbd8d1;background:white;border-radius:8px;padding:7px 10px}
+button{cursor:pointer;font-size:13px;font-weight:650}
+button:hover,button[aria-pressed=true]{background:#e0f1e9;border-color:#8cbaaa;color:#104b3d}
+:focus-visible{outline:3px solid #247b67;outline-offset:3px}
+.workspace,.details{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:14px}
+.details{margin-top:14px}
+.panel{min-width:0;background:white;border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.panel-head{padding:17px 19px;display:flex;justify-content:space-between;gap:8px;align-items:center}
+h2{font-size:17px;letter-spacing:-.025em}
+.tag{font:700 11px var(--mono);color:var(--green);background:#e6f3ec;border-radius:20px;padding:5px 9px;white-space:nowrap}
+.canvas{margin:0 18px;background-color:#f4f7f4;background-image:radial-gradient(#cbd8d0 1px,transparent 1px);background-size:15px 15px;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+#demo{margin:0 auto}
+.result{margin:13px 18px 17px;padding:10px 12px;background:#edf6f1;border-radius:8px;font-size:13px}
+.controls{margin:0 17px 16px}
+.control-head,.control-row{display:grid;grid-template-columns:minmax(79px,1fr) repeat(2,minmax(0,1.13fr));align-items:center;gap:8px;padding:6px 0}
+.control-row{border-top:1px solid #eef1ee}
+.control-row label,.prop{font:12px var(--mono)}
+.control-row select,.control-row input{width:100%;min-width:0;font-size:12px}
+.child-input{display:grid;gap:4px}
+.chip{font:700 11px var(--mono);padding:5px 8px;border-radius:6px}
+.chip-a{background:#e2f2ec;color:#134e40}
+.chip-b{background:#f0e8fd;color:#573386}
+.note{font-size:12px;color:var(--muted);margin-top:5px}
+#tree{margin:0 18px 12px;padding:12px 14px;background:#f5f8f5;border-radius:9px}
+#tree ul{list-style:none;margin:3px 0 0 6px;padding-left:16px;border-left:1px solid #b7c9bf}
+#tree li{position:relative;padding:3px 0;font-size:13px}
+#tree li::before{content:"";position:absolute;left:-16px;top:13px;width:10px;border-top:1px solid #b7c9bf}
+#tree code{font-family:var(--mono);color:#195546}
+.tree-note{margin:0 18px 17px;font-size:12px;color:var(--muted)}
+pre{margin:0 18px 13px;padding:14px;background:#182a26;color:#dcf5e8;border-radius:9px;overflow:auto;max-height:240px;font:12px/1.6 var(--mono);tab-size:2}
+#copy-status{margin:0 18px 13px;font-size:12px;color:var(--green)}
+#copy-status:empty{display:none}
+details{margin:0 18px 14px;font-size:12px}
+summary{cursor:pointer}
+@media(max-width:780px){.workspace,.details{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:420px){main{padding:0 12px 24px}header{padding-top:24px}.panel-head{padding:13px}.canvas{margin:0 10px}.control-head,.control-row{gap:5px}}
+</style>
+<style id="demo-style">
+#demo {
+  isolation: isolate;
+  display: flex;
+  width: 100%;
+  max-width: 520px;
+  padding: 28px 5% 34px;
+  box-sizing: border-box;
+}
+#demo .lane {
+  display: flow-root;
+  flex: 0 0 50%;
+  min-width: 0;
+  height: 204px;
+}
+#demo .parent {
+  height: 100%;
+  box-sizing: border-box;
+  border: 1px dashed var(--edge);
+  border-radius: 12px;
+  background: var(--wash);
+  color: var(--color);
+}
+#demo .parent-a {
+  --edge: #65a08f;
+  --wash: #e2f2ec;
+  --color: #174d41;
+  --solid: #146653;
+  --shadow: #164b4033;
+}
+#demo .parent-b {
+  --edge: #a483d1;
+  --wash: #eee7f9;
+  --color: #532c83;
+  --solid: #6742a0;
+  --shadow: #4e2e7933;
+}
+#demo .parent-label {
+  display: block;
+  padding: 10px 8px 0;
+  text-align: center;
+  white-space: nowrap;
+  font: 700 11px system-ui, sans-serif;
+}
+#demo .tile {
+  position: relative;
+  width: 88%;
+  height: 96px;
+  color: white;
+  background: var(--solid);
+  border-radius: 11px;
+  box-shadow: 0 8px 18px var(--shadow);
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  font: 700 14px system-ui, sans-serif;
+}
+#demo .tile small {
+  font: 11px ui-monospace, monospace;
+  margin-top: 4px;
+}
+#demo .tile-a { margin: 21px 0 0 40%; }
+#demo .tile-b { margin: 58px 0 0 -28%; }
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/css-stacking-context/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="CSS Stacking Context &amp; Z-Index Playground">
+<meta property="og:description" content="Explore CSS stacking contexts in an interactive z-index playground. Change position, z-index, opacity, transform, and isolation, then inspect the browser pai…">
+<meta property="og:url" content="https://yyh12366.github.io/tools/css-stacking-context/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="CSS Stacking Context &amp; Z-Index Playground">
+<meta name="twitter:description" content="Explore CSS stacking contexts in an interactive z-index playground. Change position, z-index, opacity, transform, and isolation, then inspect the browser pai…">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<main>
+<header>
+  <div class="brand"><b aria-hidden="true">▱</b> CSS Paint Lab</div>
+  <h1>CSS Stacking Context Playground</h1>
+  <p>Change the CSS and see which card the browser paints on top.</p>
+</header>
+
+<nav class="presets" aria-label="Example presets">
+  <strong>Try an example</strong>
+  <button type="button" data-preset="nested">High z-index child</button>
+  <button type="button" data-preset="opacity">Opacity</button>
+  <button type="button" data-preset="isolation">Isolation</button>
+  <button type="button" data-preset="open">Open contexts</button>
+</nav>
+
+<div class="workspace">
+  <section class="panel" aria-labelledby="paint-title">
+    <div class="panel-head"><h2 id="paint-title">Browser preview</h2><span class="tag">LIVE PAINT</span></div>
+    <div class="canvas">
+      <div id="demo">
+        <div class="lane">
+          <div class="parent parent-a">
+            <span class="parent-label">Parent A</span>
+            <div class="tile tile-a">Child A <small></small></div>
+          </div>
+        </div>
+        <div class="lane">
+          <div class="parent parent-b">
+            <span class="parent-label">Parent B</span>
+            <div class="tile tile-b">Child B <small></small></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <p class="result" id="result" role="status"></p>
+  </section>
+
+  <section class="panel" aria-labelledby="controls-title">
+    <div class="panel-head"><h2 id="controls-title">Layer controls</h2></div>
+    <div class="controls">
+      <div class="control-head"><span class="sub">Property</span><span class="chip chip-a">Parent A</span><span class="chip chip-b">Parent B</span></div>
+      <div id="fields"></div>
+      <p class="note">Clear a z-index field to use <code>auto</code>.</p>
+    </div>
+  </section>
+</div>
+
+<div class="details">
+  <section class="panel" aria-labelledby="tree-title">
+    <div class="panel-head"><h2 id="tree-title">Stacking context tree</h2><span class="tag">BACK → FRONT</span></div>
+    <div id="tree"></div>
+    <p class="tree-note">Each branch paints as a unit. Siblings at the same stack level follow document order in this demo.</p>
+  </section>
+
+  <section class="panel" aria-labelledby="css-title">
+    <div class="panel-head"><h2 id="css-title">Generated CSS</h2><button type="button" id="copy">Copy CSS</button></div>
+    <pre tabindex="0" aria-label="Generated CSS"><code id="css"></code></pre>
+    <p id="copy-status" role="status"></p>
+    <details><summary>Markup for the CSS</summary><pre tabindex="0"><code id="markup"></code></pre></details>
+  </section>
+</div>
+</main>
+<script>
+const demo = document.querySelector('#demo');
+const sides = ['a', 'b'];
+const parents = sides.map(side => demo.querySelector('.parent-' + side));
+const tiles = sides.map(side => demo.querySelector('.tile-' + side));
+const fields = document.querySelector('#fields');
+const baseCSS = document.querySelector('#demo-style').textContent.trim();
+
+const defaults = ['static', '', '1', 'none', 'auto', '999'];
+const presets = {
+  nested: [
+    ['relative', '1', '1', 'none', 'auto', '999'],
+    ['relative', '2', '1', 'none', 'auto', '1']
+  ],
+  opacity: [
+    ['static', '', '0.6', 'none', 'auto', '999'],
+    ['static', '', '1', 'none', 'auto', '1']
+  ],
+  isolation: [
+    ['static', '', '1', 'none', 'isolate', '999'],
+    ['static', '', '1', 'none', 'auto', '1']
+  ],
+  open: [defaults, ['static', '', '1', 'none', 'auto', '1']]
+};
+const properties = [
+  ['position', ['static', 'relative']],
+  ['z-index'],
+  ['opacity', ['1', '0.85', '0.6', '0.35']],
+  ['transform', ['none', 'translateX(0)']],
+  ['isolation', ['auto', 'isolate']],
+  ['Child z-index']
+];
+const controls = properties.map(([name, choices], rowIndex) => {
+  const row = document.createElement('div');
+  row.className = 'control-row';
+  const label = document.createElement('span');
+  label.className = 'prop';
+  label.textContent = name;
+  row.append(label);
+  fields.append(row);
+  return sides.map(side => {
+    const control = document.createElement(choices ? 'select' : 'input');
+    const target = rowIndex === 5 ? 'Child' : 'Parent';
+    const property = rowIndex === 5 ? 'z-index' : name;
+    control.setAttribute('aria-label', target + ' ' + side.toUpperCase() + ' ' + property);
+    if (choices) {
+      for (const option of choices) control.add(new Option(option));
+    } else {
+      control.type = 'number';
+      control.step = '1';
+      control.placeholder = 'auto';
+    }
+    row.append(control);
+    return control;
+  });
+});
+
+function integerOrAuto(control) {
+  return control.value !== '' && Number.isSafeInteger(control.valueAsNumber)
+    ? String(control.valueAsNumber) : 'auto';
+}
+
+function stackLevel(value) {
+  return value === 'auto' ? 0 : Number(value);
+}
+
+function renderBranch(container, contexts) {
+  if (!contexts.length) return;
+  const list = document.createElement('ul');
+  for (const context of contexts.sort((a, b) => a.level - b.level)) {
+    const item = document.createElement('li');
+    const name = document.createElement('code');
+    name.textContent = context.name;
+    item.append(name, ' · ' + context.reasons.join(' + ') + ' · level ' + context.level);
+    renderBranch(item, context.children);
+    list.append(item);
+  }
+  container.append(list);
+}
+
+function update() {
+  const contexts = [];
+  const rules = [];
+  sides.forEach((side, index) => {
+    const [position, z, opacity, transform, isolation, childZ] = controls.map(row => row[index]);
+    const declarations = {
+      position: position.value, 'z-index': integerOrAuto(z),
+      opacity: opacity.value, transform: transform.value, isolation: isolation.value
+    };
+    const childLevel = integerOrAuto(childZ);
+    const parent = parents[index];
+    const tile = tiles[index];
+    for (const [property, value] of Object.entries(declarations)) parent.style.setProperty(property, value);
+    tile.style.zIndex = childLevel;
+    const actual = getComputedStyle(parent);
+    const actualChildZ = getComputedStyle(tile).zIndex;
+    tile.querySelector('small').textContent = 'z-index: ' + actualChildZ;
+    const positionedZ = actual.position !== 'static' && actual.zIndex !== 'auto';
+    const reasons = [];
+    if (positionedZ) reasons.push('position + z-index');
+    if (Number(actual.opacity) < 1) reasons.push('opacity');
+    if (actual.transform !== 'none') reasons.push('transform');
+    if (actual.isolation === 'isolate') reasons.push('isolation');
+    const letter = side.toUpperCase();
+    const children = actualChildZ === 'auto' ? [] : [
+      {name: 'Child ' + letter, reasons: ['position + z-index'], level: stackLevel(actualChildZ), children: []}
+    ];
+    if (reasons.length) {
+      contexts.push({name: 'Parent ' + letter, reasons, level: positionedZ ? stackLevel(actual.zIndex) : 0, children});
+    } else {
+      contexts.push(...children);
+    }
+    const properties = Object.entries(declarations).map(([key, value]) => '  ' + key + ': ' + value + ';');
+    rules.push('#demo .parent-' + side + ' {\n' + properties.join('\n') + '\n}');
+    rules.push('#demo .tile-' + side + ' { z-index: ' + childLevel + '; }');
+  });
+
+  const tree = document.querySelector('#tree');
+  const root = document.createElement('code');
+  root.textContent = '#demo';
+  tree.replaceChildren(root, ' · isolation: isolate');
+  renderBranch(tree, contexts);
+  if (!contexts.length) tree.append(' · no descendant contexts');
+  document.querySelector('#css').textContent = rules.join('\n\n') + '\n\n' + baseCSS;
+  const markup = demo.cloneNode(true);
+  for (const element of markup.querySelectorAll('[style]')) element.removeAttribute('style');
+  document.querySelector('#markup').textContent = markup.outerHTML;
+  document.querySelector('#copy-status').textContent = '';
+  document.querySelector('#result').textContent = 'Scroll to the overlap to check which card is on top.';
+  measurePaint();
+}
+
+function measurePaint() {
+  const [a, b] = tiles.map(tile => tile.getBoundingClientRect());
+  // Hit-test the center of the actual overlap, away from the rounded corners.
+  const x = (Math.max(a.left, b.left) + Math.min(a.right, b.right)) / 2;
+  const y = (Math.max(a.top, b.top) + Math.min(a.bottom, b.bottom)) / 2;
+  const hit = document.elementFromPoint(x, y);
+  const result = document.querySelector('#result');
+  if (y < 0 || y >= document.documentElement.clientHeight) return;
+  const tile = hit?.closest('.tile');
+  const winner = tile === tiles[0] ? 'Child A' : tile === tiles[1] ? 'Child B' : 'A parent layer';
+  const message = winner + ' is on top at the center of the overlap.';
+  if (result.textContent !== message) result.textContent = message;
+}
+
+const presetButtons = Array.from(document.querySelectorAll('[data-preset]'));
+function selectPreset(active) {
+  for (const button of presetButtons) button.setAttribute('aria-pressed', String(button.dataset.preset === active));
+  if (active) {
+    presets[active].forEach((values, side) => {
+      values.forEach((value, row) => { controls[row][side].value = value; });
+    });
+  }
+  update();
+}
+presetButtons.forEach(button => button.addEventListener('click', () => selectPreset(button.dataset.preset)));
+fields.addEventListener('input', () => selectPreset(null));
+window.addEventListener('resize', measurePaint);
+window.addEventListener('scroll', measurePaint, {passive: true});
+
+document.querySelector('#copy').addEventListener('click', async () => {
+  const css = document.querySelector('#css');
+  const status = document.querySelector('#copy-status');
+  try {
+    await navigator.clipboard.writeText(css.textContent);
+    status.textContent = 'CSS copied.';
+  } catch {
+    const selection = window.getSelection();
+    const range = document.createRange();
+    range.selectNodeContents(css);
+    selection.removeAllRanges();
+    selection.addRange(range);
+    if (document.execCommand('copy')) {
+      selection.removeAllRanges();
+      status.textContent = 'CSS copied.';
+    } else {
+      status.textContent = 'CSS selected. Use your device’s Copy command.';
+    }
+  }
+});
+
+selectPreset('nested');
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/yaml-json-converter/"><span class="ghub-tag">Tools</span><span>YAML 与 JSON 双向转换器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/csv-json-converter/"><span class="ghub-tag">Tools</span><span>CSV 与 JSON 表格互转工具</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/css-shadow-generator/"><span class="ghub-tag">Tools</span><span>CSS 多层阴影生成器</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>
