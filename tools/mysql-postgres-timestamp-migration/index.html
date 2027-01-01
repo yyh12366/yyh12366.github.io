@@ -1,0 +1,249 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MySQL → PostgreSQL 时间字段迁移对照工具</title>
+<meta name="description" content="离线对照 MySQL DATETIME、TIMESTAMP 和 PostgreSQL timestamp、timestamptz 的迁移行为，检查跨日与隐式偏移，并复制迁移验证清单。">
+<style>
+:root{color-scheme:light;--ink:#122e2a;--muted:#506760;--paper:#f4f5ee;--line:#dce4d9;--green:#14644d;--mint:#c8f6ad;--white:#fff;font-family:system-ui,sans-serif}*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink)}.shell{width:min(1120px,calc(100% - 40px));margin:auto}.hero{background:radial-gradient(ellipse at 92% 0%,#235948,transparent 55%),#102e28;color:white;padding:25px 0 70px}.brand{display:flex;align-items:center;gap:10px;color:var(--mint);font-size:.8rem;font-weight:750;letter-spacing:.13em}.mark{display:grid;place-items:center;width:31px;height:31px;border:1px solid #6aa989;border-radius:9px;font-size:1rem}.hero h1{font-size:clamp(1.8rem,5vw,3.5rem);letter-spacing:-.04em;margin:34px 0 10px;line-height:1.2}.hero p{margin:0;color:#d0e1d9;line-height:1.65}.workspace{position:relative;margin-top:-34px;display:grid;grid-template-columns:minmax(0, .8fr) minmax(0,1.2fr);gap:18px;align-items:start}.panel{background:white;border:1px solid var(--line);border-radius:19px;padding:23px;box-shadow:0 8px 28px #102e2808}h2{font-size:1.2rem;margin:0 0 15px}.heading{display:flex;justify-content:space-between;align-items:baseline;gap:8px}.heading span{font-size:.75rem;color:var(--green);font-weight:700}.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}label,.label,legend{font-size:.83rem;font-weight:700}input,select,button,textarea{font:inherit}select,input[type=text],textarea{width:100%;border:1px solid #cbd9d0;border-radius:9px;background:#fbfcf9;padding:10px;color:var(--ink)}select,input[type=text]{margin-top:5px;min-height:43px}select{font-size:.84rem}input[type=text],code,output,textarea{font-family:ui-monospace,monospace}.field{display:block;margin-top:15px}.hint,.detail,.footer{font-size:.82rem;color:var(--muted);line-height:1.55}.hint{margin:5px 0 0}fieldset{padding:0;margin:16px 0 0;border:0;min-width:0}legend{margin-bottom:7px}.modes{display:grid;grid-template-columns:1fr 1fr;gap:5px;background:#eef2eb;padding:4px;border-radius:10px}.modes label{position:relative;cursor:pointer}.modes input{position:absolute;opacity:0}.modes span{display:block;text-align:center;padding:8px 4px;border-radius:7px}.modes input:checked+span{background:#fff;color:var(--green);box-shadow:0 1px 4px #102e2820}.modes input:focus-visible+span,:focus-visible{outline:2px solid var(--green);outline-offset:2px}.sample{margin-top:13px;display:flex;gap:7px;flex-wrap:wrap}button{cursor:pointer;border:1px solid #cbd9d0;background:#fff;border-radius:8px;padding:7px 10px;color:var(--green);font-size:.78rem;font-weight:700}.primary{background:var(--green);border-color:var(--green);color:white;padding:9px 13px}.steps{display:grid;gap:8px;margin:0;padding:0;list-style:none}.steps li{display:grid;grid-template-columns:30px minmax(0,1fr);gap:10px;padding:11px;background:#f6f8f3;border-radius:11px}.num{display:grid;place-items:center;align-self:start;width:27px;height:27px;background:#e2edde;border-radius:8px;color:var(--green);font-size:.75rem;font-weight:800}.steps strong{font-size:.8rem}.steps output{display:block;font-size:clamp(.82rem,2.2vw,1.05rem);font-weight:750;margin:3px 0;overflow-wrap:anywhere}.detail{display:block;margin:0}.flags{display:flex;flex-wrap:wrap;gap:6px;margin-top:11px}.flag{font-size:.75rem;border-radius:999px;padding:4px 9px;background:#e9f4e7;color:#21533e}.flag.warn{background:#fff0d4;color:#744718}.check{margin:18px 0}.check h2{margin:0}.check textarea{display:block;min-height:170px;resize:vertical;margin-top:12px;font-size:.82rem;line-height:1.6}.error{color:#932d20;font-size:.84rem;margin:6px 0}.footer{padding:0 0 20px}.status{font-size:.8rem;color:var(--green)}[hidden]{display:none!important}@media(max-width:760px){.workspace{grid-template-columns:1fr}.panel{padding:17px}.hero h1{margin-top:23px}.shell{width:calc(100% - 24px)}}@media(max-width:340px){.grid{grid-template-columns:1fr}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/mysql-postgres-timestamp-migration/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="MySQL → PostgreSQL 时间字段迁移对照工具">
+<meta property="og:description" content="离线对照 MySQL DATETIME、TIMESTAMP 和 PostgreSQL timestamp、timestamptz 的迁移行为，检查跨日与隐式偏移，并复制迁移验证清单。">
+<meta property="og:url" content="https://yyh12366.github.io/tools/mysql-postgres-timestamp-migration/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="MySQL → PostgreSQL 时间字段迁移对照工具">
+<meta name="twitter:description" content="离线对照 MySQL DATETIME、TIMESTAMP 和 PostgreSQL timestamp、timestamptz 的迁移行为，检查跨日与隐式偏移，并复制迁移验证清单。">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<header class="hero"><div class="shell">
+<div class="brand"><span class="mark" aria-hidden="true">◷</span> 数据迁移工具</div>
+<h1>时间字段迁移对照</h1>
+<p>从 MySQL 到 PostgreSQL，逐步核对读出的时间、写入的字面量和回查结果。</p>
+</div></header>
+<main class="shell">
+<div class="workspace">
+<section class="panel" aria-labelledby="config"><div class="heading"><h2 id="config">迁移设置</h2><span>固定 UTC 偏移</span></div>
+<form id="form">
+<div class="grid">
+<label>MySQL 字段<select id="source"><option>DATETIME</option><option selected>TIMESTAMP</option></select></label>
+<label>PostgreSQL 字段<select id="target"><option>timestamp</option><option selected>timestamptz</option></select></label>
+<label>源会话偏移<input id="sourceOffset" type="text" value="+08:00" maxlength="6" spellcheck="false" aria-describedby="offsetHint"></label>
+<label>目标会话偏移<input id="targetOffset" type="text" value="-05:00" maxlength="6" spellcheck="false" aria-describedby="offsetHint"></label>
+</div>
+<p class="hint" id="offsetHint">格式 ±HH:MM，统一范围 −13:59 至 +14:00，负号请输入半角 -。</p>
+<label class="field">源端读出示例<input id="example" type="text" value="2027-01-02 03:15:00" maxlength="26" spellcheck="false" aria-describedby="exampleHint"></label>
+<p class="hint" id="exampleHint">YYYY-MM-DD HH:mm:ss，可附 1–6 位小数。仅输入合成日期。</p>
+<div class="sample"><button type="button" data-example="2027-01-02 03:15:00">凌晨样例</button><button type="button" data-example="2028-02-29 23:45:00.123456">闰日样例</button></div>
+<fieldset><legend>迁移策略</legend><div class="modes">
+<label><input type="radio" name="mode" value="wall"><span>保留本地钟表时间</span></label>
+<label><input type="radio" name="mode" value="instant" checked><span>保留同一时刻</span></label>
+</div></fieldset>
+</form></section>
+<section class="panel" aria-labelledby="trace"><div class="heading"><h2 id="trace">迁移推演</h2><span>按输入实时更新</span></div>
+<p id="error" class="error" role="alert" hidden></p>
+<div id="results">
+<ol class="steps">
+<li><span class="num" aria-hidden="true">01</span><div><strong>MySQL 读出值</strong><output id="readValue"></output><small class="detail" id="readDetail"></small></div></li>
+<li><span class="num" aria-hidden="true">02</span><div><strong>写入 PostgreSQL 的字面量</strong><output id="writeValue"></output><small class="detail" id="writeDetail"></small></div></li>
+<li><span class="num" aria-hidden="true">03</span><div><strong>目标会话回查显示</strong><output id="queryValue"></output><small class="detail" id="queryDetail"></small></div></li>
+</ol>
+<div id="flags" class="flags"></div>
+</div></section>
+</div>
+<section class="panel check" aria-labelledby="verify">
+<div class="heading"><h2 id="verify">迁移验证清单</h2><button type="button" class="primary" id="copy">复制清单</button></div>
+<textarea id="checklist" readonly aria-labelledby="verify" spellcheck="false"></textarea>
+<div id="copyStatus" class="status" role="status"></div>
+</section>
+<footer class="footer">固定偏移模型适用于合成样例。命名时区、夏令时、零日期及数据库驱动的自动转换需在实际环境单独核对。</footer>
+</main>
+<script>
+'use strict';
+const byId = id => document.getElementById(id);
+const minute = 60000;
+
+function parseOffset(value, endpoint) {
+  const raw = value.trim();
+  const match = /^([+-])(\d{2}):([0-5]\d)$/.exec(raw);
+  const magnitude = match ? Number(match[2]) * 60 + Number(match[3]) : Infinity;
+  if (!match || magnitude > (match[1] === '-' ? 839 : 840)) {
+    throw new Error(endpoint + '会话偏移须为 −13:59 至 +14:00，使用半角符号。');
+  }
+  return { minutes: match[1] === '-' ? -magnitude : magnitude, label: magnitude === 0 ? '+00:00' : raw };
+}
+
+function parseExample(value) {
+  const match = /^(\d{4})-(\d{2})-(\d{2})[ T]([01]\d|2[0-3]):([0-5]\d):([0-5]\d)(?:\.(\d{1,6}))?$/.exec(value.trim());
+  if (!match || Number(match[1]) < 1000) {
+    throw new Error('请输入 1000–9999 年的完整日期时间，可附最多 6 位小数。');
+  }
+  const [, year, month, day, hour, min, second, fraction = ''] = match;
+  const time = Date.UTC(+year, +month - 1, +day, +hour, +min, +second);
+  if (new Date(time).toISOString().slice(0, 10) !== year + '-' + month + '-' + day) {
+    throw new Error('示例日期不存在，请核对月份和日。');
+  }
+  return { time, fraction: fraction ? '.' + fraction : '' };
+}
+
+function format(time, fraction) {
+  const iso = new Date(time).toISOString();
+  if (!/^\d{4}-/.test(iso)) {
+    throw new Error('换算结果超出本工具支持的四位年份范围。');
+  }
+  return iso.slice(0, 19).replace('T', ' ') + fraction;
+}
+
+function calculate() {
+  const source = byId('source').value;
+  const target = byId('target').value;
+  const sourceOffset = parseOffset(byId('sourceOffset').value, '源');
+  const targetOffset = parseOffset(byId('targetOffset').value, '目标');
+  const { time, fraction } = parseExample(byId('example').value);
+  const preserveInstant = byId('form').elements.mode.value === 'instant';
+  const sourceInstant = time - sourceOffset.minutes * minute;
+  const mysqlMinimum = Date.UTC(1970, 0, 1, 0, 0, 1);
+  const mysqlMaximum = Date.UTC(2038, 0, 19, 3, 14, 7);
+  if (source === 'TIMESTAMP' && (sourceInstant < mysqlMinimum || sourceInstant > mysqlMaximum ||
+      (sourceInstant === mysqlMaximum && Number('0' + fraction) > 0.499999))) {
+    throw new Error('源 TIMESTAMP 换算为 UTC 后超出工具采用的 MySQL TIMESTAMP 范围。');
+  }
+  const writeTime = preserveInstant ? sourceInstant + targetOffset.minutes * minute : time;
+  const targetInstant = writeTime - targetOffset.minutes * minute;
+  const read = format(time, fraction);
+  const write = format(writeTime, fraction);
+  const sourceUtc = format(sourceInstant, fraction) + 'Z';
+  const targetUtc = format(targetInstant, fraction) + 'Z';
+  const query = write + (target === 'timestamptz' ? targetOffset.label : '');
+  const readDetail = source === 'TIMESTAMP'
+    ? 'MySQL 隐式把 UTC ' + sourceUtc + ' 转成源会话偏移 ' + sourceOffset.label + ' 的显示值。'
+    : 'DATETIME 按原钟表值读出。' + (preserveInstant ? '按源偏移解释后对应 UTC ' + sourceUtc + '。' : '');
+  const writeDetail = target === 'timestamptz'
+    ? '字面量省略偏移，PostgreSQL 隐式按 ' + targetOffset.label + ' 解析为 UTC ' + targetUtc + '。'
+    : 'timestamp 直接存储字面量中的钟表值。';
+  const queryDetail = target === 'timestamptz'
+    ? '目标会话把 UTC 时刻隐式转回 ' + targetOffset.label + ' 显示。'
+    : '回查显示存储的钟表值。' + (preserveInstant ? '按目标偏移解释才对应原 UTC 时刻。' : '');
+  const flags = [];
+  if (read.slice(0,10) !== write.slice(0,10)) flags.push(['跨日 · 源读出 → 写入', true]);
+  if (source === 'TIMESTAMP' && sourceUtc.slice(0,10) !== read.slice(0,10)) flags.push(['跨日 · 源 UTC → 读出', true]);
+  if (target === 'timestamptz' && write.slice(0,10) !== targetUtc.slice(0,10)) flags.push(['跨日 · 写入 → 目标 UTC', true]);
+  if (!flags.length) flags.push(['未跨日', false]);
+  if (source === 'TIMESTAMP') flags.push(['隐式偏移 · 源读取 ' + sourceOffset.label, false]);
+  if (target === 'timestamptz') flags.push(['隐式偏移 · 目标写入及回查 ' + targetOffset.label, false]);
+  if (preserveInstant && target === 'timestamp') flags.push(['目标需按会话偏移解释', true]);
+  if (!preserveInstant && source === 'TIMESTAMP' && target === 'timestamptz' && sourceInstant !== targetInstant) {
+    flags.push(['UTC 时刻已改变', true]);
+  }
+
+  return { read, write, query, readDetail, writeDetail, queryDetail, flags, checklist: [
+    'MySQL ' + source + ' → PostgreSQL ' + target + ' ｜ ' + (preserveInstant ? '保留同一时刻' : '保留本地钟表时间'),
+    '□ 固定源读取会话偏移 ' + sourceOffset.label + '，核对读出值 ' + read + '。',
+    '□ 固定目标写入与回查会话偏移 ' + targetOffset.label + '，写入无偏移字面量 ' + write + '。',
+    '□ 核对目标回查显示 ' + query + '（偏移格式可能随客户端而异）。',
+    '□ 核对源行为：' + readDetail,
+    '□ 核对目标行为：' + writeDetail + queryDetail,
+    '□ 检查标记：' + flags.map(([label]) => label).join('；') + '。',
+    '□ 使用合成样例核对字段小数精度和驱动的日期时间转换。'
+  ].join('\n') };
+}
+
+function render() {
+  byId('copyStatus').textContent = '';
+  try {
+    const result = calculate();
+    byId('error').hidden = true;
+    byId('results').hidden = false;
+    byId('copy').disabled = false;
+    byId('checklist').value = result.checklist;
+    for (const step of ['read', 'write', 'query']) {
+      byId(step + 'Value').textContent = result[step];
+      byId(step + 'Detail').textContent = result[step + 'Detail'];
+    }
+    byId('flags').replaceChildren(...result.flags.map(([label, warning]) => {
+      const flag = document.createElement('span');
+      flag.className = warning ? 'flag warn' : 'flag';
+      flag.textContent = label;
+      return flag;
+    }));
+  } catch (error) {
+    byId('error').textContent = error.message;
+    byId('error').hidden = false;
+    byId('results').hidden = true;
+    byId('copy').disabled = true;
+    byId('checklist').value = '';
+  }
+}
+
+byId('form').addEventListener('input', render);
+byId('form').addEventListener('submit', event => event.preventDefault());
+for (const button of document.querySelectorAll('[data-example]')) {
+  button.addEventListener('click', () => {
+    byId('example').value = button.dataset.example;
+    render();
+  });
+}
+byId('copy').addEventListener('click', async () => {
+  const checklist = byId('checklist');
+  const status = byId('copyStatus');
+  try {
+    await navigator.clipboard.writeText(checklist.value);
+    status.textContent = '已复制清单。';
+  } catch {
+    checklist.focus();
+    checklist.select();
+    let copied = false;
+    try {
+      copied = document.execCommand('copy');
+    } catch {
+      // The selected text remains available for manual copying.
+    }
+    status.textContent = copied ? '已复制清单。' : '清单已选中，请使用系统复制命令。';
+  }
+});
+render();
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/git-worktree-command-builder/"><span class="ghub-tag">Tools</span><span>Git Worktree 创建与清理命令生成器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/video-gpu-split-benchmark/"><span class="ghub-tag">Tools</span><span>本地 AI 视频双显卡分载实测对比器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/llm-energy-calculator/"><span class="ghub-tag">Tools</span><span>本地大模型推理电耗计算器</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>
