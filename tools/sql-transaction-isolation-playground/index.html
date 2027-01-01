@@ -1,0 +1,298 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PostgreSQL 与 MySQL 事务隔离级别演练器 · SQL 实验室</title>
+<meta name="description" content="离线演练 PostgreSQL 与 MySQL InnoDB 的事务隔离级别。逐步推进双事务，比较普通 SELECT 的可见性以及并发 UPDATE 的等待和冲突。">
+<style>
+:root{color-scheme:light;--ink:#19172b;--muted:#5f5c75;--line:#e6e3ef;--purple:#5733cf;--soft:#f0ebff;--paper:#fff;--orange:#a44b20}
+*{box-sizing:border-box}
+body{margin:0;background:#f8f7fc;color:var(--ink);font:15px/1.55 system-ui,-apple-system,sans-serif}
+button,select{font:inherit;color:inherit}
+button{cursor:pointer}
+button:disabled{cursor:default;opacity:.46}
+:focus-visible{outline:3px solid #7659ec;outline-offset:3px}
+.wrap{max-width:1192px;margin:auto;padding:0 28px}
+header{background:#fff;border-bottom:1px solid var(--line)}
+header .wrap{min-height:66px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.brand{display:flex;align-items:center;gap:11px;font-weight:750}
+.logo{display:grid;place-items:center;background:var(--purple);color:white;width:34px;height:34px;border-radius:10px;font:700 15px monospace}
+.mode{font-size:12px;color:var(--muted);display:flex;align-items:center;gap:7px}
+.mode::before{content:"";width:7px;height:7px;background:#27835d;border-radius:50%}
+main.wrap{padding-top:29px;padding-bottom:30px}
+.hero{position:relative;overflow:hidden;border:1px solid #e4dcf8;border-radius:23px;padding:26px 34px 30px;background:linear-gradient(108deg,#f0eaff,#f6eeff 63%,#e9e1fd)}
+.hero>div:first-child{position:relative;z-index:1}
+.kicker{font:700 11px/1.5 ui-monospace,monospace;letter-spacing:.13em;color:#5232ac}
+h1{font-size:clamp(28px,4vw,44px);line-height:1.19;margin:9px 0 10px;letter-spacing:-.045em}
+.hero p{color:#514966;margin:0}
+.art{position:absolute;right:43px;top:0;height:100%;width:210px;display:grid;place-content:center;pointer-events:none}
+.art::before,.art::after{content:"";position:absolute;border:1px solid #d6c7f5;border-radius:50%;width:244px;height:244px;top:-39px;right:-23px}
+.art::after{width:192px;height:192px;top:-13px;right:3px}
+.art-row{display:flex;align-items:center;gap:12px;position:relative;z-index:1}
+.art-row span{display:grid;place-items:center;width:48px;height:48px;background:#fff;border:1px solid #d6c7f5;border-radius:13px;font:700 21px monospace;color:var(--purple);box-shadow:0 7px 15px #43248313}
+.art-row span:last-child{color:#914322;background:#fff4ed;border-color:#f0d9ca}
+.art-row i{color:#7958cc;font:20px monospace}
+.config,.card{background:var(--paper);border:1px solid var(--line);border-radius:17px;box-shadow:0 3px 12px #30204a06}
+.config{margin:18px 0;display:grid;grid-template-columns:1.55fr 1fr 1fr;gap:20px;padding:15px 18px;align-items:end}
+label,.field-label{display:block;font-size:12px;font-weight:720;color:#514d65;margin-bottom:6px}
+.segment{display:flex;background:#f5f3fa;border:1px solid var(--line);border-radius:10px;padding:3px;gap:3px;min-height:43px}
+.segment button{flex:1;border:0;border-radius:7px;background:transparent;padding:5px 7px;white-space:nowrap;font-size:13px}
+.segment button[aria-pressed=true]{background:white;color:var(--purple);font-weight:750;box-shadow:0 1px 4px #30204a20}
+select{width:100%;height:43px;background:white;border:1px solid var(--line);border-radius:10px;padding:0 9px;font-size:13px}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(280px,.53fr);gap:17px;align-items:start}
+.card{padding:18px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px}
+h2{margin:0;font-size:19px;letter-spacing:-.025em}
+h3{margin:0;font-size:15px}
+.small{font-size:12px;color:var(--muted)}
+.count{background:var(--soft);color:#4d2ab3;padding:4px 10px;border-radius:20px;white-space:nowrap;font:700 12px/1.65 monospace}
+.progress{height:4px;background:#ede9f5;border-radius:10px;margin:13px 0 15px;overflow:hidden}
+.progress span{display:block;background:#7954ed;height:100%;width:0;transition:width .2s}
+.lanes,.step{display:grid;grid-template-columns:33px minmax(0,1fr) minmax(0,1fr);gap:8px}
+.lanes{margin-bottom:6px}
+.lane{padding:6px 9px;border-radius:7px;background:#f1ebff;color:#4e2ab3;font-size:12px;font-weight:730}
+.lane:last-child{background:#fff0e6;color:#904119}
+.lane b{margin-right:5px;font-family:monospace}
+.steps{list-style:none;padding:0;margin:0;display:grid;gap:4px}
+.step{align-items:stretch;min-height:30px}
+.num{display:grid;place-items:center;color:#77718a;font:12px monospace}
+.cell{display:flex;align-items:center;justify-content:space-between;gap:5px;flex-wrap:wrap;border:1px solid #ebe7f3;background:#fbfaff;border-radius:7px;padding:4px 8px;color:#4b435c;min-width:0}
+.cell.b{background:#fffbf8;border-color:#f4e8df}
+.cell code{font-size:11px;overflow-wrap:anywhere}
+.cell em{font-size:10px;font-style:normal;color:#615973}
+.step.current .num{background:var(--soft);color:#4d2ab3;border-radius:7px;font-weight:bold}
+.step.current .cell{border-color:#8b67ef;background:#f1ebff}
+.step.current .cell.b{border-color:#cc8056;background:#fff0e6}
+.step.past .cell{background:#f6f5fa}
+.actions{display:flex;gap:8px;margin-top:15px;align-items:center;flex-wrap:wrap}
+.actions button{border:1px solid var(--line);border-radius:8px;padding:7px 12px;background:white;font-size:13px;font-weight:700}
+.actions .primary{background:var(--purple);color:white;border-color:var(--purple)}
+.actions .reset{margin-left:auto}
+.side{display:grid;gap:13px}
+.feedback{margin-top:10px;background:#f5f0ff;border:1px solid #e7dcff;border-radius:10px;padding:10px 12px}
+.feedback p{margin:4px 0 0;font-size:13px;color:#514963}
+.feedback .sql{display:block;margin-top:7px;font-size:11px;overflow-wrap:anywhere}
+.metrics{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:9px}
+.metric{padding:7px 8px;border:1px solid var(--line);border-radius:8px}
+.metric strong{display:block;font-size:15px;color:#4e2ab3}
+.note p{margin:6px 0 0}
+footer{padding-top:15px;color:var(--muted);font-size:12px}
+@media(max-width:850px){.art{opacity:.27;right:13px}.layout{grid-template-columns:minmax(0,1fr) minmax(235px,.57fr)}}
+@media(max-width:670px){.wrap{padding-left:14px;padding-right:14px}main.wrap{padding-top:15px}.hero{padding:21px 17px}.art{display:none}.config{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding:12px}.config>div:first-child{grid-column:1/-1}.layout{grid-template-columns:1fr}.card{padding:12px}.lanes,.step{grid-template-columns:23px minmax(0,1fr) minmax(0,1fr);gap:5px}.cell{padding:4px 5px}.actions button{padding:7px 9px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/sql-transaction-isolation-playground/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="PostgreSQL 与 MySQL 事务隔离级别演练器 · SQL 实验室">
+<meta property="og:description" content="离线演练 PostgreSQL 与 MySQL InnoDB 的事务隔离级别。逐步推进双事务，比较普通 SELECT 的可见性以及并发 UPDATE 的等待和冲突。">
+<meta property="og:url" content="https://yyh12366.github.io/tools/sql-transaction-isolation-playground/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="PostgreSQL 与 MySQL 事务隔离级别演练器 · SQL 实验室">
+<meta name="twitter:description" content="离线演练 PostgreSQL 与 MySQL InnoDB 的事务隔离级别。逐步推进双事务，比较普通 SELECT 的可见性以及并发 UPDATE 的等待和冲突。">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<header><div class="wrap"><div class="brand"><span class="logo" aria-hidden="true">&gt;_</span>SQL 实验室</div><div class="mode">离线模拟</div></div></header>
+<main class="wrap">
+<section class="hero" aria-labelledby="title">
+<div><div class="kicker">POSTGRESQL / MYSQL INNODB</div><h1 id="title">事务隔离级别演练器</h1><p>逐步推进两个事务，观察同一行的读取可见性、锁等待与更新冲突。</p></div>
+<div class="art" aria-hidden="true"><div class="art-row"><span>A</span><i>↔</i><span>B</span></div></div>
+</section>
+<section class="config" aria-label="演练设置">
+<div><div class="field-label" id="scenario-label">演练场景</div><div class="segment" role="group" aria-labelledby="scenario-label"><button type="button" aria-pressed="true" data-scenario="read">不可重复读</button><button type="button" aria-pressed="false" data-scenario="write">并发更新</button></div></div>
+<div><label for="engine">数据库版本</label><select id="engine"><option value="pg">PostgreSQL 16.0</option><option value="mysql">MySQL 8.0.36 · InnoDB</option></select></div>
+<div><label for="level">隔离级别（A / B）</label><select id="level"><option value="ru">READ UNCOMMITTED</option><option value="rc" selected>READ COMMITTED</option><option value="rr">REPEATABLE READ</option><option value="sz">SERIALIZABLE</option></select></div>
+</section>
+<div class="layout">
+<section class="card" aria-labelledby="timeline-title">
+<div class="top"><h2 id="timeline-title">双事务时间轴</h2><span class="count" id="count"></span></div>
+<div class="progress" aria-hidden="true"><span id="bar"></span></div>
+<div class="lanes"><span aria-hidden="true"></span><div class="lane"><b>A</b> 事务 A</div><div class="lane"><b>B</b> 事务 B</div></div>
+<ol class="steps" id="steps"></ol>
+<div class="actions"><button type="button" id="back">← 上一步</button><button type="button" class="primary" id="next">下一步 →</button><button type="button" class="reset" id="reset">↻ 重置</button></div>
+</section>
+<aside class="side" aria-label="观察结果与示例说明">
+<section class="card"><h2>实时观察</h2><div class="feedback" role="status" aria-atomic="true"><h3 id="status"></h3><p id="detail"></p><code class="sql" id="sql"></code></div>
+<div class="metrics" id="metrics"></div>
+</section>
+<section class="card note"><h2>示例条件</h2><p class="small"><code>demo_item</code> 初始已提交行为 <code>id = 1, qty = 100</code>，<code>id</code> 为主键。A、B 使用独立会话和显式事务。</p><p class="small" id="order"></p><p class="small" id="rule"></p></section>
+</aside>
+</div>
+<footer>使用虚构数据 · 无数据库连接 · 无上传或持久化</footer>
+</main>
+<script>
+'use strict';
+const byId = id => document.getElementById(id);
+const engine = byId('engine');
+const level = byId('level');
+const scenarioButtons = document.querySelectorAll('[data-scenario]');
+const selectSql = 'SELECT qty FROM demo_item WHERE id = 1;';
+const addTen = 'UPDATE demo_item SET qty = qty + 10 WHERE id = 1;';
+const addOne = 'UPDATE demo_item SET qty = qty + 1 WHERE id = 1;';
+let scenario = 'read';
+let position = 0;
+
+function buildSchedule() {
+  const pg = engine.value === 'pg';
+  const snapshot = level.value === 'rr' || level.value === 'sz';
+  const lockingRead = !pg && level.value === 'sz';
+  const levelName = level.selectedOptions[0].text;
+  const begin = pg ? 'BEGIN ISOLATION LEVEL ' + levelName + ';' :
+    'SET TRANSACTION ISOLATION LEVEL ' + levelName + '; START TRANSACTION;';
+  const steps = [];
+  const add = (lane, label, status, detail, sql = '', changes = {}) =>
+    steps.push({ lane, label, status, detail, sql, changes });
+  add('A', 'BEGIN', '事务 A 已开始', '事务 A 使用所选隔离级别。', begin);
+  if (!lockingRead || scenario === 'read') {
+    add('A', 'SELECT qty', 'A 第一次读取 100', lockingRead ?
+      '显式事务中的普通 SELECT 对目标行加共享锁。' :
+      '普通 SELECT 返回初始已提交值。', selectSql, { first: '100' });
+  }
+  add('B', 'BEGIN', '事务 B 已开始', '事务 B 在独立会话中使用相同隔离级别。', begin);
+  if (scenario === 'read' && lockingRead) {
+    add('B', 'UPDATE qty + 10', 'B 等待 A 释放共享锁', 'B 发起 UPDATE，获取排他锁前需要等待。', addTen, { update: 'B 等待' });
+    add('A', 'SELECT qty', 'A 第二次读取 100', 'A 持有共享锁，B 的更新还未执行。', selectSql, { second: '100' });
+    add('A', 'COMMIT', 'A 提交，B 更新完成', 'A 释放共享锁，B 的等待结束，写入 110 并持有排他锁。', 'COMMIT;', { update: 'B 已写入' });
+    add('B', 'COMMIT', 'B 提交 110', 'B 的修改现在成为已提交值。', 'COMMIT;', { committed: '110' });
+    return { steps, order: '提交顺序：A → B。A 提交后，B 的 UPDATE 先完成，再提交。' };
+  }
+  add('B', 'UPDATE qty + 10', 'B 写入 110，尚未提交', 'B 更新目标行并持有写锁。', addTen, { update: 'B 已写入' });
+  if (scenario === 'read') {
+    add('B', 'COMMIT', 'B 提交 110', 'B 释放写锁，已提交值变为 110。', 'COMMIT;', { committed: '110' });
+    const second = snapshot ? '100' : '110';
+    add('A', 'SELECT qty', 'A 第二次读取 ' + second, snapshot ?
+      'A 继续使用第一次读取建立的快照，两次读取一致。' :
+      '第二次语句读到 B 提交后的值，出现不可重复读。', selectSql, { second });
+    add('A', 'COMMIT', 'A 提交', 'A 的只读事务结束。', 'COMMIT;');
+    return { steps, order: '提交顺序：B → A。A 的两次普通 SELECT 分别在 B 提交之前和之后执行。' };
+  }
+  add('A', 'UPDATE qty + 1', 'A 等待 B 释放写锁', 'A 更新同一主键，语句等待 B 结束。', addOne, { update: 'A 等待' });
+  if (pg && snapshot) {
+    add('B', 'COMMIT', 'B 提交，A 更新冲突', 'B 提交后，A 的快照早于被修改的行版本。A 收到 SQLSTATE 40001，当前事务失败。', 'COMMIT;', { committed: '110', update: 'A 冲突' });
+    add('A', 'ROLLBACK', 'A 回滚', 'A 的事务结束，已提交值为 110。', 'ROLLBACK;');
+    return { steps, order: '结束顺序：B 提交 → A 更新失败 → A 回滚。' };
+  }
+  add('B', 'COMMIT', 'B 提交，A 更新完成', 'A 获得写锁，对最新行版本执行 qty + 1，写入 111，尚未提交。', 'COMMIT;', { committed: '110', update: 'A 已写入' });
+  add('A', 'COMMIT', 'A 提交 111', '两个增量均已提交，最终值为 111。', 'COMMIT;', { committed: '111' });
+  return { steps, order: '提交顺序：B → A。B 提交后，A 的等待结束并完成 UPDATE。' };
+}
+
+function render() {
+  const { steps, order } = buildSchedule();
+  const completed = steps.slice(0, position);
+  const results = Object.assign({ first: '—', second: '—', committed: '100', update: '—' },
+    ...completed.map(step => step.changes));
+  const active = completed.at(-1);
+  byId('count').textContent = String(position).padStart(2, '0') + ' / ' + String(steps.length).padStart(2, '0');
+  byId('bar').style.width = position / steps.length * 100 + '%';
+  byId('steps').replaceChildren(...steps.map((step, index) => {
+    const row = document.createElement('li');
+    row.className = 'step';
+    if (index + 1 === position) {
+      row.classList.add('current');
+      row.setAttribute('aria-current', 'step');
+    } else if (index < position) {
+      row.classList.add('past');
+    }
+    const number = document.createElement('span');
+    number.className = 'num';
+    number.textContent = String(index + 1).padStart(2, '0');
+    const cell = document.createElement('span');
+    cell.className = 'cell ' + step.lane.toLowerCase();
+    const sql = document.createElement('code');
+    sql.textContent = step.label;
+    const lane = document.createElement('em');
+    lane.textContent = '事务 ' + step.lane;
+    cell.append(sql, lane);
+    const blank = document.createElement('span');
+    blank.setAttribute('aria-hidden', 'true');
+    row.append(number, ...(step.lane === 'A' ? [cell, blank] : [blank, cell]));
+    return row;
+  }));
+  byId('status').textContent = active?.status ?? '等待开始';
+  byId('detail').textContent = active?.detail ?? '点击「下一步」，按时间轴顺序执行事务操作。';
+  byId('sql').textContent = active?.sql ?? '';
+  byId('sql').hidden = !active?.sql;
+  const metrics = scenario === 'read' ? [['A 首次读取', results.first], ['A 再次读取', results.second]] : [];
+  metrics.push(['当前已提交值', results.committed], ['最近更新状态', results.update]);
+  byId('metrics').replaceChildren(...metrics.map(([label, value]) => {
+    const box = document.createElement('div');
+    box.className = 'metric small';
+    const amount = document.createElement('strong');
+    amount.textContent = value;
+    box.append(label, amount);
+    return box;
+  }));
+  byId('order').textContent = order;
+  byId('rule').textContent = engine.value === 'pg' && level.value === 'ru' ?
+    'PostgreSQL 的 READ UNCOMMITTED 按 READ COMMITTED 执行。' :
+    engine.value === 'mysql' && level.value === 'sz' && scenario === 'write' ?
+      '此组合直接比较两条 UPDATE。显式事务中的普通 SELECT 会加共享锁，因此本时间轴省略前置 SELECT。' :
+      '读取为普通 SELECT（无 FOR UPDATE），更新为主键等值 UPDATE。';
+  byId('back').disabled = position === 0;
+  byId('reset').disabled = position === 0;
+  byId('next').disabled = position === steps.length;
+}
+
+function restart() {
+  position = 0;
+  render();
+}
+
+for (const button of scenarioButtons) {
+  button.addEventListener('click', () => {
+    if (scenario === button.dataset.scenario) return;
+    scenario = button.dataset.scenario;
+    for (const item of scenarioButtons) item.setAttribute('aria-pressed', String(item === button));
+    restart();
+  });
+}
+engine.addEventListener('change', restart);
+level.addEventListener('change', restart);
+byId('reset').addEventListener('click', restart);
+byId('back').addEventListener('click', () => { position--; render(); });
+byId('next').addEventListener('click', () => { position++; render(); });
+render();
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/kubernetes-label-selector/"><span class="ghub-tag">Tools</span><span>Kubernetes 标签选择器测试台</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/mouse-double-click-test/"><span class="ghub-tag">Tools</span><span>鼠标双击与拖拽断触在线测试</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/pdf-page-reorder-rotate/"><span class="ghub-tag">Tools</span><span>PDF 页面排序与旋转工具</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>
