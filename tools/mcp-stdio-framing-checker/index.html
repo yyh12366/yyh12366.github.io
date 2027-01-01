@@ -1,0 +1,255 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MCP stdio 输出格式检查器 | 离线定位 stdout 错误</title>
+<meta name="description" content="用脱敏文本逐行检查 MCP stdio 的 stdout，定位混入的日志、非法 JSON、单行多条消息以及跨行消息，并预览将日志移至 stderr 后的输出。">
+<style>
+:root{color-scheme:light;--ink:#192b25;--muted:#50645b;--paper:#f4f6ef;--line:#d5ded3;--green:#174b37;--lime:#dbf68a;--mono:ui-monospace,SFMono-Regular,Consolas,monospace}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.65 system-ui,sans-serif}main{width:min(1180px,calc(100% - 64px));margin:auto}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:22px 0;border-bottom:1px solid var(--line);font-size:13px;font-weight:700}.brand{display:flex;align-items:center;gap:10px}.mark{display:grid;place-items:center;background:var(--green);color:var(--lime);border-radius:8px;width:34px;height:34px;font:700 15px var(--mono)}.local{color:var(--green);white-space:nowrap}.local::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:#428459;margin-right:7px}
+.hero{padding:46px 0 32px}h1{font-size:clamp(31px,5vw,57px);line-height:1.13;letter-spacing:-.045em;margin:0 0 16px}h1 span{color:var(--green)}p{margin:0;color:var(--muted)}.hero p{max-width:64ch}
+.workspace{display:grid;grid-template-columns:1.25fr 1fr;gap:16px;align-items:start}.panel{min-width:0;border:1px solid var(--line);border-radius:16px;background:#fff;overflow:hidden}.head{padding:16px 18px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px}h2,h3{margin:0;font-size:16px}h3{font-family:var(--mono);font-size:13px}button{font:inherit;font-size:13px;font-weight:700;cursor:pointer;border:1px solid var(--line);border-radius:8px;padding:7px 11px;background:white;color:var(--green)}button:hover{background:#edf4e9}button.primary{background:var(--lime);border-color:#b5d163;color:#203422}button.primary:hover{background:#c9ea6e}:focus-visible{outline:3px solid #52875c;outline-offset:3px}
+textarea{display:block;width:100%;min-height:270px;resize:vertical;border:0;border-radius:0;background:#142922;color:#e9f4e5;padding:17px 18px;font:13px/1.8 var(--mono);tab-size:2}textarea:focus-visible{outline-offset:-4px}.actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:12px 18px}.actions button:last-child{margin-left:auto}
+#summary{font-size:12px;font-weight:700;color:var(--green);background:#edf4e9;padding:3px 9px;border-radius:20px}.results{list-style:none;margin:0;padding:0 18px 12px;max-height:360px;overflow:auto}.results li{padding:10px 0;border-top:1px solid var(--line);display:grid;grid-template-columns:auto 1fr;gap:10px;align-items:start}.results p{font-size:13px}.results strong{font-size:14px}.line{min-width:65px;font:700 12px/1.5 var(--mono);color:#8b3b28;background:#fff0e8;padding:4px 6px;border-radius:5px;text-align:center}.empty{padding:6px 18px 20px;font-size:14px}
+.preview{margin-top:16px}.streams{display:grid;grid-template-columns:1.25fr 1fr;gap:1px;background:var(--line);border-top:1px solid var(--line)}.stream{min-width:0;background:white}.stream h3{padding:9px 18px}pre{margin:0;padding:12px 18px;background:#142922;color:#e9f4e5;font:12px/1.7 var(--mono);min-height:75px;max-height:260px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere}footer{padding:18px 0 30px;font-size:12px;color:var(--muted)}[hidden]{display:none!important}
+@media(max-width:720px){main{width:calc(100% - 28px)}.workspace,.streams{grid-template-columns:1fr}.hero{padding:28px 0 22px}textarea{min-height:220px}.actions button:last-child{margin-left:0}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/mcp-stdio-framing-checker/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="MCP stdio 输出格式检查器 | 离线定位 stdout 错误">
+<meta property="og:description" content="用脱敏文本逐行检查 MCP stdio 的 stdout，定位混入的日志、非法 JSON、单行多条消息以及跨行消息，并预览将日志移至 stderr 后的输出。">
+<meta property="og:url" content="https://yyh12366.github.io/tools/mcp-stdio-framing-checker/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="MCP stdio 输出格式检查器 | 离线定位 stdout 错误">
+<meta name="twitter:description" content="用脱敏文本逐行检查 MCP stdio 的 stdout，定位混入的日志、非法 JSON、单行多条消息以及跨行消息，并预览将日志移至 stderr 后的输出。">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<main>
+<header><div class="brand"><span class="mark" aria-hidden="true">&gt;_</span>MCP 调试工具</div><span class="local">仅在当前页面处理</span></header>
+<section class="hero"><h1>MCP <span>stdio</span> 输出格式检查器</h1><p>每条 MCP 消息应在 stdout 上独占一行，日志应写入 stderr。粘贴脱敏文本，即可查找破坏消息边界的行。</p></section>
+<div class="workspace">
+<section class="panel" aria-labelledby="input-title">
+<div class="head"><h2 id="input-title"><label for="source">stdout 输入</label></h2><button id="sample" type="button">载入合成样例</button></div>
+<textarea id="source" spellcheck="false" autocomplete="off" autocapitalize="off" translate="no" wrap="off" placeholder="在此粘贴脱敏 stdout 文本"></textarea>
+<div class="actions"><button id="check" class="primary" type="button">检查格式</button><button id="move" type="button">演示移至 stderr</button><button id="clear" type="button">清空</button></div>
+</section>
+<section class="panel" aria-labelledby="result-title">
+<div class="head"><h2 id="result-title">检查结果</h2><span id="summary" role="status"></span></div>
+<p id="empty" class="empty" hidden></p><ol id="results" class="results" hidden></ol>
+</section>
+</div>
+<section id="preview" class="panel preview" aria-labelledby="preview-title" hidden>
+<div class="head"><div><h2 id="preview-title">分流预览</h2><p id="preview-note" role="status"></p></div></div>
+<div class="streams"><div class="stream"><h3>stdout</h3><pre id="stdout" tabindex="0"></pre></div><div class="stream"><h3>stderr</h3><pre id="stderr" tabindex="0"></pre></div></div>
+</section>
+<footer>仅使用脱敏文本。页面无网络请求、不读取本机日志、不执行命令，也不会主动保存输入。检查范围为行边界和 JSON 语法。</footer>
+</main>
+<script>
+'use strict';
+
+const sample = [
+  '{"jsonrpc":"2.0","id":1,"result":{}}',
+  '[INFO] synthetic service ready',
+  '{"jsonrpc":"2.0","id":2,"result":}',
+  '{"jsonrpc":"2.0","id":3,"result":{}}{"jsonrpc":"2.0","id":4,"result":{}}',
+  '{"jsonrpc":"2.0",',
+  ' "method":"notifications/initialized"}',
+  '{"jsonrpc":"2.0","id":5,"result":{}}'
+].join('\n');
+
+const labels = {
+  log: ['stdout 混入日志', '使用 stderr 输出诊断信息。'],
+  invalid: ['非法 JSON', '检查括号、引号、逗号及其他非 JSON 内容。'],
+  multiple: ['一行多条消息', '在 JSON 消息之间添加换行。'],
+  split: ['消息被拆行', '将这条 JSON 消息压缩到同一物理行。']
+};
+const logPrefix = /^(?:\d{4}-\d{2}-\d{2}(?:[T ][\d:.]+(?:Z|[+-]\d{2}:?\d{2})?)?\s+)?(?:\[(?:TRACE|DEBUG|INFO|WARN(?:ING)?|ERROR|FATAL|NOTICE)\]|(?:TRACE|DEBUG|INFO|WARN(?:ING)?|ERROR|FATAL|NOTICE)(?=[:\s]|$))/i;
+const token = /(?:true|false|null|-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?)/y;
+const whitespace = /[ \t\r\n]/;
+
+function isJson(value) {
+  try {
+    JSON.parse(value);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+// Find the end of one candidate value, ignoring brackets inside strings.
+function valueEnd(text, start) {
+  const first = text[start];
+  if (first !== '{' && first !== '[' && first !== '"') {
+    token.lastIndex = start;
+    return token.test(text) ? token.lastIndex : -1;
+  }
+
+  const stack = [];
+  let quoted = false;
+  for (let i = start; i < text.length; i++) {
+    const char = text[i];
+    if (quoted) {
+      if (char === '\\') i++;
+      else if (char === '"') {
+        quoted = false;
+        if (stack.length === 0) return i + 1;
+      }
+    } else if (char === '"') quoted = true;
+    else if (char === '{' || char === '[') stack.push(char);
+    else if (char === '}' || char === ']') {
+      if (stack.pop() !== (char === '}' ? '{' : '[')) return -1;
+      if (stack.length === 0) return i + 1;
+    }
+  }
+  return -1;
+}
+
+function hasMultipleValues(text) {
+  let count = 0;
+  let start = 0;
+  while (start < text.length) {
+    while (start < text.length && whitespace.test(text[start])) start++;
+    if (start === text.length) break;
+    const end = valueEnd(text, start);
+    if (end < 0 || !isJson(text.slice(start, end))) return false;
+    // A leading zero in a number is a syntax error, not a message boundary.
+    if (/\d/.test(text[end - 1]) && /\d/.test(text[end] || '')) return false;
+    count++;
+    start = end;
+  }
+  return count > 1;
+}
+
+function inspect(text) {
+  const lines = text.split(/\r\n|\n|\r/);
+  const issues = [];
+  const logLines = new Set();
+  // Scan one shared string so each candidate starts at its original line offset.
+  const joined = lines.join('\n');
+  let offset = 0;
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
+    const start = offset;
+    offset += line.length + 1;
+    if (line.length === 0 && i === lines.length - 1) continue;
+    if (isJson(line)) continue;
+    if (logPrefix.test(line.trimStart())) {
+      issues.push({type:'log', from:i + 1, to:i + 1});
+      logLines.add(i);
+      continue;
+    }
+    if (hasMultipleValues(line)) {
+      issues.push({type:'multiple', from:i + 1, to:i + 1});
+      continue;
+    }
+    const leading = /^[ \t]*/.exec(line)[0].length;
+    const first = line[leading];
+    if (first === '{' || first === '[') {
+      const end = valueEnd(joined, start + leading);
+      if (end > start + line.length && isJson(joined.slice(start + leading, end))) {
+        let last = i;
+        while (offset < end) offset += lines[++last].length + 1;
+        issues.push({type:'split', from:i + 1, to:last + 1});
+        if (/[^ \t]/.test(joined.slice(end, offset - 1))) {
+          issues.push({type:'invalid', from:last + 1, to:last + 1});
+        }
+        i = last;
+        continue;
+      }
+    }
+    issues.push({type:'invalid', from:i + 1, to:i + 1});
+  }
+  return {lines, issues, logLines};
+}
+
+const get = id => document.getElementById(id);
+const source = get('source');
+
+function render(showPreview = false) {
+  const {lines, issues, logLines} = inspect(source.value);
+  const results = get('results');
+  results.replaceChildren();
+  results.hidden = issues.length === 0;
+  get('empty').hidden = issues.length > 0;
+  get('summary').textContent = source.value ? issues.length + ' 项问题' : '等待输入';
+  get('empty').textContent = source.value ? '未发现格式问题。' : '输入脱敏文本或载入合成样例。';
+  for (const {type, from, to} of issues) {
+    const item = document.createElement('li');
+    const position = document.createElement('span');
+    const body = document.createElement('div');
+    const title = document.createElement('strong');
+    const detail = document.createElement('p');
+    position.className = 'line';
+    position.textContent = from === to ? '第 ' + from + ' 行' : from + '–' + to + ' 行';
+    [title.textContent, detail.textContent] = labels[type];
+    body.append(title, detail);
+    item.append(position, body);
+    results.append(item);
+  }
+  get('preview').hidden = !showPreview;
+  if (showPreview) {
+    get('stdout').textContent = lines.filter((_, i) => !logLines.has(i)).join('\n') || '（空）';
+    get('stderr').textContent = lines.filter((_, i) => logLines.has(i)).join('\n') || '（空）';
+    get('preview-note').textContent = '已分流 ' + logLines.size + ' 行日志。其余格式问题请按检查结果处理。';
+  }
+}
+
+get('sample').addEventListener('click', () => { source.value = sample; render(); source.focus(); });
+get('check').addEventListener('click', () => render());
+get('move').addEventListener('click', () => render(true));
+get('clear').addEventListener('click', () => { source.value = ''; render(); source.focus(); });
+source.addEventListener('input', () => {
+  get('preview').hidden = true;
+  get('results').replaceChildren();
+  get('results').hidden = true;
+  get('summary').textContent = '待检查';
+  get('empty').textContent = '点击「检查格式」查看当前输入的结果。';
+  get('empty').hidden = false;
+});
+source.value = sample;
+render();
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/postgres-upsert-builder/"><span class="ghub-tag">Tools</span><span>PostgreSQL UPSERT 语句生成器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/usb-c-monitor-bandwidth/"><span class="ghub-tag">Tools</span><span>USB-C外接显示器带宽计算器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/ai-video-retry-budget/"><span class="ghub-tag">Tools</span><span>AI视频生成费用与重试预算计算器</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>
