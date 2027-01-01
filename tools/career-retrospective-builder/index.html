@@ -1,0 +1,349 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="用 30 分钟整理职场成果证据、时间投入与阻碍，按影响和投入排序候选行动，生成可打印的一页复盘与未来两周计划。">
+<title>职场年终复盘与行动计划生成器｜30 分钟复盘</title>
+<style>
+:root{color-scheme:light;--ink:#172d26;--muted:#495e54;--green:#1d4b3b;--paper:#fffefa;--line:#d9e1d6;--lime:#e6efad}
+*{box-sizing:border-box}
+body{margin:0;background:#f3f5ed;color:var(--ink);font:15px/1.6 system-ui,sans-serif}
+button,input,textarea,select{font:inherit}
+button{cursor:pointer}
+button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:3px solid #50895c;outline-offset:3px}
+[hidden]{display:none!important}
+.wrap{width:min(1100px,calc(100% - 48px));margin:auto}
+header .wrap{display:flex;justify-content:space-between;align-items:center;min-height:66px;gap:12px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:800}
+.mark{width:28px;height:28px;display:grid;place-items:center;background:var(--green);color:#fff;border-radius:8px}
+.privacy{font-size:13px;color:var(--muted)}
+.hero{position:relative;overflow:hidden;background:#173e31;color:#fff;border-radius:26px;padding:33px 40px;margin:8px 0 26px;isolation:isolate}
+.hero::after{content:"";position:absolute;z-index:-1;width:400px;height:400px;right:-48px;top:-87px;border-radius:50%;background:repeating-radial-gradient(circle,transparent 0 13px,#a6bf783e 14px 15px);mask-image:linear-gradient(115deg,transparent,#000)}
+.tag{display:inline-block;background:var(--lime);color:#283a22;border-radius:100px;padding:3px 12px;font-size:12px;font-weight:800}
+h1{font-size:clamp(28px,5.2vw,52px);line-height:1.18;letter-spacing:-.045em;margin:11px 0 8px}
+.hero p{margin:0;color:#dee8db;max-width:480px}
+.workspace{display:grid;grid-template-columns:250px minmax(0,1fr);gap:22px;align-items:start}
+.sidebar,.card{border:1px solid var(--line);border-radius:20px;background:var(--paper)}
+.sidebar{padding:17px}
+.sidebar h2{margin:0 0 8px;font-size:15px}
+progress{width:100%;height:8px;display:block;accent-color:var(--green);margin-bottom:14px}
+nav{display:grid;gap:5px}
+nav button{border:0;background:transparent;text-align:left;padding:9px 8px;display:flex;align-items:center;gap:9px;color:var(--ink);border-radius:10px;width:100%}
+nav button[aria-current="step"]{background:#e8efe1;font-weight:800}
+nav button:disabled{opacity:.57;cursor:default}
+.num{display:grid;place-items:center;width:25px;height:25px;border-radius:50%;border:1px solid #c4d0c0;font-size:12px;flex:none}
+nav button[aria-current="step"] .num{background:var(--green);color:white;border-color:var(--green)}
+.time{margin-left:auto;color:var(--muted);font-size:12px;white-space:nowrap}
+.card{padding:26px 30px;min-width:0}
+.card-header{display:flex;align-items:start;justify-content:space-between;gap:10px}
+.eyebrow{font-size:12px;color:var(--green);font-weight:800}
+h2{margin:3px 0 3px;font-size:26px;line-height:1.22}
+p{margin:6px 0 12px}
+.hint,small{color:var(--muted)}
+fieldset{min-width:0;border:1px solid var(--line);border-radius:13px;padding:12px 15px 15px;margin:14px 0}
+legend{font-weight:800;padding:0 5px}
+label{display:block;font-size:14px;font-weight:650}
+input:not([type=radio]),textarea,select{display:block;width:100%;margin-top:4px;padding:8px 10px;background:#fafbf6;border:1px solid #cbd7c8;border-radius:8px;color:var(--ink)}
+textarea{resize:vertical;min-height:63px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px 14px;margin-top:9px}
+.full{grid-column:1/-1}
+.btn{border:1px solid #cbd7c8;border-radius:9px;padding:8px 12px;background:var(--paper);color:var(--ink);font-weight:750}
+.btn.primary{background:var(--green);color:white;border-color:var(--green)}
+.btn:hover{filter:brightness(.95)}
+.btn:disabled{opacity:.55;cursor:default}
+.footer{border-top:1px solid var(--line);margin-top:18px;padding-top:15px;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.screen-note{margin:15px 0 22px;color:var(--muted);font-size:13px}
+.rank{display:grid;gap:7px;margin:10px 0}
+.rank label{display:flex;gap:10px;align-items:center;background:#edf1e6;padding:8px 10px;border-radius:9px;overflow-wrap:anywhere}
+.rank input{flex:none;accent-color:var(--green)}
+.error{color:#912e1e;font-weight:700}
+.report{overflow-wrap:anywhere}
+.report h3{margin:10px 0 3px;font-size:17px}
+.report p,.report li{white-space:pre-wrap}
+.report ul{margin:4px 0;padding-left:20px}
+.report .plan{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.report .plan>div{border:1px solid var(--line);border-radius:10px;padding:7px 10px}
+@media(max-width:700px){.wrap{width:calc(100% - 24px)}.hero{padding:22px;margin-bottom:14px}.workspace{grid-template-columns:1fr;gap:12px}.sidebar{padding:11px}.sidebar h2{font-size:13px}nav{grid-template-columns:1fr 1fr}.card{padding:17px}}
+@media(max-width:420px){.grid,.report .plan{grid-template-columns:1fr}.card-header{flex-wrap:wrap}.privacy{font-size:11px}}
+@page{size:A4;margin:14mm}
+@media print{body{background:#fff;color:#111;font-size:9.5pt;line-height:1.35}header,.hero,.sidebar,.screen-note,#editor,#reportActions{display:none!important}.wrap{width:100%}.workspace{display:block}.card{border:0;padding:0}.report h2{font-size:20pt}.report h3{font-size:12pt}.report p{margin:3px 0 6px}.report li,.report .plan>div{break-inside:avoid}.report .plan{grid-template-columns:1fr 1fr}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/career-retrospective-builder/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="职场年终复盘与行动计划生成器｜30 分钟复盘">
+<meta property="og:description" content="用 30 分钟整理职场成果证据、时间投入与阻碍，按影响和投入排序候选行动，生成可打印的一页复盘与未来两周计划。">
+<meta property="og:url" content="https://yyh12366.github.io/tools/career-retrospective-builder/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="职场年终复盘与行动计划生成器｜30 分钟复盘">
+<meta name="twitter:description" content="用 30 分钟整理职场成果证据、时间投入与阻碍，按影响和投入排序候选行动，生成可打印的一页复盘与未来两周计划。">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<header><div class="wrap"><div class="brand"><span class="mark" aria-hidden="true">✓</span> 职场复盘工作台</div><span class="privacy">离线可用 · 仅当前页面处理</span></div></header>
+<main class="wrap">
+<section class="hero" aria-labelledby="title">
+<span class="tag">30 分钟 · 4 步</span>
+<h1 id="title">职场年终复盘</h1>
+<p>用数字讲清成果，选定接下来两周最值得做的一件事。</p>
+</section>
+<div class="workspace">
+<aside class="sidebar">
+<h2>复盘进度</h2>
+<progress id="progress" value="1" max="4" aria-label="当前步骤"></progress>
+<nav id="steps" aria-label="复盘步骤">
+<button type="button"><span class="num">1</span>成果证据<span class="time">10 分钟</span></button>
+<button type="button"><span class="num">2</span>时间投入<span class="time">6 分钟</span></button>
+<button type="button"><span class="num">3</span>主要阻碍<span class="time">6 分钟</span></button>
+<button type="button"><span class="num">4</span>下阶段行动<span class="time">8 分钟</span></button>
+</nav>
+</aside>
+<section class="card" id="editor">
+<div class="card-header"><div><span class="eyebrow" id="stepLabel"></span><h2 id="stepTitle" tabindex="-1"></h2></div><button class="btn" type="button" id="demo">填入虚构示例</button></div>
+<p class="hint" id="stepHint"></p>
+<form id="form" autocomplete="off">
+<div id="evidence"></div>
+<div id="investment" hidden>
+<div class="grid">
+<label>统计范围<input id="period" maxlength="32" required placeholder="例如：过去 12 个月"></label>
+<label>总投入工时<input id="hours" type="number" min="0" max="100000" step=".1" required></label>
+<label>重点工作投入工时<input id="focusHours" type="number" min="0" max="100000" step=".1" required></label>
+<label>投入观察<input id="timeNote" maxlength="72" placeholder="哪类时间值得增加或缩减？"></label>
+</div>
+</div>
+<div id="obstacles" hidden>
+<div class="grid">
+<label class="full">主要阻碍<textarea id="blocker" maxlength="72" required placeholder="写下反复拖慢进度的情形"></textarea></label>
+<label class="full">造成的影响<textarea id="effect" maxlength="72" required placeholder="例如：等待确认压缩了交付时间"></textarea></label>
+</div>
+</div>
+<div id="actions" hidden>
+<div id="candidates"></div>
+<h3>选择一项行动</h3>
+<p class="hint">影响 ÷ 投入得分从高到低。并列时优先影响更高的行动，再按填写顺序排列。低、中、高分别计 1、2、3 分。</p>
+<div class="rank" id="rank" role="group" aria-label="排序后的候选行动"></div>
+<div class="grid">
+<label>第 1 周 · 启动动作<textarea id="weekOne" maxlength="84" required placeholder="哪一天开始？先交付什么？"></textarea></label>
+<label>第 2 周 · 推进与复查<textarea id="weekTwo" maxlength="84" required placeholder="哪一天复查？如何判断有效？"></textarea></label>
+<label class="full">两周验收标准<input id="success" maxlength="72" required placeholder="例如：完成 2 次试用，单次准备少于 30 分钟"></label>
+</div>
+</div>
+<p class="error" id="error" role="alert" hidden></p>
+<div class="footer"><button type="button" class="btn" id="back">上一步</button><button type="submit" class="btn primary" id="next">下一步</button></div>
+</form>
+</section>
+<section class="card report" id="report" hidden>
+<h2 id="reportTitle" tabindex="-1">职场年终复盘与两周计划</h2>
+<div id="reportBody"></div>
+<div class="footer" id="reportActions"><button type="button" class="btn" id="edit">返回编辑</button><button type="button" class="btn primary" id="print">打印一页复盘</button></div>
+</section>
+</div>
+<p class="screen-note">请使用通用称呼与汇总数字，避免填写个人或组织的可识别信息。关闭或刷新页面会清空草稿。</p>
+</main>
+<script>
+'use strict';
+const byId = id => document.getElementById(id);
+const titles = ['成果证据','时间投入','主要阻碍','下阶段行动'];
+const hints = ['记录最多三项成果。用完成次数、节省工时与可核对的依据说明贡献。','用同一个统计范围估算总投入和重点工作投入。','记下一项反复出现的阻碍，再写出它对交付造成的影响。','填写一到三项候选行动，比较影响和投入，再为选中的一项安排两周计划。'];
+const panels = ['evidence','investment','obstacles','actions'].map(byId);
+const nav = [...byId('steps').querySelectorAll('button')];
+const form = byId('form');
+const levels = ['低','中','高'];
+let step = 0;
+let unlocked = 0;
+let selected = null;
+const rating = label => '<label>'+label+'<select>'+levels.map((level,index) => '<option value="'+(index+1)+'"'+(index===1?' selected':'')+'>'+level+'</option>').join('')+'</select></label>';
+for (let i = 0; i < 3; i++) {
+  panels[0].insertAdjacentHTML('beforeend', '<fieldset class="result"><legend>成果 '+(i+1)+(i?'（可选）':'')+'</legend><label>成果名称<input maxlength="40" placeholder="例如：整理周报模板"'+(i?'':' required')+'></label><div class="grid"><label>完成次数<input type="number" min="0" max="1000000" step="1" placeholder="例如：12"></label><label>节省工时<input type="number" min="0" max="100000" step=".1" placeholder="例如：6"></label><label class="full">证据或计算依据<input maxlength="72" placeholder="例如：每次少用 30 分钟，共使用 12 次"></label></div></fieldset>');
+  byId('candidates').insertAdjacentHTML('beforeend', '<fieldset class="candidate"><legend>行动 '+(i+1)+(i?'（可选）':'')+'</legend><label>具体行动<input maxlength="56" placeholder="例如：试用交付检查清单"'+(i?'':' required')+'></label><div class="grid">'+rating('预期影响')+rating('所需投入')+'</div></fieldset>');
+}
+const results = [...document.querySelectorAll('.result')].map(row => [...row.querySelectorAll('input')]);
+const candidates = [...document.querySelectorAll('.candidate')].map(row => [...row.querySelectorAll('input,select')]);
+const value = id => byId(id).value.trim();
+function rankActions() {
+  return candidates.map(([name,impact,effort],index) => ({
+    index, name:name.value.trim(), impact:Number(impact.value), effort:Number(effort.value)
+  })).filter(action => action.name).sort((a,b) =>
+    b.impact*a.effort-a.impact*b.effort || b.impact-a.impact || a.index-b.index);
+}
+function updateRank() {
+  const list = byId('rank');
+  list.replaceChildren();
+  const actions = rankActions();
+  if (!actions.some(action => action.index === selected)) selected = null;
+  if (!actions.length) list.textContent = '填写候选行动后即可排序。';
+  for (const [position,action] of actions.entries()) {
+    const label = document.createElement('label');
+    const radio = document.createElement('input');
+    radio.type = 'radio';
+    radio.name = 'chosen';
+    radio.checked = selected === action.index;
+    radio.addEventListener('change', () => { selected = action.index; });
+    label.append(radio, (position+1)+'. '+action.name+' · 影响'+levels[action.impact-1]+' / 投入'+levels[action.effort-1]+' · '+Number((action.impact/action.effort).toFixed(2))+' 分');
+    list.append(label);
+  }
+}
+function show(index, focus = true) {
+  step = index;
+  byId('editor').hidden = false;
+  byId('report').hidden = true;
+  byId('progress').value = index+1;
+  byId('stepLabel').textContent = '第 '+(index+1)+' 步 / 共 4 步';
+  byId('stepTitle').textContent = titles[index];
+  byId('stepHint').textContent = hints[index];
+  byId('back').hidden = index === 0;
+  byId('next').textContent = index === 3 ? '生成复盘与计划' : '下一步';
+  byId('error').hidden = true;
+  panels.forEach((panel,i) => {
+    panel.hidden = i !== index;
+    panel.querySelectorAll('input, select, textarea').forEach(control => { control.disabled = i !== index; });
+  });
+  nav.forEach((button,i) => {
+    button.disabled = i > unlocked;
+    if (i === index) button.setAttribute('aria-current','step');
+    else button.removeAttribute('aria-current');
+  });
+  if (index === 3) updateRank();
+  if (focus) byId('stepTitle').focus();
+}
+function fail(index,message,control) {
+  if (index !== step) show(index);
+  const error = byId('error');
+  error.textContent = message;
+  error.hidden = false;
+  if (control) control.focus();
+  return false;
+}
+function validate(index) {
+  for (const control of panels[index].querySelectorAll('input:not([type=radio]),textarea,select')) {
+    if ((control.required && !control.value.trim()) || (!control.disabled && !control.validity.valid)) {
+      return fail(index, '请填写必填项，并检查数字是否在有效范围内。', control);
+    }
+  }
+  if (index === 0) {
+    for (const [name,count,saved,proof] of results) {
+      if (!name.value.trim() && [count,saved,proof].some(input => input.value.trim())) {
+        return fail(index,'请为已填写数字或依据的成果补上名称。',name);
+      }
+    }
+  }
+  if (index === 1 && Number(value('focusHours')) > Number(value('hours'))) {
+    return fail(index,'重点工作投入不能超过总投入。',byId('focusHours'));
+  }
+  if (index === 3 && !rankActions().some(action => action.index === selected)) {
+    return fail(index,'请从排序结果中选择一项行动。',byId('rank').querySelector('input'));
+  }
+  return true;
+}
+function createReport() {
+  const body = byId('reportBody');
+  body.replaceChildren();
+  function add(parent,tag,content) {
+    const element = document.createElement(tag);
+    element.textContent = content.replace(/\s+/g,' ').trim();
+    parent.append(element);
+    return element;
+  }
+  add(body,'h3','成果证据');
+  const list = add(body,'ul','');
+  for (const [name,count,saved,proof] of results) {
+    if (!name.value.trim()) continue;
+    const metrics = [count.value && '完成 '+count.value+' 次', saved.value && '节省 '+saved.value+' 小时', proof.value.trim()].filter(Boolean);
+    add(list,'li',[name.value.trim(),...metrics].join(' · '));
+  }
+  add(body,'h3','时间投入');
+  const total = Number(value('hours'));
+  const focus = Number(value('focusHours'));
+  add(body,'p',value('period')+' · 总投入 '+total+' 小时 · 重点工作 '+focus+' 小时'+(total ? '（'+Math.round(focus/total*100)+'%）':''));
+  if (value('timeNote')) add(body,'p',value('timeNote'));
+  add(body,'h3','主要阻碍');
+  add(body,'p',value('blocker')+'；影响：'+value('effect'));
+  const action = rankActions().find(item => item.index === selected);
+  add(body,'h3','未来两周行动');
+  add(body,'p',action.name+' · 影响'+levels[action.impact-1]+' / 投入'+levels[action.effort-1]);
+  const plan = add(body,'div','');
+  plan.className = 'plan';
+  for (const [title,id] of [['第 1 周','weekOne'],['第 2 周','weekTwo']]) {
+    const block = add(plan,'div','');
+    add(block,'strong',title);
+    add(block,'p',value(id));
+  }
+  add(body,'p','验收标准：'+value('success'));
+  byId('editor').hidden = true;
+  byId('report').hidden = false;
+  byId('reportTitle').focus();
+}
+form.addEventListener('submit',event => {
+  event.preventDefault();
+  if (!validate(step)) return;
+  if (step < 3) {
+    unlocked = Math.max(unlocked,step+1);
+    show(step+1);
+  } else {
+    for (let index = 0; index < 3; index++) if (!validate(index)) return;
+    createReport();
+  }
+});
+nav.forEach((button,index) => button.addEventListener('click',() => {
+  if (index <= step || (form.reportValidity() && validate(step))) show(index);
+}));
+byId('candidates').addEventListener('input',updateRank);
+byId('back').addEventListener('click',() => show(step-1));
+byId('edit').addEventListener('click',() => show(3));
+byId('print').addEventListener('click',() => window.print());
+byId('demo').addEventListener('click',() => {
+  if ([...form.querySelectorAll('input:not([type=radio]),textarea')].some(control => control.value) &&
+      !window.confirm('虚构示例会覆盖当前草稿。继续填入？')) return;
+  form.reset();
+  [['制作周报模板','12','6','用虚构工时记录估算，每次少用 30 分钟'],['完成交付检查','8','2','虚构任务清单记录了 8 次检查']].forEach((row,i) => row.forEach((item,j) => { results[i][j].value = item; }));
+  [['试用交付检查清单','3','1'],['整理常见交付问题','2','2']].forEach((row,i) => row.forEach((item,j) => { candidates[i][j].value = item; }));
+  const sample = {period:'过去 12 个月',hours:'160',focusHours:'96',timeNote:'预留固定的检查时段，减少临时切换。',blocker:'交付前反复确认验收口径',effect:'检查集中在最后一天，返工挤占了交付时间。',weekOne:'周三前拟定检查清单，在 1 次模拟交付中试用。',weekTwo:'周四再试用 1 次，周五对照两次记录修订清单。',success:'完成 2 次试用，每次检查在 30 分钟内完成。'};
+  for (const [id,item] of Object.entries(sample)) byId(id).value = item;
+  selected = 0;
+  unlocked = 3;
+  show(step);
+});
+show(0,false);
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/iso-week-number-calculator/"><span class="ghub-tag">Tools</span><span>ISO 周数计算器：日期转周数与跨年核对</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/docker-image-tag-parser/"><span class="ghub-tag">Tools</span><span>Docker 镜像标签解析与批量对比</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/sdf-shape-playground/"><span class="ghub-tag">Tools</span><span>二维 SDF 形状与布尔运算演示器</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>
