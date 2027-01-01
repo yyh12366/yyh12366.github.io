@@ -1,0 +1,289 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<link rel="icon" href="data:,">
+<title>Redirect Chain Checker &amp; Redirect Loop Checker | Offline HTTP Tool</title>
+<meta name="description" content="Use this offline redirect chain checker and redirect loop checker to resolve relative Location headers, trace HTTP redirects, and spot loops, missing headers, HTTPS downgrades, and endpoint errors.">
+<style>
+:root{color-scheme:light;--ink:#171c2c;--muted:#536078;--line:#dce2ec;--blue:#2849c7;--paper:#f5f7fb}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.55 system-ui,sans-serif}button,input,textarea{font:inherit}button{cursor:pointer}button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid #7794fb;outline-offset:2px}
+.wrap{width:min(1120px,calc(100% - 48px));margin:auto}.top{background:white;border-bottom:1px solid var(--line)}.top .wrap{min-height:65px;display:flex;align-items:center;justify-content:space-between;gap:12px}.brand{font-weight:800;letter-spacing:-.025em;display:flex;align-items:center;gap:10px}.mark{background:var(--blue);color:white;width:32px;height:32px;border-radius:9px;display:grid;place-items:center;font-size:20px}.offline{color:#435774;font:700 11px ui-monospace,monospace;letter-spacing:.09em;text-transform:uppercase}.offline::before{content:"";display:inline-block;width:7px;height:7px;background:#24845c;border-radius:50%;margin-right:8px}
+.hero{background:#14235b;color:white;position:relative;overflow:hidden}.hero .wrap{position:relative;padding-block:54px 59px}.hero h1{font-size:clamp(34px,6vw,64px);letter-spacing:-.065em;line-height:1.04;margin:0 0 17px}.hero p{color:#d7e1ff;max-width:510px;margin:0;font-size:16px}.art{position:absolute;right:0;top:50%;transform:translateY(-50%);display:flex;align-items:center;color:#aabcfb;font:600 14px ui-monospace,monospace;gap:9px}.art span{display:grid;place-items:center;width:57px;height:48px;border:1px solid #6880d4;border-radius:10px;background:#213675}
+main{padding-block:32px 42px}.grid{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:20px;align-items:start}.card{background:white;border:1px solid var(--line);border-radius:17px;box-shadow:0 8px 25px #1a315909;min-width:0}.head{padding:19px 22px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}h2{font-size:20px;letter-spacing:-.035em;margin:0}.body{padding:21px 22px}.button{padding:8px 12px;background:white;color:#233252;border:1px solid #ced7e8;border-radius:8px;font-size:13px;font-weight:700}.button:hover{background:#eef2ff}.primary{background:var(--blue);color:white;border-color:var(--blue)}.primary:hover{background:#1a36a6}
+label,.fields span{display:block;font-size:13px;font-weight:700;margin-bottom:6px}input,textarea{width:100%;min-width:0;border:1px solid #cbd5e5;background:#fafbfe;border-radius:8px;padding:9px 10px;color:var(--ink);font:13px/1.5 ui-monospace,monospace}.hint{margin:7px 0 16px;color:var(--muted);font-size:13px}.rows{display:grid;gap:8px}.fields,.row{display:grid;grid-template-columns:28px 77px minmax(0,1fr) 34px;gap:8px;align-items:center}.fields span{margin:0}.num{color:var(--muted);font:12px ui-monospace,monospace;text-align:center}.remove{padding:5px;font-size:17px;line-height:25px}.actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:17px}.actions .primary{margin-left:auto}
+.trace{list-style:none;padding:0;margin:0}.trace li{position:relative;margin-left:11px;padding:0 0 19px 22px;border-left:1px solid #c8d4f5}.trace li:last-child{padding-bottom:0;border-left-color:transparent}.trace li::before{content:"";position:absolute;top:4px;left:-6px;width:11px;height:11px;border-radius:50%;background:#fff;border:2px solid #5270d9;box-sizing:border-box}.trace li:last-child::before{background:#5270d9}.node{font:13px/1.5 ui-monospace,monospace;overflow-wrap:anywhere;margin:4px 0 0}.badge{border-radius:5px;padding:2px 6px;background:#e9eeff;color:#29439c;font:700 11px ui-monospace,monospace}.checks{margin-top:21px;border-top:1px solid var(--line);padding-top:15px}h3{margin:0 0 7px;font-size:14px}.checks p,.checks ul{margin:0;font-size:13px;color:var(--muted)}.checks ul{padding-left:19px;overflow-wrap:anywhere}.feedback{margin:8px 0 0;color:var(--muted);font-size:13px}.feedback:empty{display:none}.fallback{margin-top:10px}.foot{border-top:1px solid var(--line);padding-block:17px;color:var(--muted);font-size:13px}.foot code{color:#253b78}
+@media(max-width:850px){.art{display:none}}@media(max-width:740px){.grid{grid-template-columns:1fr}.wrap{width:calc(100% - 32px)}.hero .wrap{padding-block:38px 43px}main{padding-block:19px 27px}}@media(max-width:390px){.head,.body{padding-inline:14px}.fields,.row{grid-template-columns:19px 58px minmax(0,1fr) 31px;gap:5px}.actions .primary{margin-left:0}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/http-status-redirect-chain/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="Redirect Chain Checker &amp; Redirect Loop Checker | Offline HTTP Tool">
+<meta property="og:description" content="Use this offline redirect chain checker and redirect loop checker to resolve relative Location headers, trace HTTP redirects, and spot loops, missing headers…">
+<meta property="og:url" content="https://yyh12366.github.io/tools/http-status-redirect-chain/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="Redirect Chain Checker &amp; Redirect Loop Checker | Offline HTTP Tool">
+<meta name="twitter:description" content="Use this offline redirect chain checker and redirect loop checker to resolve relative Location headers, trace HTTP redirects, and spot loops, missing headers…">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<header class="top"><div class="wrap"><div class="brand"><span class="mark" aria-hidden="true">↪</span> HTTP Tools</div><span class="offline">Offline tool</span></div></header>
+<section class="hero"><div class="wrap">
+<h1>Redirect Chain Checker</h1>
+<p>Trace HTTP redirects from recorded responses. Resolve relative destinations, find loops, and check where the chain ends.</p>
+<div class="art" aria-hidden="true"><span>301</span>→<span>302</span>→<span>200</span></div>
+</div></section>
+<main class="wrap"><div class="grid">
+<section class="card" aria-labelledby="input-title">
+<div class="head"><h2 id="input-title">Response inputs</h2><button type="button" class="button" id="demo">Load example</button></div>
+<form class="body" id="editor">
+<label for="start">Starting URL</label>
+<input id="start" type="text" inputmode="url" spellcheck="false" autocomplete="off" placeholder="https://example.com/start">
+<p class="hint" id="row-help">Enter responses in order, including the final status. Leave Location blank on the final response.</p>
+<div class="fields" aria-hidden="true"><span>#</span><span>Status</span><span>Location header</span></div>
+<div class="rows" id="rows" aria-describedby="row-help"></div>
+<div class="actions"><button type="button" class="button" id="add">+ Add response</button><button type="button" class="button" id="clear">Clear</button><button class="button primary" type="submit">Check chain →</button></div>
+</form>
+</section>
+<section class="card" aria-labelledby="result-title">
+<div class="head"><h2 id="result-title">Redirect path</h2><button type="button" class="button" id="copy">Copy summary</button></div>
+<div class="body">
+<ol class="trace" id="trace" aria-label="URLs in request order"></ol>
+<div class="checks" aria-live="polite"><h3>Diagnostics</h3><div id="checks"></div></div>
+<p class="feedback" id="feedback" role="status"></p>
+<textarea class="fallback" id="fallback" aria-label="Diagnostic summary for manual copying" rows="5" readonly hidden></textarea>
+</div>
+</section>
+</div></main>
+<footer class="wrap foot">Relative <code>Location</code> values resolve against the URL of the response that supplied them. All processing stays in this page.</footer>
+<script>
+'use strict';
+const byId = id => document.getElementById(id);
+const rows = byId('rows');
+const start = byId('start');
+const followable = new Set([301, 302, 303, 307, 308]);
+let summary = '';
+
+function updateRowLabels() {
+  Array.from(rows.children).forEach((row, index) => {
+    const number = index + 1;
+    row.querySelector('.num').textContent = number;
+    row.querySelector('.status').setAttribute('aria-label', 'Status for response ' + number);
+    row.querySelector('.location').setAttribute('aria-label', 'Location for response ' + number);
+    row.querySelector('button').setAttribute('aria-label', 'Remove response ' + number);
+  });
+}
+
+function addRow(status = '', location = '') {
+  const row = document.createElement('div');
+  row.className = 'row';
+  row.innerHTML = '<span class="num" aria-hidden="true"></span><input class="status" inputmode="numeric" placeholder="301" autocomplete="off"><input class="location" placeholder="/next" spellcheck="false" autocomplete="off"><button type="button" class="button remove">×</button>';
+  row.querySelector('.status').value = status;
+  row.querySelector('.location').value = location;
+  row.querySelector('button').addEventListener('click', () => {
+    const next = row.nextElementSibling || row.previousElementSibling;
+    row.remove();
+    updateRowLabels();
+    (next ? next.querySelector('.status') : byId('add')).focus();
+  });
+  rows.append(row);
+  updateRowLabels();
+  return row.querySelector('.status');
+}
+
+function parseUrl(value, base) {
+  const url = new URL(value, base);
+  if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password) {
+    throw new Error('Expected an HTTP(S) URL without credentials');
+  }
+  url.hash = '';
+  return url;
+}
+
+function analyze(initial, responses) {
+  const path = [];
+  const issues = [];
+  let current;
+  try {
+    if (!/^https?:\/\//i.test(initial)) throw new Error('Expected an absolute URL');
+    current = parseUrl(initial);
+  } catch {
+    return {path, issues: ['Enter an absolute HTTP or HTTPS starting URL without credentials.']};
+  }
+  const seen = new Map([[current.href, 1]]);
+  path.push({url: current.href, label: 'Pending response'});
+  if (!responses.length) issues.push('Add at least one recorded response.');
+  function flagUnused(index) {
+    const count = responses.length - index - 1;
+    if (count) issues.push(count + (count === 1 ? ' later response was' : ' later responses were') + ' unused.');
+  }
+  for (const [index, response] of responses.entries()) {
+    const number = index + 1;
+    const node = path[path.length - 1];
+    if (!/^[1-5]\d{2}$/.test(response.status)) {
+      issues.push('Response ' + number + ' needs a three-digit status from 100 to 599.');
+      flagUnused(index);
+      break;
+    }
+    const status = Number(response.status);
+    node.label = response.status;
+    if (!followable.has(status)) {
+      if (status < 200 || status >= 300) issues.push('Unexpected endpoint status ' + status + ' at response ' + number + '.');
+      flagUnused(index);
+      break;
+    }
+    if (!response.location) {
+      issues.push('Response ' + number + ' (' + status + ') is missing Location.');
+      flagUnused(index);
+      break;
+    }
+    let next;
+    try {
+      next = parseUrl(response.location, current);
+    } catch {
+      issues.push('Response ' + number + ' has an invalid or unsupported Location.');
+      flagUnused(index);
+      break;
+    }
+    if (current.protocol === 'https:' && next.protocol === 'http:') {
+      issues.push('HTTPS to HTTP downgrade after response ' + number + '.');
+    }
+    if (seen.has(next.href)) {
+      path.push({url: next.href, label: 'Loop'});
+      issues.push('Redirect loop after response ' + number + ' returns to URL ' + seen.get(next.href) + '.');
+      flagUnused(index);
+      break;
+    }
+    seen.set(next.href, path.length + 1);
+    path.push({url: next.href, label: 'Pending response'});
+    current = next;
+    if (number === responses.length) issues.push('Endpoint status is missing. Add a response for the last URL.');
+  }
+  return {path, issues};
+}
+
+function render() {
+  const responses = Array.from(rows.children, row => ({
+    status: row.querySelector('.status').value.trim(),
+    location: row.querySelector('.location').value.trim()
+  }));
+  const {path, issues} = analyze(start.value.trim(), responses);
+  byId('trace').replaceChildren(...path.map(({url, label}) => {
+    const item = document.createElement('li');
+    const status = document.createElement('span');
+    status.className = 'badge';
+    status.textContent = label;
+    const address = document.createElement('p');
+    address.className = 'node';
+    address.textContent = url;
+    item.append(status, address);
+    return item;
+  }));
+  const details = document.createElement(issues.length ? 'ul' : 'p');
+  const ok = 'No issues found. The chain ends with a 2xx response.';
+  if (issues.length) {
+    for (const issue of issues) {
+      const item = document.createElement('li');
+      item.textContent = issue;
+      details.append(item);
+    }
+  } else details.textContent = ok;
+  byId('checks').replaceChildren(details);
+  summary = ['HTTP redirect chain', ...path.map(({url, label}, i) => (i + 1) + '. [' + label + '] ' + url),
+    '', 'Diagnostics', ...(issues.length ? issues : [ok]).map(issue => '- ' + issue)].join('\n');
+  byId('feedback').textContent = '';
+  byId('fallback').hidden = true;
+}
+
+function loadExample() {
+  start.value = 'https://example.com/archive/old';
+  rows.replaceChildren();
+  addRow('301', '../guides/start');
+  addRow('302', './redirects?source=archive');
+  addRow('200');
+  render();
+}
+
+byId('editor').addEventListener('submit', event => {
+  event.preventDefault();
+  render();
+});
+byId('demo').addEventListener('click', loadExample);
+byId('add').addEventListener('click', () => addRow().focus());
+byId('clear').addEventListener('click', () => {
+  start.value = '';
+  rows.replaceChildren();
+  addRow();
+  render();
+  start.focus();
+});
+byId('copy').addEventListener('click', async () => {
+  render();
+  try {
+    await navigator.clipboard.writeText(summary);
+    byId('feedback').textContent = 'Summary copied.';
+  } catch {
+    const field = byId('fallback');
+    field.value = summary;
+    field.hidden = false;
+    field.focus();
+    field.select();
+    let copied = false;
+    try {
+      copied = document.execCommand('copy');
+    } catch {
+      // Keep the selected summary available for manual copying.
+    }
+    if (copied) {
+      field.hidden = true;
+      byId('copy').focus();
+      byId('feedback').textContent = 'Summary copied.';
+    } else {
+      byId('feedback').textContent = 'Summary selected. Use your device’s copy command.';
+    }
+  }
+});
+loadExample();
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/tts-reading-time-estimator/"><span class="ghub-tag">Tools</span><span>中英配音时长与语速计算器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/git-revision-range-visualizer/"><span class="ghub-tag">Tools</span><span>Git 提交范围可视化工具</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/json-schema-form-previewer/"><span class="ghub-tag">Tools</span><span>JSON Schema 表单预览与必填校验工具</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>
