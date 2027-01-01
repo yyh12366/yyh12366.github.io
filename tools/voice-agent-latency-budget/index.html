@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI 语音对话首响延迟计算器｜语音助手延迟预算</title>
+<meta name="description" content="估算 AI 语音助手从用户停止说话到首段音频播放的耗时，拖动时间轴模拟流式并行，找出决定首响的阶段并对照自设目标。纯静态，离线可用。">
+<style>
+:root{color-scheme:dark;--bg:#111512;--panel:#1a201b;--line:#343e34;--text:#f0f4ec;--muted:#aebaae;--lime:#d7fa78;--mono:ui-monospace,monospace}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 90% 0,#26301c 0,transparent 38rem),var(--bg);color:var(--text);font:15px/1.55 system-ui,sans-serif}main{max-width:1264px;margin:auto;padding:34px clamp(16px,4vw,60px) 24px}
+header,footer,.section-head,.presets,.legend,.metric-head{display:flex;align-items:center;justify-content:space-between;gap:12px}header{border-bottom:1px solid var(--line);padding-bottom:17px}.brand{font:700 13px var(--mono);letter-spacing:.14em}.mark{display:inline-grid;place-items:center;width:32px;height:32px;background:var(--lime);color:#172013;border-radius:8px;margin-right:10px;vertical-align:middle}.privacy,.tag{font-size:12px;color:var(--muted)}.privacy::before{content:"";display:inline-block;border-radius:50%;width:7px;height:7px;background:var(--lime);margin-right:7px}
+.hero{padding:40px 0 26px}.eyebrow{color:var(--lime);font:700 12px var(--mono);letter-spacing:.14em;margin:0 0 10px}h1{font-size:clamp(32px,5.3vw,66px);line-height:1.13;letter-spacing:-.045em;margin:0 0 13px}p{margin:0;color:var(--muted)}.presets{justify-content:flex-start;flex-wrap:wrap;margin-top:21px}button,input{font:inherit}button{cursor:pointer;color:var(--text);background:#222a21;border:1px solid #475346;border-radius:8px;padding:7px 13px}button[aria-pressed=true]{background:var(--lime);border-color:var(--lime);color:#1d2815;font-weight:700}button:focus-visible,input:focus-visible{outline:2px solid var(--lime);outline-offset:3px}
+.metrics{display:grid;grid-template-columns:1.2fr 1fr 1fr;gap:12px;margin-bottom:14px}.card,.panel{border:1px solid var(--line);background:var(--panel);border-radius:15px}.card{padding:16px 19px;min-width:0}.primary{background:#222e19;border-color:#53683b}.metric-head{font-size:13px;color:var(--muted)}.metric{font:700 clamp(30px,4vw,49px)/1.1 var(--mono);margin:10px 0 5px;color:var(--lime)}.metric small,.unit{font:500 13px var(--mono);color:var(--muted)}.critical{font-size:clamp(18px,2vw,25px);font-weight:750;margin:10px 0 5px;overflow-wrap:anywhere}.sub{font-size:12px;color:var(--muted)}.target-row{display:flex;align-items:center;gap:7px;margin:9px 0 6px}input[type=number]{color:var(--text);background:#111711;border:1px solid #485346;border-radius:7px;padding:5px 6px;font:700 15px var(--mono);width:86px;max-width:100%}.target-row input{width:108px;font-size:23px}.over{color:#ffb5a2}.under{color:var(--lime)}
+.workspace{display:grid;grid-template-columns:300px minmax(0,1fr);gap:14px}.panel{padding:17px 19px;min-width:0}h2{font-size:18px;margin:0}.section-head{align-items:baseline;margin-bottom:11px}.stage{display:grid;grid-template-columns:minmax(0,1fr) 77px 20px;align-items:center;gap:6px;padding:8px 0;border-top:1px solid var(--line);font-size:13px}.stage label{display:flex;align-items:center;gap:8px}.dot{width:8px;height:8px;border-radius:50%;background:var(--c);flex:none}.graph{margin-top:12px}.plot-head,.track-row{display:grid;grid-template-columns:78px minmax(0,1fr);gap:8px}.axis{display:flex;justify-content:space-between;color:var(--muted);font:11px var(--mono);white-space:nowrap;padding-bottom:5px}.track-row{align-items:center;margin:4px 0}.row-name{font-size:12px;color:var(--muted)}.track{position:relative;height:32px;border-block:1px solid #303a30;background:repeating-linear-gradient(to right,#374237 0 1px,transparent 1px 25%),#141a15}.target-line{position:absolute;top:0;bottom:0;border-left:1px dashed #fff;pointer-events:none;z-index:2}.bar{position:absolute;top:7px;height:16px;background:var(--c);border-radius:4px;min-width:2px;pointer-events:none}.bar.key{outline:2px solid var(--lime);outline-offset:2px}.handle{position:absolute;top:0;height:30px;width:26px;transform:translateX(-50%);background:transparent;border:none;touch-action:none;padding:0;cursor:grab;z-index:3}.handle::after{content:"";display:block;margin:auto;width:5px;height:12px;border-inline:1px solid #151b13;background:#eaf1e1;border-radius:2px}.handle:active{cursor:grabbing}.legend{justify-content:flex-start;flex-wrap:wrap;margin-top:12px;font-size:12px;color:var(--muted)}.outline{display:inline-block;width:13px;height:8px;border:1px solid var(--lime);border-radius:2px;margin-right:5px}.dash{display:inline-block;width:14px;border-top:1px dashed #fff;vertical-align:middle;margin-right:5px}.model{font-size:12px;margin-top:10px}footer{margin-top:18px;border-top:1px solid var(--line);padding-top:12px;color:var(--muted);font-size:12px}
+@media(max-width:800px){.workspace{grid-template-columns:1fr}.stage{grid-template-columns:minmax(0,1fr) 88px 20px}}
+@media(max-width:540px){main{padding-top:20px}.hero{padding-top:27px}.metrics{grid-template-columns:1fr 1fr}.primary{grid-column:1/-1}.card,.panel{padding:12px}.plot-head,.track-row{grid-template-columns:58px minmax(0,1fr);gap:5px}.axis span:nth-child(even){visibility:hidden}.brand{letter-spacing:.05em}footer{align-items:flex-start}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/voice-agent-latency-budget/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="AI 语音对话首响延迟计算器｜语音助手延迟预算">
+<meta property="og:description" content="估算 AI 语音助手从用户停止说话到首段音频播放的耗时，拖动时间轴模拟流式并行，找出决定首响的阶段并对照自设目标。纯静态，离线可用。">
+<meta property="og:url" content="https://yyh12366.github.io/tools/voice-agent-latency-budget/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="AI 语音对话首响延迟计算器｜语音助手延迟预算">
+<meta name="twitter:description" content="估算 AI 语音助手从用户停止说话到首段音频播放的耗时，拖动时间轴模拟流式并行，找出决定首响的阶段并对照自设目标。纯静态，离线可用。">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<main>
+<header><div class="brand"><span class="mark" aria-hidden="true">▥</span> VOICE / LAB</div><span class="privacy">离线计算</span></header>
+<section class="hero">
+<p class="eyebrow">VOICE LATENCY CALCULATOR</p>
+<h1>AI 语音对话首响延迟计算器</h1>
+<p>从用户停止说话到首段音频播出，看看每个阶段怎样影响等待时间。</p>
+<div class="presets"><button type="button" id="serial" aria-pressed="false">串行示例</button><button type="button" id="stream" aria-pressed="true">流式示例</button><span class="tag">预设为演示数据</span></div>
+</section>
+<section class="metrics" aria-label="计算结果">
+<div class="card primary"><div class="metric-head">预计首响延迟</div><div class="metric"><span id="total">—</span> <small>ms</small></div><p class="sub" id="comparison" aria-live="polite"></p></div>
+<div class="card"><div class="metric-head" id="critical-label">决定首响的阶段</div><div class="critical" id="critical" aria-labelledby="critical-label">—</div><p class="sub">按当前时间轴最晚完成</p></div>
+<div class="card"><label class="metric-head" for="target">首响目标</label><div class="target-row"><input type="number" id="target" min="0" max="60000" step="1" value="750"><span class="unit">ms</span></div><p class="sub">可调整目标预算</p></div>
+</section>
+<div class="workspace">
+<section class="panel"><div class="section-head"><h2>阶段耗时</h2><span class="tag">0–60,000 ms</span></div><div id="stages"></div></section>
+<section class="panel"><div class="section-head"><h2>首响时间轴</h2><span class="tag">单位 ms</span></div><p class="sub">拖动色条左端的手柄设置阶段重叠，也可用方向键调整。</p>
+<div class="graph"><div class="plot-head"><span></span><div class="axis" id="axis" aria-hidden="true"></div></div><div id="tracks"></div></div>
+<div class="legend"><span><i class="outline"></i>决定首响</span><span><i class="dash"></i>目标时间</span></div>
+<p class="model">端点检测从 0 开始。每个后续阶段可在前一阶段开始至结束之间启动。所有阶段完成后即视为首段音频可播出。</p>
+</section>
+</div>
+<footer><span>仅处理匿名耗时数值 · 不录音、不上传、不保存</span><span>停止说话 = 0 ms</span></footer>
+</main>
+<script>
+'use strict';
+const stages = [
+  { name: '端点检测', short: '端点检测', color: '#d7fa78' },
+  { name: '语音识别收尾', short: '识别收尾', color: '#8ae6b4' },
+  { name: '模型首段可朗读文本', short: '模型首段', color: '#a5bdfb' },
+  { name: '语音合成首包', short: '合成首包', color: '#d2adf4' },
+  { name: '播放缓冲', short: '播放缓冲', color: '#ffbc92' }
+];
+const presets = {
+  serial: { durations: [250, 140, 330, 180, 90], lags: [0, 250, 140, 330, 180] },
+  stream: { durations: [250, 140, 330, 180, 90], lags: [0, 160, 110, 230, 100] }
+};
+const $ = id => document.getElementById(id);
+const format = n => n.toLocaleString('zh-CN');
+const limit = 60000;
+let durations, lags, drag;
+const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
+
+function readNumber(input) {
+  return clamp(Math.round(input.valueAsNumber || 0), 0, limit);
+}
+function calculate() {
+  let start = 0;
+  return stages.map((stage, i) => {
+    if (i) start += Math.min(lags[i], durations[i - 1]);
+    return { start, end: start + durations[i] };
+  });
+}
+function render() {
+  const phases = calculate();
+  const total = Math.max(...phases.map(phase => phase.end));
+  const target = readNumber($('target'));
+  const gap = target - total;
+  const scale = drag?.scale ?? Math.max(100, Math.ceil(Math.max(total, target) / 100) * 100);
+  $('total').textContent = format(total);
+  $('critical').textContent = phases.flatMap((phase, i) => phase.end === total ? [stages[i].short] : []).join('、');
+  const comparison = $('comparison');
+  comparison.className = 'sub ' + (gap < 0 ? 'over' : 'under');
+  comparison.textContent = gap === 0 ? '恰好达到目标' : (gap > 0 ? '达标 · 余量 ' : '超出目标 ') + format(Math.abs(gap)) + ' ms';
+  $('axis').replaceChildren(...Array.from({ length: 5 }, (_, i) => {
+    const tick = document.createElement('span');
+    tick.textContent = format(scale * i / 4);
+    return tick;
+  }));
+  const percent = value => (100 * clamp(value / scale, 0, 1)) + '%';
+  phases.forEach(({start, end}, i) => {
+    const bar = $('bar-' + i);
+    bar.style.left = percent(start);
+    bar.style.width = percent(Math.min(end, scale) - start);
+    bar.classList.toggle('key', end === total);
+    $('goal-' + i).style.left = percent(target);
+    $('name-' + i).title = format(start) + '–' + format(end) + ' ms';
+    if (!i) return;
+    const handle = $('handle-' + i);
+    handle.style.left = percent(start);
+    handle.setAttribute('aria-valuemin', phases[i - 1].start);
+    handle.setAttribute('aria-valuemax', phases[i - 1].end);
+    handle.setAttribute('aria-valuenow', start);
+    handle.setAttribute('aria-valuetext', '开始于 ' + format(start) + ' 毫秒');
+  });
+}
+function clearPreset() {
+  for (const id of Object.keys(presets)) $(id).setAttribute('aria-pressed', 'false');
+}
+function choosePreset(id) {
+  durations = [...presets[id].durations];
+  lags = [...presets[id].lags];
+  stages.forEach((stage, i) => { $('duration-' + i).value = durations[i]; });
+  clearPreset();
+  $(id).setAttribute('aria-pressed', 'true');
+  render();
+}
+function setLag(i, value) {
+  lags[i] = clamp(value, 0, durations[i - 1]);
+  clearPreset();
+  render();
+}
+stages.forEach((stage, i) => {
+  $('stages').insertAdjacentHTML('beforeend', '<div class="stage" style="--c:' + stage.color + '"><label for="duration-' + i + '"><i class="dot"></i>' + stage.name + '</label><input id="duration-' + i + '" type="number" min="0" max="60000" step="1"><span class="unit">ms</span></div>');
+  $('tracks').insertAdjacentHTML('beforeend', '<div class="track-row"><span class="row-name" id="name-' + i + '">' + stage.short + '</span><div class="track" id="track-' + i + '"><div class="bar" id="bar-' + i + '" style="--c:' + stage.color + '"></div><div class="target-line" id="goal-' + i + '"></div>' +
+    (i ? '<button type="button" class="handle" id="handle-' + i + '" role="slider" aria-label="' + stage.name + '开始时间"></button>' : '') + '</div></div>');
+  const input = $('duration-' + i);
+  input.addEventListener('input', () => {
+    const next = readNumber(input);
+    if (i < stages.length - 1) {
+      const wasSequential = lags[i + 1] === durations[i];
+      lags[i + 1] = wasSequential ? next : Math.min(lags[i + 1], next);
+    }
+    durations[i] = next;
+    clearPreset();
+    render();
+  });
+  input.addEventListener('change', () => { input.value = readNumber(input); });
+  if (!i) return;
+  const handle = $('handle-' + i);
+  handle.addEventListener('pointerdown', event => {
+    if (drag || event.button !== 0) return;
+    const total = Math.max(...calculate().map(phase => phase.end));
+    drag = {
+      pointer: event.pointerId, x: event.clientX, lag: lags[i],
+      scale: Math.max(100, Math.ceil(Math.max(total, readNumber($('target'))) / 100) * 100),
+      width: $('track-' + i).getBoundingClientRect().width
+    };
+    handle.setPointerCapture(event.pointerId);
+  });
+  handle.addEventListener('pointermove', event => {
+    if (drag?.pointer !== event.pointerId) return;
+    const delta = Math.round((event.clientX - drag.x) * drag.scale / drag.width);
+    setLag(i, drag.lag + delta);
+  });
+  handle.addEventListener('lostpointercapture', event => {
+    if (drag?.pointer !== event.pointerId) return;
+    drag = null;
+    render();
+  });
+  handle.addEventListener('keydown', event => {
+    const step = event.shiftKey ? 50 : 10;
+    const changes = { ArrowRight: lags[i] + step, ArrowUp: lags[i] + step,
+      ArrowLeft: lags[i] - step, ArrowDown: lags[i] - step, Home: 0, End: durations[i - 1] };
+    if (!Object.hasOwn(changes, event.key)) return;
+    event.preventDefault();
+    setLag(i, changes[event.key]);
+  });
+});
+$('target').addEventListener('input', render);
+$('target').addEventListener('change', () => { $('target').value = readNumber($('target')); render(); });
+for (const id of Object.keys(presets)) $(id).addEventListener('click', () => choosePreset(id));
+choosePreset('stream');
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/shift-coverage-checker/"><span class="ghub-tag">Tools</span><span>员工排班自检：缺岗、重班与休息间隔</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/scan-ocr-dpi-calculator/"><span class="ghub-tag">Tools</span><span>扫描件 OCR 分辨率计算器：像素与 DPI 换算</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/streaming-json-preview/"><span class="ghub-tag">Tools</span><span>流式 JSON 分片调试器</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>

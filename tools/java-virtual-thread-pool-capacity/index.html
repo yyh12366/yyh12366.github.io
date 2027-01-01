@@ -1,0 +1,219 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Java 虚拟线程与数据库连接池容量计算器</title>
+<meta name="description" content="并排对比两组 Java 虚拟线程应用配置，根据目标 RPS、连接占用时长、实例数、池上限和数据库预算估算每实例连接需求、吞吐上限与连接余量。纯静态，离线可用。">
+<style>
+:root { color-scheme: light; --ink:#172b24; --muted:#4b6257; --line:#d5e2d9; --paper:#f3f6f0; --green:#17634b; --mono:ui-monospace,Consolas,monospace; }
+* { box-sizing:border-box; }
+body { margin:0; background:var(--paper); color:var(--ink); font: 16px/1.55 system-ui,sans-serif; }
+main { width:min(1120px,calc(100% - 48px)); margin:36px auto 0; }
+header { position:relative; overflow:hidden; isolation:isolate; padding:clamp(24px,5vw,55px); color:#f4fff8; background:#102f26; border-radius:26px; }
+header::before { content:""; position:absolute; z-index:-1; inset:0; background:radial-gradient(ellipse at 96% 0%,#22674e,transparent 62%), linear-gradient(#b5ffde16 1px,transparent 1px),linear-gradient(90deg,#b5ffde16 1px,transparent 1px); background-size:auto,32px 32px,32px 32px; mask-image:linear-gradient(110deg,transparent 22%,black); }
+.kicker { display:flex; align-items:center; gap:10px; color:#bcf7d7; font:600 13px/1.4 var(--mono); letter-spacing:.10em; }
+.kicker::before { content:""; width:9px; height:9px; border-radius:50%; background:#8cf5b8; box-shadow:0 0 0 4px #8cf5b829; }
+h1 { margin:22px 0 14px; font-size:clamp(27px,5vw,52px); line-height:1.14; letter-spacing:-.035em; }
+header p { max-width:42em; margin:0; color:#d7eae0; }
+.compare { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:18px; margin:20px 0; }
+.scenario,.method { background:#fff; border:1px solid var(--line); border-radius:20px; }
+.scenario { overflow:hidden; box-shadow:0 4px 14px #13352408; }
+.scenario-head { display:flex; align-items:center; gap:12px; margin:0; padding:18px 22px; border-bottom:1px solid var(--line); font-size:19px; }
+.badge { display:grid; place-items:center; width:34px; height:34px; border-radius:10px; background:#dff3e7; color:#14533d; font:700 16px var(--mono); }
+.scenario:nth-child(2) .badge { background:#e8ecfb; color:#384d84; }
+.inputs { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:13px 14px; padding:18px 22px; }
+label { display:grid; gap:5px; align-content:end; color:var(--muted); font-size:14px; }
+label:last-child { grid-column:1/-1; }
+.field { display:flex; align-items:center; gap:5px; min-width:0; border:1px solid #b9cbc0; border-radius:9px; background:#fbfdfb; padding-right:9px; }
+.field:focus-within { outline:2px solid var(--green); outline-offset:2px; }
+.field:has(input[aria-invalid="true"]) { border-color:#a34436; }
+input { width:100%; min-width:0; border:0; background:transparent; color:var(--ink); outline:0; padding:9px 0 9px 10px; font:600 16px var(--mono); }
+.unit { white-space:nowrap; color:var(--muted); font:12px var(--mono); }
+.results { padding:17px 22px 20px; border-top:1px solid var(--line); background:#f6faf7; }
+dl { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; margin:0; }
+.metric { display:flex; flex-direction:column; justify-content:space-between; gap:6px; }
+dt { color:var(--muted); font-size:13px; }
+dd { margin:0; font:700 clamp(16px,2.4vw,28px)/1.25 var(--mono); letter-spacing:-.04em; overflow-wrap:anywhere; }
+dd span { display:block; color:var(--muted); font:12px/1.4 system-ui,sans-serif; letter-spacing:0; }
+.status { margin:13px 0 0; padding:8px 10px; border-radius:8px; background:#e0f2e6; color:#1b5138; font-size:13px; }
+.status[data-tone="warning"] { background:#fff0d3; color:#704303; }
+.status[data-tone="error"] { background:#fde8e4; color:#842f22; }
+.method { padding:20px 22px; }
+h2 { margin:0 0 10px; font-size:19px; }
+.method ul { padding:0 0 0 20px; margin:0; }
+.method li + li { margin-top:5px; }
+.method p,footer { color:var(--muted); font-size:14px; }
+.method p { margin:12px 0 0; }
+footer { padding:17px 0 23px; }
+@media (max-width:760px) { main { width:calc(100% - 28px); margin-top:14px; } .compare { grid-template-columns:1fr; gap:12px; margin:12px 0; } dd { font-size:clamp(16px,5vw,26px); } }
+@media (max-width:380px) { .scenario-head,.inputs,.results,.method { padding-left:14px; padding-right:14px; } }
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/java-virtual-thread-pool-capacity/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="Java 虚拟线程与数据库连接池容量计算器">
+<meta property="og:description" content="并排对比两组 Java 虚拟线程应用配置，根据目标 RPS、连接占用时长、实例数、池上限和数据库预算估算每实例连接需求、吞吐上限与连接余量。纯静态，离线可用。">
+<meta property="og:url" content="https://yyh12366.github.io/tools/java-virtual-thread-pool-capacity/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="Java 虚拟线程与数据库连接池容量计算器">
+<meta name="twitter:description" content="并排对比两组 Java 虚拟线程应用配置，根据目标 RPS、连接占用时长、实例数、池上限和数据库预算估算每实例连接需求、吞吐上限与连接余量。纯静态，离线可用。">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<main>
+<header>
+<div class="kicker">JAVA / CAPACITY PLANNING</div>
+<h1>Java 虚拟线程与<br>数据库连接池容量计算器</h1>
+<p>对照两组配置，看看目标请求量需要多少连接、连接池能支撑多少吞吐，以及数据库还剩多少连接预算。</p>
+</header>
+<section class="compare" aria-label="两组配置对比"></section>
+<section class="method" aria-labelledby="method-title">
+<h2 id="method-title">公式与假设</h2>
+<ul>
+<li><strong>每实例平均连接需求</strong> = 目标 RPS × 平均连接占用时长（毫秒 ÷ 1,000）÷ 实例数</li>
+<li><strong>连接池估算吞吐上限</strong> = 实例数 × 单实例连接池上限 ÷ 平均连接占用时长（秒）</li>
+<li><strong>总连接余量</strong> = 数据库连接预算 − 实例数 × 单实例连接池上限</li>
+</ul>
+<p>假设请求均匀分流到各实例，且实例共用同一数据库预算。平均占用时长按全体请求计算，同一请求占用多条连接时累加各连接占用时间，未用数据库的请求按 0 计。</p>
+<p>吞吐上限按所有池连接满载估算。数据库性能、流量波动和排队会影响实际吞吐。虚拟线程可以承载更多等待中的任务，数据库可用连接数仍由连接池和数据库预算决定。</p>
+</section>
+<footer>所有计算均在本页完成。页面不上传或保存输入。</footer>
+</main>
+<template id="scenario-template">
+<article class="scenario">
+<h2 class="scenario-head"><span class="badge" aria-hidden="true"></span><span class="name"></span></h2>
+<div class="inputs">
+<label>目标请求速率<span class="field"><input name="rps" type="number" inputmode="decimal" min="0" step="any" required autocomplete="off"><span class="unit">RPS</span></span></label>
+<label>平均连接占用时长<span class="field"><input name="hold" type="number" inputmode="decimal" min="0" step="any" required autocomplete="off"><span class="unit">ms</span></span></label>
+<label>应用实例数<span class="field"><input name="instances" type="number" inputmode="numeric" min="1" step="1" required autocomplete="off"><span class="unit">个</span></span></label>
+<label>单实例连接池上限<span class="field"><input name="pool" type="number" inputmode="numeric" min="1" step="1" required autocomplete="off"><span class="unit">条</span></span></label>
+<label>数据库连接预算<span class="field"><input name="budget" type="number" inputmode="numeric" min="0" step="1" required autocomplete="off"><span class="unit">条</span></span></label>
+</div>
+<div class="results">
+<dl>
+<div class="metric"><dt>平均连接需求</dt><dd><b>—</b><span>条 / 实例</span></dd></div>
+<div class="metric"><dt>估算吞吐上限</dt><dd><b>—</b><span>RPS / 全部实例</span></dd></div>
+<div class="metric"><dt>总连接余量</dt><dd><b>—</b><span>条 / 数据库</span></dd></div>
+</dl>
+<p class="status" role="status"></p>
+</div>
+</article>
+</template>
+<script>
+'use strict';
+
+const numberFormat = new Intl.NumberFormat('zh-CN', { maximumFractionDigits: 2 });
+const scientificFormat = new Intl.NumberFormat('zh-CN', { notation: 'scientific', maximumFractionDigits: 2 });
+
+function format(value) {
+  if (Math.abs(value) >= 1e9 || (value !== 0 && Math.abs(value) < 0.01)) {
+    return scientificFormat.format(value);
+  }
+  return numberFormat.format(value);
+}
+
+function calculate(rps, hold, instances, pool, budget) {
+  const seconds = hold / 1000;
+  const totalPool = instances * pool;
+  const demand = rps / instances * seconds;
+  const throughput = totalPool / seconds;
+  const headroom = budget - totalPool;
+  if (!Number.isSafeInteger(totalPool) || ![demand, throughput].every(Number.isFinite)) {
+    return null;
+  }
+  const messages = [];
+  if (headroom < 0) messages.push('超预算 ' + format(-headroom) + ' 条');
+  if (headroom === 0) messages.push('连接池配置用满数据库预算');
+  if (demand > pool && demand - pool > pool * Number.EPSILON * 4) {
+    messages.push('目标请求量超过连接池估算吞吐上限');
+  }
+  return {
+    values: [demand, throughput, headroom],
+    message: messages.join('。') || '连接预算与估算吞吐均满足目标',
+    tone: headroom < 0 ? 'error' : messages.length ? 'warning' : 'ok'
+  };
+}
+
+const template = document.querySelector('#scenario-template');
+const comparison = document.querySelector('.compare');
+
+function addScenario(letter, defaults) {
+  const card = template.content.firstElementChild.cloneNode(true);
+  const inputs = Array.from(card.querySelectorAll('input'));
+  const metrics = card.querySelectorAll('dd b');
+  const status = card.querySelector('.status');
+  card.querySelector('.badge').textContent = letter;
+  card.querySelector('.name').textContent = '配置 ' + letter;
+
+  function update() {
+    const values = inputs.map(input => input.valueAsNumber);
+    const valid = inputs.map((input, index) => {
+      const value = values[index];
+      const accepted = input.validity.valid && Number.isFinite(value) &&
+        (index !== 1 || value > 0) && (index < 2 || Number.isSafeInteger(value));
+      input.setAttribute('aria-invalid', String(!accepted));
+      return accepted;
+    });
+    const complete = valid.every(Boolean);
+    const result = complete ? calculate(...values) : null;
+    metrics.forEach((metric, index) => {
+      metric.textContent = result ? format(result.values[index]) : '—';
+    });
+    status.dataset.tone = result ? result.tone : 'error';
+    status.textContent = result ? result.message : complete
+      ? '计算结果超出数值范围，请缩小输入。'
+      : '请输入有效数值。占用时长须大于 0，后三项须为整数。';
+  }
+
+  inputs.forEach((input, index) => {
+    input.value = defaults[index];
+  });
+  card.addEventListener('input', update);
+  comparison.append(card);
+  update();
+}
+
+addScenario('A', [2400, 22, 6, 12, 96]);
+addScenario('B', [2400, 22, 8, 14, 96]);
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/json-integer-precision-checker/"><span class="ghub-tag">Tools</span><span>JSON 大整数精度丢失检查器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/obsidian-broken-link-checker/"><span class="ghub-tag">Tools</span><span>Obsidian 双链失效检查器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/wav-format-checker/"><span class="ghub-tag">Tools</span><span>WAV 采样率与位深检查器</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>
