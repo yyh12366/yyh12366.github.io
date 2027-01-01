@@ -1,0 +1,317 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Accept-Encoding Parser &amp; Simulator | Gzip vs Brotli Negotiation</title>
+<meta name="description" content="Parse an HTTP Accept-Encoding header and simulate gzip vs Brotli negotiation. Inspect q-values, identity and wildcard rules, and test server priority offline.">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<link rel="icon" href="data:,">
+<style>
+:root{color-scheme:dark;--bg:#111715;--panel:#19221e;--line:#34443c;--muted:#a9bcb1;--ink:#f0f6ed;--lime:#d4ff8b;--mono:ui-monospace,SFMono-Regular,Consolas,monospace}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,sans-serif}
+.shell{width:min(1120px,calc(100% - 48px));margin:auto}
+header{border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:12px;padding:16px 0;font:600 13px var(--mono);letter-spacing:.06em}
+.mark{display:grid;place-items:center;background:var(--lime);color:var(--bg);width:32px;height:32px;border-radius:8px;font-size:17px}
+.hero{padding:53px 0 34px;background-image:linear-gradient(90deg,var(--bg) 18%,transparent),repeating-linear-gradient(0deg,transparent 0 31px,#364a392d 31px 32px),repeating-linear-gradient(90deg,transparent 0 31px,#364a392d 31px 32px)}
+h1{font-size:clamp(2.45rem,6vw,4.9rem);line-height:1.02;letter-spacing:-.065em;margin:0 0 16px}
+.hero p{margin:0;color:var(--muted);max-width:54ch}
+.workspace{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.12fr);gap:18px;align-items:start}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:24px;min-width:0}
+h2{font-size:1.25rem;margin:0 0 14px;letter-spacing:-.025em}
+h3{font-size:1rem;margin:22px 0 6px}
+small,.hint{color:var(--muted);font-size:.84rem}
+label{font-weight:650}
+.check{display:flex;align-items:center;gap:8px;min-height:36px}
+input[type=checkbox]{accent-color:var(--lime);width:17px;height:17px;margin:0;flex:none}
+textarea{display:block;width:100%;resize:vertical;min-height:78px;padding:12px;margin:5px 0 7px;background:#101814;color:var(--ink);border:1px solid var(--line);border-radius:8px;font:14px/1.5 var(--mono)}
+textarea:disabled{opacity:.45}
+button{font:inherit;color:var(--ink);background:#233129;border:1px solid var(--line);border-radius:7px;cursor:pointer;min-height:36px;padding:4px 10px}
+button:hover:not(:disabled){border-color:var(--lime);color:var(--lime)}
+button:disabled{opacity:.35;cursor:default}
+:focus-visible{outline:2px solid var(--lime);outline-offset:3px}
+.presets{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px}
+.presets button{font-size:.79rem}
+.priority{list-style:none;margin:10px 0 0;padding:0}
+.priority li{display:flex;justify-content:space-between;align-items:center;border-top:1px solid var(--line);padding:7px 0;gap:8px}
+.priority li label,code{font-family:var(--mono)}
+.moves{display:flex;gap:5px}
+.moves button{min-width:36px}
+.result{background:#d4ff8b;color:#172311;border-radius:10px;padding:14px 16px;overflow-wrap:anywhere}
+.kicker{font:700 .73rem var(--mono);letter-spacing:.09em;text-transform:uppercase}
+#choice{display:block;font-size:1.55rem;font-weight:750;line-height:1.2;margin:4px 0}
+#reason{font-size:.86rem}
+#result.invalid{background:#ffddc9;color:#351a10}
+table{width:100%;border-collapse:collapse;font-size:.86rem;table-layout:fixed}
+th,td{padding:9px 5px;text-align:left;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
+th{font-weight:550;color:var(--muted)}
+th:first-child{width:23%}th:nth-child(2){width:15%}
+td:nth-child(2){font-family:var(--mono);color:var(--lime)}
+#candidates{margin:6px 0 0;padding-left:23px;overflow-wrap:anywhere}
+#candidates li{padding:2px 0}
+footer{padding:20px 0 30px;color:var(--muted);font-size:.83rem}
+footer p{margin:0;max-width:96ch}
+@media(max-width:760px){.shell{width:calc(100% - 28px)}.hero{padding:32px 0 24px}.workspace{grid-template-columns:1fr}.panel{padding:17px}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/http-accept-encoding/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="Accept-Encoding Parser &amp; Simulator | Gzip vs Brotli Negotiation">
+<meta property="og:description" content="Parse an HTTP Accept-Encoding header and simulate gzip vs Brotli negotiation. Inspect q-values, identity and wildcard rules, and test server priority offline.">
+<meta property="og:url" content="https://yyh12366.github.io/tools/http-accept-encoding/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="Accept-Encoding Parser &amp; Simulator | Gzip vs Brotli Negotiation">
+<meta name="twitter:description" content="Parse an HTTP Accept-Encoding header and simulate gzip vs Brotli negotiation. Inspect q-values, identity and wildcard rules, and test server priority offline.">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<header><div class="shell brand"><span class="mark" aria-hidden="true">≋</span> HTTP NEGOTIATION LAB</div></header>
+<section class="hero"><div class="shell">
+<h1>Accept-Encoding<br>Simulator</h1>
+<p>Compare Brotli, gzip, and an uncompressed response. Change the request or server priority to see which encoding wins.</p>
+</div></section>
+<main class="shell workspace">
+<section class="panel" aria-labelledby="request-title">
+<h2 id="request-title">Request &amp; server</h2>
+<label class="check"><input id="present" type="checkbox" checked> Accept-Encoding header present</label>
+<label for="header-value" class="hint">Header value</label>
+<textarea id="header-value" spellcheck="false" aria-describedby="examples">br, gzip;q=0.8, identity;q=0.2</textarea>
+<div id="examples" class="hint">Load an example</div>
+<div class="presets" aria-label="Example requests">
+<button type="button" data-example="compare">Brotli vs gzip</button>
+<button type="button" data-example="wildcard">Wildcard</button>
+<button type="button" data-example="missing">Missing</button>
+<button type="button" data-example="empty">Empty</button>
+<button type="button" data-example="none">All refused</button>
+</div>
+<h3>Supported encodings</h3>
+<div class="hint">Check to enable. Move up to win ties.</div>
+<ol id="priority" class="priority"></ol>
+</section>
+<section class="panel" aria-labelledby="response-title">
+<h2 id="response-title">Negotiation result</h2>
+<div id="result" class="result" role="status" aria-atomic="true">
+<div class="kicker">Simulated selection</div>
+<span id="choice"></span><div id="reason"></div>
+</div>
+<h3 id="weights-title">Effective weights</h3>
+<table aria-labelledby="weights-title">
+<thead><tr><th scope="col">Coding</th><th scope="col">q</th><th scope="col">Source</th></tr></thead>
+<tbody id="weights"></tbody>
+</table>
+<h3>Acceptable candidates</h3>
+<div class="hint">Highest q first, then server priority.</div>
+<ol id="candidates"></ol>
+<div id="candidate-note" class="hint" hidden></div>
+</section>
+</main>
+<footer class="shell"><p><code>identity</code> means no compression. This simulator ranks implicit identity at q=1 unless <code>*;q=0</code> excludes it. The wildcard is a rule, never a response coding.</p></footer>
+<script>
+'use strict';
+
+const codings = ['br', 'gzip', 'identity'];
+const examples = {
+  compare: 'br, gzip;q=0.8, identity;q=0.2',
+  wildcard: '*;q=0.5, gzip;q=0, identity;q=0.1',
+  missing: null,
+  empty: '',
+  none: '*;q=0'
+};
+
+function parseHeader(value) {
+  const weights = new Map();
+  const token = /^[!#$%&'*+.\x60^_\x7c~0-9A-Za-z-]+$/;
+  const qvalue = /^(?:0(?:\.[0-9]{0,3})?|1(?:\.0{0,3})?)$/;
+  for (const [index, entry] of value.split(',').entries()) {
+    if (/^[ \t]*$/.test(entry)) continue;
+    const [name, ...parameters] = entry.split(';').map(part => part.replace(/^[ \t]+|[ \t]+$/g, ''));
+    if (!token.test(name)) throw new Error('Invalid coding in list item ' + (index + 1) + '.');
+    const coding = name.toLowerCase();
+    let q = 1;
+    if (parameters.length) {
+      const match = /^q=(.*)$/i.exec(parameters[0]);
+      if (parameters.length !== 1 || !match || !qvalue.test(match[1])) {
+        throw new Error('Invalid weight in list item ' + (index + 1) + '. Use q=0 to q=1 with up to three decimal places.');
+      }
+      q = Number(match[1]);
+    }
+    // Keep the highest weight for repeated entries.
+    weights.set(coding, Math.max(weights.get(coding) ?? 0, q));
+  }
+  return weights;
+}
+
+function negotiate(value, priority, supported) {
+  const missing = value === null;
+  const explicit = missing ? new Map() : parseHeader(value);
+  const entries = [...codings, '*'].map(coding => {
+    let q = null;
+    let source = 'No wildcard supplied';
+    if (explicit.has(coding)) {
+      q = explicit.get(coding);
+      source = 'Explicit entry';
+    } else if (coding !== '*') {
+      if (missing) {
+        q = 1;
+        source = 'Header missing';
+      } else if (coding === 'identity') {
+        q = explicit.get('*') === 0 ? 0 : 1;
+        source = q === 0 ? 'Excluded by wildcard' : 'Implicit identity';
+      } else if (explicit.has('*')) {
+        q = explicit.get('*');
+        source = 'Wildcard';
+      } else {
+        q = 0;
+        source = explicit.size ? 'Unlisted coding' : 'Empty header';
+      }
+    }
+    return { coding, q, source };
+  });
+  const byCoding = new Map(entries.map(entry => [entry.coding, entry]));
+  const candidates = priority
+    .filter(coding => supported.has(coding))
+    .map(coding => byCoding.get(coding))
+    .filter(entry => entry.q > 0)
+    .sort((a, b) => b.q - a.q || priority.indexOf(a.coding) - priority.indexOf(b.coding));
+  return { entries, candidates };
+}
+
+const get = id => document.getElementById(id);
+const present = get('present');
+const header = get('header-value');
+const priority = [...codings];
+const supported = new Set(codings);
+
+function node(tag, content) {
+  const element = document.createElement(tag);
+  element.textContent = content;
+  return element;
+}
+
+function renderPriority() {
+  get('priority').replaceChildren(...priority.map((coding, index) => {
+    const item = node('li', '');
+    const label = node('label', coding);
+    label.className = 'check';
+    const checkbox = node('input', '');
+    checkbox.type = 'checkbox';
+    checkbox.checked = supported.has(coding);
+    checkbox.addEventListener('change', () => {
+      if (checkbox.checked) supported.add(coding);
+      else supported.delete(coding);
+      render();
+    });
+    label.prepend(checkbox);
+    const moves = node('div', '');
+    moves.className = 'moves';
+    for (const [step, symbol, direction] of [[-1, '↑', 'up'], [1, '↓', 'down']]) {
+      const button = node('button', symbol);
+      const target = index + step;
+      button.type = 'button';
+      button.disabled = target < 0 || target >= priority.length;
+      button.setAttribute('aria-label', 'Move ' + coding + ' ' + direction);
+      button.addEventListener('click', () => {
+        [priority[index], priority[target]] = [priority[target], priority[index]];
+        renderPriority();
+        render();
+        const buttons = get('priority').children[target].querySelectorAll('button');
+        const sameDirection = buttons[step === -1 ? 0 : 1];
+        (sameDirection.disabled ? buttons[step === -1 ? 1 : 0] : sameDirection).focus();
+      });
+      moves.append(button);
+    }
+    item.append(label, moves);
+    return item;
+  }));
+}
+
+function render() {
+  header.disabled = !present.checked;
+  let outcome;
+  try {
+    outcome = negotiate(present.checked ? header.value : null, priority, supported);
+  } catch (error) {
+    get('result').classList.add('invalid');
+    header.setAttribute('aria-invalid', 'true');
+    get('choice').textContent = 'Input error';
+    get('reason').textContent = error.message;
+    get('weights').replaceChildren();
+    get('candidates').replaceChildren();
+    get('candidate-note').hidden = true;
+    return;
+  }
+  const { entries, candidates } = outcome;
+  const [winner, runnerUp] = candidates;
+  get('result').classList.remove('invalid');
+  header.removeAttribute('aria-invalid');
+  get('choice').textContent = winner ? winner.coding : 'No acceptable coding';
+  get('reason').textContent = winner
+    ? 'q = ' + winner.q + (runnerUp?.q === winner.q ? ' · Wins by server priority' : ' · Highest acceptable weight')
+    : 'A strict server could respond with 406 Not Acceptable.';
+  get('weights').replaceChildren(...entries.map(({ coding, q, source }) => {
+    const row = node('tr', '');
+    const name = node('th', coding);
+    name.scope = 'row';
+    row.append(name, node('td', q ?? '—'), node('td', source));
+    return row;
+  }));
+  get('candidates').replaceChildren(...candidates.map(({ coding, q }) => node('li', coding + ' · q = ' + q)));
+  get('candidate-note').hidden = Boolean(candidates.length);
+  get('candidate-note').textContent = 'No supported coding has a positive weight.';
+}
+
+present.addEventListener('change', render);
+header.addEventListener('input', render);
+for (const button of document.querySelectorAll('[data-example]')) {
+  button.addEventListener('click', () => {
+    const value = examples[button.dataset.example];
+    present.checked = value !== null;
+    header.value = value ?? '';
+    render();
+  });
+}
+renderPriority();
+render();
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/llm-quantization-footprint/"><span class="ghub-tag">Tools</span><span>大模型量化文件大小估算器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/kubernetes-quantity-converter/"><span class="ghub-tag">Tools</span><span>Kubernetes CPU 与内存单位换算器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/json-flatten-converter/"><span class="ghub-tag">Tools</span><span>JSON 扁平化与还原工具</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>
