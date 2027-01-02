@@ -1,0 +1,302 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="离线对比当前与候选大模型 API 的流式响应、结构化输出、并行工具调用和用量统计，识别必需能力差异并复制迁移验收清单。">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; form-action 'none'; base-uri 'none'">
+<title>大模型 API 迁移自检｜供应商兼容性与验收清单</title>
+<style>
+:root{color-scheme:light;--ink:#1e1932;--muted:#625b75;--line:#e4deef;--accent:#562bb6;--surface:#fff;--soft:#f5f0fd}
+*{box-sizing:border-box}
+body{margin:0;background:#f9f7fc;color:var(--ink);font:15px/1.6 system-ui,sans-serif}
+button,select,textarea{font:inherit;color:inherit}
+button,select,summary,input{cursor:pointer}
+:focus-visible{outline:3px solid #8756e9;outline-offset:3px}
+.shell{width:min(1180px,calc(100% - 48px));margin-inline:auto}
+.top{border-bottom:1px solid var(--line);background:#fff}
+.top .shell{display:flex;align-items:center;justify-content:space-between;min-height:64px;gap:12px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:750}
+.mark{display:grid;place-items:center;width:30px;height:30px;border-radius:9px;background:var(--accent);color:white;font-size:19px}
+.privacy{color:var(--muted);font-size:13px}
+.hero{overflow:hidden;border-bottom:1px solid var(--line);background:radial-gradient(ellipse at 85% 24%,#e6d8ff,transparent 55%),#f3edff}
+.hero-inner{position:relative;min-height:245px;display:flex;align-items:center;padding-block:37px}
+.hero-copy{position:relative;z-index:1}
+.kicker{color:var(--accent);font:700 12px/1.5 system-ui,sans-serif;letter-spacing:.15em}
+h1{font-size:clamp(34px,5.1vw,62px);line-height:1.12;letter-spacing:-.055em;margin:10px 0 15px}
+.hero p{margin:0;color:var(--muted);max-width:34em}
+.art{position:absolute;right:28px;width:310px;height:176px;display:grid;place-items:center}
+.orbit{position:absolute;width:282px;height:116px;transform:rotate(-18deg);border:1px solid #bda6ef;border-radius:50%}
+.orbit:nth-child(2){transform:rotate(18deg)}
+.tile{position:absolute;display:grid;place-items:center;width:90px;height:90px;border-radius:23px;border:1px solid #fff;background:#ffffffb8;color:var(--accent);box-shadow:0 12px 32px #54349826;font:700 33px/1 ui-monospace,monospace;transform:rotate(-12deg);left:39px;bottom:36px}
+.tile:last-child{left:auto;right:41px;bottom:53px;background:#6236c1;color:#fff;border-color:#794fd3;transform:rotate(12deg)}
+.bridge{color:#784bcf;font-size:30px}
+main{padding-block:28px 36px}
+.workspace{display:grid;grid-template-columns:1.12fr 1fr;gap:18px;align-items:start}
+.card{min-width:0;border:1px solid var(--line);border-radius:18px;background:var(--surface);box-shadow:0 4px 16px #40216806;padding:20px}
+.head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:15px}
+h2{font-size:20px;line-height:1.35;letter-spacing:-.025em;margin:0}
+.sub{color:var(--muted);font-size:13px;margin:4px 0 0}
+.actions{display:flex;gap:6px;flex-wrap:wrap}
+.btn{border:1px solid #ded4ef;background:#fff;border-radius:9px;padding:6px 10px;min-height:36px;font-size:13px;font-weight:650;white-space:nowrap}
+.btn:hover{background:var(--soft)}
+.primary{background:var(--accent);color:#fff;border-color:var(--accent)}
+.primary:hover{background:#44208e}
+table{width:100%;border-collapse:collapse;font-size:13px;table-layout:fixed}
+th,td{text-align:left;padding:10px 6px;border-bottom:1px solid #eee9f5;vertical-align:middle;overflow-wrap:anywhere}
+thead th{background:#f6f3fb;color:#514764;font-weight:650}
+thead th:first-child{border-radius:8px 0 0 8px}
+thead th:last-child{border-radius:0 8px 8px 0}
+tbody tr:last-child>*{border-bottom:0}
+#inputs th:first-child{width:28%}
+#inputs th:last-child{width:14%;text-align:center}
+#inputs td:last-child{text-align:center}
+select{width:100%;min-width:0;background:white;border:1px solid #dcd3e9;border-radius:7px;padding:6px 3px;font-size:13px;min-height:36px}
+label.check{display:inline-grid;place-items:center;width:30px;height:34px}
+input[type=checkbox]{width:17px;height:17px;accent-color:var(--accent);margin:0}
+.metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin-bottom:13px}
+.metric{border-radius:9px;background:#f6f3fb;padding:6px 8px;color:var(--muted);font-size:12px;white-space:nowrap}
+.metric strong{font-size:18px;color:var(--accent);margin-right:5px;font-variant-numeric:tabular-nums}
+#matrix th:first-child{width:28%}
+#matrix th:last-child{width:32%}
+.tag{display:inline-block;border-radius:5px;padding:2px 5px;background:#f0ecf6;color:#544b67;font-size:12px}
+.ok{background:#e4f5ec;color:#17613e}.gap{background:#fbe9ee;color:#8c2442}.pending{background:#fff1d7;color:#714900}
+.lower{margin-top:18px}
+.checklist{width:100%;min-height:170px;resize:vertical;padding:12px;border:1px solid var(--line);border-radius:10px;background:#faf8fd;font:13px/1.7 ui-monospace,monospace}
+#copy-status{min-height:1.6em;margin:4px 0 0;color:var(--muted);font-size:13px}
+.samples{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+details{border-radius:10px;border:1px solid var(--line);overflow:hidden;min-width:0}
+summary{padding:10px 12px;background:#f8f5fc;font-weight:650;font-size:13px}
+.sample{padding:0 12px 12px}
+.sample p{color:var(--muted);font-size:13px}
+pre{margin:0;padding:11px;border-radius:8px;background:#221a34;color:#f1eaff;overflow:auto;font:12px/1.55 ui-monospace,monospace}
+footer{border-top:1px solid var(--line);color:var(--muted);font-size:13px;padding:16px 0}
+@media(max-width:900px){.workspace{grid-template-columns:1fr}.art{right:0;opacity:.58;transform:scale(.85);transform-origin:right center}}
+@media(max-width:600px){.shell{width:calc(100% - 24px)}.top .shell{min-height:54px}.hero-inner{min-height:0;padding-block:29px}.art{display:none}main{padding-top:14px}.workspace{gap:12px}.card{padding:13px;border-radius:13px}.head{flex-wrap:wrap;margin-bottom:12px}.samples{grid-template-columns:1fr}.lower{margin-top:12px}th,td{padding-inline:4px}.metric{padding-inline:5px}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/llm-api-portability-checklist/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="大模型 API 迁移自检｜供应商兼容性与验收清单">
+<meta property="og:description" content="离线对比当前与候选大模型 API 的流式响应、结构化输出、并行工具调用和用量统计，识别必需能力差异并复制迁移验收清单。">
+<meta property="og:url" content="https://yyh12366.github.io/tools/llm-api-portability-checklist/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="大模型 API 迁移自检｜供应商兼容性与验收清单">
+<meta name="twitter:description" content="离线对比当前与候选大模型 API 的流式响应、结构化输出、并行工具调用和用量统计，识别必需能力差异并复制迁移验收清单。">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<header class="top"><div class="shell"><div class="brand"><span class="mark" aria-hidden="true">⇄</span>API 迁移工具</div><span class="privacy">离线可用 · 选择不保存</span></div></header>
+<section class="hero" aria-labelledby="page-title">
+  <div class="shell hero-inner">
+    <div class="hero-copy"><div class="kicker">供应商兼容性自检</div><h1 id="page-title">大模型 API 迁移自检</h1><p>对照当前与候选供应商，勾选业务必需能力。<br>差异矩阵与验收清单随选择实时更新。</p></div>
+    <div class="art" aria-hidden="true"><span class="orbit"></span><span class="orbit"></span><span class="tile">{ }</span><span class="bridge">→</span><span class="tile">{ }</span></div>
+  </div>
+</section>
+<main class="shell">
+  <noscript><p>此工具需要启用浏览器的 JavaScript 才能生成矩阵和清单。</p></noscript>
+  <div class="workspace">
+    <section class="card" aria-labelledby="setup-title">
+      <div class="head"><div><h2 id="setup-title">能力对照</h2><p class="sub">按目标模型和版本选择支持状态。</p></div><div class="actions"><button class="btn" id="demo" type="button">载入示例</button><button class="btn" id="reset" type="button">重置</button></div></div>
+      <table id="inputs" aria-labelledby="setup-title"><thead><tr><th scope="col">能力</th><th scope="col">当前供应商</th><th scope="col">候选供应商</th><th scope="col">必需</th></tr></thead><tbody></tbody></table>
+    </section>
+    <section class="card" aria-labelledby="matrix-title">
+      <div class="head"><div><h2 id="matrix-title">差异矩阵</h2><p class="sub">仅显示必需项，按候选状态判断迁移风险。</p></div></div>
+      <div class="metrics" aria-live="polite"><div class="metric"><strong id="ok">0</strong>候选支持</div><div class="metric"><strong id="gap">0</strong>存在缺口</div><div class="metric"><strong id="pending">0</strong>候选待核实</div></div>
+      <table id="matrix" aria-labelledby="matrix-title"><thead><tr><th scope="col">必需能力</th><th scope="col">当前</th><th scope="col">候选</th><th scope="col">差异</th></tr></thead><tbody></tbody></table>
+    </section>
+  </div>
+  <section class="card lower" aria-labelledby="checklist-title">
+    <div class="head"><div><h2 id="checklist-title">迁移验收清单</h2><p class="sub">选择“支持”后，仍需按清单验收实际行为。</p></div><button class="btn primary" id="copy" type="button">复制清单</button></div>
+    <textarea class="checklist" id="checklist" readonly aria-labelledby="checklist-title" spellcheck="false"></textarea>
+    <p id="copy-status" role="status"></p>
+  </section>
+  <section class="card lower" aria-labelledby="samples-title">
+    <div class="head"><div><h2 id="samples-title">虚构响应样例</h2><p class="sub">字段与事件名称仅供对照。展开查看每项能力的验收信号。</p></div></div>
+    <div class="samples">
+      <details><summary>流式响应 · SSE 片段</summary><div class="sample"><p>按事件顺序拼接文本，收到结束事件后停止读取。</p><pre><code>event: delta
+data: {"text":"样"}
+
+event: delta
+data: {"text":"例"}
+
+event: done
+data: {"reason":"stop"}</code></pre></div></details>
+      <details><summary>结构化输出 · JSON 对象</summary><div class="sample"><p>验证必填字段和类型，例如 title 为字符串、count 为整数。</p><pre><code>{
+  "output": {
+    "title": "样例卡片",
+    "count": 2
+  }
+}</code></pre></div></details>
+      <details><summary>并行工具调用 · 同轮两项</summary><div class="sample"><p>用调用 ID 关联工具结果，乱序返回时也能正确配对。</p><pre><code>{
+  "tool_calls": [
+    {"id":"demo_a","name":"lookup",
+     "arguments":{"item":"甲"}},
+    {"id":"demo_b","name":"lookup",
+     "arguments":{"item":"乙"}}
+  ]
+}</code></pre></div></details>
+      <details><summary>用量统计 · Token 计数</summary><div class="sample"><p>分别确认输入、输出和合计的口径，以及流式模式下计数出现的位置。</p><pre><code>{
+  "usage": {
+    "input_tokens": 12,
+    "output_tokens": 8,
+    "total_tokens": 20
+  }
+}</code></pre></div></details>
+    </div>
+  </section>
+</main>
+<footer><div class="shell">所有选择仅在当前页面生效。工具不会发起网络请求。</div></footer>
+<script>
+'use strict';
+const capabilities = [
+  { name: '流式响应', test: '验证增量事件可按序拼接，正常结束与中断均可识别。', demo: ['yes', 'yes', true] },
+  { name: '结构化输出', test: '按应用的 JSON Schema 校验必填字段和类型，覆盖拒答或截断。', demo: ['yes', 'unknown', true] },
+  { name: '并行工具调用', test: '验证单轮返回至少两个调用，并在工具结果乱序时按调用 ID 回填。', demo: ['yes', 'no', true] },
+  { name: '用量统计', test: '核对输入、输出和合计 Token 口径，以及流式和非流式的返回位置。', demo: ['unknown', 'yes', false] }
+];
+const labels = { unknown: '未知', yes: '支持', no: '不支持' };
+const matrix = document.querySelector('#matrix tbody');
+const checklist = document.querySelector('#checklist');
+const copyStatus = document.querySelector('#copy-status');
+const rows = capabilities.map(({ name, test }) => {
+  const row = document.querySelector('#inputs tbody').insertRow();
+  const title = document.createElement('th');
+  title.scope = 'row';
+  title.textContent = name;
+  row.append(title);
+  const selects = ['当前供应商', '候选供应商'].map(supplier => {
+    const select = document.createElement('select');
+    select.setAttribute('aria-label', name + ' · ' + supplier);
+    for (const [value, label] of Object.entries(labels)) select.add(new Option(label, value));
+    row.insertCell().append(select);
+    return select;
+  });
+  const required = document.createElement('input');
+  required.type = 'checkbox';
+  required.setAttribute('aria-label', name + ' · 必需');
+  const wrapper = document.createElement('label');
+  wrapper.className = 'check';
+  wrapper.append(required);
+  row.insertCell().append(wrapper);
+  return { name, test, current: selects[0], candidate: selects[1], required };
+});
+
+function compare(current, candidate) {
+  if (candidate === 'no') return ['gap', current === 'yes' ? '能力退化' : '候选缺口'];
+  if (candidate === 'unknown') return ['pending', '候选待核实'];
+  if (current === 'no') return ['ok', '候选新增'];
+  if (current === 'unknown') return ['ok', '当前待核实'];
+  return ['ok', '均支持'];
+}
+
+function render() {
+  const counts = { ok: 0, gap: 0, pending: 0 };
+  const lines = ['# 大模型 API 迁移验收清单'];
+  matrix.replaceChildren();
+  copyStatus.textContent = '';
+  for (const { name, test, current, candidate, required } of rows) {
+    if (!required.checked) continue;
+    const [category, result] = compare(current.value, candidate.value);
+    counts[category]++;
+    const row = matrix.insertRow();
+    const title = document.createElement('th');
+    title.scope = 'row';
+    title.textContent = name;
+    row.append(title);
+    const before = labels[current.value];
+    const after = labels[candidate.value];
+    row.insertCell().textContent = before;
+    row.insertCell().textContent = after;
+    const badge = document.createElement('span');
+    badge.className = 'tag ' + category;
+    badge.textContent = result;
+    row.insertCell().append(badge);
+    let action = '';
+    if (category === 'gap') action = '先确认替代方案或暂停切换。';
+    if (category === 'pending') action = '先确认候选模型与版本是否支持。';
+    if (result === '当前待核实') action = '先确认当前行为以建立验收基线。';
+    lines.push('- [ ] ' + name + '（当前 ' + before + ' → 候选 ' + after + '，' + result + '）' + action + test);
+  }
+  if (lines.length === 1) {
+    const cell = matrix.insertRow().insertCell();
+    cell.colSpan = 4;
+    cell.textContent = '勾选必需能力后显示差异。';
+    lines.push('勾选必需能力后生成清单。');
+  }
+  for (const [id, count] of Object.entries(counts)) document.getElementById(id).textContent = count;
+  checklist.value = lines.join('\n');
+  document.getElementById('copy').disabled = !matrix.querySelector('.tag');
+}
+
+function applyPreset(useDemo) {
+  rows.forEach(({ current, candidate, required }, index) => {
+    const [before, after, isRequired] = useDemo ? capabilities[index].demo : ['unknown', 'unknown', true];
+    current.value = before;
+    candidate.value = after;
+    required.checked = isRequired;
+  });
+  render();
+}
+
+document.getElementById('inputs').addEventListener('change', render);
+document.getElementById('demo').addEventListener('click', () => applyPreset(true));
+document.getElementById('reset').addEventListener('click', () => applyPreset(false));
+document.getElementById('copy').addEventListener('click', async () => {
+  try {
+    await navigator.clipboard.writeText(checklist.value);
+    copyStatus.textContent = '清单已复制。';
+  } catch {
+    checklist.focus();
+    checklist.select();
+    let copied = false;
+    try {
+      copied = document.execCommand('copy');
+    } catch {
+      // Keep the text selected for manual copying.
+    }
+    copyStatus.textContent = copied ? '清单已复制。' : '清单已选中，可按 Ctrl+C 或 ⌘C 复制，手机可使用系统复制菜单。';
+  }
+});
+applyPreset(false);
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/pull-request-review-checklist/"><span class="ghub-tag">Tools</span><span>PR 代码审查清单生成器：按改动类型生成</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/property-test-case-generator/"><span class="ghub-tag">Tools</span><span>属性测试用例生成器：边界值、随机种子与复现</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/ai-5b75e4/"><span class="ghub-tag">Tools</span><span>实用工具：围绕「最前线丨AI烹饪品牌虎一科技收购纽交所上市公司旗」的交互工作台</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>

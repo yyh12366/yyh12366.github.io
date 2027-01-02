@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>JavaScript 默认值与空值演练器｜比较 ||、??、解构与字段存在性</title>
+<meta name="description" content="切换字段缺失、null、false、0、空字符串和正常值，逐行比较 JavaScript 与 TypeScript 的默认值行为，查看 Python JSON 布尔值被覆盖的例子并复制代码。">
+<style>
+:root{color-scheme:light;--paper:#f5f4ec;--ink:#172e28;--muted:#4e625a;--line:#d4dad0;--green:#174b3b;--mint:#e3f1df;--warm:#f7ead0;font-family:system-ui,-apple-system,"Microsoft YaHei",sans-serif;color:var(--ink);background:var(--paper)}
+*{box-sizing:border-box}body{margin:0}main,footer{width:min(1080px,calc(100% - 48px));margin:auto}header{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:23px 0;border-bottom:1px solid var(--line)}.brand{font-weight:800}.brand span{display:inline-grid;place-items:center;background:var(--green);color:white;width:32px;height:32px;border-radius:8px;margin-right:8px;font:700 14px monospace}.meta,.muted,small{color:var(--muted)}.meta{font-size:.8rem}.hero{display:grid;grid-template-columns:1.5fr 1fr;gap:22px;align-items:end;padding:49px 0 33px}.tag{color:var(--green);font:700 .82rem monospace;letter-spacing:.08em}h1{font-size:clamp(2.15rem,5.4vw,4rem);line-height:1.12;letter-spacing:-.045em;margin:9px 0 12px}h2{font-size:1.23rem;margin:0 0 8px}p{line-height:1.65;margin:0}.rule{border-left:3px solid #6a9e79;padding:5px 0 5px 15px;font-size:.9rem}.panel{border:1px solid var(--line);background:#fffefa;border-radius:17px;padding:22px;min-width:0}.workbench{display:grid;grid-template-columns:minmax(0, .85fr) minmax(0, 1.4fr);gap:16px}.choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:16px 0}.choice{position:relative;min-width:0}.choice input{position:absolute;opacity:0;width:1px;height:1px}.choice label,button{display:block;border:1px solid var(--line);border-radius:8px;background:#fffefa;color:var(--ink);padding:9px 10px;cursor:pointer;font:inherit;font-size:.88rem}.choice label:hover,button:hover{background:var(--mint)}.choice input:checked+label{background:var(--green);border-color:var(--green);color:white}.choice input:focus-visible+label,button:focus-visible{outline:3px solid #497946;outline-offset:2px}.output{background:#172e28;color:#e3f1df;border-radius:9px;padding:12px 14px;margin:8px 0 0;white-space:pre-wrap;overflow-wrap:anywhere}code,pre{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:.88rem}.rows{margin-top:10px}.row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 14px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}.row code{overflow-wrap:anywhere}.row small{display:block;margin-top:3px}.value{background:var(--mint);border-radius:6px;padding:4px 7px;white-space:nowrap}.value[data-kind="default"]{background:var(--warm)}.lower{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:16px}.bar{display:flex;justify-content:space-between;align-items:center;gap:10px}.bar h2{margin:0}.controls{display:flex;gap:5px;flex-wrap:wrap}button[aria-pressed="true"]{background:var(--green);color:white;border-color:var(--green)}.copy{margin-top:10px}.status{font-size:.85rem;color:var(--green)}footer{padding:20px 0 28px;font-size:.82rem;color:var(--muted)}
+@media(max-width:760px){.hero,.workbench,.lower{grid-template-columns:1fr}.hero{padding:32px 0 23px;gap:12px}}@media(max-width:420px){main,footer{width:calc(100% - 28px)}.panel{padding:15px}.bar{flex-wrap:wrap}.row code{font-size:.79rem}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/json-falsy-default-playground/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="JavaScript 默认值与空值演练器｜比较 ||、??、解构与字段存在性">
+<meta property="og:description" content="切换字段缺失、null、false、0、空字符串和正常值，逐行比较 JavaScript 与 TypeScript 的默认值行为，查看 Python JSON 布尔值被覆盖的例子并复制代码。">
+<meta property="og:url" content="https://yyh12366.github.io/tools/json-falsy-default-playground/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="JavaScript 默认值与空值演练器｜比较 ||、??、解构与字段存在性">
+<meta name="twitter:description" content="切换字段缺失、null、false、0、空字符串和正常值，逐行比较 JavaScript 与 TypeScript 的默认值行为，查看 Python JSON 布尔值被覆盖的例子并复制代码。">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<main>
+<header><div class="brand"><span aria-hidden="true">{ }</span>默认值演练器</div><div class="meta">JavaScript / TypeScript</div></header>
+<section class="hero" aria-labelledby="title">
+<div><div class="tag">JSON · DEFAULT VALUES</div><h1 id="title">默认值与空值</h1><p class="muted">切换同一个 JSON 字段的状态，观察每种写法何时启用默认值。</p></div>
+<p class="rule"><code>||</code> 遇到假值就回退。<br><code>??</code> 只在 <code>null</code> 或 <code>undefined</code> 时回退。<br>解构默认值只在读到 <code>undefined</code> 时生效。</p>
+</section>
+<div class="workbench">
+<section class="panel" aria-labelledby="input-title">
+<h2 id="input-title">字段状态</h2>
+<p class="muted">选择 <code>data.value</code> 的内置样例</p>
+<div class="choices" role="radiogroup" aria-labelledby="input-title" id="choices"></div>
+<small>JSON 对象</small><pre class="output" id="sample"></pre>
+<noscript><p>启用 JavaScript 后即可切换样例并查看结果。</p></noscript>
+</section>
+<section class="panel" aria-labelledby="result-title">
+<h2 id="result-title">逐行对比</h2>
+<p class="muted">统一使用 <code>"默认值"</code> 作为回退值</p>
+<div class="rows" id="rows" aria-live="polite" aria-atomic="true"></div>
+</section>
+</div>
+<div class="lower">
+<section class="panel" aria-labelledby="python-title">
+<h2 id="python-title">Python 布尔值进入前端</h2>
+<p class="muted">Python 的 <code>False</code> 序列化为 JSON 的 <code>false</code>。设定缺省为开启时，<code>|| true</code> 会把用户明确关闭的选项打开。</p>
+<pre class="output" id="python-code"># Python
+import json
+print(json.dumps({"enabled": False}))
+# {"enabled": false}
+
+// JavaScript / TypeScript
+const data = JSON.parse('{"enabled": false}');
+data.enabled || true; // true
+data.enabled ?? true; // false</pre>
+<button type="button" class="copy" data-copy="python-code">复制 Python 与前端示例</button>
+<span class="status" role="status"></span>
+</section>
+<section class="panel" aria-labelledby="code-title">
+<div class="bar"><h2 id="code-title">固定对比代码</h2><div class="controls" role="group" aria-label="代码语言">
+<button type="button" data-lang="js" aria-pressed="true">JS</button><button type="button" data-lang="ts" aria-pressed="false">TS</button>
+</div></div>
+<pre class="output" id="fixed-code"></pre>
+<button type="button" class="copy" data-copy="fixed-code">复制对比代码</button>
+<span class="status" role="status"></span>
+</section>
+</div>
+</main>
+<footer>离线可用 · 仅内置虚构样例 · 无上传与存储</footer>
+<script>
+"use strict";
+const cases = [
+  ["missing", "字段缺失", {}],
+  ["null", "null", {value: null}],
+  ["false", "false", {value: false}],
+  ["zero", "0", {value: 0}],
+  ["empty", '空字符串 ""', {value: ""}],
+  ["normal", '正常值 "示例"', {value: "示例"}]
+];
+const fallback = "默认值";
+const samples = document.getElementById("choices");
+const sample = document.getElementById("sample");
+const rows = document.getElementById("rows");
+const fixed = document.getElementById("fixed-code");
+const hasValue = data => Object.hasOwn(data, "value");
+
+function render(data) {
+  sample.textContent = JSON.stringify(data, null, 2);
+  const {value = fallback} = data;
+  const results = [
+    ["data.value || fallback", "逻辑或", data.value || fallback],
+    ["data.value ?? fallback", "空值合并", data.value ?? fallback],
+    ["const { value = fallback } = data", "解构默认值", value],
+    ['Object.hasOwn(data, "value")', "判断字段是否为对象自有属性", hasValue(data)]
+  ];
+  rows.replaceChildren(...results.map(([expression, label, result]) => {
+    const row = document.createElement("div");
+    row.className = "row";
+    const detail = document.createElement("div");
+    const code = document.createElement("code");
+    code.textContent = expression;
+    const caption = document.createElement("small");
+    caption.textContent = label;
+    detail.append(code, caption);
+    const output = document.createElement("code");
+    output.className = "value";
+    output.dataset.kind = result === fallback ? "default" : "value";
+    output.textContent = JSON.stringify(result);
+    row.append(detail, output);
+    return row;
+  }));
+}
+
+for (const [key, label, data] of cases) {
+  const wrapper = document.createElement("div");
+  wrapper.className = "choice";
+  const input = document.createElement("input");
+  input.type = "radio";
+  input.name = "case";
+  input.id = "case-" + key;
+  input.checked = key === "false";
+  input.addEventListener("change", () => render(data));
+  const text = document.createElement("label");
+  text.htmlFor = input.id;
+  text.textContent = label;
+  wrapper.append(input, text);
+  samples.append(wrapper);
+}
+render(cases[2][2]);
+
+function setLanguage(language) {
+  const declaration = language === "ts"
+    ? "type Sample = { value?: boolean | number | string | null };\nconst data: Sample = { value: false };"
+    : "const data = { value: false };";
+  fixed.textContent = declaration + '\nconst fallback = "默认值";\n\nconsole.log(data.value || fallback); // "默认值"\nconsole.log(data.value ?? fallback); // false\nconst { value = fallback } = data;\nconsole.log(value); // false\nconsole.log(Object.hasOwn(data, "value")); // true';
+  document.querySelectorAll("[data-lang]").forEach(button => {
+    button.setAttribute("aria-pressed", String(button.dataset.lang === language));
+  });
+  fixed.parentElement.querySelector(".status").textContent = "";
+}
+setLanguage("js");
+document.querySelectorAll("[data-lang]").forEach(button => {
+  button.addEventListener("click", () => setLanguage(button.dataset.lang));
+});
+
+function copyLocally(source, button) {
+  const scratch = document.createElement("textarea");
+  scratch.value = source;
+  scratch.readOnly = true;
+  scratch.tabIndex = -1;
+  scratch.style.cssText = "position:fixed;top:0;left:0;opacity:0";
+  document.body.append(scratch);
+  scratch.select();
+  try {
+    return document.execCommand("copy");
+  } finally {
+    scratch.remove();
+    button.focus();
+  }
+}
+
+document.querySelectorAll("[data-copy]").forEach(button => {
+  button.addEventListener("click", async () => {
+    const block = document.getElementById(button.dataset.copy);
+    const status = button.nextElementSibling;
+    try {
+      if (!navigator.clipboard?.writeText) throw new Error();
+      await navigator.clipboard.writeText(block.textContent);
+      status.textContent = "已复制";
+    } catch {
+      let copied = false;
+      try {
+        copied = copyLocally(block.textContent, button);
+      } catch {
+        // Leave the visible code selectable if clipboard access is blocked.
+      }
+      if (!copied) {
+        const range = document.createRange();
+        range.selectNodeContents(block);
+        const selection = window.getSelection();
+        selection.removeAllRanges();
+        selection.addRange(range);
+      }
+      status.textContent = copied ? "已复制" : "已选中代码，请手动复制";
+    }
+  });
+});
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/mouse-double-click-test/"><span class="ghub-tag">Tools</span><span>鼠标双击与拖拽断触在线测试</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/pdf-page-reorder-rotate/"><span class="ghub-tag">Tools</span><span>PDF 页面排序与旋转工具</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/github-actions-cron-preview/"><span class="ghub-tag">Tools</span><span>GitHub Actions 定时任务 Cron 预览器</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>
