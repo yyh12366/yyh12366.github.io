@@ -1,0 +1,228 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Redis Sentinel 仲裁与故障转移模拟器</title>
+<meta name="description" content="离线模拟 Redis Sentinel 的主节点掉线和网络分区。调整哨兵数量、quorum 与投票状态，查看客观下线、故障转移授权及各侧可见票数。">
+<style>
+:root{color-scheme:dark;--bg:#101316;--panel:#181d21;--line:#30383d;--text:#f3f4ef;--muted:#aab5b6;--lime:#d5f783;--amber:#ffd38c;--ink:#111708;font:15px/1.6 system-ui,sans-serif}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text)}button,input,select{font:inherit}button,select,input[type=number]{border:1px solid var(--line);border-radius:8px;background:#20262a;color:var(--text);padding:.48rem .7rem}button{cursor:pointer}button:hover,button[aria-pressed=true]{border-color:var(--lime);color:var(--lime)}button:disabled{opacity:.5;cursor:default}button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--lime);outline-offset:3px}input[type=checkbox]{accent-color:var(--lime);width:1.05rem;height:1.05rem;margin:0}.wrap{width:min(1180px,calc(100% - 40px));margin:auto}.bar{border-bottom:1px solid var(--line)}.bar .wrap{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 0}.brand{display:flex;align-items:center;gap:10px;font-weight:750;letter-spacing:.03em}.brand b{display:grid;place-items:center;width:31px;height:31px;border-radius:8px;background:var(--lime);color:var(--ink);font:800 13px ui-monospace,monospace}.offline,.mono{font-family:ui-monospace,monospace}.offline{font-size:.79rem;color:var(--muted)}.offline::before{content:"";display:inline-block;width:7px;height:7px;background:var(--lime);border-radius:100%;margin-right:8px}
+.hero{padding:35px 0 24px}.hero h1{margin:0;font-size:clamp(1.85rem,4.7vw,3.15rem);line-height:1.17;letter-spacing:-.05em}.hero h1 span{color:var(--lime)}.hero p,.hint{color:var(--muted);margin:.55rem 0 0}.layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.22fr);gap:16px;align-items:start}.stack{display:grid;gap:16px;min-width:0}.card{background:var(--panel);border:1px solid var(--line);border-radius:15px;padding:19px;min-width:0}.card h2{font-size:1.04rem;margin:0 0 14px}.presets,.actions{display:flex;flex-wrap:wrap;gap:8px}.form{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0}.form label{display:grid;gap:5px;color:var(--muted);font-size:.87rem}.form input{width:100%}.hint{font-size:.8rem}.nodes{display:grid;gap:6px}.node{display:grid;grid-template-columns:minmax(36px,.65fr) 1fr 1fr auto;align-items:center;gap:8px;padding:7px 8px;background:#121719;border-radius:7px;font-size:.8rem}.node label{display:flex;align-items:center;gap:5px;cursor:pointer}.node select{padding:3px 5px;font-size:.8rem}
+.figure{margin:0;display:grid;gap:12px}.primary{justify-self:center;text-align:center;background:#252e24;border:1px solid #536347;border-radius:9px;padding:6px 16px;color:var(--lime)}.primary.bad{color:var(--amber);background:#302820;border-color:#665138}.branches{display:grid;grid-template-columns:1fr 1fr;gap:12px;position:relative}.branches::before{content:"";position:absolute;left:25%;right:25%;top:-7px;border-top:1px solid #526057}.branches::after{content:"";position:absolute;left:50%;top:-12px;height:5px;border-left:1px solid #526057}.side{background:#121719;border:1px solid var(--line);border-radius:9px;padding:9px;min-width:0}.side strong{font-size:.83rem}.chips{display:flex;flex-wrap:wrap;gap:5px;margin:6px 0}.chip{border:1px solid var(--line);background:#222a2d;border-radius:5px;padding:1px 6px;font-size:.77rem}.replica{color:var(--muted);font-size:.79rem}.metrics{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:11px}.metric{background:#121719;border-radius:9px;padding:8px 10px}.metric span{color:var(--muted);font-size:.78rem;display:block}.metric strong{color:var(--lime);font-size:1.48rem;line-height:1.25}.counts{display:grid;grid-template-columns:1fr 1fr;gap:8px}.counts p{margin:0;font-size:.81rem}.counts b{display:block;color:var(--text)}.status{margin:11px 0 0;color:var(--amber);font-size:.85rem}.status.good{color:var(--lime)}
+.timeline{margin:0 0 13px;padding:0;list-style:none;display:grid;gap:6px}.step{display:grid;grid-template-columns:1.5rem 1fr auto;gap:7px;align-items:start;padding:6px 8px;border-radius:7px;background:#121719;font-size:.83rem}.step i{font:normal .75rem/1.7 ui-monospace,monospace;color:var(--muted)}.step small{display:block;color:var(--muted)}.step b{font-size:.75rem;color:var(--muted);white-space:nowrap}.step.pass b{color:var(--lime)}.step.stop b{color:var(--amber)}.step.current{outline:1px solid #68784e}.actions button:first-child{background:var(--lime);color:var(--ink);border-color:var(--lime);font-weight:750}.foot{padding:18px 0 28px;color:var(--muted);font-size:.8rem}.foot summary{cursor:pointer}.foot p{max-width:88ch;margin:.4rem 0}
+@media(max-width:760px){.layout{grid-template-columns:1fr}.hero{padding:25px 0 19px}}@media(max-width:400px){.wrap{width:calc(100% - 24px)}.card{padding:13px}.node{gap:4px;padding-inline:5px}.offline{font-size:.67rem}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/redis-sentinel-quorum-simulator/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="Redis Sentinel 仲裁与故障转移模拟器">
+<meta property="og:description" content="离线模拟 Redis Sentinel 的主节点掉线和网络分区。调整哨兵数量、quorum 与投票状态，查看客观下线、故障转移授权及各侧可见票数。">
+<meta property="og:url" content="https://yyh12366.github.io/tools/redis-sentinel-quorum-simulator/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="Redis Sentinel 仲裁与故障转移模拟器">
+<meta name="twitter:description" content="离线模拟 Redis Sentinel 的主节点掉线和网络分区。调整哨兵数量、quorum 与投票状态，查看客观下线、故障转移授权及各侧可见票数。">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<header class="bar"><div class="wrap"><div class="brand"><b aria-hidden="true">RS</b> Redis Sentinel</div><span class="offline">离线模拟</span></div></header>
+<main class="wrap">
+<section class="hero"><h1>哨兵仲裁<span>与故障转移</span></h1><p>模拟一主两从的故障场景，观察客观下线和故障转移授权分别在哪一步达成。</p></section>
+<div class="layout">
+<div class="stack">
+<section class="card"><h2>配置故障场景</h2>
+<div class="presets"><button type="button" data-preset="down">单节点掉线</button><button type="button" data-preset="split">网络分区</button></div>
+<div class="form"><label>哨兵总数<input id="total" type="number" min="1" max="15" step="1" value="3"></label><label>quorum<input id="quorum" type="number" min="1" max="15" step="1" value="2"></label></div>
+<div id="nodes" class="nodes" aria-label="哨兵列表"></div>
+<p class="hint">同侧哨兵可以互通。切换「见主」或「投票」，也可调整哨兵所在侧。</p></section>
+<section class="card"><h2>拓扑视图</h2><figure class="figure" id="topology" aria-label="一主两从虚构拓扑"></figure><p class="hint">F1 固定在 A 侧，F2 固定在 B 侧。单节点掉线预设下两台从节点均可达。</p></section>
+</div>
+<div class="stack">
+<section class="card"><h2>仲裁结果</h2><div id="result" aria-live="polite"></div></section>
+<section class="card"><h2>故障转移时间线</h2><ol class="timeline" id="timeline"></ol>
+<div class="actions"><button id="play" type="button">播放时间线</button><button id="next" type="button">单步推进</button><button id="reset" type="button">复位</button></div><p class="hint" id="progress" aria-live="polite"></p></section>
+</div></div>
+<footer class="foot"><details><summary>模拟假设与票数规则</summary><p>失去主节点保活响应并达到 down-after-milliseconds 后，单个哨兵判定主观下线（SDOWN）。当它和同侧报告下线的哨兵总数达到 quorum，该哨兵可判定客观下线（ODOWN）。故障转移授权同时要求达到 quorum 和已知哨兵总数的严格多数，候选哨兵可计入自己的票。</p><p>「投票」只控制授权阶段的可用票，未勾选的哨兵仍能报告下线。每侧独立计算，同侧可用票数包含仍能见主的哨兵。假设哨兵已互相发现、同侧消息及时送达、投票无竞争，且可达从节点符合晋升条件。时间线按阶段演示，省略实际计时和客户端切换。</p></details></footer>
+</main>
+<script>
+'use strict';
+const byId = id => document.getElementById(id);
+const total = byId('total');
+const quorum = byId('quorum');
+const nodes = byId('nodes');
+const presets = [...document.querySelectorAll('[data-preset]')];
+let scenario = 'down';
+let edited = false;
+let sentinels = [];
+let cursor = -1;
+let timer = null;
+let steps = [];
+const number = (input, fallback) => {
+  const value = input.valueAsNumber;
+  return Number.isFinite(value) ? Math.max(1, Math.min(15, Math.trunc(value))) : fallback;
+};
+function initialNode(index, count) {
+  const isolated = scenario === 'split' && index < Math.min(count, Math.floor(count / 2) + 1);
+  return { side: scenario === 'down' || isolated ? 'A' : 'B', sees: scenario === 'split' && !isolated, votes: true };
+}
+function configure(preset) {
+  scenario = preset;
+  edited = false;
+  sentinels = Array.from({length:number(total,3)}, (_, i) => initialNode(i, number(total,3)));
+  renderNodes();
+  refresh();
+}
+function renderNodes() {
+  nodes.innerHTML = sentinels.map(({side,sees,votes}, i) => {
+    const name = 'S' + (i + 1);
+    return `<div class="node" data-index="${i}"><strong class="mono">${name}</strong>
+      <label><input type="checkbox" data-key="sees" aria-label="${name} 能看到主节点" ${sees ? 'checked' : ''}>见主</label>
+      <label><input type="checkbox" data-key="votes" aria-label="${name} 能参与投票" ${votes ? 'checked' : ''}>投票</label>
+      <select data-key="side" aria-label="${name} 所在侧"><option ${side === 'A' ? 'selected' : ''}>A</option><option ${side === 'B' ? 'selected' : ''}>B</option></select></div>`;
+  }).join('');
+}
+function calculate() {
+  const q = number(quorum,2);
+  const majority = Math.floor(sentinels.length / 2) + 1;
+  const required = Math.max(q, majority);
+  const sides = ['A','B'].map(name => {
+    const members = sentinels.map((node, i) => ({...node, id:'S' + (i + 1)})).filter(node => node.side === name);
+    const down = members.filter(node => !node.sees);
+    const votes = members.filter(node => node.votes).length;
+    const objective = down.length >= q;
+    const candidate = down.find(node => node.votes);
+    return {name,members,down,votes,objective,candidate,authorized:objective && !!candidate && votes >= required};
+  });
+  return {q,majority,required,sides};
+}
+function refresh() {
+  stop();
+  cursor = -1;
+  presets.forEach(button => button.setAttribute('aria-pressed', String(!edited && button.dataset.preset === scenario)));
+  const {q,majority,required,sides} = calculate();
+  const subjective = sides.flatMap(side => side.down);
+  const objective = sides.filter(side => side.objective);
+  const authorized = sides.find(side => side.authorized);
+  const replica = authorized?.name === 'B' ? 'F2' : 'F1';
+  const stopped = !subjective.length ? '尚无哨兵判定主观下线。' :
+    !objective.length ? '下线报告未达到 quorum。' :
+    !authorized ? '客观下线已成立，故障转移授权受阻。' : '满足故障转移授权条件。';
+  byId('result').innerHTML = `<div class="metrics"><div class="metric"><span>客观下线门槛 · quorum</span><strong>${q}</strong></div>
+  <div class="metric"><span>授权门槛 · 严格多数为 ${majority}</span><strong>${required} 票</strong></div></div>
+  <div class="counts">${sides.map(side => `<p><b>${side.name} 侧 · ${side.objective ? '已达 ODOWN' : '未达 ODOWN'}</b>下线报告 ${side.down.length} / ${q} · 可见票 ${side.votes} / ${required}</p>`).join('')}</div>
+  <p class="status ${authorized ? 'good' : ''}">${stopped}</p>`;
+  byId('topology').innerHTML = `<div class="primary ${scenario === 'down' ? 'bad' : ''}"><strong>M1</strong> · ${scenario === 'down' ? '原主节点掉线' : '原主节点 · B 侧'}</div>
+  <div class="branches">${sides.map((side, i) => `<div class="side"><strong>${side.name} 侧</strong><div class="chips">${side.members.map(node => `<span class="chip mono">${node.id}</span>`).join('') || '<span class="replica">无哨兵</span>'}</div><div class="replica">F${i + 1} · 从节点</div></div>`).join('')}</div>`;
+  steps = [
+    ['主观下线 SDOWN', subjective.length ? subjective.map(node => node.id).join('、') + ' 判定主观下线' : '所有哨兵都能看到主节点', !!subjective.length],
+    ['客观下线 ODOWN', objective.length ? objective.map(side => side.name + ' 侧').join('、') + ' 达到 quorum' : '没有一侧收集到足够的下线报告', !!objective.length],
+    ['故障转移授权', authorized ? authorized.candidate.id + ' 可在 ' + authorized.name + ' 侧获得 ' + required + ' 票' : '达到 ODOWN 的侧还需足够票数及可参选哨兵', !!authorized],
+    ['晋升从节点', authorized ? replica + ' 晋升为新主节点' : '等待故障转移授权', !!authorized],
+    ['重配剩余从节点', authorized ? (replica === 'F1' ? 'F2' : 'F1') + (scenario === 'split' ? ' 等待分区恢复后复制新主节点' : ' 改为复制新主节点') : '等待新主节点', !!authorized && scenario !== 'split']
+  ];
+  renderTimeline();
+}
+function stop() {
+  clearInterval(timer);
+  timer = null;
+}
+function renderTimeline() {
+  const blocker = steps.findIndex(step => !step[2]);
+  const end = blocker === -1 ? steps.length - 1 : blocker;
+  byId('timeline').innerHTML = steps.map(([title, detail, pass], i) => {
+    const reached = cursor >= i;
+    const status = reached ? (pass ? '完成' : '阻塞') : '待推进';
+    return `<li class="step ${reached ? (pass ? 'pass' : 'stop') : ''} ${cursor === i ? 'current' : ''}" ${cursor === i ? 'aria-current="step"' : ''}><i>0${i + 1}</i><div>${title}${reached ? '<small>' + detail + '</small>' : ''}</div><b>${status}</b></li>`;
+  }).join('');
+  byId('play').textContent = timer !== null ? '暂停' : cursor >= end ? '重新播放' : '播放时间线';
+  byId('next').disabled = cursor >= end || timer !== null;
+  byId('progress').textContent = cursor < 0 ? '播放或逐步推进，查看每个阶段的结果。' :
+    cursor >= end ? (blocker === -1 ? '模拟流程完成。' : '停在「' + steps[cursor][0] + '」。') : '当前阶段 · ' + steps[cursor][0];
+}
+function advance() {
+  cursor += 1;
+  if (!steps[cursor][2] || cursor === steps.length - 1) stop();
+  renderTimeline();
+}
+byId('play').addEventListener('click', () => {
+  if (timer !== null) {
+    stop();
+    renderTimeline();
+    return;
+  }
+  if (cursor >= 0 && (!steps[cursor][2] || cursor === steps.length - 1)) cursor = -1;
+  timer = setInterval(advance, 1050);
+  advance();
+});
+byId('next').addEventListener('click', advance);
+byId('reset').addEventListener('click', () => {
+  stop();
+  cursor = -1;
+  renderTimeline();
+});
+presets.forEach(button => button.addEventListener('click', () => configure(button.dataset.preset)));
+nodes.addEventListener('change', event => {
+  const {target} = event;
+  const node = target.closest('[data-index]');
+  if (!node || !target.dataset.key) return;
+  sentinels[Number(node.dataset.index)][target.dataset.key] = target.type === 'checkbox' ? target.checked : target.value;
+  edited = true;
+  refresh();
+});
+total.addEventListener('change', () => {
+  const count = number(total,sentinels.length);
+  total.value = count;
+  if (!edited) {
+    configure(scenario);
+    return;
+  }
+  sentinels = Array.from({length:count}, (_, i) => sentinels[i] ?? initialNode(i,count));
+  renderNodes();
+  refresh();
+});
+quorum.addEventListener('change', () => {
+  quorum.value = number(quorum,2);
+  refresh();
+});
+configure('down');
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/cron-expression-builder/"><span class="ghub-tag">Tools</span><span>五字段 Cron 表达式生成器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/postgres-upsert-builder/"><span class="ghub-tag">Tools</span><span>PostgreSQL UPSERT 语句生成器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/usb-c-monitor-bandwidth/"><span class="ghub-tag">Tools</span><span>USB-C外接显示器带宽计算器</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>

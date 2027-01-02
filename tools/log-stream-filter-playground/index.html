@@ -1,0 +1,296 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="离线实时日志演练器。用合成日志调节输出速率、按级别和模块筛选，体验暂停滚动、错误定位和高频缓冲溢出。">
+<title>实时日志演练器 · Log Stream Lab</title>
+<style>
+:root{color-scheme:dark;--bg:#101116;--panel:#17181f;--line:#2b2d37;--muted:#a1a4b3;--ink:#f0eff5;--accent:#ff936e;--green:#79dfb1;--mono:ui-monospace,SFMono-Regular,Consolas,monospace}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 78% 0%,#272028 0%,transparent 45%),var(--bg);color:var(--ink);font:14px/1.55 system-ui,sans-serif}button,input,select{font:inherit}button,select{cursor:pointer}button,input,select{color:inherit}button:focus-visible,input:focus-visible,select:focus-visible,.feed:focus-visible{outline:2px solid var(--accent);outline-offset:3px}button:disabled{opacity:.45;cursor:default}
+.shell{max-width:1440px;margin:auto;padding:0 42px}.mast{height:70px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line)}.brand{display:flex;align-items:center;gap:12px;font:700 14px var(--mono);letter-spacing:.09em}.mark{display:grid;place-items:center;width:32px;height:32px;border-radius:9px;background:var(--accent);color:#231913;font-size:16px}.local{color:var(--muted);font-size:12px}.hero{padding:38px 0 27px;display:flex;align-items:end;justify-content:space-between;gap:20px}.kicker{font:12px var(--mono);letter-spacing:.16em;color:var(--accent)}h1{font-size:clamp(30px,4.5vw,52px);line-height:1.12;letter-spacing:-.045em;margin:10px 0 9px}.hero p{color:var(--muted);margin:0}.state{display:inline-flex;align-items:center;gap:8px;border:1px solid #344a42;border-radius:99px;padding:7px 13px;color:var(--green);white-space:nowrap;background:#172620}.state.paused{background:#32251c;color:#ffc394;border-color:#614631}.dot{width:7px;height:7px;border-radius:50%;background:currentColor;box-shadow:0 0 10px currentColor}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px}.stat,.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px}.stat{padding:13px 16px;min-width:0}.stat span{display:block;color:var(--muted);font-size:12px}.stat strong{font:600 clamp(17px,2.5vw,26px) var(--mono);display:block;margin-top:5px;overflow-wrap:anywhere}.stat:last-child strong{color:var(--accent)}
+.workspace{display:grid;grid-template-columns:250px minmax(0,1fr);gap:16px}.controls{padding:17px}.controls h2,.terminal h2{font-size:15px;margin:0}.control-group{padding:14px 0;border-bottom:1px solid var(--line)}.control-group:last-child{border:0;padding-bottom:0}.label{display:block;margin-bottom:7px;font-size:12px;color:var(--muted)}.rate-label{display:flex;justify-content:space-between}.rate-label output{color:var(--accent);font-family:var(--mono)}input[type=range]{width:100%;accent-color:var(--accent);margin:3px 0}.presets,.levels{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}button{border:1px solid #373945;border-radius:7px;background:#20212a;padding:6px 9px}button:hover:not(:disabled){border-color:var(--accent)}button[aria-pressed=true]{background:#382823;border-color:#8b5241;color:#ffbcaa}.levels button,.presets button{font-size:11px}.levels button{font-family:var(--mono)}select,input[type=search]{width:100%;background:#101116;border:1px solid #373945;border-radius:8px;padding:8px 9px}.controls p{color:var(--muted);font-size:11px;margin:8px 0 0}
+.terminal{min-width:0;overflow:hidden;display:flex;flex-direction:column}.terminal-head,.terminal-foot{padding:12px 14px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}.terminal-head{border-bottom:1px solid var(--line)}.terminal-title{display:flex;align-items:center;gap:8px}.terminal-title span{color:var(--accent);font-family:var(--mono)}.actions{display:flex;flex-wrap:wrap;gap:7px}.actions button{font-size:12px}.primary{background:var(--accent);border-color:var(--accent);color:#211712;font-weight:700}.primary:hover:not(:disabled){background:#ffb097}.notice{padding:8px 14px;background:#33251e;color:#ffc3a6;font-size:12px}.columns,.row{display:grid;grid-template-columns:92px 58px 83px minmax(0,1fr);gap:9px;padding:5px 13px}.columns{color:var(--muted);background:#1c1d25;font-size:11px}.feed{height:390px;position:relative;overflow:auto;background:#13141a;scrollbar-color:#494a57 #13141a;overflow-anchor:none}.row{font:12px/1.5 var(--mono);border-bottom:1px solid #21222b;align-items:start}.row:nth-child(even){background:#181920}.row time,.module{color:#a8aabd}.message{overflow-wrap:anywhere}.level{font-weight:700}.DEBUG{color:#b0a9d4}.INFO{color:#84d9c4}.WARN{color:#f3c581}.ERROR{color:#ffa193}.row.highlight{background:#492c26;box-shadow:inset 3px 0 var(--accent)}.empty{padding:24px 14px;color:var(--muted)}.terminal-foot{border-top:1px solid var(--line);color:var(--muted);font-size:11px;margin-top:auto}.page-foot{padding:15px 0 24px;color:var(--muted);font-size:11px} [hidden]{display:none!important}
+@media(max-width:760px){.shell{padding:0 16px}.mast{height:55px}.hero{padding:24px 0 18px;align-items:start;flex-direction:column;gap:12px}.workspace{grid-template-columns:1fr}.controls{display:grid;grid-template-columns:1fr 1fr;gap:10px 14px}.controls h2{grid-column:1/-1}.control-group{padding:0;border:0}.feed{height:350px}.columns,.row{grid-template-columns:77px 43px 61px minmax(0,1fr);gap:5px;padding-inline:8px}.row{font-size:10px}.stats{gap:6px}.stat{padding:8px}.stat span{font-size:10px}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/log-stream-filter-playground/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="实时日志演练器 · Log Stream Lab">
+<meta property="og:description" content="离线实时日志演练器。用合成日志调节输出速率、按级别和模块筛选，体验暂停滚动、错误定位和高频缓冲溢出。">
+<meta property="og:url" content="https://yyh12366.github.io/tools/log-stream-filter-playground/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="实时日志演练器 · Log Stream Lab">
+<meta name="twitter:description" content="离线实时日志演练器。用合成日志调节输出速率、按级别和模块筛选，体验暂停滚动、错误定位和高频缓冲溢出。">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<div class="shell">
+<header class="mast"><div class="brand"><span class="mark" aria-hidden="true">↯</span> LOG STREAM LAB</div><span class="local">离线运行 · 合成数据</span></header>
+<main>
+<section class="hero"><div><div class="kicker" lang="en">STREAM SIMULATOR</div><h1>实时日志演练器</h1><p>模拟应用持续输出，练习在高频日志中筛选和定位错误。</p></div><span class="state" id="state"><span class="dot" aria-hidden="true"></span><span id="stateText">实时输出</span></span></section>
+<section class="stats" aria-label="日志统计">
+<div class="stat"><span>累计生成</span><strong id="total">0</strong></div>
+<div class="stat"><span>缓冲占用</span><strong id="buffer">0 / 240</strong></div>
+<div class="stat"><span>暂停新增</span><strong id="pending">0</strong></div>
+<div class="stat"><span>溢出淘汰</span><strong id="dropped">0</strong></div>
+</section>
+<div class="workspace">
+<aside class="panel controls" aria-label="日志设置">
+<h2>演练设置</h2>
+<div class="control-group"><label class="label rate-label" for="rate">输出速率 <output id="rateValue" for="rate">6 行/秒</output></label><input id="rate" type="range" min="1" max="240" value="6"><div class="presets"><button type="button" data-rate="6">常规</button><button type="button" data-rate="60">繁忙</button><button type="button" data-rate="240">高频压测</button></div></div>
+<div class="control-group"><span class="label" id="levelLabel">日志级别</span><div class="levels" role="group" aria-labelledby="levelLabel"><button type="button" data-level="DEBUG" aria-pressed="true">DEBUG</button><button type="button" data-level="INFO" aria-pressed="true">INFO</button><button type="button" data-level="WARN" aria-pressed="true">WARN</button><button type="button" data-level="ERROR" aria-pressed="true">ERROR</button></div></div>
+<div class="control-group"><label class="label" for="module">模块</label><select id="module"><option value="">全部模块</option></select></div>
+<div class="control-group"><label class="label" for="keyword">消息关键词</label><input type="search" id="keyword" placeholder="例如：超时" autocomplete="off"><p>关键词匹配合成日志消息。</p></div>
+</aside>
+<section class="panel terminal" aria-labelledby="feedTitle">
+<header class="terminal-head"><div class="terminal-title"><span aria-hidden="true">›_</span><h2 id="feedTitle">日志流</h2></div><div class="actions"><button type="button" id="jump" disabled>定位暂停首错</button><button type="button" class="primary" id="toggle">暂停滚动</button></div></header>
+<div class="notice" id="notice" role="status" hidden></div>
+<div class="columns" aria-hidden="true"><span>时间</span><span>级别</span><span>模块</span><span>消息</span></div>
+<div class="feed" id="feed" tabindex="0" role="region" aria-label="日志列表"></div>
+<footer class="terminal-foot"><span id="matches">匹配 0 行</span><span>缓冲上限 240 行 · 满时淘汰最早日志</span></footer>
+</section>
+</div>
+</main>
+<footer class="page-foot">仅生成演练用合成日志，所有操作均在当前页面完成。</footer>
+</div>
+<script>
+'use strict';
+const capacity = 240;
+const samples = [
+  ['DEBUG','scheduler','检查模拟任务队列'],
+  ['INFO','gateway','收到模拟请求'],
+  ['INFO','worker','演练任务处理完成'],
+  ['DEBUG','cache','查询演练缓存索引'],
+  ['WARN','gateway','模拟请求接近延迟阈值'],
+  ['INFO','cache','命中模拟缓存'],
+  ['ERROR','worker','模拟任务超时，已触发重试'],
+  ['INFO','scheduler','模拟任务已调度'],
+  ['DEBUG','worker','读取演练任务状态'],
+  ['WARN','cache','模拟缓存接近容量上限'],
+  ['INFO','gateway','模拟响应已发送'],
+  ['ERROR','gateway','模拟上游响应超时']
+];
+const byId = id => document.getElementById(id);
+const feed = byId('feed');
+const rate = byId('rate');
+const moduleFilter = byId('module');
+const keyword = byId('keyword');
+const levels = [...document.querySelectorAll('[data-level]')];
+const presets = [...document.querySelectorAll('[data-rate]')];
+const enabled = new Set(levels.map(button => button.dataset.level));
+const logs = [];
+const number = new Intl.NumberFormat('zh-CN');
+let total = 0;
+let dropped = 0;
+let pending = 0;
+let paused = false;
+let snapshot = [];
+let firstError = null;
+let pinned = null;
+let following = true;
+let fractional = 0;
+let lastTick = performance.now();
+
+for (const moduleName of new Set(samples.map(sample => sample[1]))) {
+  moduleFilter.add(new Option(moduleName, moduleName));
+}
+function append(count, now = Date.now()) {
+  for (let index = 0; index < count; index++) {
+    const [level, moduleName, message] = samples[total % samples.length];
+    const row = {id: ++total, at: new Date(now - Math.round((count - 1 - index) * 1000 / Number(rate.value))), level, moduleName, message};
+    logs.push(row);
+    if (paused) {
+      pending++;
+      if (level === 'ERROR' && firstError === null) firstError = row;
+    }
+  }
+  if (logs.length > capacity) {
+    const overflow = logs.length - capacity;
+    logs.splice(0, overflow);
+    dropped += overflow;
+  }
+}
+function rowElement(log) {
+  const row = document.createElement('div');
+  row.className = 'row' + (pinned === log ? ' highlight' : '');
+  row.dataset.id = log.id;
+  const time = document.createElement('time');
+  time.dateTime = log.at.toISOString();
+  time.textContent = log.at.toTimeString().slice(0, 8) + '.' + String(log.at.getMilliseconds()).padStart(3, '0');
+  const level = document.createElement('span');
+  level.className = 'level ' + log.level;
+  level.textContent = log.level;
+  const moduleName = document.createElement('span');
+  moduleName.className = 'module';
+  moduleName.textContent = log.moduleName;
+  const message = document.createElement('span');
+  message.className = 'message';
+  message.textContent = log.message + ' · #' + log.id;
+  row.append(time, level, moduleName, message);
+  return row;
+}
+function render() {
+  const source = paused ? snapshot : logs;
+  const query = keyword.value.trim().toLowerCase();
+  const matching = source.filter(log => enabled.has(log.level) &&
+    (!moduleFilter.value || log.moduleName === moduleFilter.value) &&
+    log.message.toLowerCase().includes(query));
+  const previousTop = feed.scrollTop;
+  const anchor = !following && [...feed.children].find(row => row.dataset.id && row.offsetTop + row.offsetHeight > previousTop);
+  const offset = anchor ? anchor.offsetTop - previousTop : 0;
+  const fragment = document.createDocumentFragment();
+  const archived = pinned && !source.includes(pinned);
+  if (archived) fragment.append(rowElement(pinned));
+  for (const log of matching) fragment.append(rowElement(log));
+  if (!matching.length) {
+    const empty = document.createElement('div');
+    empty.className = 'empty';
+    empty.textContent = '当前筛选条件下没有匹配日志。';
+    fragment.append(empty);
+  }
+  feed.replaceChildren(fragment);
+  if (following) feed.scrollTop = feed.scrollHeight;
+  else {
+    const retained = anchor && feed.querySelector('[data-id="' + anchor.dataset.id + '"]');
+    feed.scrollTop = retained ? retained.offsetTop - offset : anchor ? 0 : previousTop;
+  }
+  byId('matches').textContent = '匹配 ' + matching.length + ' / ' + source.length + ' 行' + (archived ? ' · 另显示已淘汰的首错' : '');
+}
+function stats() {
+  byId('total').textContent = number.format(total);
+  byId('buffer').textContent = logs.length + ' / ' + capacity;
+  byId('pending').textContent = number.format(pending);
+  byId('dropped').textContent = number.format(dropped);
+}
+function announce(message) {
+  const notice = byId('notice');
+  notice.textContent = message;
+  notice.hidden = !message;
+}
+function setRate(value) {
+  rate.value = value;
+  byId('rateValue').textContent = rate.value + ' 行/秒';
+  for (const button of presets) button.setAttribute('aria-pressed', button.dataset.rate === rate.value);
+}
+rate.addEventListener('input', () => setRate(rate.value));
+presets.forEach(button => button.addEventListener('click', () => setRate(button.dataset.rate)));
+levels.forEach(button => button.addEventListener('click', () => {
+  const level = button.dataset.level;
+  if (enabled.has(level)) enabled.delete(level);
+  else enabled.add(level);
+  button.setAttribute('aria-pressed', enabled.has(level));
+  if (pinned && !logs.includes(pinned)) pinned = null;
+  announce('');
+  render();
+}));
+for (const field of [moduleFilter, keyword]) {
+  field.addEventListener('input', () => {
+    if (pinned && !logs.includes(pinned)) pinned = null;
+    announce('');
+    render();
+  });
+}
+feed.addEventListener('scroll', () => {
+  if (!paused) following = feed.scrollHeight - feed.clientHeight - feed.scrollTop <= 2;
+});
+byId('toggle').addEventListener('click', () => {
+  paused = !paused;
+  byId('state').classList.toggle('paused', paused);
+  byId('stateText').textContent = paused ? '滚动已暂停' : '实时输出';
+  byId('toggle').textContent = paused ? '恢复滚动' : '暂停滚动';
+  byId('jump').disabled = paused || !firstError;
+  pinned = null;
+  if (paused) {
+    snapshot = logs.slice();
+    firstError = null;
+    pending = 0;
+    following = false;
+    announce('视图已冻结，模拟输出继续写入缓冲区。');
+  } else {
+    snapshot = [];
+    following = true;
+    announce(firstError ? '已恢复，可定位本次暂停期间的首条错误。' : '已恢复，本次暂停期间没有错误。');
+    pending = 0;
+  }
+  stats();
+  render();
+});
+byId('jump').addEventListener('click', () => {
+  if (paused || !firstError) return;
+  const adjusted = !enabled.has('ERROR') ||
+    (moduleFilter.value && moduleFilter.value !== firstError.moduleName) ||
+    !firstError.message.toLowerCase().includes(keyword.value.trim().toLowerCase());
+  if (adjusted) {
+    enabled.add('ERROR');
+    levels.find(button => button.dataset.level === 'ERROR').setAttribute('aria-pressed', 'true');
+    if (moduleFilter.value !== firstError.moduleName) moduleFilter.value = '';
+    if (!firstError.message.toLowerCase().includes(keyword.value.trim().toLowerCase())) keyword.value = '';
+  }
+  pinned = firstError;
+  following = false;
+  render();
+  const row = feed.querySelector('[data-id="' + pinned.id + '"]');
+  feed.scrollTop = Math.max(0, row.offsetTop - 20);
+  following = feed.scrollHeight - feed.clientHeight - feed.scrollTop <= 2;
+  announce('已定位暂停期间首条错误 #' + pinned.id + '。' +
+    (logs.includes(pinned) ? '' : '该行已从缓冲区淘汰，当前显示其保留副本。') +
+    (adjusted ? '已调整阻挡该错误的筛选条件。' : ''));
+});
+append(24);
+setRate(6);
+stats();
+render();
+setInterval(() => {
+  const now = performance.now();
+  fractional += Number(rate.value) * Math.min(now - lastTick, 1000) / 1000;
+  lastTick = now;
+  const count = Math.floor(fractional);
+  if (!count) return;
+  fractional -= count;
+  append(count);
+  stats();
+  if (!paused) render();
+}, 125);
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/css-fluid-type-scale/"><span class="ghub-tag">Tools</span><span>CSS 流式字号比例生成器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/unix-mode-umask/"><span class="ghub-tag">Tools</span><span>Umask 新建文件权限计算器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/sql-pagination-offset/"><span class="ghub-tag">Tools</span><span>SQL 分页页码与偏移量计算器</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>
