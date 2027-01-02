@@ -1,0 +1,263 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>买菜称重与去皮核对清单｜斤公斤换算、应付计算与小票对账</title>
+<meta name="description" content="买菜时核对电子秤归零、包装去皮、价签单位和小票金额。看懂毛重、皮重和净重，换算元每斤与元每公斤，按净重计算应付及实付差额，一键复制门店复核总结。">
+<style>
+:root{color-scheme:light;--paper:#f6f7ef;--ink:#182e26;--muted:#4c6256;--line:#d8dfd2;--mint:#dbeedb;--green:#184734;--white:#fffffa}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.65 system-ui,"PingFang SC","Microsoft YaHei",sans-serif}
+header,main,footer{max-width:1160px;margin:auto;padding-inline:clamp(16px,4vw,44px)}
+header{display:flex;justify-content:space-between;align-items:center;gap:12px;padding-block:20px;font-size:.85rem;font-weight:750}
+.brand{display:flex;align-items:center;gap:9px}.brand:before{content:"";width:16px;height:16px;background:#527a53;border-radius:75% 0 75% 0}
+header a{color:var(--green);text-underline-offset:4px}
+.hero{display:grid;grid-template-columns:1.05fr 1fr;gap:28px;align-items:center;background:var(--green);color:#fffdf0;border-radius:28px;padding:clamp(22px,5vw,54px)}
+h1,h2,h3,p{margin:0}h1{font-size:clamp(2rem,5.2vw,4.2rem);line-height:1.12;letter-spacing:-.05em;margin-bottom:18px}
+.hero p{color:#e0ebd9;max-width:32ch}
+.diagram{margin:0;min-width:0;padding:22px;background:#23543e;border:1px solid #6c9072;border-radius:20px}
+.diagram figcaption{font-size:.85rem;color:#e4f1df;margin-bottom:12px}
+.bar{display:grid;grid-template-columns:1fr max-content;gap:4px;text-align:center;color:var(--ink);font-weight:800}
+.bar span{background:#cdebc5;padding:13px 8px;border-radius:8px 3px 3px 8px}.bar span+span{background:#f7dc96;border-radius:3px 8px 8px 3px}
+.bracket{text-align:center;margin-top:9px;border:1px solid #8bab8e;border-top:0;border-radius:0 0 8px 8px;font-size:.92rem;padding:3px}
+.formula{text-align:center;font-weight:750;margin-top:11px}
+.guide{margin-block:22px 32px;display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.guide article,.card{background:var(--white);border:1px solid var(--line);border-radius:20px;padding:clamp(16px,2.7vw,28px)}
+.guide h2{font-size:1.12rem;margin-bottom:6px}.guide p,.hint,.check small,footer{color:var(--muted)}
+.tag{display:inline-block;background:var(--mint);padding:2px 8px;border-radius:5px;margin-right:5px;font-weight:750;color:var(--green)}
+.workbench{display:grid;grid-template-columns:.85fr 1.15fr;gap:18px;align-items:start}
+.card h2{font-size:1.45rem;line-height:1.3;margin-bottom:6px}.hint{font-size:.9rem}
+.checks{margin:14px 0}.check{display:grid;grid-template-columns:auto 1fr;gap:12px;padding:13px 0;border-bottom:1px solid var(--line);cursor:pointer}
+.check input{width:19px;height:19px;margin:4px 0 0;accent-color:var(--green)}.check small{display:block;font-size:.85rem}
+fieldset{border:0;margin:16px 0;padding:0;min-width:0}legend, label.field{font-weight:700}
+.modes{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}.modes label{background:var(--paper);border:1px solid var(--line);border-radius:9px;padding:7px 10px;cursor:pointer}.modes input{accent-color:var(--green)}
+.fields{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:13px}
+.field{display:block;min-width:0}
+input[type=text],select,textarea{display:block;width:100%;min-width:0;border:1px solid #a8b8aa;border-radius:8px;background:#fff;color:var(--ink);font:inherit;padding:8px 10px;margin-top:4px}
+textarea{resize:vertical;font-size:.86rem}summary{cursor:pointer;font-weight:700;margin-top:10px}
+button{background:var(--green);color:white;border:0;border-radius:9px;padding:10px 14px;font:inherit;font-weight:750;cursor:pointer}
+:focus-visible{outline:3px solid #8a5415;outline-offset:3px}
+.result{background:var(--mint);border-radius:12px;padding:14px;margin-top:8px}
+.metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:0}.metrics dt{font-size:.83rem;color:var(--green)}.metrics dd{font-size:clamp(1rem,2.5vw,1.5rem);font-weight:800;margin:0;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.error{color:#8c2920;font-weight:700;font-size:.9rem}.error:empty{display:none}
+.copy-status{min-height:1.5em;font-size:.85rem;margin-top:4px;color:var(--green)}
+footer{font-size:.86rem;padding-block:22px 32px}
+[hidden]{display:none!important}
+@media(max-width:750px){.hero,.workbench{grid-template-columns:1fr}.hero{gap:20px}}
+@media(max-width:460px){.guide{grid-template-columns:1fr}.diagram{padding:14px}.fields{gap:8px}.modes label{padding-inline:7px}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/guides/grocery-scale-check/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="买菜称重与去皮核对清单｜斤公斤换算、应付计算与小票对账">
+<meta property="og:description" content="买菜时核对电子秤归零、包装去皮、价签单位和小票金额。看懂毛重、皮重和净重，换算元每斤与元每公斤，按净重计算应付及实付差额，一键复制门店复核总结。">
+<meta property="og:url" content="https://yyh12366.github.io/guides/grocery-scale-check/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="买菜称重与去皮核对清单｜斤公斤换算、应付计算与小票对账">
+<meta name="twitter:description" content="买菜时核对电子秤归零、包装去皮、价签单位和小票金额。看懂毛重、皮重和净重，换算元每斤与元每公斤，按净重计算应付及实付差额，一键复制门店复核总结。">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<header><span class="brand">买菜计量指南</span><a href="#checklist">跳到核对清单</a></header>
+<main>
+<section class="hero" aria-labelledby="page-title">
+<div><h1 id="page-title">买菜称重<br>与去皮核对</h1><p>看懂秤上的重量和价签上的单位，算出这件商品应付多少，再和小票对一遍。</p></div>
+<figure class="diagram">
+<figcaption>以一盒菜为例（示意）</figcaption>
+<div class="bar"><span>净重 · 菜</span><span>皮重 · 盒</span></div>
+<div class="bracket">毛重 · 菜和盒一起称</div>
+<div class="formula">净重 ＝ 毛重 − 皮重</div>
+</figure>
+</section>
+<section class="guide" aria-label="称重和单价换算">
+<article><h2>称之前先看秤</h2><p>空秤应显示 0。单独称空盒可得到皮重。也可把空盒放上秤后按去皮，再装菜，秤就会直接显示净重。</p></article>
+<article><h2>一公斤等于两斤</h2><p><span class="tag">× 2</span>元/斤换成元/公斤<br><span class="tag">÷ 2</span>元/公斤换成元/斤<br>例如 6 元/斤 = 12 元/公斤。</p></article>
+</section>
+<div class="workbench">
+<section class="card" id="checklist" aria-labelledby="check-title">
+<h2 id="check-title">现场核对清单</h2>
+<p class="hint" id="check-count" aria-live="polite">已核对 0 / 4 项</p>
+<div class="checks">
+<label class="check"><input type="checkbox" value="称重归零"><span><strong>称重归零</strong><small>空秤时确认重量显示为 0。</small></span></label>
+<label class="check"><input type="checkbox" value="包装去皮"><span><strong>包装去皮</strong><small>确认计价重量已扣除袋、盒等包装。</small></span></label>
+<label class="check"><input type="checkbox" value="价签单位"><span><strong>价签单位</strong><small>确认价签是元/斤还是元/公斤。</small></span></label>
+<label class="check"><input type="checkbox" value="小票对账"><span><strong>小票对账</strong><small>核对同一商品的重量、单价和实付金额。</small></span></label>
+</div>
+<button type="button" id="copy">复制门店复核总结</button>
+<p class="copy-status" id="copy-status" role="status"></p>
+<details id="manual"><summary>查看总结并手动复制</summary><label for="summary" class="hint">选中文本后使用设备的复制功能。</label><textarea id="summary" readonly rows="8" spellcheck="false"></textarea></details>
+</section>
+<section class="card calculator" aria-labelledby="calc-title">
+<h2 id="calc-title">应付金额计算器</h2>
+<p class="hint">每次核对一件商品。实付填小票上该商品的金额，可留空。</p>
+<fieldset><legend>重量填写方式</legend><div class="modes">
+<label><input type="radio" name="mode" value="net" checked> 直接填净重</label>
+<label><input type="radio" name="mode" value="gross"> 填毛重和皮重</label>
+</div></fieldset>
+<div class="fields">
+<label class="field" id="net-field">净重<input type="text" inputmode="decimal" id="net" placeholder="例如 0.75" maxlength="10" autocomplete="off"></label>
+<label class="field">重量单位<select id="weight-unit"><option value="kg">公斤（kg）</option><option value="jin">斤</option><option value="g">克（g）</option></select></label>
+</div>
+<div class="fields" id="gross-fields" hidden>
+<label class="field">毛重<input type="text" inputmode="decimal" id="gross" placeholder="例如 0.80" maxlength="10" autocomplete="off"></label>
+<label class="field">皮重<input type="text" inputmode="decimal" id="tare" placeholder="例如 0.05" maxlength="10" autocomplete="off"></label>
+</div>
+<div class="fields">
+<label class="field">价签单价<input type="text" inputmode="decimal" id="price" placeholder="例如 12.00" maxlength="10" autocomplete="off"></label>
+<label class="field">计价单位<select id="price-unit"><option value="kg">元/公斤</option><option value="jin">元/斤</option></select></label>
+</div>
+<div class="fields"><label class="field">实付金额（元）<input type="text" inputmode="decimal" id="paid" placeholder="例如 9.20" maxlength="10" autocomplete="off"></label></div>
+<p class="hint">重量最多 3 位小数，金额和单价最多 2 位。应付四舍五入到分，差额 = 实付 − 应付。</p>
+<div class="result" aria-live="polite">
+<p class="error" id="error"></p>
+<dl class="metrics"><div><dt>计价净重</dt><dd id="out-net">—</dd></div><div><dt>应付金额</dt><dd id="out-due">—</dd></div><div><dt>实付差额</dt><dd id="out-diff">—</dd></div></dl>
+</div>
+</section>
+</div>
+</main>
+<footer>重量和金额仅用于本页计算，刷新页面后可重新填写。</footer>
+<script>
+'use strict';
+const byId = (id) => document.getElementById(id);
+const checks = [...document.querySelectorAll('.check input')];
+const modes = [...document.querySelectorAll('[name="mode"]')];
+const kgDivisor = 1000000n;
+const factors = { kg: 1000n, jin: 500n, g: 1n };
+const weightNames = { kg: '公斤', jin: '斤', g: '克' };
+
+function scaled(id, label, places) {
+  const value = byId(id).value.trim();
+  if (!value) return null;
+  const pattern = new RegExp('^(?:\\d+(?:\\.\\d{0,' + places + '})?|\\.\\d{1,' + places + '})$');
+  if (!pattern.test(value) || value.length > 10) {
+    throw new Error(label + '请输入非负数字，最多 ' + places + ' 位小数。');
+  }
+  const [whole, fraction = ''] = value.split('.');
+  return BigInt((whole || '0') + fraction.padEnd(places, '0'));
+}
+
+function decimal(value, places) {
+  const digits = value.toString().padStart(places + 1, '0');
+  return digits.slice(0, -places) + '.' + digits.slice(-places);
+}
+
+function calculate() {
+  const grossMode = modes[1].checked;
+  const weightUnit = byId('weight-unit').value;
+  const priceUnit = byId('price-unit').value;
+  let net;
+  let weightDetail = '';
+  if (grossMode) {
+    const gross = scaled('gross', '毛重', 3);
+    const tare = scaled('tare', '皮重', 3);
+    net = gross === null || tare === null ? null : gross - tare;
+    if (net !== null && net < 0n) throw new Error('皮重大于毛重，请核对两项重量。');
+    if (net !== null) weightDetail = '毛重 ' + decimal(gross, 3) + '、皮重 ' + decimal(tare, 3) + ' ' + weightNames[weightUnit];
+  } else {
+    net = scaled('net', '净重', 3);
+  }
+  const price = scaled('price', '价签单价', 2);
+  const paid = scaled('paid', '实付金额', 2);
+  const divisor = priceUnit === 'kg' ? kgDivisor : kgDivisor / 2n;
+  const due = net === null || price === null ? null : (net * factors[weightUnit] * price + divisor / 2n) / divisor;
+  const diff = due === null || paid === null ? null : paid - due;
+  return {
+    net: net === null ? '' : decimal(net, 3).replace(/\.?0+$/, '') + ' ' + weightNames[weightUnit],
+    due: due === null ? '' : decimal(due, 2) + ' 元',
+    diff: diff === null ? '' : (diff < 0n ? '−' : diff > 0n ? '+' : '') + decimal(diff < 0n ? -diff : diff, 2) + ' 元',
+    paid: paid === null ? '' : decimal(paid, 2) + ' 元',
+    price: price === null ? '' : decimal(price, 2) + ' 元/' + weightNames[priceUnit],
+    weightDetail
+  };
+}
+
+function render() {
+  const grossMode = modes[1].checked;
+  byId('net-field').hidden = grossMode;
+  byId('gross-fields').hidden = !grossMode;
+  const done = checks.filter((item) => item.checked);
+  const pending = checks.filter((item) => !item.checked);
+  byId('check-count').textContent = '已核对 ' + done.length + ' / ' + checks.length + ' 项';
+  let result = {};
+  let error = '';
+  try {
+    result = calculate();
+  } catch (problem) {
+    error = problem.message;
+  }
+  byId('error').textContent = error;
+  byId('out-net').textContent = result.net || '—';
+  byId('out-due').textContent = result.due || '—';
+  byId('out-diff').textContent = result.diff || '—';
+  const list = (items) => items.map((item) => item.value).join('、') || '无';
+  const lines = ['门店称重与小票复核', '已核对：' + list(done), '待核对：' + list(pending)];
+  if (error) {
+    lines.push('计算待复核：' + error);
+  } else {
+    if (result.weightDetail) lines.push(result.weightDetail);
+    lines.push('净重：' + (result.net || '待填写'), '价签：' + (result.price || '待填写'),
+      '应付：' + (result.due || '待计算'), '实付：' + (result.paid || '待填写'),
+      '差额（实付 − 应付）：' + (result.diff || '待计算'));
+  }
+  byId('summary').value = lines.join('\n');
+  byId('copy-status').textContent = '';
+}
+
+document.querySelector('main').addEventListener('input', (event) => {
+  if (event.target.matches('input, select')) render();
+});
+byId('copy').addEventListener('click', async () => {
+  const summary = byId('summary');
+  try {
+    await navigator.clipboard.writeText(summary.value);
+    byId('copy-status').textContent = '已复制复核总结。';
+  } catch {
+    byId('manual').open = true;
+    summary.focus();
+    summary.select();
+    byId('copy-status').textContent = '总结已选中，请使用设备的复制功能。';
+  }
+});
+render();
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/guides/dessert-unit-price-guide/"><span class="ghub-tag">Guides</span><span>甜品比价指南：团购实付与每百克单价</span></a><a class="ghub-chip" href="https://yyh12366.github.io/guides/used-mac-buying-checklist/"><span class="ghub-tag">Guides</span><span>二手 Mac 怎么选？Intel 与苹果芯片验机清单</span></a><a class="ghub-chip" href="https://yyh12366.github.io/guides/creator-rollout-checklist/"><span class="ghub-tag">Guides</span><span>创作者平台功能核对表</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>
