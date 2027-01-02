@@ -1,0 +1,280 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SQL 游标分页演练器：避免重复和漏行</title>
+<meta name="description" content="离线对照 PostgreSQL 与 MySQL 的 OFFSET 和游标分页，模拟翻页间插入和删除，观察重复与漏行，并复制用唯一 ID 打破并列的 SQL。">
+<style>
+:root{color-scheme:light;--ink:#182724;--muted:#52635d;--paper:#f5f5ed;--line:#dce1d5;--green:#17664e;--mint:#d8eeaa;--mono:ui-monospace,SFMono-Regular,Consolas,monospace}
+*{box-sizing:border-box} body{margin:0;background:var(--paper);color:var(--ink);font:14px/1.55 system-ui,"PingFang SC","Microsoft YaHei",sans-serif}button,select{font:inherit}button,select,a{touch-action:manipulation}button:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #408767;outline-offset:3px}
+.shell{width:min(1120px,calc(100% - 48px));margin:auto}.top{height:67px;display:flex;align-items:center;justify-content:space-between}.brand{display:flex;align-items:center;gap:11px;font:700 14px var(--mono);letter-spacing:.06em}.mark{display:grid;place-items:center;width:34px;height:34px;border-radius:9px;background:#18382e;color:#d6efa7;font:700 15px var(--mono)}.local{color:var(--muted);font-size:12px;display:flex;align-items:center;gap:7px}.local::before{content:"";background:#3f805d;width:7px;height:7px;border-radius:50%}
+.hero{position:relative;overflow:hidden;isolation:isolate;border-radius:20px;background:#17382e;color:#fff;padding:36px 40px 39px}.hero::before{content:"";position:absolute;inset:0 0 0 46%;z-index:-1;background-image:linear-gradient(#ffffff0d 1px,transparent 1px),linear-gradient(90deg,#ffffff0d 1px,transparent 1px);background-size:26px 26px;mask-image:linear-gradient(90deg,transparent,#000)}.eyebrow{color:#d8eeaa;font:600 11px var(--mono);letter-spacing:.19em}.hero h1{font-size:clamp(28px,5vw,48px);letter-spacing:-.055em;line-height:1.16;margin:13px 0 13px}.hero p{margin:0;color:#ceddd3;max-width:540px}.graphic{position:absolute;right:43px;top:0;bottom:0;display:flex;align-items:center;gap:8px;z-index:-1}.tile{display:grid;place-items:center;width:46px;height:46px;border:1px solid #6d8979;border-radius:8px;color:#bed1c3;font:13px var(--mono);background:#244638}.tile:nth-child(3){background:var(--mint);color:#243628;border-color:var(--mint);transform:translateY(-8px);box-shadow:0 8px #94b468}.tile:nth-child(4){border-style:dashed}.arrow{color:#a7c299}
+.settings{margin:19px 0 25px;display:flex;align-items:end;flex-wrap:wrap;gap:12px;background:#fff;border:1px solid var(--line);border-radius:13px;padding:14px 16px}.settings label{display:grid;gap:5px;min-width:110px;font-size:12px;color:var(--muted);font-weight:650}.settings .actions{margin-left:auto;display:flex;gap:7px;flex-wrap:wrap}button,select{min-height:39px;border:1px solid #d0d9cd;border-radius:8px;background:white;color:var(--ink);padding:7px 11px}button{cursor:pointer;font-weight:650}button:hover:not(:disabled){background:#edf3e9;border-color:#8aa194}button:disabled{opacity:.43;cursor:default}button.primary{background:#1b654f;border-color:#1b654f;color:white}button.primary:hover:not(:disabled){background:#144c3b}select{min-width:100%}
+.section-head{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap;margin-bottom:10px}h2{font-size:21px;letter-spacing:-.04em;margin:0}.status{color:var(--muted);font-size:12px}.panels{display:grid;grid-template-columns:1fr 1fr;gap:14px}.panel{min-width:0;background:#fff;border:1px solid var(--line);border-radius:14px;overflow:hidden}.panel header{padding:15px 16px 12px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:start;gap:8px}.panel.cursor header{background:#edf5e9}.panel.offset header{background:#faf8ef}.panel h3{font-size:17px;margin:0}.panel header p{margin:3px 0 0;color:var(--muted);font-size:12px;overflow-wrap:anywhere}.page{white-space:nowrap;font:12px var(--mono);background:#fff;border:1px solid var(--line);padding:5px 8px;border-radius:20px}
+table{width:100%;border-collapse:collapse;text-align:left;table-layout:fixed;font-size:13px}th,td{padding:8px 8px 8px 16px;border-bottom:1px solid #edf0e8;overflow-wrap:anywhere}th{font:650 12px var(--mono);color:var(--muted);background:#fbfcf8}th:first-child{width:20%}th:nth-child(2){width:25%}td:first-child,td:nth-child(2){font-family:var(--mono)}tr.duplicate{background:#fff2e6}.tag{display:inline-block;padding:1px 6px;margin:0 4px 2px 0;border-radius:4px;font-size:11px;background:#edf2e8;color:#465f49}.tag.warn{background:#ffe2cc;color:#8b3d15}.tag.new{background:#dff0d5;color:#246042}.panel-footer{padding:11px 16px;font-size:12px;color:var(--muted);min-height:82px;overflow-wrap:anywhere}.panel-footer strong{color:#8b3d15}.ids{font-family:var(--mono)}.note{font-size:12px;color:var(--muted);margin:10px 0 25px}
+.sql{margin-bottom:26px}.queries{border-radius:14px;background:#1b2c26;color:#eff5ee;overflow:hidden}.query-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 15px;border-bottom:1px solid #405248;font:12px var(--mono);color:#d5e7d4}.query-head button{color:#eff5ee;background:#30463b;border-color:#62796b;min-height:31px;padding:3px 9px}.query-head button:hover:not(:disabled){background:#465f50}pre{margin:0;padding:13px 16px 16px;font:13px/1.65 var(--mono);overflow:auto;color:#e0efc1;tab-size:2}.foot{border-top:1px solid var(--line);padding:15px 0 23px;color:var(--muted);font-size:12px}textarea{width:100%;min-height:120px;font-family:var(--mono)}
+@media(max-width:900px){.graphic{opacity:.36;right:22px}.hero p{max-width:435px}}@media(max-width:690px){.shell{width:calc(100% - 28px)}.hero{padding:25px 20px}.graphic{display:none}.panels{grid-template-columns:1fr}.settings .actions{margin-left:0;width:100%}.settings label{flex:1;min-width:85px}.settings{gap:8px;padding:12px}.top{height:55px}}@media(max-width:360px){.settings label{min-width:78px}.settings button{padding-inline:7px}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/sql-keyset-pagination-playground/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="SQL 游标分页演练器：避免重复和漏行">
+<meta property="og:description" content="离线对照 PostgreSQL 与 MySQL 的 OFFSET 和游标分页，模拟翻页间插入和删除，观察重复与漏行，并复制用唯一 ID 打破并列的 SQL。">
+<meta property="og:url" content="https://yyh12366.github.io/tools/sql-keyset-pagination-playground/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="SQL 游标分页演练器：避免重复和漏行">
+<meta name="twitter:description" content="离线对照 PostgreSQL 与 MySQL 的 OFFSET 和游标分页，模拟翻页间插入和删除，观察重复与漏行，并复制用唯一 ID 打破并列的 SQL。">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<div class="shell">
+  <header class="top"><div class="brand"><span class="mark" aria-hidden="true">&gt;_</span> SQL WORKBENCH</div><span class="local">离线 · 合成数据</span></header>
+  <main>
+    <section class="hero">
+      <div class="eyebrow">PAGINATION LAB</div>
+      <h1>SQL 游标分页演练器</h1>
+      <p>翻页之间插入或删除一行，对照 OFFSET 与游标分页。观察哪些行重复出现、哪些行被跳过，以及唯一 ID 如何打破并列。</p>
+      <div class="graphic" aria-hidden="true"><span class="tile">03</span><span class="tile">04</span><span class="tile">05</span><span class="tile">06</span><span class="arrow">→</span></div>
+    </section>
+    <section class="settings" aria-label="分页设置与操作">
+      <label>数据库<select id="dialect"><option>PostgreSQL</option><option>MySQL</option></select></label>
+      <label>排序方向<select id="direction"><option value="DESC">降序 DESC</option><option value="ASC">升序 ASC</option></select></label>
+      <label>每页条数<select id="size"><option>3</option><option selected>5</option><option>8</option></select></label>
+      <div class="actions">
+        <button id="insert" type="button">在表头插入</button>
+        <button id="remove" type="button">删除表头</button>
+        <button id="reset" type="button">重置</button>
+        <button id="next" class="primary" type="button">同步下一页 →</button>
+      </div>
+    </section>
+    <section aria-labelledby="comparison">
+      <div class="section-head"><h2 id="comparison">分页对照</h2><div id="status" class="status" role="status"></div></div>
+      <div class="panels">
+        <article class="panel offset">
+          <header><div><h3>OFFSET 分页</h3><p id="offset-detail"></p></div><span class="page" id="offset-page"></span></header>
+          <table aria-label="OFFSET 当前页"><thead><tr><th scope="col">ID</th><th scope="col">score</th><th scope="col">标记</th></tr></thead><tbody id="offset-body"></tbody></table>
+          <div class="panel-footer" id="offset-summary"></div>
+        </article>
+        <article class="panel cursor">
+          <header><div><h3>游标分页</h3><p id="cursor-detail"></p></div><span class="page" id="cursor-page"></span></header>
+          <table aria-label="游标当前页"><thead><tr><th scope="col">ID</th><th scope="col">score</th><th scope="col">标记</th></tr></thead><tbody id="cursor-body"></tbody></table>
+          <div class="panel-footer" id="cursor-summary"></div>
+        </article>
+      </div>
+      <p class="note">漏行指开局数据中仍存在、从未读到、且已被翻页越过的行。新插入的行单独统计。并列的 score 按唯一 ID 同向排序，游标记录页尾的两个值。</p>
+    </section>
+    <section class="sql" aria-labelledby="sql-title">
+      <div class="section-head"><h2 id="sql-title">可复制 SQL</h2><span class="status">整数列 score、id 均为 NOT NULL，id 为主键</span></div>
+      <div class="queries">
+        <div class="query-head"><span id="query-dialect"></span><button id="copy" type="button">复制 SQL</button></div>
+        <pre><code id="query"></code></pre>
+      </div>
+      <textarea id="copy-fallback" aria-label="手动复制 SQL" readonly hidden></textarea>
+      <p class="status" id="copy-status" role="status"></p>
+    </section>
+  </main>
+  <footer class="foot">每次翻页读取当前表。切换排序或页大小会重开实验；切换数据库只更新 SQL。</footer>
+</div>
+<script>
+'use strict';
+
+const el = id => document.getElementById(id);
+const seedScores = [100, 100, 90, 80, 80, 80, 80, 80, 70, 70, 70, 60, 60, 60, 50, 50, 40, 40];
+const seed = seedScores.map((score, index) => ({id: index + 1, score}));
+let rows, nextId, page, offset, cursor, activity, pending;
+
+function track() {
+  return {seen: new Set(), repeated: 0, skipped: [], current: [], newAhead: []};
+}
+
+function ascending() {
+  return el('direction').value === 'ASC';
+}
+
+function compare(a, b) {
+  return (ascending() ? 1 : -1) * (a.score - b.score || a.id - b.id);
+}
+
+function sorted() {
+  return [...rows].sort(compare);
+}
+
+function size() {
+  return Number(el('size').value);
+}
+
+function read(state, candidates, before, tiedScores) {
+  state.current = candidates.slice(0, size()).map(row => {
+    const duplicate = state.seen.has(row.id);
+    if (duplicate) state.repeated++;
+    state.seen.add(row.id);
+    return {row, duplicate, tied: tiedScores.has(row.score)};
+  });
+  state.skipped = before.filter(row => row.id <= seed.length && !state.seen.has(row.id));
+  state.newAhead = before.filter(row => row.id > seed.length && !state.seen.has(row.id));
+}
+
+function nextPage() {
+  const data = sorted();
+  const counts = new Map();
+  for (const row of data) counts.set(row.score, (counts.get(row.score) || 0) + 1);
+  const tiedScores = new Set([...counts].filter(([, count]) => count > 1).map(([score]) => score));
+  const start = page * size();
+  const boundary = cursor.boundary;
+  const after = boundary ? data.filter(row => compare(row, boundary) > 0) : data;
+  const before = boundary ? data.filter(row => compare(row, boundary) <= 0) : [];
+  read(offset, data.slice(start), data.slice(0, start), tiedScores);
+  read(cursor, after, before, tiedScores);
+  cursor.boundary = cursor.current.at(-1)?.row || boundary;
+  cursor.used = boundary;
+  page++;
+  activity = '已读取第 ' + page + ' 页';
+  pending = false;
+  render();
+}
+
+function reset() {
+  rows = [...seed];
+  nextId = seed.length + 1;
+  page = 0;
+  offset = track();
+  cursor = track();
+  nextPage();
+}
+
+function renderPanel(key, state, detail) {
+  el(key + '-detail').textContent = detail;
+  el(key + '-page').textContent = '第 ' + page + ' 页';
+  el(key + '-body').innerHTML = state.current.map(({row, duplicate, tied}) => {
+    const tags = [
+      duplicate ? '<span class="tag warn">重复</span>' : '',
+      tied ? '<span class="tag">并列 · ID 决胜</span>' : '',
+      row.id > seed.length ? '<span class="tag new">新插入</span>' : ''
+    ].join('');
+    return '<tr' + (duplicate ? ' class="duplicate"' : '') + '><td>' + row.id +
+      '</td><td>' + row.score + '</td><td>' + (tags || '·') + '</td></tr>';
+  }).join('') || '<tr><td colspan="3">本次没有返回行</td></tr>';
+  const skipped = state.skipped.filter(row => rows.includes(row));
+  const newAhead = state.newAhead.filter(row => rows.includes(row));
+  const list = entries => entries.map(row => '#' + row.id).join('、');
+  el(key + '-summary').innerHTML = '累计重复 <b>' + state.repeated + '</b> 次 · ' +
+    (skipped.length ? '<strong>漏行 ' + skipped.length + ' 条</strong> <span class="ids">' + list(skipped) + '</span>' : '漏行 0 条') +
+    (newAhead.length ? '<br>越过新插入 <span class="ids">' + list(newAhead) + '</span>' : '');
+}
+
+function renderSql() {
+  const direction = el('direction').value;
+  const operator = ascending() ? '>' : '<';
+  const mysql = el('dialect').value === 'MySQL';
+  const boundary = cursor.boundary;
+  const score = boundary?.score ?? 80;
+  const id = boundary?.id ?? 7;
+  const order = 'ORDER BY score ' + direction + ', id ' + direction + '\nLIMIT ' + size();
+  const where = mysql
+    ? 'WHERE score ' + operator + ' ' + score + '\n   OR (score = ' + score + ' AND id ' + operator + ' ' + id + ')'
+    : 'WHERE (score, id) ' + operator + ' (' + score + ', ' + id + ')';
+  el('query-dialect').textContent = el('dialect').value + ' · ' + direction;
+  el('query').textContent = '-- 首页：复合排序\nSELECT id, score FROM demo_rows\n' + order +
+    ';\n\n-- 下一页：游标 (score, id) = (' + score + ', ' + id + ')\nSELECT id, score FROM demo_rows\n' +
+    where + '\n' + order + ';\n\n-- 下一页：OFFSET 对照\nSELECT id, score FROM demo_rows\n' + order +
+    ' OFFSET ' + page * size() + ';';
+  el('copy-fallback').value = el('query').textContent;
+  el('copy-fallback').hidden = true;
+  el('copy-status').textContent = '';
+}
+
+function render() {
+  const data = sorted();
+  const canRead = data.length > page * size() || data.some(row => !cursor.boundary || compare(row, cursor.boundary) > 0);
+  el('next').disabled = !canRead && !pending;
+  el('remove').disabled = !rows.length;
+  el('status').textContent = activity + ' · 当前表 ' + rows.length + ' 行';
+  renderPanel('offset', offset, '本页 OFFSET ' + (page - 1) * size());
+  const used = cursor.used;
+  const boundary = cursor.boundary;
+  renderPanel('cursor', cursor, '起点 ' + (used ? '(' + used.score + ', ' + used.id + ')' : '表头') +
+    (boundary ? ' → 下一页游标 (' + boundary.score + ', ' + boundary.id + ')' : ''));
+  renderSql();
+}
+
+el('insert').onclick = () => {
+  const first = sorted()[0];
+  const row = {id: nextId++, score: (first?.score ?? 80) + (ascending() ? -1 : 1)};
+  rows.push(row);
+  activity = '已在表头插入 #' + row.id + ' · 翻页后读取';
+  pending = true;
+  render();
+};
+el('remove').onclick = () => {
+  const first = sorted()[0];
+  rows = rows.filter(row => row !== first);
+  activity = '已删除表头 #' + first.id + ' · 翻页后读取';
+  pending = true;
+  render();
+};
+el('copy').onclick = async () => {
+  const field = el('copy-fallback');
+  try {
+    await navigator.clipboard.writeText(el('query').textContent);
+    el('copy-status').textContent = 'SQL 已复制';
+  } catch {
+    field.hidden = false;
+    field.focus();
+    field.select();
+    let copied = false;
+    try { copied = document.execCommand('copy'); } catch {}
+    if (copied) {
+      field.hidden = true;
+      el('copy').focus();
+    }
+    el('copy-status').textContent = copied ? 'SQL 已复制' : 'SQL 已选中，可使用系统复制。';
+  }
+};
+el('next').onclick = nextPage;
+el('reset').onclick = reset;
+el('direction').onchange = reset;
+el('size').onchange = reset;
+el('dialect').onchange = renderSql;
+reset();
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/k8s-rollout-calculator/"><span class="ghub-tag">Tools</span><span>Kubernetes 滚动更新副本计算器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/css-gradient-builder/"><span class="ghub-tag">Tools</span><span>CSS 渐变色标生成器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/annual-bonus-tax-compare/"><span class="ghub-tag">Tools</span><span>年终奖个税计算器：单独计税与并入综合所得</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>

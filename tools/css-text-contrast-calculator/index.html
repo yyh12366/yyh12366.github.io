@@ -1,0 +1,340 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>叠色对比度｜透明文字 WCAG 对比度计算器</title>
+<meta name="description" content="在线计算透明文字与背景叠色后的对比度。支持取色器、HEX、RGB、字号与字重调节，实时预览并检查 WCAG AA、AAA 阈值。纯静态，支持离线使用。">
+<style>
+:root{color-scheme:dark;--page:#121513;--panel:#1b201c;--line:#363e36;--ink:#f2f5ee;--muted:#adb9ad;--accent:#d5ff83;--mono:ui-monospace,SFMono-Regular,Consolas,monospace}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(ellipse at 92% 0%,#262f1d 0,transparent 42rem),var(--page);color:var(--ink);font:15px/1.55 system-ui,sans-serif}
+.shell{width:min(1120px,calc(100% - 48px));margin:auto}
+header{display:flex;align-items:center;justify-content:space-between;padding:24px 0;border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:12px;font-weight:750;letter-spacing:.06em}
+.mark{width:29px;height:29px;display:inline-block;border:1px solid var(--accent);border-radius:8px;background:linear-gradient(135deg,var(--accent) 50%,transparent 50%)}
+.standard{font:12px var(--mono);color:var(--accent);border:1px solid #556344;border-radius:20px;padding:6px 12px}
+.hero{padding:46px 0 36px}
+.kicker{font:12px var(--mono);letter-spacing:.22em;color:var(--accent)}
+h1{font-size:clamp(2.5rem,6vw,4.5rem);line-height:1.1;margin:12px 0 14px;letter-spacing:-.06em}
+h1 span{color:var(--accent)}
+p{margin:0;color:var(--muted)}
+.layout{display:grid;grid-template-columns:minmax(300px,.88fr) minmax(0,1.32fr);align-items:start;gap:18px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:22px;min-width:0}
+.stack{display:grid;gap:18px;min-width:0}
+.bar,.layer-head,.pair,.foot{display:flex;align-items:center;justify-content:space-between;gap:10px}
+h2{font-size:17px;margin:0;letter-spacing:.02em}
+button,input,select{font:inherit}
+button{background:#29322a;color:var(--ink);border:1px solid #485448;border-radius:8px;padding:7px 11px;cursor:pointer}
+button:hover{border-color:var(--accent);color:var(--accent)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.layer{margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}
+.layer-head{font-weight:700}
+.layer-head small,.field-label,.threshold,.foot{color:var(--muted);font-size:12px;font-weight:400}
+.color-row{display:grid;grid-template-columns:38px minmax(0,.82fr) minmax(0,1.18fr);align-items:end;gap:8px;margin-top:8px}
+.field-label{display:grid;gap:3px}
+input[type=text],input[type=number],select{width:100%;min-width:0;background:#131713;color:var(--ink);border:1px solid #465047;border-radius:7px;padding:7px 8px}
+input[type=text]{font:13px/1.5 var(--mono)}
+input[aria-invalid=true]{border-color:#ff9e8d}
+input[type=color]{width:38px;height:36px;background:#131713;border:1px solid #465047;border-radius:7px;padding:3px;cursor:pointer}
+input[type=color]::-webkit-color-swatch{border:0;border-radius:3px}
+.range{display:grid;grid-template-columns:auto 1fr 43px;align-items:center;gap:10px;margin-top:9px;font-size:12px;color:var(--muted)}
+input[type=range]{width:100%;margin:0;accent-color:var(--accent)}
+.range output{text-align:right;font:12px var(--mono);color:var(--ink)}
+.type{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}
+.stage{margin-top:15px;min-height:210px;display:flex;align-items:center;justify-content:center;text-align:center;border-radius:11px;background:#dce8c7;padding:26px;overflow-wrap:anywhere}
+.sample{max-width:100%;line-height:1.3}
+.colors{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.chip{display:grid;grid-template-columns:14px 1fr auto;align-items:center;gap:6px;border:1px solid var(--line);border-radius:9px;padding:8px}
+.dot{width:13px;height:13px;border-radius:50%;border:1px solid #ffffff52}
+.chip small{display:block;color:var(--muted);font-size:11px}
+.chip code{font:12px var(--mono)}
+.chip button{font-size:12px;padding:4px 7px}
+.result{display:grid;grid-template-columns:minmax(135px,.9fr) minmax(0,1.1fr);gap:16px}
+.ratio{font:clamp(1.55rem,4vw,3.1rem)/1.2 var(--mono);letter-spacing:-.08em;color:var(--accent);margin:8px 0 4px;white-space:nowrap}
+.ratio small{font-size:.55em;letter-spacing:0}
+.checks{display:grid;gap:8px}
+.check{background:#141915;border-radius:8px;padding:7px 10px}
+.check b{font:700 13px var(--mono)}
+.badge{font-size:12px;border-radius:20px;padding:2px 8px;background:#28391f;color:#dbffac;white-space:nowrap}
+.badge.fail{background:#422c27;color:#ffc0b3}
+.note{margin-top:12px;font-size:12px}
+.foot{border-top:1px solid var(--line);margin-top:24px;padding:15px 0 22px;flex-wrap:wrap}
+#feedback:empty{display:none}
+@media(max-width:790px){.layout{grid-template-columns:1fr}.hero{padding:34px 0 26px}}
+@media(max-width:440px){.shell{width:calc(100% - 28px)}.card{padding:15px}.chip{grid-template-columns:12px 1fr}.chip button{grid-column:2;justify-self:start}.stage{min-height:170px}.result{gap:8px;grid-template-columns:minmax(103px,.85fr) minmax(0,1.15fr)}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/css-text-contrast-calculator/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="叠色对比度｜透明文字 WCAG 对比度计算器">
+<meta property="og:description" content="在线计算透明文字与背景叠色后的对比度。支持取色器、HEX、RGB、字号与字重调节，实时预览并检查 WCAG AA、AAA 阈值。纯静态，支持离线使用。">
+<meta property="og:url" content="https://yyh12366.github.io/tools/css-text-contrast-calculator/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="叠色对比度｜透明文字 WCAG 对比度计算器">
+<meta name="twitter:description" content="在线计算透明文字与背景叠色后的对比度。支持取色器、HEX、RGB、字号与字重调节，实时预览并检查 WCAG AA、AAA 阈值。纯静态，支持离线使用。">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<div class="shell">
+<header><div class="brand"><span class="mark" aria-hidden="true"></span>叠色工作台</div><span class="standard">WCAG 2.2</span></header>
+<main>
+<section class="hero" aria-labelledby="title">
+<div class="kicker" lang="en">TEXT CONTRAST</div>
+<h1 id="title">文字<span>对比度</span>计算器</h1>
+<p>把文字和背景逐层叠在底色上，看看实际显示的颜色是否足够清晰。</p>
+</section>
+<div class="layout">
+<section class="card" aria-labelledby="settings">
+<div class="bar"><h2 id="settings">颜色与文字设置</h2><button type="button" id="swap">⇄ 交换前后景</button></div>
+<div id="layers"></div>
+<div class="type">
+<label class="field-label">字号（CSS px）<input id="size" type="number" min="1" max="200" step="any" value="32"></label>
+<label class="field-label">字重<select id="weight"><option value="400">400 · 常规</option><option value="500">500 · 中等</option><option value="600">600 · 半粗</option><option value="700" selected>700 · 粗体</option><option value="800">800 · 特粗</option><option value="900">900 · 黑体</option></select></label>
+</div>
+<p class="note" id="feedback" role="status"></p>
+</section>
+<div class="stack">
+<section class="card" aria-labelledby="preview">
+<div class="bar"><h2 id="preview">实时预览</h2><span class="threshold">文字 → 背景 → 底色</span></div>
+<div class="stage" id="stage"><div class="sample" id="sample">看得清，才读得进去。</div></div>
+<div class="colors">
+<div class="chip"><span class="dot" id="fgDot"></span><div><small>合成文字色</small><code id="fgHex"></code></div><button type="button" data-copy="fgHex" aria-label="复制合成文字色">复制</button></div>
+<div class="chip"><span class="dot" id="bgDot"></span><div><small>合成背景色</small><code id="bgHex"></code></div><button type="button" data-copy="bgHex" aria-label="复制合成背景色">复制</button></div>
+</div>
+<p class="note" id="copyStatus" role="status" hidden></p>
+</section>
+<section class="card" aria-labelledby="report">
+<div class="result">
+<div><h2 id="report">对比度</h2><div class="ratio"><output id="ratio"></output><small> : 1</small></div><p class="threshold" id="classification"></p></div>
+<div class="checks">
+<div class="check"><div class="pair"><b>AA</b><span class="badge" id="aa"></span></div><div class="threshold">普通 ≥ 4.5 · 大字 ≥ 3</div></div>
+<div class="check"><div class="pair"><b>AAA</b><span class="badge" id="aaa"></span></div><div class="threshold">普通 ≥ 7 · 大字 ≥ 4.5</div></div>
+</div>
+</div>
+<p class="note">大字为至少 24 px，或字重 ≥ 700 且字号至少 14 pt（约 18.67 px）。判定采用未舍入的对比度。</p>
+</section>
+</div>
+</div>
+</main>
+<footer class="foot"><span>输入仅在此页面内存中处理</span><span>无需联网 · 无需登录</span></footer>
+</div>
+<script>
+'use strict';
+const byId = id => document.getElementById(id);
+const toHex = rgb => '#' + rgb.map(channel => Math.round(channel).toString(16).padStart(2, '0')).join('').toUpperCase();
+
+function parseHex(value) {
+  const match = value.trim().match(/^#?([0-9a-f]{3}|[0-9a-f]{6})$/i);
+  if (!match) return null;
+  const hex = match[1].length === 3 ? [...match[1]].map(char => char + char).join('') : match[1];
+  return hex.match(/../g).map(pair => parseInt(pair, 16));
+}
+
+function parseRgb(value) {
+  const trimmed = value.trim();
+  const body = trimmed.match(/^rgb\((.*)\)$/i)?.[1].trim() ?? trimmed;
+  const parts = body.includes(',') ? body.split(',').map(part => part.trim()) : body.split(/\s+/);
+  if (parts.length !== 3 || parts.some(part => !/^(?:\d+(?:\.\d+)?|\.\d+)%?$/.test(part))) return null;
+  const channels = parts.map(part => part.endsWith('%') ? Number(part.slice(0, -1)) * 255 / 100 : Number(part));
+  return channels.every(channel => channel >= 0 && channel <= 255) ? channels : null;
+}
+
+function blend(top, bottom, opacity) {
+  return top.map((channel, index) => channel * opacity + bottom[index] * (1 - opacity));
+}
+
+function luminance(rgb) {
+  const weights = [0.2126, 0.7152, 0.0722];
+  return rgb.reduce((sum, channel, index) => {
+    const srgb = channel / 255;
+    const linear = srgb <= 0.04045 ? srgb / 12.92 : ((srgb + 0.055) / 1.055) ** 2.4;
+    return sum + linear * weights[index];
+  }, 0);
+}
+
+const layers = [
+  { name: '文字色', hint: '前景', rgb: parseHex('#17261D'), opacity: 90 },
+  { name: '背景色', hint: '中间层', rgb: parseHex('#E2F6B9'), opacity: 76 },
+  { name: '底色', hint: '不透明底层', rgb: parseHex('#C4D0E0'), opacity: 100 }
+];
+
+function syncLayer(layer, except) {
+  const fields = layer.fields;
+  fields.picker.value = toHex(layer.rgb);
+  if (except !== fields.hex) fields.hex.value = toHex(layer.rgb);
+  if (except !== fields.rgb) fields.rgb.value = layer.rgb.map(channel => Number(channel.toFixed(3))).join(', ');
+  fields.hex.removeAttribute('aria-invalid');
+  fields.rgb.removeAttribute('aria-invalid');
+  if (fields.opacity) {
+    fields.opacity.value = layer.opacity;
+    fields.level.textContent = layer.opacity + '%';
+  }
+}
+
+function updateFeedback() {
+  byId('feedback').textContent = document.querySelector('[aria-invalid="true"]')
+    ? '请检查标记的输入。预览使用最近一次有效值。' : '';
+}
+
+layers.forEach((layer, index) => {
+  const row = document.createElement('div');
+  row.className = 'layer';
+  row.innerHTML = `
+    <div class="layer-head"><span>${layer.name}</span><small>${layer.hint}</small></div>
+    <div class="color-row">
+      <input type="color" data-field="picker" aria-label="${layer.name}取色器">
+      <label class="field-label">HEX<input type="text" data-field="hex" aria-label="${layer.name} HEX" spellcheck="false" autocomplete="off"></label>
+      <label class="field-label">RGB<input type="text" data-field="rgb" aria-label="${layer.name} RGB" spellcheck="false" autocomplete="off"></label>
+    </div>
+    ${index < 2 ? `<label class="range"><span>不透明度</span><input type="range" min="0" max="100" data-field="opacity" aria-label="${layer.name}不透明度"><output data-field="level"></output></label>` : ''}`;
+  byId('layers').append(row);
+  const fields = Object.fromEntries([...row.querySelectorAll('[data-field]')].map(element => [element.dataset.field, element]));
+  layer.fields = fields;
+  syncLayer(layer);
+  for (const [field, parse] of [[fields.hex, parseHex], [fields.rgb, parseRgb], [fields.picker, parseHex]]) {
+    field.addEventListener('input', () => {
+      const rgb = parse(field.value);
+      if (rgb) {
+        layer.rgb = rgb;
+        syncLayer(layer, field);
+        render();
+      } else {
+        field.setAttribute('aria-invalid', 'true');
+      }
+      updateFeedback();
+    });
+  }
+  fields.opacity?.addEventListener('input', () => {
+    layer.opacity = Number(fields.opacity.value);
+    fields.level.textContent = layer.opacity + '%';
+    render();
+  });
+});
+
+let fontSize = 32;
+
+function render() {
+  const [foreground, background, base] = layers;
+  const bg = blend(background.rgb, base.rgb, background.opacity / 100);
+  const fg = blend(foreground.rgb, bg, foreground.opacity / 100);
+  const lightness = [luminance(fg), luminance(bg)];
+  const ratio = (Math.max(...lightness) + 0.05) / (Math.min(...lightness) + 0.05);
+  const weight = Number(byId('weight').value);
+  const large = fontSize >= 24 || (weight >= 700 && fontSize >= 14 * 96 / 72);
+
+  byId('stage').style.backgroundColor = 'rgb(' + bg.join(',') + ')';
+  byId('sample').style.color = 'rgb(' + fg.join(',') + ')';
+  byId('sample').style.fontSize = fontSize + 'px';
+  byId('sample').style.fontWeight = weight;
+  for (const [key, color] of [['fg', fg], ['bg', bg]]) {
+    byId(key + 'Hex').textContent = toHex(color);
+    byId(key + 'Dot').style.backgroundColor = toHex(color);
+  }
+  byId('ratio').value = ratio.toFixed(2);
+  byId('classification').textContent = large ? '当前按大字判定' : '当前按普通文字判定';
+  for (const [id, threshold] of [['aa', large ? 3 : 4.5], ['aaa', large ? 4.5 : 7]]) {
+    const passed = ratio >= threshold;
+    byId(id).textContent = passed ? '通过' : '未通过';
+    byId(id).classList.toggle('fail', !passed);
+  }
+  byId('copyStatus').hidden = true;
+}
+
+byId('size').addEventListener('input', event => {
+  const field = event.target;
+  if (field.validity.valid && field.value !== '') {
+    fontSize = field.valueAsNumber;
+    field.removeAttribute('aria-invalid');
+    render();
+  } else {
+    field.setAttribute('aria-invalid', 'true');
+  }
+  updateFeedback();
+});
+byId('weight').addEventListener('change', render);
+
+byId('swap').addEventListener('click', () => {
+  const [foreground, background] = layers;
+  [foreground.rgb, background.rgb] = [background.rgb, foreground.rgb];
+  [foreground.opacity, background.opacity] = [background.opacity, foreground.opacity];
+  syncLayer(foreground);
+  syncLayer(background);
+  updateFeedback();
+  render();
+});
+
+function copyFallback(value) {
+  const field = document.createElement('textarea');
+  const focused = document.activeElement;
+  field.value = value;
+  field.readOnly = true;
+  field.style.cssText = 'position:fixed;top:0;left:0;opacity:0';
+  document.body.append(field);
+  field.select();
+  try {
+    return document.execCommand('copy');
+  } finally {
+    field.remove();
+    focused?.focus();
+  }
+}
+
+document.querySelectorAll('[data-copy]').forEach(button => {
+  button.addEventListener('click', async () => {
+    const value = byId(button.dataset.copy).textContent;
+    let copied = false;
+    try {
+      await navigator.clipboard.writeText(value);
+      copied = true;
+    } catch {
+      try { copied = copyFallback(value); } catch { copied = false; }
+    }
+    const status = byId('copyStatus');
+    status.hidden = false;
+    status.textContent = copied ? '已复制 ' + value : '剪贴板不可用，请手动复制 ' + value;
+  });
+});
+
+render();
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/robots-txt-rule-tester/"><span class="ghub-tag">Tools</span><span>robots.txt规则测试器：排查误屏蔽</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/tmux-shortcut-practice/"><span class="ghub-tag">Tools</span><span>tmux快捷键练习器：分屏与会话切换</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/cargo-feature-resolver-preview/"><span class="ghub-tag">Tools</span><span>Rust Cargo Feature合并规则预览器</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>
