@@ -1,0 +1,329 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Docker Platform Picker: linux/amd64 vs linux/arm64 | Buildx</title>
+<meta name="description" content="Choose Docker Buildx --platform values for linux/amd64, linux/arm64, or linux/arm/v7. Preview single-platform builds and multi-platform pushes, including Apple Silicon to AMD64.">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'none'; img-src data:; base-uri 'none'; form-action 'none'">
+<link rel="icon" href="data:,">
+<style>
+:root {
+  color-scheme: light;
+  --navy: #101b30;
+  --ink: #18253a;
+  --muted: #4d5c70;
+  --line: #d8e1e9;
+  --mint: #8cf3cc;
+  font: 16px/1.5 "Inter", system-ui, sans-serif;
+  color: var(--ink);
+  background: #eef3f7;
+}
+* { box-sizing: border-box; }
+body { margin: 0; }
+.wrap { width: min(1120px, calc(100% - 48px)); margin-inline: auto; }
+.hero {
+  background: radial-gradient(ellipse at 90% 0%, #223e55, transparent 62%), var(--navy);
+  color: white;
+  padding: 34px 0 80px;
+}
+.hero .wrap { position: relative; }
+.brand, .kicker, code, pre, .chip, .hero-note { font-family: "IBM Plex Mono", ui-monospace, monospace; }
+.brand { display: flex; align-items: center; gap: 10px; color: var(--mint); font-weight: 700; font-size: .8rem; letter-spacing: .09em; text-transform: uppercase; }
+.brand span { display: grid; place-items: center; width: 29px; height: 29px; border: 1px solid #42665f; border-radius: 7px; background: #1a3940; font-size: 1rem; }
+h1 { margin: 24px 0 10px; font-size: clamp(2.35rem, 6vw, 4.25rem); line-height: 1.02; letter-spacing: -.06em; }
+.hero p { margin: 0; max-width: 650px; color: #c9d7e7; }
+.hero code { color: var(--mint); }
+.hero-note { position: absolute; right: 0; top: 4px; color: #b9ccdf; font-size: .75rem; }
+.hero-note::before { content: "●"; color: var(--mint); margin-right: 8px; }
+main { margin-top: -42px; padding-bottom: 28px; }
+.workspace { display: grid; grid-template-columns: 1fr 1.08fr; gap: 18px; align-items: stretch; }
+.panel { min-width: 0; border-radius: 18px; padding: 25px; box-shadow: 0 8px 26px #14283d12; }
+.settings, .reference { background: #fff; border: 1px solid var(--line); }
+.result { background: #16243a; color: white; border: 1px solid #2c405b; }
+.kicker { margin: 0 0 5px; font-size: .72rem; color: #32685a; font-weight: 700; text-transform: uppercase; letter-spacing: .11em; }
+.result .kicker { color: var(--mint); }
+h2 { margin: 0 0 17px; font-size: 1.45rem; line-height: 1.25; letter-spacing: -.035em; }
+.field, fieldset { margin: 0 0 14px; }
+.field:last-child { margin-bottom: 0; }
+fieldset { min-width: 0; border: 0; padding: 0; }
+label, legend { font-weight: 650; font-size: .88rem; }
+legend, .field > label { display: block; margin-bottom: 5px; padding: 0; }
+select, button { font: inherit; }
+select { width: 100%; min-height: 43px; padding: 8px 10px; border: 1px solid #bdcbd9; border-radius: 8px; color: var(--ink); background: #f8fafc; }
+.choices { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.choices label, .targets label { display: flex; align-items: center; gap: 7px; min-height: 43px; padding: 6px 9px; border: 1px solid #bdcbd9; border-radius: 8px; cursor: pointer; }
+.choices label:has(:checked), .targets label:has(:checked) { background: #e3f8ef; border-color: #5b9f8b; }
+.targets { display: flex; flex-wrap: wrap; gap: 6px; }
+input { accent-color: #216c58; margin: 0; }
+:focus-visible { outline: 3px solid #248976; outline-offset: 3px; }
+.result :focus-visible { outline-color: var(--mint); }
+.result-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.chip { padding: 4px 9px; border-radius: 6px; background: #24463f; color: #a9f5da; font-size: .74rem; white-space: nowrap; }
+.result-label { display: block; color: #c6d5e6; font-size: .83rem; font-weight: 650; margin-bottom: 6px; }
+.argument { display: block; color: var(--mint); background: #20364c; border: 1px solid #39536b; padding: 10px 12px; border-radius: 8px; margin-bottom: 15px; overflow-wrap: anywhere; font-size: .88rem; }
+.command-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 6px; }
+.command-head .result-label { margin: 0; }
+button { border: 1px solid #5f8e83; background: #23453f; color: #d1fbe9; border-radius: 7px; padding: 6px 11px; min-height: 36px; cursor: pointer; font-size: .8rem; font-weight: 650; }
+button:hover:not(:disabled) { background: #2c5c51; }
+button:disabled { opacity: .55; cursor: default; }
+pre { margin: 0; padding: 12px; border: 1px solid #324761; border-radius: 8px; background: #0e192a; color: #eef5ff; font-size: .82rem; line-height: 1.65; white-space: pre-wrap; overflow-wrap: anywhere; }
+.notes { margin-top: 13px; padding-left: 11px; border-left: 2px solid #68c5a7; color: #cbd9e8; font-size: .85rem; }
+.notes p { margin: 5px 0; }
+.copy-status { color: var(--mint); font-size: .8rem; }
+.copy-status:empty { display: none; }
+.reference { margin-top: 18px; }
+.reference h2 { margin-bottom: 12px; }
+.mapping { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 0; }
+.mapping > div { border: 1px solid var(--line); border-radius: 9px; padding: 10px 12px; background: #f7fafc; }
+.mapping dt { color: #255d50; font-weight: 700; }
+.mapping dd { margin: 3px 0 0; color: var(--muted); font-size: .85rem; }
+@media (max-width: 760px) {
+  .workspace { grid-template-columns: 1fr; gap: 13px; }
+  .wrap { width: calc(100% - 32px); }
+  .hero { padding-top: 24px; padding-bottom: 65px; }
+  main { margin-top: -34px; }
+  .panel { padding: 18px; }
+  .reference { margin-top: 13px; }
+}
+@media (max-width: 470px) {
+  .mapping { grid-template-columns: 1fr; }
+  .hero-note { display: none; }
+}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/docker-platform-picker/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="Docker Platform Picker: linux/amd64 vs linux/arm64 | Buildx">
+<meta property="og:description" content="Choose Docker Buildx --platform values for linux/amd64, linux/arm64, or linux/arm/v7. Preview single-platform builds and multi-platform pushes, including App…">
+<meta property="og:url" content="https://yyh12366.github.io/tools/docker-platform-picker/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="Docker Platform Picker: linux/amd64 vs linux/arm64 | Buildx">
+<meta name="twitter:description" content="Choose Docker Buildx --platform values for linux/amd64, linux/arm64, or linux/arm/v7. Preview single-platform builds and multi-platform pushes, including App…">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<header class="hero">
+  <div class="wrap">
+    <div class="brand"><span aria-hidden="true">▦</span> Docker Buildx</div>
+    <div class="hero-note">Works offline</div>
+    <h1>Docker Platform Picker</h1>
+    <p>Choose between <code>linux/amd64</code>, <code>linux/arm64</code>, and <code>linux/arm/v7</code> and preview the Buildx command for your deployment.</p>
+  </div>
+</header>
+<main class="wrap">
+  <noscript><p>Enable JavaScript to generate a Buildx command. The platform reference is available below.</p></noscript>
+  <div class="workspace">
+    <section class="panel settings" aria-labelledby="settings-heading">
+      <p class="kicker">Configuration</p>
+      <h2 id="settings-heading">Build settings</h2>
+      <div class="field">
+        <label for="builder">Build machine</label>
+        <select id="builder">
+          <option value="linux/arm64" selected>Apple Silicon (M-series)</option>
+          <option value="linux/amd64">Intel / AMD x86-64</option>
+          <option value="linux/arm64">ARM64 Linux</option>
+          <option value="linux/arm/v7">32-bit ARMv7 Linux</option>
+          <option value="">Unknown / remote builder</option>
+        </select>
+      </div>
+      <fieldset>
+        <legend>Release mode</legend>
+        <div class="choices">
+          <label><input type="radio" name="mode" value="single" checked> Single platform</label>
+          <label><input type="radio" name="mode" value="multi"> Multi-platform</label>
+        </div>
+      </fieldset>
+      <div class="field" id="single-target">
+        <label for="target">Deployment target</label>
+        <select id="target">
+          <option value="">Choose a target architecture</option>
+          <option value="linux/amd64" selected>x86-64 (Intel / AMD)</option>
+          <option value="linux/arm64">64-bit ARM (AArch64)</option>
+          <option value="linux/arm/v7">32-bit ARMv7</option>
+        </select>
+      </div>
+      <fieldset id="multi-target" hidden>
+        <legend>Deployment targets (choose at least two)</legend>
+        <div class="targets">
+          <label><input type="checkbox" value="linux/amd64" checked> x86-64</label>
+          <label><input type="checkbox" value="linux/arm64" checked> ARM64</label>
+          <label><input type="checkbox" value="linux/arm/v7"> ARMv7</label>
+        </div>
+      </fieldset>
+      <div class="field">
+        <label for="output">Build output</label>
+        <select id="output">
+          <option value="load">Load into local Docker</option>
+          <option value="push">Push to a registry</option>
+        </select>
+      </div>
+    </section>
+    <section class="panel result" aria-labelledby="result-heading">
+      <div class="result-head">
+        <div>
+          <p class="kicker">Buildx output</p>
+          <h2 id="result-heading">Command preview</h2>
+        </div>
+        <span class="chip" id="status">Cross-build</span>
+      </div>
+      <span class="result-label">Platform argument</span>
+      <code class="argument" id="argument" aria-live="polite">—</code>
+      <div class="command-head">
+        <span class="result-label">Terminal command</span>
+        <button type="button" id="copy" disabled>Copy command</button>
+      </div>
+      <pre id="command" tabindex="0" aria-label="Buildx command preview"></pre>
+      <p class="copy-status" id="copy-status" role="status"></p>
+      <div class="notes" aria-live="polite">
+        <p id="output-note"></p>
+        <p id="builder-note"></p>
+      </div>
+    </section>
+  </div>
+  <section class="panel reference" aria-labelledby="reference-heading">
+    <p class="kicker">Architecture reference</p>
+    <h2 id="reference-heading">Docker platform mappings</h2>
+    <dl class="mapping">
+      <div><dt><code>linux/amd64</code></dt><dd>x86-64 / x64 · Intel and AMD hosts</dd></div>
+      <div><dt><code>linux/arm64</code></dt><dd>AArch64 · Apple Silicon Linux VMs and ARM64 servers</dd></div>
+      <div><dt><code>linux/arm/v7</code></dt><dd>32-bit ARMv7 · e.g. Linux with ARMv7 userspace</dd></div>
+    </dl>
+  </section>
+</main>
+<script>
+"use strict";
+const builder = document.querySelector("#builder");
+const singleTarget = document.querySelector("#single-target");
+const multiTarget = document.querySelector("#multi-target");
+const target = document.querySelector("#target");
+const output = document.querySelector("#output");
+const status = document.querySelector("#status");
+const argument = document.querySelector("#argument");
+const command = document.querySelector("#command");
+const copy = document.querySelector("#copy");
+const copyStatus = document.querySelector("#copy-status");
+const outputNote = document.querySelector("#output-note");
+const builderNote = document.querySelector("#builder-note");
+
+function update() {
+  const multi = document.querySelector('input[name="mode"]:checked').value === "multi";
+  singleTarget.hidden = multi;
+  multiTarget.hidden = !multi;
+  const platforms = multi
+    ? [...multiTarget.querySelectorAll("input:checked")].map(input => input.value)
+    : [target.value].filter(Boolean);
+  const valid = platforms.length >= (multi ? 2 : 1);
+  const local = output.value === "load";
+  const blocked = multi && local;
+  const crossBuild = platforms.some(platform => platform !== builder.value);
+  const platformArg = valid ? "--platform " + platforms.join(",") : "";
+  const flag = local ? "--load" : "--push";
+  const image = "docker.io/example/demo-app:latest";
+  let preview = "";
+
+  copyStatus.textContent = "";
+  argument.textContent = platformArg || "—";
+  if (!valid) {
+    status.textContent = "Needs targets";
+    preview = multi ? "Select at least two deployment targets." : "Choose a deployment target.";
+  } else if (blocked) {
+    status.textContent = "Change output";
+    preview = "Select “Push to a registry” for a multi-platform command.";
+  } else {
+    status.textContent = !builder.value ? "Check builder" : crossBuild ? "Cross-build" : "Native target";
+    preview = [
+      "docker buildx build",
+      "  " + platformArg,
+      "  -t " + image,
+      "  " + flag + " ."
+    ].join(" \\\n");
+  }
+  command.textContent = preview;
+  copy.disabled = !valid || blocked;
+
+  outputNote.textContent = blocked
+    ? "This picker uses --load for one platform. Push to a registry to publish a multi-platform image index."
+    : local
+      ? "--load imports one platform into the local Docker image store. Start Docker and use a builder that can export a Docker image."
+      : "--push requires a builder that supports the selected platforms, registry access, and push permission. Replace docker.io/example/demo-app:latest with a tag in a repository you control.";
+  if (!valid) {
+    builderNote.textContent = "The deployment architecture determines the platform value.";
+  } else if (!builder.value) {
+    builderNote.textContent = "Check your selected builder’s platforms with docker buildx inspect --bootstrap.";
+  } else if (crossBuild) {
+    builderNote.textContent = "For cross-platform RUN steps, use a builder with emulation (such as QEMU) or native nodes for the targets. A Dockerfile that cross-compiles can avoid emulating those steps.";
+  } else {
+    builderNote.textContent = "The target matches the build machine architecture. The selected builder and base images must support that platform.";
+  }
+}
+
+document.querySelector(".settings").addEventListener("change", event => {
+  if (event.target.name === "mode" && event.target.value === "multi") {
+    output.value = "push";
+  }
+  update();
+});
+
+copy.addEventListener("click", async () => {
+  const value = command.textContent;
+  try {
+    await navigator.clipboard.writeText(value);
+    copyStatus.textContent = "Command copied.";
+  } catch {
+    const range = document.createRange();
+    range.selectNodeContents(command);
+    const selection = window.getSelection();
+    selection.removeAllRanges();
+    selection.addRange(range);
+    if (document.execCommand("copy")) {
+      selection.removeAllRanges();
+      copyStatus.textContent = "Command copied.";
+    } else {
+      copyStatus.textContent = "Command selected. Use your device’s copy shortcut.";
+    }
+  }
+});
+
+update();
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/career-retrospective-builder/"><span class="ghub-tag">Tools</span><span>职场年终复盘与行动计划生成器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/git-worktree-outcome-audit/"><span class="ghub-tag">Tools</span><span>Git Worktree 并行修复验收核对器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/jdk25-spring-boot-upgrade-checklist/"><span class="ghub-tag">Tools</span><span>Spring Boot 升级 JDK 25 自检清单</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>
