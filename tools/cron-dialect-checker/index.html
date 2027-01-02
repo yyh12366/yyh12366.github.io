@@ -1,0 +1,312 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Check Unix cron vs Quartz cron side by side. Validate expressions, map seconds and optional years, compare weekday numbering and ?, L, W, #, and spot migration pitfalls offline.">
+<title>Unix Cron vs Quartz Cron Checker | Validate &amp; Compare Cron Dialects</title>
+<style>
+:root{color-scheme:light;--paper:#f7f6f2;--ink:#232234;--muted:#59576c;--line:#dfdce9;--purple:#4e31a5;--lavender:#ede8ff;--white:#fff;--green:#176144;--red:#9d2945}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.55 system-ui,sans-serif}.wrap{width:min(1120px,calc(100% - 44px));margin:auto}.mast{border-bottom:1px solid var(--line)}.mast .wrap{min-height:66px;display:flex;align-items:center;justify-content:space-between;gap:14px}.brand{display:flex;align-items:center;gap:10px;font-weight:780}.glyph{display:grid;place-items:center;background:var(--purple);color:white;width:30px;height:30px;border-radius:9px;font:700 22px/1 monospace}.offline{color:var(--muted);font-size:12px}.offline::before{content:"";display:inline-block;width:7px;height:7px;background:#35825d;border-radius:50%;margin-right:7px}.hero{padding:48px 0 32px;position:relative;overflow:hidden}.hero h1{font-size:clamp(37px,6vw,68px);line-height:1.02;letter-spacing:-.065em;margin:0 0 15px;max-width:900px}.hero h1 span{color:var(--purple)}.hero p{color:var(--muted);font-size:17px;margin:0;max-width:630px}.editor{background:#27223b;color:white;padding:22px 25px;border-radius:18px;box-shadow:0 10px 24px #34235016}.editor label{display:block;font-weight:720;margin-bottom:9px}.input-row{display:flex;gap:10px}.input-row input{width:100%;min-width:0;background:#39314f;border:1px solid #675b83;border-radius:9px;color:white;padding:12px 14px;font:600 17px/1.4 ui-monospace,monospace}.input-row button{background:#dfd2ff;color:#302052;border:0;border-radius:9px;padding:10px 20px;font-weight:800;white-space:nowrap}.examples{display:flex;align-items:center;flex-wrap:wrap;gap:7px;margin-top:13px;color:#ddd3ee;font-size:12px}.examples button{border:1px solid #6a5e85;background:transparent;color:#f3ecff;border-radius:30px;padding:4px 10px;font:inherit}.examples button:hover,.examples button[aria-pressed=true]{background:#53446d}button{cursor:pointer}button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid #a783ff;outline-offset:3px}
+.section-head{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin:28px 0 11px}.section-head h2,h2{font-size:23px;letter-spacing:-.035em;margin:0}.section-head p{margin:0;color:var(--muted);font-size:12px}.comparison{border:1px solid var(--line);border-radius:16px;background:white;overflow:hidden}.grid{text-align:left;width:100%;display:grid;grid-template-columns:minmax(88px,.62fr) repeat(2,minmax(0,1fr))}.grid tr>*{padding:9px 15px;min-width:0;border-bottom:1px solid var(--line);overflow-wrap:anywhere}.grid tr>*:nth-child(3n+2),.grid tr>*:nth-child(3n+3){border-left:1px solid var(--line)}.grid tbody tr:last-child>*{border-bottom:0}.grid .heading{background:#f0edf8;padding-block:13px;font-weight:770}.grid .label{font-weight:650;background:#fbfafc}.grid .status-row{padding-block:10px}.badge{display:inline-block;border-radius:20px;padding:2px 9px;font-size:12px;font-weight:750;background:#eceaf2}.badge.valid{background:#e2f4e9;color:var(--green)}.badge.invalid{background:#fae8ee;color:var(--red)}.grid code{font:700 15px ui-monospace,monospace;color:var(--purple)}.detail{display:block;color:var(--muted);font-size:12px;margin-top:2px}.detail.error{color:var(--red)}.notes{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:18px}.note{border-radius:15px;padding:17px 19px;background:var(--lavender);border:1px solid #e1d8f8}.note:nth-child(2){background:white;border-color:var(--line)}.note h2{font-size:19px}.note p,.note ul{margin:7px 0 0}.note ul{padding-left:19px}.note li+li{margin-top:6px}details{margin:16px 0 30px;border:1px solid var(--line);border-radius:12px;background:white;padding:12px 16px}summary{font-weight:700;cursor:pointer}details p{margin:8px 0}footer{border-top:1px solid var(--line);color:var(--muted);font-size:12px;padding:16px 0 22px}.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+@media(max-width:620px){.wrap{width:calc(100% - 28px)}.hero{padding:32px 0 22px}.hero p{font-size:15px}.editor{padding:15px}.input-row button{padding-inline:11px}.input-row input{font-size:16px}.grid tr>*{padding-inline:7px}.grid{grid-template-columns:minmax(69px,.66fr) repeat(2,minmax(0,1fr))}.notes{grid-template-columns:1fr}.section-head{align-items:flex-start}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/cron-dialect-checker/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="Unix Cron vs Quartz Cron Checker | Validate &amp; Compare Cron Dialects">
+<meta property="og:description" content="Check Unix cron vs Quartz cron side by side. Validate expressions, map seconds and optional years, compare weekday numbering and ?, L, W, #, and spot migrati…">
+<meta property="og:url" content="https://yyh12366.github.io/tools/cron-dialect-checker/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="Unix Cron vs Quartz Cron Checker | Validate &amp; Compare Cron Dialects">
+<meta name="twitter:description" content="Check Unix cron vs Quartz cron side by side. Validate expressions, map seconds and optional years, compare weekday numbering and ?, L, W, #, and spot migrati…">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<header class="mast"><div class="wrap"><div class="brand"><span class="glyph" aria-hidden="true">◷</span>Cron Dialect Checker</div><span class="offline">Works offline</span></div></header>
+<main class="wrap">
+<section class="hero"><h1>Unix Cron <span>vs</span> Quartz Cron</h1><p>Check one expression in both dialects, see where each field lands, and catch schedule changes before you migrate.</p></section>
+<form class="editor" id="checker">
+<label for="expression">Cron expression</label>
+<div class="input-row"><input id="expression" value="0 9 1 * MON" autocomplete="off" autocapitalize="off" spellcheck="false"><button type="submit">Check cron</button></div>
+<div class="examples" id="examples"><span>Try an example</span>
+<button type="button" data-cron="0 9 1 * MON">Unix day OR</button>
+<button type="button" data-cron="0 0 9 ? * 2#1">Quartz first Monday</button>
+<button type="button" data-cron="15 30 8 LW * ? 2030">Quartz year + LW</button>
+<button type="button" data-cron="0 0 9 ? * MONW">Invalid modifier</button>
+</div>
+</form>
+<div class="section-head"><h2>Field comparison</h2><p id="token-count"></p></div>
+<div class="comparison"><div id="results" aria-label="Cron dialect comparison"></div></div>
+<p class="sr-only" role="status" id="announcement"></p>
+<div class="notes">
+<section class="note"><h2>Migration checklist</h2><ul id="migration"></ul></section>
+<section class="note"><h2>How day matching works</h2><p id="day-context"></p><p>Unix combines two restricted day fields with <strong>OR</strong>. If either starts with <code>*</code>, the two day tests must both pass. Quartz requires exactly one day field to be <code>?</code>.</p></section>
+</div>
+<details><summary>Quartz special characters and field ranges</summary><p><code>?</code> stands alone in day of month or day of week. Day of month supports <code>L</code>, <code>L-3</code>, <code>LW</code>, and <code>15W</code>. Day of week supports <code>L</code> (Saturday), <code>6L</code> (last Friday), and <code>2#1</code> (first Monday).</p><p>Seconds and minutes 0–59, hours 0–23, day of month 1–31, months 1–12, Quartz weekdays 1–7, and optional years 1970–2099 in this checker. Unix weekdays use 0–7 with both 0 and 7 meaning Sunday. Both profiles accept English three-letter month and weekday names.</p></details>
+</main>
+<footer><div class="wrap">Vixie / Cronie-style Unix · Quartz 2.x syntax profile</div></footer>
+<script>
+"use strict";
+const month = "JAN FEB MAR APR MAY JUN JUL AUG SEP OCT NOV DEC".split(" ");
+const week = "SUN MON TUE WED THU FRI SAT".split(" ");
+const fields = [
+  ["second", "Second", 0, 59], ["minute", "Minute", 0, 59],
+  ["hour", "Hour", 0, 23], ["dom", "Day of month", 1, 31],
+  ["month", "Month", 1, 12], ["dow", "Day of week", 0, 7],
+  ["year", "Year", 1970, 2099]
+];
+const byId = id => document.getElementById(id);
+const expression = byId("expression");
+const invalid = detail => ({ ok: false, detail });
+
+function readValue(token, key, quartz) {
+  const names = key === "month" ? month : key === "dow" ? week : [];
+  if (/^\d+$/.test(token)) return Number(token);
+  const index = names.indexOf(token);
+  if (index < 0) return NaN;
+  return index + (key === "dow" && !quartz ? 0 : 1);
+}
+
+function weekdayName(n, quartz) {
+  return week[quartz ? n - 1 : n % 7];
+}
+
+function validate(raw, field, quartz) {
+  const [key, , minimum, max] = field;
+  const min = quartz && key === "dow" ? 1 : minimum;
+  const token = raw.toUpperCase();
+  const day = key === "dom" || key === "dow";
+  const read = value => readValue(value, key, quartz);
+  const inRange = n => Number.isInteger(n) && n >= min && n <= max;
+  if (token.includes("?")) {
+    return quartz && day && token === "?"
+      ? { ok: true, detail: "No specific value" }
+      : invalid("? must stand alone in a Quartz day field.");
+  }
+  const containsModifier = /[#]|(?:^|[^A-Z])[LW]|[LW](?:$|[^A-Z])/.test(token.replace(/\b(?:JUL|WED)\b/g, ""));
+  if (quartz && key === "dom") {
+    if (token === "L") return { ok: true, detail: "Last day of the month" };
+    if (token === "LW") return { ok: true, detail: "Last weekday of the month" };
+    const offset = /^L-(\d+)$/.exec(token);
+    if (offset && Number(offset[1]) <= 30) return { ok: true, detail: offset[1] + " days before month end" };
+    const nearest = /^(\d+)W$/.exec(token);
+    if (nearest && inRange(Number(nearest[1]))) return { ok: true, detail: "Nearest weekday to day " + nearest[1] };
+  }
+  if (quartz && key === "dow") {
+    if (token === "L") return { ok: true, detail: "Saturday (7)" };
+    const last = /^(\d+|[A-Z]{3})L$/.exec(token);
+    if (last && inRange(read(last[1]))) return { ok: true, detail: "Last " + weekdayName(read(last[1]), true) + " of the month" };
+    const nth = /^(\d+|[A-Z]{3})#([1-5])$/.exec(token);
+    if (nth && inRange(read(nth[1]))) return { ok: true, detail: weekdayName(read(nth[1]), true) + ", occurrence " + nth[2] };
+  }
+  if (containsModifier || /(?:\d|SUN|MON|TUE|WED|THU|FRI|SAT)[LW](?:$|[^A-Z])/.test(token)) {
+    return invalid(!quartz ? "Quartz day modifiers are outside this Unix profile."
+      : key === "dom" ? "Use L, L-0 through L-30, LW, or 1W through 31W alone."
+      : key === "dow" ? "Use L, weekday + L, or weekday#1 through weekday#5 alone."
+      : "L, W and # cannot be used in this field.");
+  }
+
+  const meanings = [];
+  for (const part of token.split(",")) {
+    const match = /^(\*|[A-Z]{3}|\d+)(?:-([A-Z]{3}|\d+))?(?:\/(\d+))?$/.exec(part);
+    if (!match || (match[1] === "*" && match[2])) return invalid("Expected a value, list, range, or step.");
+    const [, start, end, step] = match;
+    const first = start === "*" ? min : read(start);
+    const last = end ? read(end) : start === "*" || (step && quartz) ? max : first;
+    if (!inRange(first) || !inRange(last)) return invalid("Expected " + min + "–" + max + (key === "dow" || key === "month" ? " or a three-letter name." : "."));
+    if (end && first > last && (!quartz || key === "year")) return invalid("Descending ranges are outside this field's profile.");
+    if (step && (!Number.isSafeInteger(Number(step)) || Number(step) < 1 ||
+          (quartz && key !== "year" && Number(step) > max) ||
+          (!quartz && start !== "*" && !end))) {
+      return invalid(quartz ? "Step must be positive and fit this field." : "Use a positive step on * or a range.");
+    }
+    if (key === "dow" && start !== "*") {
+      const names = weekdayName(first, quartz) + (end ? "–" + weekdayName(last, quartz) : step ? "–" + weekdayName(last, quartz) : "");
+      meanings.push(names + (step ? " / " + Number(step) : ""));
+    }
+  }
+  const detail = meanings.length ? meanings.join(", ") : token === "*" ? "Every value"
+    : token.includes("/") ? "Stepped selection" : token.includes(",") ? "List of values" : token.includes("-") ? "Range of values" : "Specific value";
+  return { ok: true, detail };
+}
+
+function parse(tokens, quartz) {
+  const layout = quartz ? fields : fields.slice(1, 6);
+  const errors = [];
+  const countOK = quartz ? tokens.length === 6 || tokens.length === 7 : tokens.length === 5;
+  if (!countOK) errors.push(quartz ? "Expected 6 or 7 fields." : "Expected 5 fields.");
+  const values = {};
+  for (const [index, field] of layout.entries()) {
+    const [key] = field;
+    if (tokens[index] !== undefined) values[key] = { raw: tokens[index], ...validate(tokens[index], field, quartz) };
+  }
+  if (quartz && values.dom && values.dow && (values.dom.raw === "?") === (values.dow.raw === "?")) {
+    errors.push("Use ? in exactly one day field.");
+  }
+  if (tokens.length > layout.length) errors.push((tokens.length - layout.length) + " extra field(s) after the last supported column.");
+  const ok = countOK && !errors.length && Object.values(values).every(value => value.ok);
+  if (!ok && !errors.length) errors.push("See highlighted field errors.");
+  return { ok, values, errors };
+}
+
+function migrationNotes(unix, quartz) {
+  let context = "Enter a valid expression to see how its day fields interact.";
+  let items;
+  if (unix.ok) {
+    const { dom, dow } = unix.values;
+    const bothRestricted = !dom.raw.startsWith("*") && !dow.raw.startsWith("*");
+    context = bothRestricted
+      ? "This Unix expression runs when either " + dom.raw + " (day of month) or " + dow.raw + " (day of week) matches, within the selected months."
+      : "This Unix expression requires both day tests to pass. An unstepped * passes every value.";
+    items = ["Prepend 0 as the Quartz seconds field to preserve the minute boundary."];
+    if (bothRestricted) {
+      items.push("Create two Quartz triggers, putting ? in day of week for the day-of-month trigger and in day of month for the weekday trigger. Prevent duplicate jobs on dates both triggers match.");
+    } else if (dom.raw === "*" || dow.raw === "*") {
+      items.push("Replace an unrestricted * day field with ?. Keep the other day field, including any step.");
+    } else {
+      items.push("Both day tests affect the schedule. Keep one in Quartz and enforce the other in the job or calendar. Test dates that pass only one test.");
+    }
+    if (/\d/.test(dow.raw) || /[-/]/.test(dow.raw)) {
+      items.push("Expand weekdays and steps to explicit day names before renumbering. Unix 0/7 is SUN, while Quartz 1 is SUN and 7 is SAT.");
+    }
+    if (Object.values(unix.values).some(value => value.raw.includes("/"))) {
+      items.push("Check step limits and compare the selected values field by field.");
+    }
+  } else if (quartz.ok) {
+    const { second, dom, dow, year } = quartz.values;
+    context = "Quartz ignores the " + (dom.raw === "?" ? "day-of-month" : "day-of-week") + " test for this expression.";
+    items = [Number(second.raw) === 0
+      ? "Remove the seconds field to preserve the minute boundary."
+      : "Check the actual seconds selected. Unix can preserve only runs at second 0, so schedules firing at other seconds need a seconds-aware scheduler."];
+    items.push("Replace ? with * in the corresponding Unix day field.");
+    if (year && year.raw !== "*") items.push("Keep the year filter in job logic or in the scheduler. Dropping it repeats the schedule in other years.");
+    if (year && year.raw === "*") items.push("Check the scheduler's supported year horizon before dropping the wildcard year.");
+    if (/[#]|^L|\dW$|L$/i.test(dom.raw) || /[#]|L$/i.test(dow.raw)) {
+      items.push("Implement the month-end, nearest-weekday, last-weekday, or nth-weekday rule in the job or calendar. Check short months and months with no fifth occurrence.");
+    }
+    if (/\d/.test(dow.raw) || /[-/]/.test(dow.raw)) items.push("Expand weekday ranges and steps to day names. Quartz 1 is SUN and 7 is SAT. Unix 0 and 7 are SUN.");
+    if (Object.values(quartz.values).some(value => /[-/]/.test(value.raw))) {
+      items.push("Expand wraparound ranges or split them into ascending ranges. Rewrite value/step as value–maximum/step where needed.");
+    }
+  } else {
+    items = ["Fix the field count or highlighted values using the source scheduler's dialect, then recheck the expression."];
+  }
+  if (unix.ok || quartz.ok) items.push("Compare actual fire times in the same time zone around DST changes and month boundaries.");
+  return { context, items };
+}
+
+function node(tag, value, className) {
+  const element = document.createElement(tag);
+  if (value) element.textContent = value;
+  if (className) element.className = className;
+  return element;
+}
+
+function render() {
+  const input = expression.value.trim();
+  const tokens = input ? input.split(/\s+/) : [];
+  const unix = parse(tokens, false);
+  const quartz = parse(tokens, true);
+  const table = node("table");
+  table.className = "grid";
+  table.setAttribute("aria-label", "Cron dialect field comparison");
+  const head = table.createTHead();
+  const body = table.createTBody();
+  head.style.display = body.style.display = "contents";
+  const addRow = (parent, label, cells, kind) => {
+    const row = parent.insertRow();
+    row.style.display = "contents";
+    const heading = node("th", label, kind === "heading" ? kind : "label");
+    heading.scope = kind === "heading" ? "col" : "row";
+    row.append(heading);
+    for (const content of cells) {
+      const cell = node(kind === "heading" ? "th" : "td", "", kind);
+      if (kind === "heading") cell.scope = "col";
+      cell.append(...content);
+      row.append(cell);
+    }
+  };
+  addRow(head, "Field", [[node("span", "Unix Cron")], [node("span", "Quartz Cron")]], "heading");
+  addRow(body, "Validity", [unix, quartz].map(result => [
+    node("span", !tokens.length ? "Awaiting input" : result.ok ? "Valid" : "Invalid",
+      "badge " + (!tokens.length ? "" : result.ok ? "valid" : "invalid")),
+    ...(!tokens.length ? [] : result.errors.map(message => node("span", message, "detail error")))
+  ]), "status-row");
+  for (const [key, label] of fields) {
+    const cells = [unix, quartz].map((result, index) => {
+      const value = result.values[key];
+      if (value) return [node("code", value.raw), node("span", value.detail, "detail" + (value.ok ? "" : " error"))];
+      let detail = "Missing";
+      if (!index && key === "second") detail = "Implicit second 0";
+      if (!index && key === "year") detail = "No year field";
+      if (index && key === "year") detail = "Optional";
+      return [node("span", detail, "detail")];
+    });
+    addRow(body, label, cells, "");
+  }
+  byId("results").replaceChildren(table);
+  byId("token-count").textContent = tokens.length + (tokens.length === 1 ? " input field" : " input fields");
+  byId("announcement").textContent = tokens.length
+    ? "Unix " + (unix.ok ? "valid" : "invalid") + ". Quartz " + (quartz.ok ? "valid." : "invalid.")
+    : "Enter a cron expression.";
+  const { context, items } = migrationNotes(unix, quartz);
+  byId("day-context").textContent = context;
+  byId("migration").replaceChildren(...items.map(item => node("li", item)));
+  for (const button of document.querySelectorAll("[data-cron]")) {
+    button.setAttribute("aria-pressed", String(button.dataset.cron === input));
+  }
+}
+byId("checker").addEventListener("submit", event => {
+  event.preventDefault();
+  render();
+});
+expression.addEventListener("input", render);
+byId("examples").addEventListener("click", event => {
+  const button = event.target.closest("[data-cron]");
+  if (!button) return;
+  expression.value = button.dataset.cron;
+  render();
+});
+render();
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/browser-storage-compare/"><span class="ghub-tag">Tools</span><span>浏览器存储方案对比页</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/dialog-focus-demo/"><span class="ghub-tag">Tools</span><span>原生弹窗键盘交互案例</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/shell-argument-quoting/"><span class="ghub-tag">Tools</span><span>Bash 参数引号生成器：空格、变量与文件名</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>
