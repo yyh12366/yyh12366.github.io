@@ -1,0 +1,303 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SRT 字幕时间轴偏移与重叠检查 | 字幕工具</title>
+<meta name="description" content="离线调整 SRT 字幕时间轴，按全部字幕或序号范围应用毫秒偏移，预览并检查负时间戳、结束早于开始和相邻字幕重叠，下载修正后的 SRT。">
+<style>
+:root{color-scheme:dark;--bg:#0d1218;--panel:#151c24;--field:#10161e;--line:#2b3643;--text:#eef4fa;--muted:#9cabbc;--accent:#b9f478;--warn:#ffc27f;font-family:system-ui,sans-serif}*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 70% 0%,#1b2c2b 0%,transparent 51%),var(--bg);color:var(--text);min-height:100vh}header{border-bottom:1px solid var(--line)}.shell{width:min(1140px,calc(100% - 48px));margin:auto}.nav{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:65px}.brand{display:flex;align-items:center;gap:11px;font-weight:750}.mark{display:inline-grid;place-items:center;width:32px;height:28px;border-radius:7px;background:var(--accent);color:#16240e;font:bold 13px ui-monospace,monospace}.privacy{color:var(--muted);font-size:13px}.privacy::before{content:"";display:inline-block;margin-right:8px;width:7px;height:7px;border-radius:50%;background:var(--accent)}.hero{padding:45px 0 28px}h1{font-size:clamp(28px,5vw,48px);line-height:1.15;letter-spacing:-.055em;margin:0 0 13px}.hero p,.hint{color:var(--muted);margin:0;line-height:1.65}.track{margin-top:25px;display:grid;grid-template-columns:1fr 1.25fr .65fr 1.5fr .7fr;gap:6px;height:15px;background:repeating-linear-gradient(90deg,var(--line) 0 1px,transparent 1px 5%);align-items:end}.track span{height:6px;border-radius:2px;background:#547452}.track span:nth-child(2n){background:#a4d876}.track span:nth-child(3){height:3px;background:transparent}.workspace{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:16px}.panel{border:1px solid var(--line);border-radius:14px;background:var(--panel);padding:20px;min-width:0}.bar,.actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.bar{justify-content:space-between;margin-bottom:14px}h2{font-size:17px;margin:0}.hint{font-size:13px}.field,textarea,button{font:inherit}textarea,.field{border:1px solid var(--line);border-radius:8px;color:var(--text);background:var(--field);width:100%;padding:10px}textarea{min-height:238px;resize:vertical;font:13px/1.55 ui-monospace,monospace;display:block}button{border:1px solid var(--line);background:#202a35;color:var(--text);padding:8px 12px;border-radius:8px;cursor:pointer;font-size:13px;font-weight:650;min-height:36px}button:hover:not(:disabled){border-color:var(--accent)}button:disabled{opacity:.45;cursor:default}.primary{background:var(--accent);color:#15230d;border-color:transparent}.settings label{display:block;font-size:13px;margin:0 0 6px;color:var(--muted)}.setting{margin-bottom:12px}.range{display:grid;grid-template-columns:1fr 1fr;gap:10px}[hidden]{display:none!important}.result{margin-top:16px;margin-bottom:30px}.status{font-size:13px;color:var(--muted);margin:10px 0;overflow-wrap:anywhere}.issue{color:var(--warn)}.table-wrap{overflow:auto;border:1px solid var(--line);border-radius:8px}table{border-collapse:collapse;width:100%;text-align:left;font-size:13px}th,td{padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}th{background:var(--field);color:var(--muted);white-space:nowrap}tr:last-child td{border-bottom:0}td.time{font-family:ui-monospace,monospace;white-space:nowrap}td.caption{white-space:pre-wrap;overflow-wrap:anywhere;min-width:110px}tr:target,tr:focus{outline:2px solid var(--accent);outline-offset:-2px}#issues{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}#issues:empty{display:none}:focus-visible{outline:2px solid var(--accent);outline-offset:2px}@media(max-width:720px){.shell{width:calc(100% - 28px)}.workspace{grid-template-columns:1fr}.hero{padding-top:30px}.panel{padding:14px}textarea{min-height:205px}} 
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/srt-subtitle-time-shift/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="SRT 字幕时间轴偏移与重叠检查 | 字幕工具">
+<meta property="og:description" content="离线调整 SRT 字幕时间轴，按全部字幕或序号范围应用毫秒偏移，预览并检查负时间戳、结束早于开始和相邻字幕重叠，下载修正后的 SRT。">
+<meta property="og:url" content="https://yyh12366.github.io/tools/srt-subtitle-time-shift/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="SRT 字幕时间轴偏移与重叠检查 | 字幕工具">
+<meta name="twitter:description" content="离线调整 SRT 字幕时间轴，按全部字幕或序号范围应用毫秒偏移，预览并检查负时间戳、结束早于开始和相邻字幕重叠，下载修正后的 SRT。">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<header><div class="shell nav"><div class="brand"><span class="mark" aria-hidden="true">CC</span> 字幕工具</div><span class="privacy">仅在浏览器内存处理</span></div></header>
+<main class="shell">
+<section class="hero"><h1>SRT 字幕时间轴</h1><p>按毫秒提前或延后字幕，检查时间轴冲突，并导出 SRT。</p><div class="track" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span></div></section>
+<div class="workspace">
+<section class="panel" aria-labelledby="source-title">
+<div class="bar"><h2 id="source-title">SRT 字幕</h2><div class="actions"><button type="button" id="sample">载入样例</button><button type="button" id="open">打开文件</button><input type="file" id="file" accept=".srt,text/plain" hidden></div></div>
+<textarea id="source" aria-labelledby="source-title" spellcheck="false" autocomplete="off" placeholder="在这里粘贴 SRT 字幕，或打开 UTF-8 编码的 .srt 文件"></textarea>
+</section>
+<form class="panel settings" id="settings">
+<div class="bar"><h2>偏移设置</h2></div>
+<div class="setting"><label for="offset">偏移量（毫秒）</label><input class="field" id="offset" type="number" step="1" value="-600" required aria-describedby="offset-hint"><p class="hint" id="offset-hint">负值提前，正值延后。</p></div>
+<div class="setting"><label for="scope">应用范围</label><select class="field" id="scope"><option value="all">全部字幕</option><option value="range">指定序号范围</option></select></div>
+<div class="range setting" id="range" hidden><div><label for="first">起始序号</label><input class="field" id="first" type="number" min="0" step="1" value="1" disabled required></div><div><label for="last">结束序号</label><input class="field" id="last" type="number" min="0" step="1" value="3" disabled required></div></div>
+<button type="submit" class="primary">预览时间轴</button>
+</form>
+</div>
+<section class="panel result" aria-labelledby="result-title">
+<div class="bar"><h2 id="result-title">时间轴预览</h2><div class="actions"><button type="button" id="repair" disabled>自动修正</button><button type="button" class="primary" id="download" disabled>下载 SRT</button></div></div>
+<p class="hint">自动修正作用于整份预览：负值归零，倒序结束补至开始后 1 毫秒，重叠时顺延后条字幕。</p>
+<p class="status" id="status" role="status"></p><div id="issues" aria-label="问题定位"></div>
+<div class="table-wrap" tabindex="0" role="region" aria-label="字幕时间轴表格"><table><thead><tr><th scope="col">序号</th><th scope="col">预览时间</th><th scope="col">字幕</th><th scope="col">检查结果</th></tr></thead><tbody id="rows"></tbody></table></div>
+</section>
+</main>
+<script>
+'use strict';
+const byId = id => document.getElementById(id);
+const source = byId('source');
+const settings = byId('settings');
+const scope = byId('scope');
+const first = byId('first');
+const last = byId('last');
+const status = byId('status');
+const rows = byId('rows');
+const issues = byId('issues');
+const repair = byId('repair');
+const download = byId('download');
+const limit = Math.floor(Number.MAX_SAFE_INTEGER / 4);
+const sample = `1
+00:00:00,400 --> 00:00:02,200
+[虚构场景] 环形舷窗亮起
+
+2
+00:00:02,000 --> 00:00:03,500
+[虚构场景] 观测舱进入暮色
+
+3
+00:00:05,000 --> 00:00:04,600
+[虚构场景] 模拟星图切换`;
+let preview = null;
+let fileVersion = 0;
+
+function timestamp(value) {
+  const match = /^(-?)(\d{2,}):([0-5]\d):([0-5]\d),(\d{3})$/.exec(value);
+  if (!match) throw new Error('时间戳格式应为 HH:MM:SS,mmm。');
+  const [, sign, h, m, s, ms] = match;
+  const total = ((Number(h) * 60 + Number(m)) * 60 + Number(s)) * 1000 + Number(ms);
+  if (!Number.isSafeInteger(total) || total > limit) throw new Error('时间戳超出支持范围。');
+  return sign ? -total : total;
+}
+
+function format(value) {
+  const n = Math.abs(value);
+  const pad = (v, width = 2) => String(v).padStart(width, '0');
+  return (value < 0 ? '-' : '') + pad(Math.floor(n / 3600000)) + ':' +
+    pad(Math.floor(n / 60000) % 60) + ':' + pad(Math.floor(n / 1000) % 60) + ',' + pad(n % 1000, 3);
+}
+
+function parse(raw) {
+  const normalized = raw.replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n')
+    .replace(/^(?:[ \t]*\n)+|\n(?:[ \t]*\n)*[ \t]*$/g, '');
+  if (!normalized.trim()) throw new Error('请先粘贴字幕或打开 SRT 文件。');
+  return normalized.split(/\n(?:[ \t]*\n)+/).map((block, i) => {
+    const [indexLine, timeLine = '', ...lines] = block.split('\n');
+    const id = indexLine.trim();
+    const times = /^\s*(\S+)\s*-->\s*(\S+)([ \t].*)?$/.exec(timeLine);
+    try {
+      if (!/^\d+$/.test(id) || !Number.isSafeInteger(Number(id)) || !times || !lines.length) {
+        throw new Error('需要有效的序号、时间行和字幕正文。');
+      }
+      return {id, start: timestamp(times[1]), end: timestamp(times[2]), suffix: times[3] || '', text: lines.join('\n')};
+    } catch (error) {
+      throw new Error('第 ' + (i + 1) + ' 个字幕块：' + error.message);
+    }
+  });
+}
+
+function overlaps(left, right) {
+  return Math.max(left.start, right.start) < Math.min(left.end, right.end);
+}
+
+function describe(list, i) {
+  const cue = list[i];
+  const flags = [];
+  if (cue.start < 0 || cue.end < 0) flags.push('负时间戳');
+  if (cue.end < cue.start) flags.push('结束早于开始');
+  if (i > 0 && overlaps(list[i - 1], cue)) flags.push('与上一条重叠');
+  if (i + 1 < list.length && overlaps(cue, list[i + 1])) flags.push('与下一条重叠');
+  return flags;
+}
+
+function render(message = '') {
+  rows.replaceChildren();
+  issues.replaceChildren();
+  let count = 0;
+  const tableFragment = document.createDocumentFragment();
+  const issueFragment = document.createDocumentFragment();
+  preview?.forEach((cue, i) => {
+    const flags = describe(preview, i);
+    const row = tableFragment.appendChild(document.createElement('tr'));
+    row.tabIndex = -1;
+    row.insertCell().textContent = cue.id;
+    const time = row.insertCell();
+    time.className = 'time';
+    time.textContent = format(cue.start) + ' → ' + format(cue.end);
+    const caption = row.insertCell();
+    caption.className = 'caption';
+    caption.textContent = cue.text;
+    const check = row.insertCell();
+    check.textContent = flags.join('、') || '正常';
+    if (flags.length) {
+      count++;
+      check.className = 'issue';
+      const jump = issueFragment.appendChild(document.createElement('button'));
+      jump.type = 'button';
+      jump.className = 'issue';
+      jump.textContent = '#' + cue.id + ' ' + flags.join('、');
+      jump.addEventListener('click', () => {
+        row.focus({preventScroll: true});
+        row.scrollIntoView({block: 'nearest'});
+      });
+    }
+  });
+  rows.append(tableFragment);
+  issues.append(issueFragment);
+  repair.disabled = count === 0;
+  download.disabled = !preview || count > 0;
+  status.textContent = message || (preview ? '共 ' + preview.length + ' 条字幕，' + count + ' 条有问题。' : '点击「预览时间轴」生成检查结果。');
+}
+
+function calculate() {
+  preview = null;
+  try {
+    const offset = byId('offset').valueAsNumber;
+    if (!Number.isSafeInteger(offset) || Math.abs(offset) > limit) throw new Error('请输入有效的整数毫秒偏移量。');
+    const ranged = scope.value === 'range';
+    const lo = first.valueAsNumber;
+    const hi = last.valueAsNumber;
+    if (ranged && (!Number.isSafeInteger(lo) || !Number.isSafeInteger(hi) || lo < 0 || hi < lo)) {
+      throw new Error('请输入有效的序号范围，结束序号须大于或等于起始序号。');
+    }
+    let matched = 0;
+    const adjusted = parse(source.value).map(cue => {
+      if (ranged && (Number(cue.id) < lo || Number(cue.id) > hi)) return cue;
+      matched++;
+      const start = cue.start + offset;
+      const end = cue.end + offset;
+      if (Math.abs(start) > limit || Math.abs(end) > limit) throw new Error('偏移后的时间戳超出支持范围。');
+      return {...cue, start, end};
+    });
+    if (!matched) throw new Error('指定范围内没有字幕序号。');
+    preview = adjusted;
+    render();
+  } catch (error) {
+    render(error.message);
+  }
+}
+
+function setSource(value) {
+  source.value = value;
+  preview = null;
+  render();
+}
+
+settings.addEventListener('submit', event => {
+  event.preventDefault();
+  calculate();
+});
+settings.addEventListener('input', () => {
+  const ranged = scope.value === 'range';
+  byId('range').hidden = first.disabled = last.disabled = !ranged;
+  preview = null;
+  render();
+});
+source.addEventListener('input', () => {
+  fileVersion++;
+  preview = null;
+  render();
+});
+byId('sample').addEventListener('click', () => {
+  fileVersion++;
+  setSource(sample);
+  if (settings.checkValidity()) calculate();
+});
+byId('open').addEventListener('click', () => byId('file').click());
+byId('file').addEventListener('change', async event => {
+  const file = event.target.files[0];
+  event.target.value = '';
+  if (!file) return;
+  const version = ++fileVersion;
+  try {
+    const value = new TextDecoder('utf-8', {fatal: true}).decode(await file.arrayBuffer());
+    if (version === fileVersion) setSource(value);
+  } catch {
+    if (version === fileVersion) render('无法读取文件，请选择 UTF-8 编码的 SRT。');
+  }
+});
+repair.addEventListener('click', () => {
+  const fixed = [];
+  for (const cue of preview) {
+    let start = Math.max(0, cue.start);
+    let end = Math.max(0, cue.end);
+    if (cue.end < cue.start) end = start + 1;
+    const previous = fixed.at(-1);
+    if (previous && overlaps(previous, {start, end})) {
+      end += previous.end - start;
+      start = previous.end;
+    }
+    if (end > limit) {
+      render('修正后的时间戳超出支持范围。');
+      return;
+    }
+    fixed.push({...cue, start, end});
+  }
+  preview = fixed;
+  render('已修正整份预览，共 ' + preview.length + ' 条字幕，可下载 SRT。');
+});
+download.addEventListener('click', () => {
+  const content = preview.map(cue => cue.id + '\n' + format(cue.start) + ' --> ' +
+    format(cue.end) + cue.suffix + '\n' + cue.text).join('\n\n') + '\n';
+  const url = URL.createObjectURL(new Blob([content], {type: 'application/x-subrip;charset=utf-8'}));
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = 'subtitles-adjusted.srt';
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+});
+setSource(sample);
+calculate();
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/cors-header-checker/"><span class="ghub-tag">Tools</span><span>CORS 响应头与预检检查器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/css-flexbox-playground/"><span class="ghub-tag">Tools</span><span>CSS Flexbox 布局实时生成器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/bandwidth-transfer-calculator/"><span class="ghub-tag">Tools</span><span>下载与上传传输时间计算器</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>

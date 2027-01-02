@@ -1,0 +1,297 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="离线模拟 Maven 依赖版本冲突。编辑虚构依赖树、拖动声明顺序，观察最近路径、同深度取舍及 dependencyManagement 对传递版本的影响。">
+<title>Maven 依赖版本冲突模拟器 · 依赖实验室</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f5f8;color:#172438;font:15px/1.55 system-ui,sans-serif}button,input{font:inherit}button{cursor:pointer;border:1px solid #cbd5e1;border-radius:8px;background:#fff;color:#233754;padding:7px 12px}button:hover{background:#edf3fb}button:disabled{opacity:.42;cursor:default}button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid #316bee;outline-offset:2px}header{background:#12223a;color:white;border-bottom:4px solid #6ae1bd}header .wrap{padding-block:36px 38px}.wrap{max-width:1240px;margin:auto;padding-inline:24px}.brand{font:700 12px ui-monospace,monospace;letter-spacing:.15em;color:#8df0d0}h1{font-size:clamp(29px,5vw,46px);letter-spacing:-.045em;line-height:1.16;margin:14px 0 9px}header p{color:#c5d3e6;margin:0}main{padding-block:24px 42px}.toolbar,.row,.tabs{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.toolbar{justify-content:space-between;margin-bottom:16px}.tabs button[aria-pressed=true],.primary{background:#2459ce;color:white;border-color:#2459ce}.tabs button[aria-pressed=true]:hover,.primary:hover{background:#1848b4}.grid{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(0,1fr);gap:16px;align-items:start}.panel{background:white;border:1px solid #dce3ec;border-radius:14px;min-width:0;overflow:hidden;box-shadow:0 3px 12px #142d4f08}.head,.body{padding:16px 18px}.head{border-bottom:1px solid #e5ebf2;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}.head h2,h3{margin:0;font-size:17px}.body h3{margin-bottom:8px}.muted,small{color:#50627b}.hint{margin:0 0 12px}.tree,.tree ul{list-style:none;margin:0;padding:0}.tree ul{margin-left:9px;padding-left:12px;border-left:1px solid #dce4ef}.node{border:1px solid #e1e8f1;border-radius:8px;padding:8px;margin:7px 0;background:#f8fafd}.node.active{border-color:#487af0;background:#eff5ff}.node.over{border-top:3px solid #2459ce}.node .row{gap:5px}.node button{padding:3px 7px}.pick{font-family:ui-monospace,monospace;overflow-wrap:anywhere;text-align:left;max-width:100%}.grip{cursor:grab;color:#50627b;padding:0 4px}.badge{border-radius:20px;font-size:12px;font-weight:700;padding:2px 8px;background:#e9edf3;color:#455772}.win{background:#d7f4e7;color:#14634b}.omit{background:#fff0d8;color:#794500}.path{display:block;margin-top:4px;overflow-wrap:anywhere;font-size:12px}.controls{margin-left:auto}.stack{display:grid;gap:16px}.fields{display:grid;gap:8px;margin:10px 0}.fields label{display:grid;gap:4px;font-size:13px;font-weight:650}.fields input{width:100%;min-width:0;padding:7px 9px;border:1px solid #cbd5e1;border-radius:7px;color:#172438}.rules{margin:8px 0;padding-left:20px}.rule{display:flex;align-items:center;justify-content:space-between;gap:6px;margin:5px 0;overflow-wrap:anywhere}.rule code{min-width:0}.note{border-top:1px solid #e5ebf2;margin-top:15px;padding-top:12px}.danger{color:#9c2636}.stats{font-size:13px}.error{color:#9c2636;margin:4px 0}.summary{margin:0 0 10px}summary{cursor:pointer;font-weight:650}@media(max-width:800px){.grid{grid-template-columns:1fr}}@media(max-width:480px){.wrap{padding-inline:12px}.head,.body{padding:12px}.tree ul{padding-left:6px;margin-left:3px}.controls{margin-left:0}.node{padding:5px}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/maven-dependency-conflict/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="Maven 依赖版本冲突模拟器 · 依赖实验室">
+<meta property="og:description" content="离线模拟 Maven 依赖版本冲突。编辑虚构依赖树、拖动声明顺序，观察最近路径、同深度取舍及 dependencyManagement 对传递版本的影响。">
+<meta property="og:url" content="https://yyh12366.github.io/tools/maven-dependency-conflict/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="Maven 依赖版本冲突模拟器 · 依赖实验室">
+<meta name="twitter:description" content="离线模拟 Maven 依赖版本冲突。编辑虚构依赖树、拖动声明顺序，观察最近路径、同深度取舍及 dependencyManagement 对传递版本的影响。">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<header><div class="wrap"><div class="brand">BUILD TOOLS / MAVEN</div><h1>Maven 依赖版本冲突模拟器</h1><p>调整依赖树和声明顺序，查看 Maven 会为每个模块选中哪个版本。</p></div></header>
+<main class="wrap">
+<div class="toolbar"><div class="tabs" aria-label="示例模块"><button type="button" data-module="service">服务模块</button><button type="button" data-module="worker">任务模块</button></div><button type="button" id="reset">重置示例</button></div>
+<div class="grid">
+<section class="panel"><div class="head"><h2>依赖树</h2><button type="button" class="primary" id="add-root">＋ 添加直接依赖</button></div><div class="body"><p class="hint muted">拖动 ⠿ 或使用 ↑ ↓ 调整同级声明顺序。点击坐标可编辑依赖。</p><p class="stats summary" id="stats" role="status"></p><ul class="tree" id="tree" aria-label="依赖树"></ul></div></section>
+<div class="stack">
+<section class="panel"><div class="head"><h2>依赖编辑</h2></div><div class="body" id="editor"></div></section>
+<section class="panel"><div class="head"><h2>dependencyManagement</h2></div><div class="body"><p class="hint muted">模拟两个模块共享父 POM 中的显式版本管理。相同坐标保存后会覆盖旧规则。</p>
+<div id="managed"></div><form id="management-form"><div class="fields"><label>groupId<input name="group" value="example.lab" required maxlength="80" pattern="[A-Za-z0-9._\-]+"></label><label>artifactId<input name="artifact" value="text-core" required maxlength="80" pattern="[A-Za-z0-9._\-]+"></label><label>版本<input name="version" value="2.0.0" required maxlength="80" pattern="[A-Za-z0-9._+\-]+"></label></div><button class="primary">保存管理规则</button></form></div></section>
+<section class="panel"><div class="body"><details open><summary>裁决规则与升级示例</summary><ol class="rules"><li>匹配相同的 groupId 和 artifactId，优先选择路径最短的候选。</li><li>深度相同时，比较两条路径上第一个不同的同级声明位置，靠前者胜出。</li><li>显式版本管理先应用于传递依赖。带显式版本的直接依赖保留其版本。</li><li>冲突或重复节点被省略，其下游路径不参与裁决。</li></ol><p class="muted note">服务模块展示同深度冲突，任务模块展示直接依赖优先。示例规则把传递的 text-core 统一为 2.0.0，删除规则可观察升级前的结果。编辑树时请手动维护各版本的下游依赖。</p><p class="muted">模型统一按普通 JAR 处理，范围限定为版本与声明顺序。</p></details></div></section>
+</div>
+</div>
+</main>
+<script>
+'use strict';
+const byId = id => document.getElementById(id);
+const group = 'example.lab';
+let nextId = 0;
+const node = (artifact, version, children = []) => ({id: ++nextId, group, artifact, version, children});
+const key = item => item.group + ':' + item.artifact;
+const coordinate = (item, version = item.version) => key(item) + ':' + version;
+
+function example() {
+  return {
+    service: [
+      node('web-adapter', '3.1.0', [node('text-core', '1.4.0'), node('trace-kit', '1.2.0')]),
+      node('report-adapter', '4.0.0', [node('text-core', '1.8.0'), node('format-kit', '2.0.0', [node('trace-kit', '2.1.0')])])
+    ],
+    worker: [
+      node('batch-adapter', '2.3.0', [node('text-core', '1.8.0'), node('trace-kit', '2.1.0')]),
+      node('text-core', '1.4.0')
+    ]
+  };
+}
+
+function resolve(roots, rules, rootName) {
+  const results = new Map();
+  const winners = new Map();
+  const agenda = roots.map(item => ({item, depth: 1, parentPath: rootName}));
+  for (let index = 0; index < agenda.length; index++) {
+    const {item, depth, parentPath} = agenda[index];
+    const identity = key(item);
+    const version = (depth > 1 && rules.get(identity)) || item.version;
+    const path = parentPath + ' → ' + coordinate(item, version);
+    const winner = winners.get(identity);
+    const result = {version, path, depth, winner};
+    results.set(item.id, result);
+    if (!winner) {
+      winners.set(identity, result);
+      for (const child of item.children) agenda.push({item: child, depth: depth + 1, parentPath: path});
+    }
+  }
+  return {results, winners};
+}
+
+let modules, managed, moduleName, selected, drag;
+const names = {service: 'demo-service', worker: 'demo-worker'};
+function reset() {
+  modules = example();
+  managed = new Map([[group + ':text-core', '2.0.0']]);
+  moduleName = 'service';
+  selected = modules.service[0].id;
+  byId('management-form').reset();
+  render();
+}
+function element(tag, label, className) {
+  const result = document.createElement(tag);
+  if (label) result.textContent = label;
+  if (className) result.className = className;
+  return result;
+}
+function button(label, action, title, className) {
+  const result = element('button', label, className);
+  result.type = 'button';
+  if (title) {
+    result.title = title;
+    result.setAttribute('aria-label', title);
+  }
+  result.addEventListener('click', action);
+  return result;
+}
+function locate(id, list = modules[moduleName]) {
+  for (const [index, item] of list.entries()) {
+    if (item.id === id) return {item, list, index};
+    const child = locate(id, item.children);
+    if (child) return child;
+  }
+}
+function move(list, from, to) {
+  list.splice(to, 0, list.splice(from, 1)[0]);
+  render();
+}
+function renderBranch(list, target, results, parentPath) {
+  for (const [index, item] of list.entries()) {
+    const result = results.get(item.id);
+    const path = result?.path || parentPath + ' → ' + coordinate(item);
+    const li = element('li');
+    const card = element('div', '', 'node' + (selected === item.id ? ' active' : ''));
+    const line = element('div', '', 'row');
+    const grip = element('span', '⠿', 'grip');
+    grip.draggable = true;
+    grip.title = '拖动调整同级顺序';
+    grip.addEventListener('dragstart', event => {
+      drag = {list, index};
+      event.dataTransfer.setData('text/plain', String(item.id));
+      event.dataTransfer.effectAllowed = 'move';
+    });
+    grip.addEventListener('dragend', () => { drag = undefined; });
+    card.addEventListener('dragover', event => {
+      if (drag?.list !== list || drag.index === index) return;
+      event.preventDefault();
+      event.dataTransfer.dropEffect = 'move';
+      card.classList.add('over');
+    });
+    card.addEventListener('dragleave', () => card.classList.remove('over'));
+    card.addEventListener('drop', event => {
+      if (drag?.list !== list) return;
+      event.preventDefault();
+      const from = drag.index;
+      drag = undefined;
+      move(list, from, index);
+    });
+    const pick = button(coordinate(item, result?.version), () => { selected = item.id; render(); }, '', 'pick');
+    pick.setAttribute('aria-pressed', String(selected === item.id));
+    const status = !result ? '上游省略' : result.winner ? (result.winner.version === result.version ? '重复省略' : '冲突省略') : '已选中';
+    const badge = element('span', status, 'badge' + (result ? result.winner ? ' omit' : ' win' : ''));
+    const controls = element('div', '', 'row controls');
+    const up = button('↑', () => move(list, index, index - 1), '上移 ' + coordinate(item));
+    const down = button('↓', () => move(list, index, index + 1), '下移 ' + coordinate(item));
+    up.disabled = index === 0;
+    down.disabled = index === list.length - 1;
+    controls.append(up, down);
+    line.append(grip, pick, badge, controls);
+    card.append(line, element('small', (result ? '深度 ' + result.depth + ' · ' : '声明路径 · ') + path, 'path'));
+    if (result && result.version !== item.version) card.append(element('small', '版本管理 · ' + item.version + ' → ' + result.version, 'path'));
+    if (result?.winner) card.append(element('small', '选中路径 · ' + result.winner.path, 'path'));
+    li.append(card);
+    if (item.children.length) {
+      const subtree = element('ul');
+      renderBranch(item.children, subtree, results, path);
+      li.append(subtree);
+    }
+    target.append(li);
+  }
+}
+function add(list) {
+  const item = node('new-library-' + (nextId + 1), '1.0.0');
+  list.push(item);
+  selected = item.id;
+  render();
+  byId('edit-artifact').focus();
+}
+function field(name, value, label) {
+  const wrapper = element('label', label);
+  const input = element('input');
+  input.name = name;
+  input.id = 'edit-' + name;
+  input.value = value;
+  input.required = true;
+  input.maxLength = 80;
+  input.pattern = name === 'version' ? '[A-Za-z0-9._+\\-]+' : '[A-Za-z0-9._\\-]+';
+  wrapper.append(input);
+  return wrapper;
+}
+function values(form) {
+  const data = new FormData(form);
+  return {group: data.get('group'), artifact: data.get('artifact'), version: data.get('version')};
+}
+function renderEditor() {
+  const editor = byId('editor');
+  editor.replaceChildren();
+  const entry = locate(selected);
+  if (!entry) {
+    editor.append(element('p', '选中树中的坐标，或添加直接依赖。', 'hint muted'));
+    return;
+  }
+  const {item, list, index} = entry;
+  const form = element('form');
+  const fields = element('div', '', 'fields');
+  fields.append(field('group', item.group, 'groupId'), field('artifact', item.artifact, 'artifactId'), field('version', item.version, '声明版本'));
+  const actions = element('div', '', 'row');
+  const save = element('button', '保存依赖', 'primary');
+  form.addEventListener('submit', event => {
+    event.preventDefault();
+    Object.assign(item, values(form));
+    render();
+  });
+  actions.append(save, button('＋ 添加子依赖', () => add(item.children)), button('删除分支', () => {
+    list.splice(index, 1);
+    selected = (list[index] || list[index - 1] || modules[moduleName][0])?.id;
+    render();
+  }, '', 'danger'));
+  form.append(fields, actions);
+  editor.append(element('p', coordinate(item), 'hint muted path'), form);
+}
+function render() {
+  document.querySelectorAll('[data-module]').forEach(tab => {
+    tab.setAttribute('aria-pressed', String(tab.dataset.module === moduleName));
+  });
+  const roots = modules[moduleName];
+  const {results, winners} = resolve(roots, managed, names[moduleName]);
+  byId('stats').textContent = names[moduleName] + ' · 选中 ' + winners.size + ' 项 · 裁决省略 ' + (results.size - winners.size) + ' 项';
+  const tree = byId('tree');
+  tree.replaceChildren();
+  if (roots.length) renderBranch(roots, tree, results, names[moduleName]);
+  else tree.append(element('li', '依赖树为空。', 'muted'));
+  renderEditor();
+  const ruleList = byId('managed');
+  ruleList.replaceChildren();
+  if (!managed.size) ruleList.append(element('p', '当前没有管理规则。', 'hint muted'));
+  for (const [identity, version] of managed) {
+    const rule = element('div', '', 'rule');
+    rule.append(element('code', identity + ':' + version), button('删除', () => {
+      managed.delete(identity);
+      render();
+    }, '删除规则 ' + identity));
+    ruleList.append(rule);
+  }
+}
+
+document.querySelectorAll('[data-module]').forEach(tab => tab.addEventListener('click', () => {
+  moduleName = tab.dataset.module;
+  selected = modules[moduleName][0]?.id;
+  render();
+}));
+byId('reset').addEventListener('click', reset);
+byId('add-root').addEventListener('click', () => add(modules[moduleName]));
+byId('management-form').addEventListener('submit', event => {
+  event.preventDefault();
+  const rule = values(event.currentTarget);
+  managed.set(key(rule), rule.version);
+  render();
+});
+reset();
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/json-flatten-converter/"><span class="ghub-tag">Tools</span><span>JSON 扁平化与还原工具</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/wcag-text-spacing/"><span class="ghub-tag">Tools</span><span>WCAG 文本间距预览器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/css-grid-column-calculator/"><span class="ghub-tag">Tools</span><span>CSS Grid 响应式列数计算器</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>
