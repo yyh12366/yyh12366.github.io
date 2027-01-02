@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Docker Compose Environment Variable Precedence Simulator | ENV, env_file, environment and run -e</title>
+<meta name="description" content="Simulate Docker Compose environment variable precedence from image ENV, env_file, environment, and docker compose run -e. See how shell variables and .env affect interpolation, and test empty values and missing container variables offline.">
+<style>
+:root{color-scheme:dark;--bg:#101419;--panel:#181e25;--line:#303b47;--text:#edf3f7;--muted:#a7b5c2;--mint:#8bf4cd;--green:#132c26;--mono:ui-monospace,SFMono-Regular,Consolas,monospace}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.55 system-ui,sans-serif}main{max-width:1160px;margin:auto;padding:0 32px 48px}header{display:flex;gap:13px;align-items:center;padding:22px 0;border-bottom:1px solid var(--line);font-weight:700}.mark{display:grid;place-items:center;background:var(--mint);color:#10241f;width:34px;height:34px;border-radius:9px;font:700 17px var(--mono)}.hero{padding:42px 0 26px}h1{max-width:800px;font-size:clamp(32px,5.7vw,62px);line-height:1.03;letter-spacing:-.055em;margin:0 0 16px}h1 span{color:var(--mint)}p{margin:0;color:var(--muted)}h2,h3{margin:0;line-height:1.25}h2{font-size:19px}h3{font-size:14px}code,pre{font-family:var(--mono);font-size:.9em}button{font:inherit;color:inherit;cursor:pointer}.scenario-label{display:block;font-size:13px;font-weight:700;margin-bottom:10px}.presets{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:23px}.presets button{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px 12px}.presets button:hover,.presets button[aria-pressed=true]{background:var(--green);color:var(--mint);border-color:#51967f}button:focus-visible{outline:2px solid var(--mint);outline-offset:3px}
+.layout{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:16px;align-items:start}.stack{display:grid;gap:16px;min-width:0}.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:20px;min-width:0}.result{background:radial-gradient(ellipse at top right,#214739,transparent 75%),var(--green);border-color:#3d7665}.result h2,.kicker{font:700 12px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--mint)}.output{display:block;font:700 clamp(21px,4vw,38px)/1.15 var(--mono);overflow-wrap:anywhere;margin:12px 0}.result p{color:#c1dcd1}.sub{margin:7px 0 15px;font-size:13px}.trace{padding:0;margin:0;list-style:none;display:grid;gap:7px}.row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;align-items:center;padding:10px 12px;background:var(--bg);border:1px solid var(--line);border-radius:8px}.row strong{display:block;font-size:13px}.row code{display:block;color:var(--muted);overflow-wrap:anywhere}.row.winner{border-color:#51967f;background:var(--green)}.row.winner code,.winner .status{color:var(--mint)}.status{font-size:11px;color:var(--muted);text-align:right}.interp{margin-bottom:12px}.interp-result{margin-top:12px;font-size:13px}.files{margin-top:16px}.snippets{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.snippet{padding:12px;background:var(--bg);border:1px solid var(--line);border-radius:8px}.snippet h3{color:var(--mint)}pre{margin:7px 0 0;white-space:pre-wrap;overflow-wrap:anywhere}footer{margin-top:20px;font-size:13px;color:var(--muted)}
+@media(max-width:720px){main{padding:0 16px 28px}.hero{padding-top:32px}.layout{grid-template-columns:1fr}.card{padding:15px}}@media(max-width:440px){.snippets{grid-template-columns:1fr}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/docker-env-precedence/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="Docker Compose Environment Variable Precedence Simulator | ENV, env_file, environment and run -e">
+<meta property="og:description" content="Simulate Docker Compose environment variable precedence from image ENV, env_file, environment, and docker compose run -e. See how shell variables and .env af…">
+<meta property="og:url" content="https://yyh12366.github.io/tools/docker-env-precedence/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="Docker Compose Environment Variable Precedence Simulator | ENV, env_file, environment and run -e">
+<meta name="twitter:description" content="Simulate Docker Compose environment variable precedence from image ENV, env_file, environment, and docker compose run -e. See how shell variables and .env af…">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<main>
+<header><span class="mark" aria-hidden="true">&gt;_</span> Compose Env Simulator</header>
+<section class="hero" aria-labelledby="page-title">
+<h1 id="page-title">Docker Compose <span>environment variable precedence</span></h1>
+<p>Pick a scenario to see which layer supplies the container value and how Compose resolves variable references.</p>
+</section>
+<span class="scenario-label" id="scenario-label">Choose a scenario</span>
+<div class="presets" role="group" aria-labelledby="scenario-label" id="presets"></div>
+<div class="layout">
+<div class="stack">
+<section class="card result" aria-live="polite" aria-atomic="true">
+<h2>Final container value</h2>
+<output class="output" id="value"></output>
+<p id="explanation"></p>
+</section>
+<section class="card">
+<h2>Container precedence</h2>
+<p class="sub">Highest to lowest for these scenarios.</p>
+<ol class="trace" id="container-trace"></ol>
+</section>
+</div>
+<section class="card">
+<h2>Compose interpolation</h2>
+<p class="sub interp">For <code>${DEMO_MODE}</code>, the shell takes precedence over the project <code>.env</code>.</p>
+<ol class="trace" id="interpolation-trace"></ol>
+<p class="interp-result" id="interpolation-result"></p>
+</section>
+</div>
+<section class="card files">
+<h2>Example inputs</h2>
+<p class="sub">Files and command for the selected scenario. The command prints the service container’s environment when run with Docker Compose.</p>
+<div class="snippets" id="snippets"></div>
+</section>
+<footer>Scope covers one variable, one service, one service env file, and explicit CLI overrides. All inputs are synthetic and the simulator runs offline.</footer>
+</main>
+<script>
+'use strict';
+
+const variable = 'DEMO_MODE';
+const reference = '${DEMO_MODE}';
+const shared = { image: 'image-default', file: 'file-default' };
+const scenarios = [
+  { label: 'Shell interpolation', ...shared, environment: reference, shell: 'shell-demo', dotEnv: 'project-demo' },
+  { label: '.env interpolation', ...shared, environment: reference, dotEnv: 'project-demo' },
+  { label: 'Empty environment', ...shared, environment: '' },
+  { label: 'Explicit run -e', ...shared, environment: reference, shell: 'shell-demo', dotEnv: 'project-demo', cli: 'cli-demo' },
+  { label: '.env only', dotEnv: 'project-demo' },
+  { label: 'env_file fallback', ...shared },
+  { label: 'Image ENV fallback', image: 'image-default' }
+];
+
+const show = value => value === undefined ? 'Not set' : JSON.stringify(value);
+const byId = id => document.getElementById(id);
+
+function resolve(scenario) {
+  const interpolation = [
+    { label: 'Shell', value: scenario.shell },
+    { label: 'Project .env', value: scenario.dotEnv }
+  ];
+  const input = interpolation.find(layer => layer.value !== undefined);
+  const usesReference = scenario.environment === reference;
+  const environment = usesReference ? (input?.value ?? '') : scenario.environment;
+  const container = [
+    { label: 'docker compose run -e', value: scenario.cli },
+    { label: 'environment', value: environment, detail: usesReference && input ? 'via ' + input.label : '' },
+    { label: 'env_file', value: scenario.file },
+    { label: 'Image ENV', value: scenario.image }
+  ];
+  const winner = container.find(layer => layer.value !== undefined);
+  return { interpolation, input, usesReference, container, winner };
+}
+
+function renderTrace(id, layers, winner, winnerLabel) {
+  byId(id).replaceChildren(...layers.map(layer => {
+    const row = document.createElement('li');
+    row.className = layer === winner ? 'row winner' : 'row';
+    const details = document.createElement('div');
+    const name = document.createElement('strong');
+    name.textContent = layer.label;
+    const value = document.createElement('code');
+    value.textContent = show(layer.value);
+    details.append(name, value);
+    const status = document.createElement('span');
+    status.className = 'status';
+    status.textContent = layer === winner
+      ? [winnerLabel, layer.detail].filter(Boolean).join(' · ')
+      : layer.value === undefined ? 'Absent' : 'Overridden';
+    row.append(details, status);
+    return row;
+  }));
+}
+
+function renderSnippets(scenario) {
+  const compose = [
+    'services:', '  demo:', '    build: .',
+    ...(scenario.file === undefined ? [] : ['    env_file: ./service.env']),
+    ...(scenario.environment === undefined ? [] : ['    environment:', '      ' + variable + ': ' + JSON.stringify(scenario.environment)])
+  ];
+  const command = 'docker compose run --rm --build'
+    + (scenario.cli === undefined ? '' : ' -e ' + variable + '=' + scenario.cli)
+    + ' demo env';
+  const snippets = [
+    ['Dockerfile', 'FROM alpine:3.22' + (scenario.image === undefined ? '' : '\nENV ' + variable + '=' + scenario.image)],
+    ['compose.yaml', compose.join('\n')],
+    ['.env', scenario.dotEnv === undefined ? '# No project .env value' : variable + '=' + scenario.dotEnv],
+    ['service.env', scenario.file === undefined ? '# No service env file configured' : variable + '=' + scenario.file],
+    ['Shell and command', (scenario.shell === undefined ? 'unset ' + variable : 'export ' + variable + '=' + scenario.shell) + '\n' + command]
+  ];
+  byId('snippets').replaceChildren(...snippets.map(([name, content]) => {
+    const box = document.createElement('div');
+    box.className = 'snippet';
+    const title = document.createElement('h3');
+    title.textContent = name;
+    const code = document.createElement('pre');
+    code.textContent = content;
+    box.append(title, code);
+    return box;
+  }));
+}
+
+function selectScenario(index) {
+  const scenario = scenarios[index];
+  const { interpolation, input, usesReference, container, winner } = resolve(scenario);
+  Array.from(byId('presets').children).forEach((button, position) => {
+    button.setAttribute('aria-pressed', String(position === index));
+  });
+  byId('value').textContent = winner ? variable + '=' + show(winner.value) : variable + ' is absent';
+  byId('explanation').textContent = winner
+    ? 'Source: ' + winner.label + (winner.detail ? ' (' + winner.detail + ')' : '') + '.'
+    : 'The project .env value stays outside the container because the service never references it.';
+  renderTrace('container-trace', container, winner, 'Winner');
+  renderTrace('interpolation-trace', interpolation, input, usesReference ? 'Selected' : 'Available');
+  byId('interpolation-result').textContent = usesReference
+    ? reference + ' resolves to ' + show(input?.value ?? '') + ' in environment.'
+    : 'This scenario has no Compose reference to ' + variable + '.';
+  renderSnippets(scenario);
+}
+
+scenarios.forEach(({ label }, index) => {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.textContent = label;
+  button.addEventListener('click', () => selectScenario(index));
+  byId('presets').append(button);
+});
+selectScenario(0);
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/annual-bonus-tax-calculator/"><span class="ghub-tag">Tools</span><span>年终奖个税计算器：单独计税还是并入综合所得</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/design-token-reference-checker/"><span class="ghub-tag">Tools</span><span>设计变量引用检查器：缺失、循环与主题覆盖</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/nas-backup-retention-calculator/"><span class="ghub-tag">Tools</span><span>NAS 备份容量计算器：保留版本要预留多少空间</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>
