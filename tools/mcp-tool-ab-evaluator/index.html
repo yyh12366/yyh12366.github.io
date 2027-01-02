@@ -1,0 +1,357 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MCP 工具开关对照评估器 · 任务完成率工作台</title>
+<meta name="description" content="离线对照 MCP 工具开启和关闭时的任务完成率，检查五项实验条件，用完整配对计算百分点差并复制脱敏汇总。">
+<style>
+:root{color-scheme:light;--paper:#f7f6f2;--ink:#22213a;--muted:#605e73;--line:#dedbe6;--accent:#5635ab;--soft:#efe8ff;--white:#fff;--radius:18px}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.55 system-ui,sans-serif}
+button,select,textarea{font:inherit;color:inherit}
+button,select,input[type=checkbox]{cursor:pointer}
+button{border:1px solid var(--line);border-radius:9px;background:var(--white);padding:9px 13px;font-weight:650}
+button:hover{border-color:var(--accent)}
+:focus-visible{outline:3px solid #7953d2;outline-offset:3px}
+.primary{background:var(--accent);color:white;border-color:var(--accent)}
+.top{background:#211a39;color:#fff;border-bottom:4px solid #a789ef}
+.top-inner,main,.foot{width:min(1120px,calc(100% - 40px));margin-inline:auto}
+.top-inner{padding:32px 0 38px;display:flex;justify-content:space-between;align-items:flex-end;gap:20px}
+.brand{display:flex;align-items:center;gap:10px;color:#dbcbff;font:650 13px/1.4 ui-monospace,monospace}
+.mark{display:grid;place-items:center;width:30px;height:30px;border:1px solid #a789ef;border-radius:8px}
+h1{font-size:clamp(29px,5vw,52px);letter-spacing:-.045em;line-height:1.12;margin:18px 0 10px}
+h2{margin:0;font-size:19px;letter-spacing:-.025em}
+p{margin:0}
+.top p{color:#e2dbee}
+.local{flex:none;border:1px solid #71638d;border-radius:30px;padding:7px 12px;color:#eee8ff;font-size:13px}
+main{padding:24px 0 0}
+.panel{background:var(--white);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;margin-bottom:16px}
+.panel-head{padding:16px 19px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.sub,.hint,.foot{color:var(--muted);font-size:13px}
+.actions{display:flex;flex-wrap:wrap;gap:8px}
+.metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-top:1px solid var(--line);background:var(--line);gap:1px}
+.metric{padding:14px 19px;background:#fff}
+.metric:nth-child(3){background:var(--soft)}
+.metric span{display:block;color:var(--muted);font-size:13px}
+.metric strong{display:block;font-size:clamp(23px,4vw,36px);font-variant-numeric:tabular-nums;line-height:1.25;margin-top:3px}
+.detail{display:flex;gap:8px 22px;flex-wrap:wrap;border-top:1px solid var(--line);padding:12px 19px;font-size:13px}
+.detail b{color:var(--accent)}
+.conditions{display:flex;flex-wrap:wrap;gap:8px;padding:0 19px 16px}
+.conditions label{display:flex;align-items:center;gap:7px;padding:7px 10px;border:1px solid var(--line);border-radius:9px;cursor:pointer}
+input[type=checkbox]{accent-color:var(--accent);width:17px;height:17px;margin:0}
+table{width:100%;border-collapse:collapse}
+th,td{text-align:left;padding:8px 19px;border-top:1px solid var(--line)}
+th{background:#f6f3fc;font-weight:650;font-size:13px}
+td:first-child{font:650 14px ui-monospace,monospace}
+td:last-child,th:last-child{text-align:right}
+select{width:min(100%,170px);padding:6px;border:1px solid var(--line);border-radius:8px;background:#fff}
+select[data-state="pass"]{background:#e9f6ed;color:#215b42}
+select[data-state="fail"]{background:#fbecef;color:#8b3048}
+.remove{padding:5px 9px;font-size:13px}
+.empty{padding:24px 19px;border-top:1px solid var(--line);color:var(--muted)}
+.foot{padding:0 0 25px}
+#notice{margin-top:4px;min-height:1.55em;color:var(--accent)}
+dialog{width:min(520px,calc(100% - 30px));border:1px solid var(--line);border-radius:var(--radius);padding:18px;color:var(--ink)}
+dialog::backdrop{background:#211a3980}
+textarea{display:block;width:100%;min-height:180px;margin:12px 0;border:1px solid var(--line);border-radius:8px;padding:9px}
+@media(max-width:600px){
+.top-inner,main,.foot{width:calc(100% - 24px)}
+.top-inner{padding:23px 0;align-items:flex-start;flex-direction:column;gap:12px}
+main{padding-top:13px}
+.metrics{grid-template-columns:repeat(2,minmax(0,1fr))}
+th,td{padding:7px}
+th:first-child,td:first-child{padding-left:11px}
+.panel-head,.metric,.detail{padding-inline:12px}
+.conditions{padding-inline:12px}
+}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/mcp-tool-ab-evaluator/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="MCP 工具开关对照评估器 · 任务完成率工作台">
+<meta property="og:description" content="离线对照 MCP 工具开启和关闭时的任务完成率，检查五项实验条件，用完整配对计算百分点差并复制脱敏汇总。">
+<meta property="og:url" content="https://yyh12366.github.io/tools/mcp-tool-ab-evaluator/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="MCP 工具开关对照评估器 · 任务完成率工作台">
+<meta name="twitter:description" content="离线对照 MCP 工具开启和关闭时的任务完成率，检查五项实验条件，用完整配对计算百分点差并复制脱敏汇总。">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<header class="top">
+  <div class="top-inner">
+    <div>
+      <div class="brand"><span class="mark" aria-hidden="true">↔</span> MCP TOOL A/B</div>
+      <h1>MCP 工具开关对照评估器</h1>
+      <p>同一任务跑两次，用完整配对比较工具开关前后的任务完成率。</p>
+    </div>
+    <span class="local">离线运行 · 刷新清空</span>
+  </div>
+</header>
+<main>
+  <section class="panel" aria-labelledby="summary-title">
+    <div class="panel-head">
+      <div><h2 id="summary-title">本批对照结果</h2><p class="sub" id="scope"></p></div>
+      <button class="primary" id="copy-summary" type="button">复制脱敏汇总</button>
+    </div>
+    <div id="metrics" aria-live="polite">
+      <div class="metrics">
+        <div class="metric"><span>开启完成率</span><strong id="on-rate"></strong></div>
+        <div class="metric"><span>关闭完成率</span><strong id="off-rate"></strong></div>
+        <div class="metric"><span>差值（开启 − 关闭）</span><strong id="delta"></strong></div>
+        <div class="metric"><span>待测任务</span><strong id="pending"></strong></div>
+      </div>
+      <div class="detail">
+        <span>完整配对 <b id="paired"></b></span>
+        <span>仅开启通过 <b id="on-only"></b></span>
+        <span>仅关闭通过 <b id="off-only"></b></span>
+        <span>任一侧待测的任务不计入完成率。</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" aria-labelledby="conditions-title">
+    <div class="panel-head">
+      <div><h2 id="conditions-title">复跑条件</h2><p class="sub">确认本批任务两侧的条件一致后勾选。</p></div>
+      <button id="copy-template" type="button">复制验收模板</button>
+    </div>
+    <div class="conditions" id="conditions">
+      <label><input type="checkbox">起始状态</label>
+      <label><input type="checkbox">输入</label>
+      <label><input type="checkbox">模型</label>
+      <label><input type="checkbox">其他工具</label>
+      <label><input type="checkbox">预算</label>
+    </div>
+  </section>
+
+  <section class="panel" aria-labelledby="tasks-title">
+    <div class="panel-head">
+      <div><h2 id="tasks-title">任务记录</h2><p class="sub">任务描述与验收证据请留在本地，工作台仅记录匿名编号和结果。</p></div>
+      <div class="actions">
+        <button id="mode" type="button" aria-pressed="true">虚构示例</button>
+        <button id="add" class="primary" type="button">＋ 添加任务</button>
+      </div>
+    </div>
+    <table id="table">
+      <thead><tr><th scope="col">匿名编号</th><th scope="col">工具开启</th><th scope="col">工具关闭</th><th scope="col">操作</th></tr></thead>
+      <tbody id="rows"></tbody>
+    </table>
+    <p id="empty" class="empty" hidden>添加任务后，分别记录工具开启和关闭时的验收结果。</p>
+  </section>
+</main>
+<footer class="foot">
+  <p>结论仅适用于本批任务和配置。数据仅保留在当前页面内存中。</p>
+  <p id="notice" role="status"></p>
+</footer>
+<dialog id="copy-dialog" aria-labelledby="dialog-title">
+  <h2 id="dialog-title">手动复制</h2>
+  <p class="hint">系统剪贴板不可用时，请复制下方已选中的文本。</p>
+  <textarea id="copy-text" aria-label="待复制文本" readonly></textarea>
+  <form method="dialog"><button type="submit">关闭</button></form>
+</dialog>
+<script>
+'use strict';
+
+const byId = id => document.getElementById(id);
+const checks = [...document.querySelectorAll('#conditions input')];
+const labels = {pending: '待测', pass: '通过', fail: '失败'};
+const examplePairs = [
+  ['pass', 'pass'], ['pass', 'fail'], ['pass', 'fail'],
+  ['fail', 'pass'], ['fail', 'fail'], ['pending', 'pass']
+];
+
+const batches = {
+  example: {
+    rows: examplePairs.map(([on, off], index) => ({number: index + 1, on, off})),
+    next: examplePairs.length + 1,
+    checks: [true, true, true, true, true]
+  },
+  own: {rows: [], next: 1, checks: [false, false, false, false, false]}
+};
+let mode = 'example';
+const batch = () => batches[mode];
+const modeName = () => mode === 'example' ? '虚构示例' : '我的任务';
+const code = number => 'T-' + String(number).padStart(3, '0');
+
+function summarize(rows) {
+  const paired = rows.filter(row => row.on !== 'pending' && row.off !== 'pending');
+  const count = paired.length;
+  const on = paired.filter(row => row.on === 'pass').length;
+  const off = paired.filter(row => row.off === 'pass').length;
+  const rate = passed => count ? (100 * passed / count).toFixed(1) + '%' : '—';
+  const difference = count ? Number((100 * (on - off) / count).toFixed(1)) : 0;
+  return {
+    onRate: rate(on),
+    offRate: rate(off),
+    delta: count ? (difference > 0 ? '+' : '') + difference.toFixed(1) + ' 个百分点' : '—',
+    paired: count,
+    pending: rows.length - count,
+    onOnly: paired.filter(row => row.on === 'pass' && row.off === 'fail').length,
+    offOnly: paired.filter(row => row.off === 'pass' && row.on === 'fail').length
+  };
+}
+
+function updateSummary() {
+  const result = summarize(batch().rows);
+  const confirmed = batch().checks.filter(Boolean).length;
+  byId('scope').textContent = modeName() + ' · 一致条件已确认 ' + confirmed + ' / 5 项';
+  for (const [id, value] of Object.entries({
+    'on-rate': result.onRate, 'off-rate': result.offRate, delta: result.delta,
+    pending: result.pending, paired: result.paired, 'on-only': result.onOnly,
+    'off-only': result.offOnly
+  })) {
+    byId(id).textContent = value;
+  }
+}
+
+function renderRows() {
+  const body = byId('rows');
+  body.replaceChildren();
+  batch().rows.forEach(row => {
+    const line = body.insertRow();
+    const id = code(row.number);
+    line.insertCell().textContent = id;
+    for (const [side, name] of [['on', '工具开启'], ['off', '工具关闭']]) {
+      const select = document.createElement('select');
+      select.setAttribute('aria-label', id + ' ' + name);
+      Object.entries(labels).forEach(([value, label]) => select.add(new Option(label, value)));
+      select.value = select.dataset.state = row[side];
+      select.addEventListener('change', () => {
+        row[side] = select.dataset.state = select.value;
+        updateSummary();
+      });
+      line.insertCell().append(select);
+    }
+    const remove = document.createElement('button');
+    remove.type = 'button';
+    remove.className = 'remove';
+    remove.textContent = '删除';
+    remove.setAttribute('aria-label', '删除 ' + id);
+    remove.addEventListener('click', () => {
+      const index = batch().rows.indexOf(row);
+      batch().rows.splice(index, 1);
+      renderRows();
+      const next = body.rows[Math.min(index, body.rows.length - 1)];
+      (next?.querySelector('button') ?? byId('add')).focus();
+    });
+    line.insertCell().append(remove);
+  });
+  byId('table').hidden = !batch().rows.length;
+  byId('empty').hidden = Boolean(batch().rows.length);
+  updateSummary();
+}
+
+function renderBatch() {
+  byId('mode').setAttribute('aria-pressed', String(mode === 'example'));
+  byId('mode').textContent = mode === 'example' ? '切换到我的任务' : '切换到虚构示例';
+  checks.forEach((input, index) => { input.checked = batch().checks[index]; });
+  renderRows();
+}
+
+checks.forEach((input, index) => {
+  input.addEventListener('change', () => {
+    batch().checks[index] = input.checked;
+    updateSummary();
+  });
+});
+
+byId('mode').addEventListener('click', () => {
+  mode = mode === 'example' ? 'own' : 'example';
+  byId('notice').textContent = '';
+  renderBatch();
+});
+byId('add').addEventListener('click', () => {
+  const current = batch();
+  current.rows.push({number: current.next++, on: 'pending', off: 'pending'});
+  renderRows();
+  byId('rows').lastElementChild.querySelector('select').focus();
+});
+
+async function copy(text, name) {
+  const notice = byId('notice');
+  notice.textContent = '';
+  try {
+    await navigator.clipboard.writeText(text);
+  } catch {
+    const field = byId('copy-text');
+    field.value = text;
+    byId('copy-dialog').showModal();
+    field.select();
+    return;
+  }
+  notice.textContent = name + '已复制。';
+}
+
+byId('copy-template').addEventListener('click', () => {
+  copy([
+    'MCP 工具开关对照 · 验收条件（在本地填写）',
+    '匿名编号：',
+    '复跑步骤与预期产物：',
+    '通过条件（两侧使用同一标准）：',
+    '失败条件：',
+    '复跑前核对：起始状态 / 输入 / 模型 / 其他工具 / 预算',
+    '工具开启｜验收证据与状态：',
+    '工具关闭｜验收证据与状态：'
+  ].join('\n'), '验收模板');
+});
+
+byId('copy-summary').addEventListener('click', () => {
+  const result = summarize(batch().rows);
+  const conditionText = checks.map((input, index) =>
+    input.parentElement.textContent.trim() + ' ' + (batch().checks[index] ? '已确认' : '未确认')
+  ).join('、');
+  copy([
+    'MCP 工具开关对照 · 脱敏汇总',
+    '批次：' + modeName(),
+    '一致条件：' + conditionText,
+    '任务数：' + batch().rows.length + '；完整配对：' + result.paired + '；待测任务：' + result.pending,
+    '开启完成率：' + result.onRate + '；关闭完成率：' + result.offRate,
+    '百分点差（开启 − 关闭）：' + result.delta,
+    '仅开启通过：' + result.onOnly + '；仅关闭通过：' + result.offOnly,
+    '口径：任一侧待测的任务不计入完成率。',
+    '结论仅适用于本批任务和配置。'
+  ].join('\n'), '脱敏汇总');
+});
+
+renderBatch();
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/software-factories-explained-6b32ed/"><span class="ghub-tag">Tools</span><span>实用工具：围绕「Software Factories, Expl」的交互工作台</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/0x0funky-agent-sprite-ceb388/"><span class="ghub-tag">Tools</span><span>实用工具：围绕「0x0funky/agent-sprite-fo」的交互工作台</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/mac-shortcut-conflict-checker/"><span class="ghub-tag">Tools</span><span>Mac 快捷键冲突检查器</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>
