@@ -1,0 +1,240 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="购物 App 验证码通过后反复弹出、页面卡住或付款状态不明？按登录、结算和支付后场景生成排查步骤，并下载两张离线 PNG 图卡。">
+<title>购物 App 反复弹验证码｜登录与下单排查清单</title>
+<style>
+:root{color-scheme:light;--ink:#221c35;--muted:#615a70;--line:#e5deef;--violet:#532bb7;--paper:#faf8fd;--white:#fff;font-family:system-ui,"Noto Sans CJK SC","PingFang SC",sans-serif}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);line-height:1.65}button,input{font:inherit}button{cursor:pointer}button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #815aff;outline-offset:4px}.wrap{width:min(1120px,calc(100% - 40px));margin:auto}
+header{border-bottom:1px solid var(--line);background:#fff}header .wrap{min-height:65px;display:flex;align-items:center;justify-content:space-between;gap:12px}.brand{font-weight:800;letter-spacing:.06em}.brand b{display:inline-grid;place-items:center;border-radius:8px;background:#eae1ff;color:var(--violet);width:31px;height:31px;margin-right:9px}.offline{font-size:.8rem;color:var(--muted);white-space:nowrap}.offline::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:#47816c;margin-right:7px}
+.hero{position:relative;overflow:hidden;margin:25px 0 18px;padding:clamp(24px,6vw,65px);border-radius:24px;background:radial-gradient(ellipse at 100% 100%,#482b79,transparent 68%),#23183d;color:#fff}.hero>div:first-child{position:relative;z-index:1}.kicker{margin:0;color:#d4bcff;font-size:.82rem;font-weight:750;letter-spacing:.13em}h1{font-size:clamp(1.7rem,4.4vw,3.35rem);line-height:1.2;margin:12px 0 15px;letter-spacing:-.045em}.hero p:last-child{margin:0;color:#efdefe;max-width:33em}.art{position:absolute;right:8%;top:20%;width:135px;height:135px;transform:rotate(-13deg);border:1px solid #a985dc;border-radius:27px;display:grid;place-items:center;color:#eddcff;background:#69489966;font-size:4.5rem;box-shadow:20px 24px 0 #9876d238}.art::before,.art::after{content:"";position:absolute;inset:-21px;border:1px solid #b286e64d;border-radius:46px}.art::after{inset:-44px;border-radius:64px}
+.alert{background:#fff0da;border:1px solid #eed5ad;color:#593611;border-radius:13px;padding:12px 17px;margin-bottom:19px}.alert strong{margin-right:.45em}
+.grid{display:grid;grid-template-columns:minmax(0, .85fr) minmax(0, 1.15fr);gap:18px;align-items:start}.panel{background:#fff;border:1px solid var(--line);border-radius:19px;padding:clamp(17px,3vw,28px)}h2{font-size:1.32rem;margin:0 0 12px;line-height:1.4}fieldset{border:0;padding:0;margin:0 0 18px;min-width:0}legend{font-size:.88rem;font-weight:740;margin-bottom:8px}.choices{display:flex;gap:7px;flex-wrap:wrap}.pill{position:relative}.pill input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer}.pill span{display:block;padding:7px 13px;border:1px solid var(--line);border-radius:9px;font-size:.9rem;white-space:nowrap}.pill input:checked+span{background:#ede4ff;color:#482494;border-color:#ab91e6;font-weight:740}.pill input:focus-visible+span{outline:3px solid #815aff;outline-offset:2px}.check{display:flex;align-items:center;gap:9px;border-bottom:1px solid #f0ebf5;padding:8px 0;font-size:.94rem;cursor:pointer}.check input{width:17px;height:17px;accent-color:var(--violet);flex:none}.primary{background:var(--violet);color:#fff;border:0;border-radius:10px;padding:10px 18px;font-weight:740;width:100%}.primary:hover{background:#422097}.hint{font-size:.85rem;color:var(--muted);margin:9px 0 0}.results ol{list-style:none;margin:0;padding:0;counter-reset:step}.results li{counter-increment:step;position:relative;padding:0 0 13px 39px;margin:0 0 13px;border-bottom:1px solid var(--line)}.results li::before{content:counter(step,decimal-leading-zero);position:absolute;left:0;top:2px;font-size:.76rem;font-weight:800;color:#50279f;background:#efe7ff;border-radius:7px;padding:3px 6px}.results li:last-child{margin:0;padding-bottom:0;border:0}.results li p{margin:2px 0 0;color:var(--muted);font-size:.92rem}.downloads{margin-top:18px}.cards{display:grid;grid-template-columns:1fr 1fr;gap:12px}.card{padding:15px;border-radius:12px;background:#f2ebff;display:flex;align-items:center;justify-content:space-between;gap:10px}.card:nth-child(2){background:#e9f4ef}.card strong{display:block}.card .hint{margin:2px 0 0}.download{border:1px solid #a795c1;background:#fff;color:#3f246c;border-radius:8px;padding:7px 10px;white-space:nowrap;font-size:.84rem;font-weight:760}.download:hover{background:#faf5ff}footer{font-size:.83rem;color:var(--muted);padding:19px 0 27px}
+@media(max-width:780px){.art{display:none}.grid,.cards{grid-template-columns:1fr}}@media(max-width:360px){.wrap{width:calc(100% - 24px)}.card{align-items:flex-start;flex-direction:column}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/guides/shopping-app-captcha-loop-checklist/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="购物 App 反复弹验证码｜登录与下单排查清单">
+<meta property="og:description" content="购物 App 验证码通过后反复弹出、页面卡住或付款状态不明？按登录、结算和支付后场景生成排查步骤，并下载两张离线 PNG 图卡。">
+<meta property="og:url" content="https://yyh12366.github.io/guides/shopping-app-captcha-loop-checklist/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="购物 App 反复弹验证码｜登录与下单排查清单">
+<meta name="twitter:description" content="购物 App 验证码通过后反复弹出、页面卡住或付款状态不明？按登录、结算和支付后场景生成排查步骤，并下载两张离线 PNG 图卡。">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<header><div class="wrap"><span class="brand"><b aria-hidden="true">✓</b>购物排查指南</span><span class="offline">离线可用</span></div></header>
+<main class="wrap">
+<section class="hero" aria-labelledby="page-title"><div><p class="kicker">登录 / 结算 / 支付后</p><h1 id="page-title">购物 App 反复弹验证码</h1><p>选出卡住的环节和遇到的现象，生成登录与下单排查清单。</p></div><div class="art" aria-hidden="true">✓</div></section>
+<aside class="alert"><strong>已经提交付款？</strong>先在官方订单页和支付渠道核对订单与扣款状态。状态未确认前，别再次付款或重新下单。</aside>
+<div class="grid">
+<form class="panel" id="options">
+<h2>你的情况</h2>
+<fieldset><legend>当前环节</legend><div class="choices">
+<label class="pill"><input type="radio" name="stage" value="login" checked><span>登录</span></label>
+<label class="pill"><input type="radio" name="stage" value="checkout"><span>结算</span></label>
+<label class="pill"><input type="radio" name="stage" value="paid"><span>支付后</span></label>
+</div></fieldset>
+<fieldset><legend>遇到的现象（可多选）</legend>
+<label class="check"><input type="checkbox" name="symptom" value="repeat" checked>验证码通过后重弹</label>
+<label class="check"><input type="checkbox" name="symptom" value="stuck">页面卡住</label>
+<label class="check"><input type="checkbox" name="symptom" value="unknown">支付状态不明</label>
+</fieldset>
+<button class="primary" type="submit">生成排查步骤</button>
+<p class="hint" id="feedback" role="status"></p>
+<noscript><p class="hint">启用 JavaScript 后可生成清单和下载图卡。已提交付款时，请先核对订单和扣款。</p></noscript>
+</form>
+<section class="panel results" aria-labelledby="result-title"><h2 id="result-title">排查顺序</h2><ol id="steps"></ol></section>
+</div>
+<section class="panel downloads" aria-labelledby="download-title">
+<h2 id="download-title">下载排查图卡</h2>
+<div class="cards">
+<div class="card"><div><strong>排查顺序</strong><p class="hint">保存当前生成的清单</p></div><button class="download" id="steps-png" type="button">下载 PNG</button></div>
+<div class="card"><div><strong>联系客服前准备事项</strong><p class="hint">保存可提供的脱敏信息</p></div><button class="download" id="support-png" type="button">下载 PNG</button></div>
+</div><p id="download-status" class="hint" role="status"></p>
+</section>
+<footer>本页仅在设备上处理勾选项，不接收或保存账号、验证码、订单号或截图。</footer>
+</main>
+<script>
+"use strict";
+const options = document.querySelector("#options");
+const stepsList = document.querySelector("#steps");
+const resultTitle = document.querySelector("#result-title");
+const feedback = document.querySelector("#feedback");
+const downloadStatus = document.querySelector("#download-status");
+
+const stageLabels = {login:"登录", checkout:"结算", paid:"支付后"};
+const official = {
+  login:["从官方登录页重试","回到 App 的登录入口，按页面提示完成一次验证。若再次循环，暂停操作并联系官方客服。"],
+  checkout:["从官方结算页重试","确认尚未提交付款后，从购物车重新进入结算页，核对结算信息并按提示完成一次验证。仍循环时联系官方客服。"],
+  paid:["按官方订单状态处理","订单已支付、已扣款或任一状态待确认时，停止重试并联系官方客服。仅当官方确认原交易未成功且未扣款，并明确提示可重试时，从官方订单页按提示操作。"]
+};
+const support = [
+  ["记录问题出现在哪一步","记下登录、结算或支付后环节，发生的大致时间、是否反复出现，以及不含个人信息的提示文字。"],
+  ["列出环境与已尝试的步骤","准备设备型号、系统和 App 版本，以及是否已核对时间、更新 App 或按官方提示重试。"],
+  ["如已付款，描述所见状态","仅描述订单显示待支付、已支付或处理中，以及是否扣款、是否待入账。两边信息不一致时直接说明。"],
+  ["从官方入口求助","通过 App 内帮助中心联系官方客服。描述问题时去掉账号、验证码、订单号及付款凭据中的个人信息，无需上传截图。"]
+];
+let generated = [];
+
+function renderSteps(announce = false) {
+  const selection = new FormData(options);
+  const stage = selection.get("stage");
+  const symptoms = selection.getAll("symptom");
+  const paymentPossible = stage === "paid" || symptoms.includes("unknown");
+  generated = [];
+  if (paymentPossible) {
+    generated.push(
+      ["暂停付款，核对两处状态","从 App 的官方订单页查看是否已支付或处理中，再到支付渠道的账单核对是否扣款、待入账或已撤销。"],
+      ["两处状态对不上时先求助","如订单显示待支付但已扣款、订单查不到或账单仍处理中，保留当前交易并联系官方客服核实。状态未确认前勿重复付款或重新下单。"]
+    );
+  }
+  generated.push(
+    ["核对设备日期、时间与时区","在系统设置中打开自动日期与时间、自动时区（如支持），确认显示与当地时间一致。"],
+    ["核对 App 版本","在系统应用商店或平台官方发布渠道检查更新。若已提交付款，先完成前面的交易核对。"]
+  );
+  if (symptoms.includes("repeat")) {
+    generated.push(["通过验证后又弹窗","回到 App 内原入口，等当前页面反馈。若出现冷却提示，按提示等待，避免连续刷新或反复提交。"]);
+  }
+  if (symptoms.includes("stuck")) {
+    generated.push(["页面卡住时检查连接","确认网络稳定，待当前请求结束后重新打开 App。若卡在付款提交或回跳页，先按订单和账单状态处理。"]);
+  }
+  generated.push(official[paymentPossible ? "paid" : stage]);
+  resultTitle.textContent = stageLabels[stage] + "排查顺序";
+  stepsList.replaceChildren(...generated.map(([heading, detail]) => {
+    const item = document.createElement("li");
+    const title = document.createElement("strong");
+    const body = document.createElement("p");
+    title.textContent = heading;
+    body.textContent = detail;
+    item.append(title, body);
+    return item;
+  }));
+  if (announce) feedback.textContent = "已生成" + stageLabels[stage] + "清单，共 " + generated.length + " 步。";
+}
+options.addEventListener("submit", event => {
+  event.preventDefault();
+  renderSteps(true);
+});
+options.addEventListener("change", () => {
+  feedback.textContent = "选项已更新，点击生成以刷新清单。";
+});
+renderSteps();
+
+function saveCard(title, rows, filename) {
+  downloadStatus.textContent = "";
+  const canvas = document.createElement("canvas");
+  const ctx = canvas.getContext("2d");
+  if (!ctx) {
+    downloadStatus.textContent = "当前浏览器无法生成 PNG。";
+    return;
+  }
+  const width = 840;
+  const font = 'system-ui, "Noto Sans CJK SC", "PingFang SC", sans-serif';
+  ctx.font = "28px " + font;
+  const wrapped = rows.map(([heading, detail]) => {
+    const lines = [""];
+    for (const char of detail) {
+      const last = lines.length - 1;
+      if (ctx.measureText(lines[last] + char).width > 665) lines.push(char);
+      else lines[last] += char;
+    }
+    return {heading, lines};
+  });
+  canvas.width = width;
+  canvas.height = 270 + wrapped.reduce((sum, row) => sum + 81 + 43 * row.lines.length, 0);
+  ctx.fillStyle = "#f6f0ff";
+  ctx.fillRect(0, 0, width, canvas.height);
+  ctx.fillStyle = "#281941";
+  ctx.fillRect(0, 0, width, 165);
+  ctx.fillStyle = "#ddc8ff";
+  ctx.font = "24px " + font;
+  ctx.fillText("购物 App 验证码排查", 48, 59);
+  ctx.fillStyle = "#fff";
+  ctx.font = "bold 43px " + font;
+  ctx.fillText(title, 48, 121);
+  let y = 212;
+  wrapped.forEach(({heading, lines}, index) => {
+    ctx.fillStyle = "#e7dbfb";
+    ctx.fillRect(48, y - 9, 47, 37);
+    ctx.fillStyle = "#4d2895";
+    ctx.font = "bold 22px " + font;
+    ctx.fillText(String(index + 1).padStart(2, "0"), 57, y + 17);
+    ctx.fillStyle = "#221c35";
+    ctx.font = "bold 30px " + font;
+    ctx.fillText(heading, 115, y + 19);
+    ctx.fillStyle = "#494057";
+    ctx.font = "28px " + font;
+    lines.forEach((line, lineIndex) => ctx.fillText(line, 115, y + 63 + 43 * lineIndex));
+    y += 81 + 43 * lines.length;
+  });
+  ctx.fillStyle = "#53466b";
+  ctx.font = "22px " + font;
+  ctx.fillText("从 App 官方入口核实状态与联系支持", 48, canvas.height - 25);
+  canvas.toBlob(blob => {
+    if (!blob) {
+      downloadStatus.textContent = "PNG 生成失败，请重试。";
+      return;
+    }
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = filename;
+    document.body.append(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 30000);
+    downloadStatus.textContent = "已生成 PNG 下载。";
+  }, "image/png");
+}
+
+document.querySelector("#steps-png").addEventListener("click", () => {
+  saveCard(resultTitle.textContent, generated, "购物App-排查顺序.png");
+});
+document.querySelector("#support-png").addEventListener("click", () => {
+  saveCard("联系客服前准备事项", support, "购物App-联系客服前准备事项.png");
+});
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/guides/takeout-late-delivery-guide/"><span class="ghub-tag">Guides</span><span>外卖超时送到怎么办？核对清单与图卡</span></a><a class="ghub-chip" href="https://yyh12366.github.io/guides/down-jacket-fill-label-guide/"><span class="ghub-tag">Guides</span><span>买羽绒服怎么看充绒量和绒子含量</span></a><a class="ghub-chip" href="https://yyh12366.github.io/guides/holiday-leftover-storage-guide/"><span class="ghub-tag">Guides</span><span>跨年聚餐剩菜冷藏冷冻与复热指南</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>

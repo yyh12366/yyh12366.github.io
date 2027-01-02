@@ -1,0 +1,370 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>Git Reflog Recover Commit | Interactive Recovery Lab</title>
+<meta name="description" content="Learn how to recover a lost Git commit with git reflog. Practice after a reset, rebase, or branch deletion, compare HEAD and branch reflogs, and copy a recovery branch command.">
+<style>
+:root{--paper:#f6f5ef;--white:#fffefa;--ink:#171c28;--muted:#555e6d;--line:#d8d9d2;--blue:#243fc3;--lime:#dcfb97;--mono:ui-monospace,SFMono-Regular,Consolas,monospace}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.55 system-ui,sans-serif}button,input,textarea{font:inherit}button{cursor:pointer}button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid #526ff3;outline-offset:3px}code,textarea,.mono{font-family:var(--mono)}[hidden]{display:none!important}.wrap{width:min(1152px,calc(100% - 56px));margin:auto}
+header{background:#1a2030;color:white;border-bottom:4px solid var(--lime)}.bar{height:61px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #3a4254}.mark{display:flex;align-items:center;gap:10px;font-weight:750}.mark span{display:grid;place-items:center;width:31px;height:31px;border-radius:8px;background:var(--lime);color:var(--ink);font:700 16px var(--mono)}.offline{color:#d9e1c9;font:11px var(--mono);letter-spacing:.12em;text-transform:uppercase}.offline:before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--lime);margin-right:8px}
+.hero{padding:42px 0 45px;position:relative}.hero h1{font-size:clamp(36px,6.3vw,76px);line-height:.99;letter-spacing:-.065em;margin:0 0 17px;max-width:800px}.hero h1 span{color:var(--lime)}.hero p{color:#d4d9e4;max-width:625px;margin:0;font-size:16px}
+main{padding:27px 0 34px}.cases{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:17px}.cases button{display:flex;gap:11px;align-items:center;text-align:left;background:var(--white);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:11px 13px;font-weight:700}.cases button span{font:700 15px var(--mono);color:var(--blue)}.cases button[aria-pressed=true]{background:var(--blue);border-color:var(--blue);color:white}.cases button[aria-pressed=true] span{color:var(--lime)}
+.panel{background:var(--white);border:1px solid var(--line);border-radius:14px;padding:20px;min-width:0}.grid{display:grid;grid-template-columns:1.28fr 1fr;gap:14px;align-items:start}.stack{display:grid;gap:14px;min-width:0}h2{font-size:19px;letter-spacing:-.035em;margin:0 0 9px}p{margin:0 0 12px}.hint{color:var(--muted);font-size:13px}.intro{margin-bottom:15px}.scope{display:flex;gap:4px;background:#eeeee8;border-radius:8px;padding:4px;width:fit-content;margin-bottom:9px}.scope button{border:0;border-radius:6px;background:transparent;color:var(--muted);padding:6px 9px;font:600 12px var(--mono)}.scope button[aria-pressed=true]{background:white;color:var(--blue);box-shadow:0 1px 3px #0002}
+label{display:block;font-size:13px;font-weight:700;margin:10px 0 5px}textarea,input{width:100%;padding:9px 10px;border:1px solid #c7cad2;border-radius:8px;color:var(--ink);background:#fff}textarea{background:#202638;color:#ecf1ff;font-size:12px;min-height:148px;line-height:1.65;resize:vertical}input{font:13px var(--mono)}.fields{display:grid;grid-template-columns:1fr 1fr;gap:10px}.results{margin-top:15px;border-top:1px solid var(--line);padding-top:13px}.results h2{margin-bottom:4px}.match{width:100%;display:block;text-align:left;border:1px solid var(--line);background:white;color:var(--ink);border-radius:8px;padding:8px 10px;margin-top:6px;overflow-wrap:anywhere}.match[aria-pressed=true]{background:#eff3ff;border-color:#667de6}.match b{color:var(--blue);font-family:var(--mono)}.match small{display:block;color:var(--muted);font-size:12px}
+.graph{position:relative;background:#f2f3ec;border-radius:10px;padding:13px 10px}.graph ul{margin:0;padding:0;list-style:none;position:relative}.graph li{display:flex;align-items:center;min-height:40px;position:relative;gap:8px}.graph .label{font-size:12px;overflow-wrap:anywhere}.graph code{color:var(--blue)}.rails{width:64px;flex:none;position:absolute;inset-block:13px}.edge{position:absolute;height:2px;transform-origin:left center;background:#9ca5b8}.dot{width:10px;height:10px;position:absolute;border-radius:50%;background:#69758e;left:var(--x);border:2px solid #f2f3ec;transform:translateX(-50%)}.graph li.active .dot{background:var(--blue);outline:2px solid var(--blue)}.graph li.active .label{background:var(--lime);border-radius:4px;padding:2px 5px}.spacer{width:64px;flex:none}.command{display:flex;align-items:center;gap:9px;background:#202638;color:white;padding:9px;border-radius:8px}.command code{flex:1;overflow-wrap:anywhere;font-size:12px}.command button,.share{border:0;background:var(--lime);color:var(--ink);border-radius:6px;padding:6px 10px;font-weight:750;white-space:nowrap}.command button:disabled{opacity:.45;cursor:default}.status{font-size:12px;color:var(--blue);margin:4px 0 0}.status:empty{display:none}.footer{display:flex;justify-content:space-between;align-items:center;gap:10px;border-top:1px solid var(--line);margin-top:22px;padding-top:14px;color:var(--muted);font-size:12px}.share{background:transparent;border:1px solid var(--line);font-size:12px}
+@media(max-width:760px){.grid{grid-template-columns:1fr}.wrap{width:calc(100% - 30px)}.hero{padding:33px 0}.cases{grid-template-columns:1fr 1fr}}
+@media(max-width:365px){.fields{grid-template-columns:1fr;gap:0}.panel{padding:13px}.cases button{padding:8px}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/git-reflog-recovery/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="Git Reflog Recover Commit | Interactive Recovery Lab">
+<meta property="og:description" content="Learn how to recover a lost Git commit with git reflog. Practice after a reset, rebase, or branch deletion, compare HEAD and branch reflogs, and copy a recov…">
+<meta property="og:url" content="https://yyh12366.github.io/tools/git-reflog-recovery/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="Git Reflog Recover Commit | Interactive Recovery Lab">
+<meta name="twitter:description" content="Learn how to recover a lost Git commit with git reflog. Practice after a reset, rebase, or branch deletion, compare HEAD and branch reflogs, and copy a recov…">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<header><div class="wrap"><div class="bar"><div class="mark"><span aria-hidden="true">↶</span> Reflog Lab</div><div class="offline">Offline simulator</div></div><div class="hero"><h1>Recover a lost commit<br><span>with git reflog.</span></h1><p>Trace a reset, rebase, or deleted branch through a fictional repository. Find the old commit and create a recovery branch at its hash.</p></div></div></header>
+<main class="wrap">
+<nav class="cases" aria-label="Practice scenarios">
+<button type="button" data-case="reset"><span aria-hidden="true">↶</span> Branch reset</button>
+<button type="button" data-case="rebase"><span aria-hidden="true">⇡</span> Rebase</button>
+<button type="button" data-case="deleted"><span aria-hidden="true">×</span> Deleted branch</button>
+<button type="button" data-case="custom"><span aria-hidden="true">›_</span> Custom log</button>
+</nav>
+<div class="grid">
+<section class="panel" aria-labelledby="explore">
+<h2 id="explore">Explore the reflog</h2><p class="hint intro" id="scenario"></p>
+<div class="scope" role="group" aria-label="Reflog source"><button type="button" data-scope="head">HEAD log</button><button type="button" data-scope="branch">Branch log</button></div>
+<p id="scope-note" class="hint"></p>
+<label for="log">Simulated reflog <span class="hint">· newest first</span></label>
+<textarea id="log" spellcheck="false" autocapitalize="off" aria-describedby="scope-note" placeholder="a17c0de HEAD@{0}: commit: Add a draft"></textarea>
+<div class="fields"><div><label for="query">Find a commit hash</label><input id="query" placeholder="Any hash prefix" spellcheck="false" autocomplete="off"></div><div><label for="branch">Recovery branch name</label><input id="branch" value="recovered-work" spellcheck="false" autocomplete="off" aria-describedby="branch-error"></div></div>
+<p id="branch-error" class="status" role="status"></p>
+<div class="results"><h2>Candidate commits</h2><p class="hint" id="result-note" role="status"></p><div id="matches"></div></div>
+</section>
+<div class="stack">
+<section class="panel" aria-labelledby="history"><h2 id="history">Commit graph</h2><p class="hint" id="graph-note"></p><div id="graph" class="graph"></div></section>
+<section class="panel" aria-labelledby="recover"><h2 id="recover">Create a recovery branch</h2><p class="hint" id="recovery-note">Select the commit you want to preserve.</p><div class="command"><code id="command">Select a commit</code><button type="button" id="copy" disabled>Copy command</button></div><p class="status" id="copy-status" role="status"></p></section>
+</div></div>
+<footer class="footer"><span>Fictional commits for hands-on Git practice.</span><button class="share" type="button" id="share">Copy launch text</button></footer><p id="share-status" class="status" role="status"></p>
+</main>
+<script>
+'use strict';
+const scenarios = {
+  reset: {
+    note: 'A reset moved main back to the parser commit. Find the draft tip from before the reset.',
+    ref: 'main', query: 'b7e21df',
+    head: [
+      ['42ae190', 'reset: moving to 42ae190'],
+      ['b7e21df', 'checkout: moving from draft to main'],
+      ['b7e21df', 'commit: Draft recovery notes'],
+      ['42ae190', 'commit: Add log parser'],
+      ['08c1a42', 'commit: Start the project']
+    ],
+    branch: [
+      ['42ae190', 'reset: moving to 42ae190'],
+      ['b7e21df', 'commit: Draft recovery notes'],
+      ['42ae190', 'commit: Add log parser'],
+      ['08c1a42', 'commit: Start the project']
+    ],
+    graph: [
+      ['b7e21df', 'Draft recovery notes · old tip', 1, 1],
+      ['42ae190', 'Add log parser · main now', 0, 2],
+      ['08c1a42', 'Start the project', 0]
+    ]
+  },
+  rebase: {
+    note: 'Rebase replayed the report commit on a newer base. Find the original report commit.',
+    ref: 'topic', query: '5ea9c20',
+    head: [
+      ['c42f100', 'rebase (finish): returning to refs/heads/topic'],
+      ['c42f100', 'rebase (pick): Draft the report'],
+      ['a917e53', 'rebase (start): checkout main'],
+      ['5ea9c20', 'commit: Draft the report'],
+      ['08c1a42', 'checkout: moving from main to topic']
+    ],
+    branch: [
+      ['c42f100', 'rebase (finish): refs/heads/topic onto a917e53'],
+      ['5ea9c20', 'commit: Draft the report'],
+      ['08c1a42', 'branch: Created from HEAD']
+    ],
+    graph: [
+      ['c42f100', 'Draft the report · rebased topic', 0, 2],
+      ['5ea9c20', 'Draft the report · original topic', 2, 3],
+      ['a917e53', 'Update base · main', 0, 3],
+      ['08c1a42', 'Start the project', 0]
+    ]
+  },
+  deleted: {
+    note: 'The scratch branch was deleted after switching to main. Look for the scratch tip in the HEAD log.',
+    ref: 'scratch', query: 'e812b67',
+    head: [
+      ['a917e53', 'checkout: moving from scratch to main'],
+      ['e812b67', 'commit: Sketch a draft'],
+      ['08c1a42', 'checkout: moving from main to scratch'],
+      ['a917e53', 'commit: Update base']
+    ],
+    branch: [],
+    graph: [
+      ['a917e53', 'Update base · main', 0, 2],
+      ['e812b67', 'Sketch a draft · deleted scratch tip', 2, 2],
+      ['08c1a42', 'Start the project', 0]
+    ]
+  },
+  custom: {
+    note: 'Paste one-line simulated reflog entries. Use a hash prefix to narrow the list and select a commit.',
+    ref: 'topic', query: '',
+    head: [], branch: [], graph: []
+  }
+};
+const launchText = 'Recover a lost Git commit with Reflog Lab. Practice reflog recovery after a reset, rebase, or deleted branch, compare HEAD and branch logs, and copy a git branch command. The interactive tool runs offline and uses fictional commits.';
+const byId = id => document.getElementById(id);
+const log = byId('log');
+const query = byId('query');
+const branch = byId('branch');
+let activeCase = 'reset';
+let scope = 'head';
+let selected = '';
+let entriesByScope = {};
+let recoveryCommand = '';
+
+function setPressed(selector, key, value) {
+  document.querySelectorAll(selector).forEach(button => {
+    button.setAttribute('aria-pressed', String(button.dataset[key] === value));
+  });
+}
+
+function loadCase(key) {
+  activeCase = key;
+  scope = 'head';
+  selected = '';
+  const scenario = scenarios[key];
+  entriesByScope = Object.fromEntries(['head', 'branch'].map(source => {
+    const ref = source === 'head' ? 'HEAD' : scenario.ref;
+    return [source, scenario[source].map(([hash, action], index) =>
+      hash + ' ' + ref + '@{' + index + '}: ' + action).join('\n')];
+  }));
+  query.value = scenario.query;
+  byId('scenario').textContent = scenario.note;
+  setPressed('[data-case]', 'case', key);
+  showScope();
+}
+
+function showScope() {
+  setPressed('[data-scope]', 'scope', scope);
+  log.value = entriesByScope[scope];
+  const scenario = scenarios[activeCase];
+  const notes = {
+    head: 'git reflog show HEAD · Records HEAD movements, including branch switches.',
+    branch: 'git reflog show ' + scenario.ref + ' · Records updates to this branch tip.'
+  };
+  if (activeCase === 'deleted' && scope === 'branch') {
+    notes.branch = 'The scratch reflog was removed with the branch. Switch to the HEAD log to find the old tip.';
+  }
+  byId('scope-note').textContent = notes[scope];
+  render();
+}
+
+function parseLog() {
+  const entries = [];
+  let skipped = 0;
+  for (const line of log.value.split(/\r?\n/)) {
+    if (!line.trim()) continue;
+    const entry = line.trim().match(/^([a-f\d]{4,64})\s+(\S+@\{[^}]+\}):\s*(.+)$/i);
+    if (entry) {
+      const [, hash, selector, action] = entry;
+      entries.push({hash: hash.toLowerCase(), selector, action});
+    } else {
+      skipped++;
+    }
+  }
+  return {entries, skipped};
+}
+
+function make(tag, className, content) {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (content) node.textContent = content;
+  return node;
+}
+
+function drawGraph() {
+  const graph = byId('graph');
+  const nodes = scenarios[activeCase].graph;
+  byId('graph-note').textContent = activeCase === 'custom'
+    ? 'Reflog entries record reference updates. A pasted log does not establish commit parentage.'
+    : 'Fictional history · lines connect each commit to its parent.';
+  graph.hidden = !nodes.length;
+  graph.replaceChildren();
+  const rails = make('div', 'rails');
+  rails.setAttribute('aria-hidden', 'true');
+  const list = make('ul');
+  const laneX = lane => 10 + 22 * lane;
+  nodes.forEach(([hash, label, lane, parent], index) => {
+    if (parent !== undefined) {
+      const dx = laneX(nodes[parent][2]) - laneX(lane);
+      const dy = 40 * (parent - index);
+      const edge = make('span', 'edge');
+      edge.style.cssText = 'left:' + laneX(lane) + 'px;top:' + (19 + 40 * index) + 'px;width:' +
+        Math.hypot(dx, dy) + 'px;transform:rotate(' + Math.atan2(dy, dx) + 'rad)';
+      rails.append(edge);
+    }
+    const item = make('li', hash === selected ? 'active' : '');
+    const dot = make('span', 'dot');
+    dot.style.setProperty('--x', laneX(lane) + 'px');
+    const caption = make('span', 'label');
+    caption.append(make('code', '', hash), document.createTextNode('  ' + label));
+    if (hash === selected) item.setAttribute('aria-current', 'true');
+    item.append(make('span', 'spacer'), dot, caption);
+    list.append(item);
+  });
+  graph.append(rails, list);
+}
+
+function updateCommand() {
+  const name = branch.value;
+  const valid = /^[A-Za-z0-9][A-Za-z0-9._/-]*$/.test(name) &&
+    !name.includes('..') && !name.endsWith('.') &&
+    name.split('/').every(part => part && !part.startsWith('.') && !part.endsWith('.lock')) &&
+    name !== 'HEAD';
+  byId('branch-error').textContent = valid ? '' : 'Enter a branch name such as recovered-work or recovery/draft.';
+  recoveryCommand = valid && selected ? 'git branch ' + name + ' ' + selected : '';
+  byId('command').textContent = recoveryCommand || (selected ? 'Enter a valid branch name' : 'Select a commit');
+  byId('copy').disabled = !recoveryCommand;
+  byId('copy-status').textContent = '';
+  byId('recovery-note').textContent = selected
+    ? 'Run in your own repository after verifying the hash. This creates a branch without switching to it.'
+    : 'Select the commit you want to preserve.';
+}
+
+function render(preferredFocus) {
+  const {entries, skipped} = parseLog();
+  const prefix = query.value.trim().toLowerCase();
+  const matching = new Map();
+  entries.forEach((entry, index) => {
+    if (!entry.hash.startsWith(prefix)) return;
+    if (!matching.has(entry.hash)) matching.set(entry.hash, {records: [], movements: []});
+    const candidate = matching.get(entry.hash);
+    candidate.records.push(entry);
+    const newer = entries[index - 1];
+    if (newer && newer.hash !== entry.hash && /^(reset:|rebase \((start|finish)\):|checkout:)/i.test(newer.action)) {
+      candidate.movements.push(newer);
+    }
+  });
+  if (!matching.has(selected)) selected = matching.size === 1 ? matching.keys().next().value : '';
+  let note = matching.size ? matching.size + (matching.size === 1 ? ' unique commit' : ' unique commits') :
+    (prefix ? 'No matching records in this log.' : 'No usable reflog records.');
+  if (skipped) note += ' Skipped ' + skipped + (skipped === 1 ? ' unrecognized line.' : ' unrecognized lines.');
+  byId('result-note').textContent = note;
+  const list = byId('matches');
+  list.replaceChildren();
+  for (const [hash, {records, movements}] of matching) {
+    const button = make('button', 'match');
+    button.type = 'button';
+    button.setAttribute('aria-pressed', String(hash === selected));
+    button.append(make('b', '', hash), document.createTextNode(' · ' + records.length +
+      (records.length === 1 ? ' appearance' : ' appearances')));
+    for (const {selector, action} of records) button.append(make('small', '', selector + ' · ' + action));
+    if (!skipped) {
+      for (const {selector, action} of movements) {
+        button.append(make('small', '', 'Next recorded move: ' + selector + ' · ' + action));
+      }
+    }
+    button.addEventListener('click', () => {
+      selected = hash;
+      render(hash);
+    });
+    list.append(button);
+    if (hash === preferredFocus) button.focus();
+  }
+  drawGraph();
+  updateCommand();
+}
+
+async function copyText(value, status) {
+  try {
+    await navigator.clipboard.writeText(value);
+    status.textContent = 'Copied to clipboard.';
+  } catch {
+    const field = make('textarea');
+    field.setAttribute('aria-label', 'Text to copy');
+    field.readOnly = true;
+    field.value = value;
+    status.textContent = '';
+    status.append(field);
+    field.focus();
+    field.select();
+    if (document.execCommand && document.execCommand('copy')) {
+      status.textContent = 'Copied to clipboard.';
+    } else {
+      status.append(document.createTextNode('Copy the selected text with your device’s copy command.'));
+    }
+  }
+}
+
+document.querySelectorAll('[data-case]').forEach(button => {
+  button.addEventListener('click', () => loadCase(button.dataset.case));
+});
+document.querySelectorAll('[data-scope]').forEach(button => {
+  button.addEventListener('click', () => {
+    scope = button.dataset.scope;
+    showScope();
+  });
+});
+log.addEventListener('input', () => {
+  entriesByScope[scope] = log.value;
+  render();
+});
+query.addEventListener('input', () => render());
+branch.addEventListener('input', updateCommand);
+byId('copy').addEventListener('click', () => copyText(recoveryCommand, byId('copy-status')));
+byId('share').addEventListener('click', () => copyText(launchText, byId('share-status')));
+loadCase('reset');
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/docker-size-converter/"><span class="ghub-tag">Tools</span><span>Docker 容量单位换算器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/http-retry-after/"><span class="ghub-tag">Tools</span><span>HTTP Retry-After 时间计算器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/java-structured-concurrency-timeline/"><span class="ghub-tag">Tools</span><span>Java 结构化并发超时与取消模拟器</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>
