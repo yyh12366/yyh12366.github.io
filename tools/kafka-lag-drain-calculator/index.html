@@ -1,0 +1,301 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="按 Kafka 分区估算净消化速率和积压清空时间，识别持续增长的分区，对比扩容前后的消费能力与分区并行上限。纯静态计算，支持离线使用。">
+<title>Kafka 消费积压清空时间计算器</title>
+<style>
+:root{color-scheme:dark;--bg:#111314;--panel:#191c1d;--line:#343839;--muted:#aeb6b4;--ink:#f2f3ea;--accent:#e8fa77;--warn:#ffc08c;--mono:ui-monospace,SFMono-Regular,Consolas,monospace}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 system-ui,sans-serif}
+main{width:min(1160px,calc(100% - 48px));margin:auto}
+header{padding:28px 0 35px}
+.brand,.kicker,.tag{font:600 12px/1.4 var(--mono);letter-spacing:.12em}
+.brand{display:flex;align-items:center;gap:10px;padding-bottom:23px;border-bottom:1px solid var(--line);color:var(--muted)}
+.brand i{display:block;width:10px;height:10px;background:var(--accent);transform:rotate(45deg);margin-left:2px}
+.hero{position:relative;overflow:hidden;padding:35px 0 0}
+.hero::after{content:"";position:absolute;z-index:-1;inset:0 0 0 55%;background:repeating-linear-gradient(135deg,transparent 0 14px,#252a23 15px 16px);mask-image:linear-gradient(90deg,transparent,#000)}
+.kicker{color:var(--accent)}
+h1{font-size:clamp(27px,5.1vw,58px);line-height:1.13;letter-spacing:-.045em;margin:12px 0 14px}
+p{margin:0;color:var(--muted)}
+.layout{display:grid;grid-template-columns:minmax(0,2.2fr) minmax(260px,1fr);gap:16px;align-items:start}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.head{padding:18px 20px;display:flex;gap:12px;justify-content:space-between;align-items:center}
+h2{margin:0;font-size:19px} .head p{font-size:13px;margin-top:3px}
+button{font:600 13px system-ui,sans-serif;border:1px solid var(--line);background:#222628;color:var(--ink);padding:8px 12px;border-radius:6px;cursor:pointer;white-space:nowrap}
+button:hover{border-color:var(--accent);color:var(--accent)}
+button:disabled{opacity:.4;cursor:default}
+button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.add{background:var(--accent);color:#1a2108;border-color:var(--accent)}
+.add:hover{color:#1a2108;background:#f5ffb4}
+.rows{padding:0 20px}
+.grid{display:grid;grid-template-columns:46px repeat(4,minmax(0,1fr)) 31px;gap:8px;align-items:center}
+.labels{font-size:12px;color:var(--muted);padding:8px 0;border-top:1px solid var(--line)}
+.row{padding:10px 0;border-top:1px solid var(--line)}
+.pid{font:600 13px var(--mono);color:var(--accent)}
+input{width:100%;min-width:0;border:1px solid #424849;border-radius:6px;background:#121516;color:var(--ink);padding:7px;font:14px/1.4 var(--mono)}
+input:invalid{border-color:var(--warn)}
+.cell span{display:none}
+.remove{padding:6px 0;width:31px}
+.metrics{margin:6px 0 0 54px;display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12px;color:var(--muted)}
+.warn{color:var(--warn)} .good{color:var(--accent)}
+.foot{border-top:1px solid var(--line);padding:13px 20px;display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:12px}
+.capacity{padding:0 20px 19px}
+.capacity label{display:block;color:var(--muted);font-size:13px}
+.capacity label+label{margin-top:10px}
+.capacity input{margin-top:4px}
+.cap-result{margin:14px 0 8px;font-size:13px;color:var(--ink)}
+.capacity p:last-child{font-size:12px}
+.results{margin-top:16px}
+.cards{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:var(--line);border-top:1px solid var(--line)}
+.card{background:#171a1b;padding:16px 20px 19px;min-width:0}
+.card:last-child{background:#222719}
+.tag{color:var(--muted)} .card:last-child .tag{color:var(--accent)}
+.eta{font-size:clamp(21px,3.2vw,37px);font-weight:750;line-height:1.2;margin:8px 0;overflow-wrap:anywhere}
+.detail{font-size:13px;overflow-wrap:anywhere}
+.compare{border-top:1px solid var(--line);padding:12px 20px;color:var(--accent);font-size:13px}
+footer{padding:19px 0 25px;color:var(--muted);font-size:12px}
+@media(max-width:850px){.layout{grid-template-columns:1fr}.capacity{display:grid;grid-template-columns:1fr 1fr;gap:8px 12px}.capacity label+label{margin:0}.capacity p{grid-column:1/-1}.cap-result{margin:4px 0 0}}
+@media(max-width:560px){main{width:calc(100% - 24px)}header{padding:17px 0 22px}.hero{padding-top:24px}.head,.card{padding:13px}.rows{padding:0 13px}.labels{display:none}.row .grid{grid-template-columns:1fr 1fr}.pid{grid-column:1;grid-row:1}.remove{grid-column:2;grid-row:1;justify-self:end}.cell span{display:block;font-size:12px;color:var(--muted);margin-bottom:3px}.metrics{margin-left:0}.foot,.compare{padding:10px 13px}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/kafka-lag-drain-calculator/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="Kafka 消费积压清空时间计算器">
+<meta property="og:description" content="按 Kafka 分区估算净消化速率和积压清空时间，识别持续增长的分区，对比扩容前后的消费能力与分区并行上限。纯静态计算，支持离线使用。">
+<meta property="og:url" content="https://yyh12366.github.io/tools/kafka-lag-drain-calculator/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="Kafka 消费积压清空时间计算器">
+<meta name="twitter:description" content="按 Kafka 分区估算净消化速率和积压清空时间，识别持续增长的分区，对比扩容前后的消费能力与分区并行上限。纯静态计算，支持离线使用。">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<main>
+<header>
+<div class="brand"><i aria-hidden="true"></i>KAFKA / CONSUMER LAG</div>
+<div class="hero">
+<div class="kicker">积压诊断 · 扩容模拟</div>
+<h1>Kafka 消费积压清空时间计算器</h1>
+<p>逐分区估算清空时间，定位持续增长的积压，模拟扩容后的消费能力。</p>
+</div>
+</header>
+<div class="layout">
+<section class="panel" aria-labelledby="partition-title">
+<div class="head"><div><h2 id="partition-title">分区输入</h2><p>积压按条计，速率统一为条/秒</p></div><button type="button" class="add" id="add">＋ 添加分区</button></div>
+<div class="rows">
+<div class="grid labels" aria-hidden="true"><span>分区</span><span>当前积压</span><span>写入速率</span><span>消费 · 扩容前</span><span>消费 · 扩容后</span><span></span></div>
+<div id="rows"></div>
+</div>
+<div class="foot"><span id="partition-count"></span><button id="example" type="button">恢复示例</button></div>
+</section>
+<section class="panel" aria-labelledby="capacity-title">
+<div class="head"><div><h2 id="capacity-title">消费者并行上限</h2><p>按单主题、单消费组估算</p></div></div>
+<div class="capacity">
+<label>扩容前消费者数<input id="before-count" type="number" min="0" step="1" required inputmode="numeric"></label>
+<label>扩容后消费者数<input id="after-count" type="number" min="0" step="1" required inputmode="numeric"></label>
+<p class="cap-result" id="capacity-result" aria-live="polite"></p>
+<p>每个分区同时最多分配给组内一个消费者。并行数取消费者数与分区数中的较小值，消费速率由你输入。</p>
+</div>
+</section>
+</div>
+<section class="panel results" aria-labelledby="result-title">
+<div class="head"><div><h2 id="result-title">预计清空时间</h2><p>按最慢分区汇总，假设各分区写入和消费速率恒定</p></div></div>
+<div aria-live="polite" aria-atomic="true">
+<div class="cards">
+<div class="card"><div class="tag">扩容前</div><div class="eta" id="before-eta"></div><p class="detail" id="before-detail"></p></div>
+<div class="card"><div class="tag">扩容后</div><div class="eta" id="after-eta"></div><p class="detail" id="after-detail"></p></div>
+</div>
+<div class="compare" id="compare"></div>
+</div>
+</section>
+<footer>净消化速率 = 消费速率 − 写入速率。正值时，清空时间 = 积压 ÷ 净消化速率。输入仅在当前页面计算。</footer>
+</main>
+<script>
+'use strict';
+const byId = id => document.getElementById(id);
+const rows = byId('rows');
+const labels = ['当前积压', '写入速率', '消费 · 扩容前', '消费 · 扩容后'];
+const example = [[120000, 900, 1500, 2100], [84000, 1100, 1000, 1800], [54000, 700, 1000, 1300]];
+const number = new Intl.NumberFormat('zh-CN', {maximumFractionDigits: 6});
+function format(value) {
+  const magnitude = Math.abs(value);
+  return magnitude >= 1e12 || (magnitude > 0 && magnitude < 1e-6) ? value.toExponential(2) : number.format(value);
+}
+function duration(seconds) {
+  if (seconds === 0) return '0 秒';
+  if (seconds < 1) return '< 1 秒';
+  if (!Number.isFinite(seconds)) return '超出可估算范围';
+  if (seconds >= 86400 * 365) return format(seconds / 86400) + ' 天';
+  const total = Math.ceil(seconds);
+  const units = [[86400, '天'], [3600, '小时'], [60, '分'], [1, '秒']];
+  return units.map(([size, name], index) => {
+    const count = Math.floor(total / size) % (index ? units[index - 1][0] / size : Infinity);
+    return count ? count + ' ' + name : '';
+  }).filter(Boolean).join(' ');
+}
+function numeric(input) {
+  return input.validity.valid && Number.isFinite(input.valueAsNumber) ? input.valueAsNumber : null;
+}
+function scenario(lag, incoming, consume) {
+  if ([lag, incoming, consume].includes(null)) return null;
+  const net = consume - incoming;
+  if (net < 0) return {net, state: 'growing', seconds: Infinity};
+  if (lag === 0) return {net, state: 'clear', seconds: 0};
+  if (net === 0) return {net, state: 'stalled', seconds: Infinity};
+  return {net, state: 'draining', seconds: lag / net};
+}
+function addRow(values = [0, 0, 0, 0]) {
+  const row = document.createElement('div');
+  row.className = 'row';
+  row.innerHTML = '<div class="grid"><span class="pid"></span></div><div class="metrics"><span></span><span></span></div>';
+  const grid = row.firstElementChild;
+  labels.forEach((label, index) => {
+    const cell = document.createElement('label');
+    cell.className = 'cell';
+    const caption = document.createElement('span');
+    caption.textContent = label;
+    const input = document.createElement('input');
+    input.type = 'number';
+    input.min = '0';
+    input.step = index === 0 ? '1' : 'any';
+    input.inputMode = index === 0 ? 'numeric' : 'decimal';
+    input.required = true;
+    input.value = values[index];
+    cell.append(caption, input);
+    grid.append(cell);
+  });
+  const remove = document.createElement('button');
+  remove.type = 'button';
+  remove.className = 'remove';
+  remove.textContent = '×';
+  remove.addEventListener('click', () => {
+    const nextFocus = row.nextElementSibling || row.previousElementSibling;
+    row.remove();
+    update();
+    nextFocus.querySelector('input').focus();
+  });
+  grid.append(remove);
+  rows.append(row);
+  return row;
+}
+function rowResult(element, result, label) {
+  element.className = result && (result.state === 'growing' || result.state === 'stalled') ? 'warn' : '';
+  if (!result) {
+    element.textContent = label + ' · 请填写有效数值';
+    return;
+  }
+  const eta = {growing: '持续增长', stalled: '积压持平', clear: '已清空', draining: duration(result.seconds)};
+  element.textContent = label + ' · 净 ' + (result.net > 0 ? '+' : '') + format(result.net) + ' 条/秒 · ' + eta[result.state];
+}
+function summary(results) {
+  const growing = results.filter(result => result?.state === 'growing').length;
+  const stalled = results.filter(result => result?.state === 'stalled').length;
+  const incomplete = results.includes(null);
+  const blocked = growing + stalled > 0;
+  let seconds = blocked ? Infinity : null;
+  if (!blocked && !incomplete) seconds = results.reduce((max, result) => Math.max(max, result.seconds), 0);
+  return {growing, stalled, blocked, incomplete, seconds};
+}
+function showSummary(name, result) {
+  byId(name + '-eta').textContent = result.blocked ? '无法清空' : result.incomplete ? '待补全' : duration(result.seconds);
+  byId(name + '-detail').textContent = [
+    result.growing + ' 个分区持续增长',
+    result.stalled + ' 个分区积压持平',
+    ...(result.incomplete ? ['有无效输入'] : [])
+  ].join(' · ');
+}
+function update() {
+  const count = rows.children.length;
+  const results = [[], []];
+  Array.from(rows.children).forEach((row, index) => {
+    const partition = 'P' + String(index).padStart(2, '0');
+    row.querySelector('.pid').textContent = partition;
+    const inputs = Array.from(row.querySelectorAll('input'));
+    inputs.forEach((input, column) => input.setAttribute('aria-label', partition + ' ' + labels[column]));
+    const remove = row.querySelector('button');
+    remove.disabled = count === 1;
+    remove.setAttribute('aria-label', '移除分区 ' + partition);
+    const [lag, incoming, before, after] = inputs.map(numeric);
+    [before, after].forEach((consume, position) => {
+      const result = scenario(lag, incoming, consume);
+      results[position].push(result);
+      rowResult(row.querySelector('.metrics').children[position], result, position ? '扩容后' : '扩容前');
+    });
+  });
+  byId('partition-count').textContent = count + ' 个分区';
+  byId('capacity-result').textContent = ['before', 'after'].map((name, index) => {
+    const consumers = numeric(byId(name + '-count'));
+    const label = index ? '扩容后' : '扩容前';
+    return consumers === null ? label + '待填写' : label + '并行 ' + Math.min(consumers, count) + '/' + count + '，闲置 ' + format(Math.max(0, consumers - count)) + ' 个';
+  }).join(' · ');
+  const [before, after] = results.map(summary);
+  showSummary('before', before);
+  showSummary('after', after);
+  let comparison = '当前输入下，两种方案均无法清空。';
+  if (before.incomplete || after.incomplete) comparison = '请补全分区数值以比较扩容效果。';
+  else if (before.blocked && Number.isFinite(after.seconds)) comparison = '扩容后可清空，预计 ' + duration(after.seconds) + '。';
+  else if (after.blocked && Number.isFinite(before.seconds)) comparison = '扩容后出现无法清空的分区。';
+  else if (Number.isFinite(before.seconds) && Number.isFinite(after.seconds)) {
+    const difference = before.seconds - after.seconds;
+    if (difference === 0) comparison = '两种方案的预计清空时间相同。';
+    else comparison = '扩容后预计' + (difference > 0 ? '缩短 ' : '延长 ') + duration(Math.abs(difference)) + '。';
+  } else if (!before.blocked || !after.blocked) comparison = '至少一种方案的预计时间超出可估算范围。';
+  byId('compare').textContent = comparison;
+}
+function loadExample() {
+  rows.replaceChildren();
+  example.forEach(addRow);
+  byId('before-count').value = 2;
+  byId('after-count').value = 5;
+  update();
+}
+byId('add').addEventListener('click', () => {
+  const row = addRow();
+  update();
+  row.querySelector('input').focus();
+});
+byId('example').addEventListener('click', loadExample);
+document.addEventListener('input', update);
+loadExample();
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/docker-log-budget/"><span class="ghub-tag">Tools</span><span>Docker 日志轮转容量计算器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/css-grid-builder/"><span class="ghub-tag">Tools</span><span>CSS Grid 布局代码生成器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/web-vitals-checker/"><span class="ghub-tag">Tools</span><span>Core Web Vitals 阈值检查器</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>

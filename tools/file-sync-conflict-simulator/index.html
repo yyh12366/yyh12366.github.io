@@ -1,0 +1,238 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>同步盘文件冲突模拟器｜双端编辑与误删</title>
+<meta name="description" content="离线模拟双设备文件同步，逐步体验双端编辑与误删，对比单向、双向及不同冲突规则下的文件版本、冲突副本和删除传播。">
+<style>
+:root{color-scheme:light;--bg:#f5f5ed;--paper:#fffefa;--ink:#192c23;--muted:#52655a;--line:#dbe1d6;--green:#204c37;--lime:#dbf698;--soft:#eaf0e5;--red:#892e20}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 system-ui,sans-serif}button{font:inherit;cursor:pointer}button:focus-visible{outline:3px solid #6c8030;outline-offset:3px}button:disabled{cursor:default;opacity:.48}
+.wrap{max-width:1140px;margin:auto;padding:0 28px}.top{border-bottom:1px solid var(--line)}.top .wrap{min-height:66px;display:flex;align-items:center;justify-content:space-between;gap:12px}.brand{display:flex;align-items:center;gap:10px;font-weight:750}.mark{background:var(--lime);border:1px solid #c6db92;border-radius:10px;width:34px;height:34px;display:grid;place-items:center;font-size:22px}.tag,.mono{font:700 12px/1.5 ui-monospace,monospace;letter-spacing:.06em}.tag{background:var(--soft);border-radius:20px;padding:5px 11px;color:var(--green)}
+.hero{display:grid;grid-template-columns:1fr 258px;align-items:center;gap:24px;padding:37px 0 30px}.hero h1{font-size:clamp(30px,5vw,58px);line-height:1.14;letter-spacing:-.055em;margin:7px 0 12px}.hero p{margin:0;color:var(--muted)}.eyebrow{color:var(--green)}.diagram{width:100%;height:112px;position:relative;display:grid;place-items:center;border:1px solid var(--line);border-radius:15px;background-color:var(--soft);background-image:radial-gradient(#a9bba8 1px,transparent 1px);background-size:12px 12px}.diagram .lane{display:flex;align-items:center;gap:9px;color:var(--green)}.tile{display:grid;place-items:center;width:52px;height:48px;border-radius:10px;background:var(--paper);border:1px solid #a9bba8;box-shadow:0 3px 0 #c4d0bf;font-weight:800}.tile:last-child{background:var(--lime)}.arrow{font-size:25px;min-width:38px;text-align:center}
+.panel{background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:20px;min-width:0}.controls{display:grid;grid-template-columns:1.05fr .9fr 1.15fr;gap:16px}.controls fieldset{border:0;margin:0;padding:0;min-width:0}.controls legend{font-weight:750;margin-bottom:7px}.segments{display:flex;flex-wrap:wrap;gap:4px;background:var(--soft);padding:4px;border-radius:10px}.segments button{flex:auto;border:0;border-radius:7px;background:transparent;color:var(--green);padding:6px 8px;font-size:13px;font-weight:700}.segments button[aria-pressed=true]{background:var(--green);color:white}
+.workspace{display:grid;grid-template-columns:minmax(260px,.77fr) minmax(0,1.55fr);gap:15px;margin-top:15px}.heading{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:13px}.heading h2{font-size:19px;margin:0}.reset,.secondary{border:1px solid var(--line);border-radius:8px;background:var(--paper);color:var(--green);padding:5px 9px;font-weight:700;font-size:13px}.reset:hover,.secondary:hover:not(:disabled){background:var(--soft)}.steps{padding:0;margin:0 0 14px;list-style:none}.steps li{display:flex;align-items:center;gap:9px;padding:5px 0;color:var(--muted)}.steps li[aria-current]{color:var(--ink);font-weight:750}.dot{width:24px;height:24px;display:grid;place-items:center;border-radius:50%;background:var(--soft);color:var(--green);font-size:12px;flex:none}.steps li[aria-current] .dot{background:var(--lime)}.primary{width:100%;border:0;border-radius:9px;background:var(--green);color:white;padding:9px;font-weight:750}.primary:hover:not(:disabled){background:#32654a}.actions{display:flex;gap:5px;flex-wrap:wrap;margin-top:8px}.actions button{flex:auto}.device-grid,.results{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.device,.result{border:1px solid var(--line);border-radius:11px;padding:11px;background:#f7f8f2;min-width:0}.device strong{display:block}.file{display:block;overflow-wrap:anywhere;font-size:13px;color:var(--muted);margin-top:3px}.file.deleted{color:var(--red)}.result .file+.file{margin-top:5px}.result{background:#f0f5e9}.result-label{display:block;font-size:13px;font-weight:750}.subheading{font-size:15px;margin:13px 0 5px}.note{font-size:13px;color:var(--muted);margin:8px 0 0}.footer{display:flex;justify-content:space-between;gap:12px;padding:16px 0 22px;color:var(--muted);font-size:12px}.live{background:var(--soft);border-radius:20px;padding:3px 9px;color:var(--green);font-size:12px;font-weight:700;white-space:nowrap}
+@media(max-width:850px){.controls{grid-template-columns:1fr 1fr}.controls fieldset:last-child{grid-column:1/-1}}@media(max-width:640px){.wrap{padding:0 14px}.hero{grid-template-columns:1fr;padding:25px 0 18px;gap:14px}.diagram{height:72px}.tile{height:38px}.workspace{grid-template-columns:1fr}.controls{gap:10px}.panel{padding:13px}.footer{flex-wrap:wrap}.results,.device-grid{gap:6px}.device,.result{padding:8px}}@media(max-width:365px){.controls{grid-template-columns:1fr}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/file-sync-conflict-simulator/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="同步盘文件冲突模拟器｜双端编辑与误删">
+<meta property="og:description" content="离线模拟双设备文件同步，逐步体验双端编辑与误删，对比单向、双向及不同冲突规则下的文件版本、冲突副本和删除传播。">
+<meta property="og:url" content="https://yyh12366.github.io/tools/file-sync-conflict-simulator/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="同步盘文件冲突模拟器｜双端编辑与误删">
+<meta name="twitter:description" content="离线模拟双设备文件同步，逐步体验双端编辑与误删，对比单向、双向及不同冲突规则下的文件版本、冲突副本和删除传播。">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<header class="top"><div class="wrap"><div class="brand"><span class="mark" aria-hidden="true">⇄</span>同步实验室</div><span class="tag">离线模拟</span></div></header>
+<main class="wrap">
+<section class="hero" aria-labelledby="title">
+<div><div class="eyebrow mono">FILE SYNC SIMULATOR</div><h1 id="title">同步盘文件冲突模拟器</h1><p>让两台设备离线改动同一份文件，观察重连后哪些版本会留下。</p></div>
+<div class="diagram" aria-hidden="true"><div class="lane"><span class="tile">A</span><span class="arrow" id="diagram-arrow">⇄</span><span class="tile">B</span></div></div>
+</section>
+<section class="panel controls" aria-label="模拟设置">
+<fieldset><legend>演示场景</legend><div class="segments"><button type="button" data-setting="scenario" data-value="edit">双端编辑</button><button type="button" data-setting="scenario" data-value="delete">误删与编辑</button></div></fieldset>
+<fieldset><legend>同步方向</legend><div class="segments"><button type="button" data-setting="mode" data-value="both">双向</button><button type="button" data-setting="mode" data-value="a">仅 A → B</button><button type="button" data-setting="mode" data-value="b">仅 B → A</button></div></fieldset>
+<fieldset><legend>冲突规则</legend><div class="segments"><button type="button" data-setting="rule" data-value="keep">保留两份</button><button type="button" data-setting="rule" data-value="a">A 优先</button><button type="button" data-setting="rule" data-value="b">B 优先</button></div></fieldset>
+</section>
+<div class="workspace">
+<section class="panel" aria-labelledby="steps-title">
+<div class="heading"><h2 id="steps-title">操作步骤</h2><button class="reset" id="reset" type="button">重置演示</button></div>
+<ol class="steps" id="steps"></ol><button class="primary" id="next" type="button"></button>
+<div class="actions" aria-label="手动离线操作"><button class="secondary" type="button" data-device="a" data-operation="edit">编辑 A</button><button class="secondary" type="button" data-device="a" data-operation="delete">删除 A</button><button class="secondary" type="button" data-device="b" data-operation="edit">编辑 B</button><button class="secondary" type="button" data-device="b" data-operation="delete">删除 B</button></div>
+<p class="note">离线后也可手动编辑或删除任一端。</p>
+</section>
+<section class="panel" aria-labelledby="devices-title">
+<div class="heading"><h2 id="devices-title">设备与同步结果</h2><span class="live" id="status"></span></div>
+<div class="device-grid" id="devices"></div>
+<h3 class="subheading" id="results-title">重连后预览</h3>
+<div id="outcome" aria-live="polite" aria-atomic="true"><div class="results" id="results"></div><p class="note" id="explanation"></p></div>
+<p class="note">单向同步由源端决定目标端的文件。双向同步仅在两端改动不一致时应用冲突规则。</p>
+</section>
+</div>
+<footer class="footer"><span>所有文件与操作均为虚构模拟。</span><span>无需联网 · 无需上传</span></footer>
+</main>
+<script>
+'use strict';
+const filename = '星屿计划.txt';
+const base = { version: 'v1 · 初始版' };
+const names = { a: 'A', b: 'B' };
+const settings = { scenario: 'edit', mode: 'both', rule: 'keep' };
+const byId = id => document.getElementById(id);
+const settingButtons = document.querySelectorAll('[data-setting]');
+const manualButtons = document.querySelectorAll('[data-device]');
+let phase, files, counters, manual;
+
+function reset() {
+  phase = 0;
+  manual = false;
+  files = { a: base, b: base };
+  counters = { a: 1, b: 1 };
+  render();
+}
+
+function modify(device, operation) {
+  if (operation === 'delete') {
+    files[device] = null;
+  } else {
+    counters[device] += 1;
+    files[device] = { version: 'v' + counters[device] + ' · ' + names[device] + ' 编辑' };
+  }
+}
+
+function resolve() {
+  const { a, b } = files;
+  if (settings.mode !== 'both') {
+    const source = settings.mode;
+    const target = source === 'a' ? 'b' : 'a';
+    const file = files[source];
+    let note = '源端 ' + names[source] + ' 的版本同步到 ' + names[target] + '。';
+    if (!file) note = '源端 ' + names[source] + ' 的删除传播到 ' + names[target] + '。';
+    else if (files[target] === null) note = '目标端的删除不会反向传播，源端版本恢复目标端文件。';
+    else if (files[target] !== base) note = '源端 ' + names[source] + ' 的版本覆盖目标端 ' + names[target] + ' 的本地编辑。';
+    return { a: [file], b: [file], note };
+  }
+  let entries, note;
+  if (a === b) {
+    entries = [a];
+    note = a ? '两端版本一致，无需同步。' : '两端都已删除文件，没有剩余版本。';
+  } else if (a === base || b === base) {
+    const changed = a === base ? b : a;
+    entries = [changed];
+    note = changed ? '仅一端编辑，更新后的版本同步到另一端。' : '仅一端删除，删除同步到另一端。';
+  } else if (settings.rule !== 'keep') {
+    const winner = settings.rule;
+    entries = [files[winner]];
+    note = files[winner] ? names[winner] + ' 优先，两端保留该端的编辑版本。' : names[winner] + ' 优先，删除传播至两端。';
+  } else if (!a || !b) {
+    const kept = a ? 'a' : 'b';
+    entries = [null, { ...files[kept], copy: kept }];
+    note = '删除原文件名，同时将编辑内容保存为两端的冲突副本。';
+  } else {
+    entries = [a, { ...b, copy: 'b' }];
+    note = '两端都保留 A 的主版本和 B 的冲突副本。';
+  }
+  return { a: entries, b: entries, note };
+}
+
+function drawFile(parent, entry) {
+  const line = document.createElement('span');
+  line.className = entry ? 'file' : 'file deleted';
+  const copyName = entry?.copy ? '星屿计划（设备 ' + names[entry.copy] + ' 冲突副本）.txt' : filename;
+  line.textContent = entry ? copyName + ' · ' + entry.version : filename + ' · 已删除';
+  parent.append(line);
+}
+
+function drawDevices(container, entries, className) {
+  container.replaceChildren();
+  for (const device of ['a', 'b']) {
+    const card = document.createElement('div');
+    card.className = className;
+    const label = document.createElement('strong');
+    label.className = 'result-label';
+    label.textContent = '设备 ' + names[device];
+    card.append(label);
+    for (const entry of entries[device]) drawFile(card, entry);
+    container.append(card);
+  }
+}
+
+function render() {
+  const firstAction = settings.scenario === 'delete' ? '删除 A 端文件' : '编辑 A 端文件';
+  const labels = ['让两台设备离线', firstAction, '编辑 B 端文件', '重连并同步'];
+  for (const button of settingButtons) {
+    button.setAttribute('aria-pressed', String(settings[button.dataset.setting] === button.dataset.value));
+  }
+  byId('diagram-arrow').textContent = { both: '⇄', a: '→', b: '←' }[settings.mode];
+  byId('steps').replaceChildren();
+  labels.forEach((label, index) => {
+    if (manual && index === 2) return;
+    const step = document.createElement('li');
+    const dot = document.createElement('span');
+    dot.className = 'dot';
+    dot.textContent = index < phase ? '✓' : index + 1;
+    dot.setAttribute('aria-hidden', 'true');
+    if (index === phase) step.setAttribute('aria-current', 'step');
+    step.append(dot, manual && index === 1 ? '已使用手动离线操作' : label);
+    byId('steps').append(step);
+  });
+  byId('next').textContent = labels[phase] || '演示已完成';
+  byId('next').disabled = phase === 4;
+  for (const button of manualButtons) button.disabled = phase === 0 || phase === 4;
+  byId('status').textContent = phase === 0 ? '已连接' : phase === 4 ? '已重连' : '离线中';
+  drawDevices(byId('devices'), { a: [files.a], b: [files.b] }, 'device');
+  byId('devices-title').textContent = phase === 4 ? '重连前与同步结果' : '设备与同步结果';
+  byId('results-title').textContent = phase === 4 ? '重连后结果' : '重连后预览';
+  const result = resolve();
+  drawDevices(byId('results'), result, 'result');
+  byId('explanation').textContent = result.note;
+}
+
+for (const button of settingButtons) {
+  button.addEventListener('click', () => {
+    const { setting, value } = button.dataset;
+    if (settings[setting] === value) return;
+    settings[setting] = value;
+    if (setting === 'scenario') reset();
+    else render();
+  });
+}
+for (const button of manualButtons) {
+  button.addEventListener('click', () => {
+    modify(button.dataset.device, button.dataset.operation);
+    manual = true;
+    phase = 3;
+    render();
+  });
+}
+byId('next').addEventListener('click', () => {
+  if (phase === 1) modify('a', settings.scenario);
+  if (phase === 2) modify('b', 'edit');
+  phase += 1;
+  render();
+});
+byId('reset').addEventListener('click', reset);
+reset();
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/javascript-date-format-builder/"><span class="ghub-tag">Tools</span><span>JavaScript 日期格式代码生成器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/av1-browser-playback-checker/"><span class="ghub-tag">Tools</span><span>AV1 浏览器兼容性与播放检测工具</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/css-sprite-position-generator/"><span class="ghub-tag">Tools</span><span>雪碧图坐标计算器与 CSS 生成器</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>
