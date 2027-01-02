@@ -1,0 +1,245 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>YAML Scalar Type Checker — YAML 1.1 vs YAML 1.2 Core Schema</title>
+<meta name="description" content="Check YAML scalar type inference line by line. Compare YAML 1.1 and YAML 1.2 Core Schema types and parsed values for booleans, numbers, nulls, quoted strings, and dates. Works offline.">
+<style>
+:root{color-scheme:dark;--ink:#eef5fa;--muted:#acbecc;--line:#334654;--surface:#172631;--mint:#a9f2cf;--blue:#b8d7ff;font:16px/1.55 system-ui,sans-serif}
+*{box-sizing:border-box}body{margin:0;background:#101b24;color:var(--ink)}header,main,footer{width:min(1120px,calc(100% - 40px));margin:auto}header{padding:64px 0 32px}.eyebrow{color:var(--mint);font:600 .76rem ui-monospace,monospace;letter-spacing:.14em;text-transform:uppercase}h1{font-size:clamp(2.4rem,7vw,4.6rem);letter-spacing:-.065em;line-height:1;margin:.25em 0}p{color:var(--muted);margin:0}.intro{max-width:560px;font-size:1.08rem}.workspace{display:grid;grid-template-columns:minmax(0, .7fr) minmax(0,1.3fr);gap:18px;align-items:start}.panel{min-width:0;background:var(--surface);border:1px solid var(--line);border-radius:16px;overflow:hidden}.bar{min-height:65px;display:flex;gap:10px;align-items:center;justify-content:space-between;padding:12px 16px;border-bottom:1px solid var(--line);flex-wrap:wrap}h2,label{font-size:1rem;font-weight:700;margin:0}.buttons{display:flex;gap:8px}button{font:600 .8rem system-ui;color:var(--ink);background:#223543;border:1px solid #476071;border-radius:8px;padding:7px 10px;cursor:pointer}button:hover{background:#304959}button:focus-visible,textarea:focus-visible{outline:2px solid var(--mint);outline-offset:-2px}textarea{display:block;width:100%;min-height:290px;resize:vertical;border:0;background:#131f29;color:var(--ink);padding:16px;font: .95rem/1.65 ui-monospace,monospace;tab-size:2}.hint{font-size:.8rem;padding:12px 16px}.count{font-size:.82rem;color:var(--muted)}table{width:100%;border-collapse:collapse;table-layout:fixed;text-align:left}th,td{padding:9px 12px;vertical-align:top;overflow-wrap:anywhere}th:first-child{width:26%}th{font-size:.78rem;background:#1c303d}th:nth-child(2){color:var(--blue)}th:nth-child(3){color:var(--mint)}td{border-top:1px solid var(--line);font-size:.85rem}td code{display:block;white-space:pre-wrap}td:first-child code{color:var(--muted)}.type{display:inline-block;font-size:.72rem;font-weight:700;color:var(--muted)}.difference .type{color:var(--mint)}.difference td{background:#1a3038}.unsupported .type{color:#ffcfaa}footer{padding:24px 0 36px;color:var(--muted);font-size:.82rem}@media(max-width:760px){header{padding-top:38px}.workspace{grid-template-columns:1fr}textarea{min-height:220px}}@media(max-width:400px){header,main,footer{width:calc(100% - 24px)}th,td{padding-inline:7px}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/yaml-scalar-tester/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="YAML Scalar Type Checker — YAML 1.1 vs YAML 1.2 Core Schema">
+<meta property="og:description" content="Check YAML scalar type inference line by line. Compare YAML 1.1 and YAML 1.2 Core Schema types and parsed values for booleans, numbers, nulls, quoted strings…">
+<meta property="og:url" content="https://yyh12366.github.io/tools/yaml-scalar-tester/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="YAML Scalar Type Checker — YAML 1.1 vs YAML 1.2 Core Schema">
+<meta name="twitter:description" content="Check YAML scalar type inference line by line. Compare YAML 1.1 and YAML 1.2 Core Schema types and parsed values for booleans, numbers, nulls, quoted strings…">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<header>
+<p class="eyebrow">YAML 1.1 / YAML 1.2 Core Schema</p>
+<h1>YAML Scalar Type Checker</h1>
+<p class="intro">Enter one scalar per line to see how the two YAML schemas infer its type and parse its value.</p>
+</header>
+<main class="workspace">
+<section class="panel" aria-label="Scalar input">
+<div class="bar"><label for="scalars">Scalar input</label><div class="buttons"><button id="examples" type="button">Load examples</button><button id="clear" type="button">Clear</button></div></div>
+<textarea id="scalars" aria-describedby="hint" spellcheck="false" autocapitalize="off" autocomplete="off" placeholder="Enter one scalar per line">yes
+on
+null
+08
+0o17
+"yes"
+'08'
+2027-01-01</textarea>
+<p class="hint" id="hint">Blank lines and standalone comments are skipped. Use <code>null</code> or <code>~</code> to test a null value.</p>
+</section>
+<section class="panel" aria-labelledby="results">
+<div class="bar"><h2 id="results">Parsed results</h2><span class="count" id="count" role="status"></span></div>
+<table aria-labelledby="results">
+<thead><tr><th scope="col">Input</th><th scope="col">YAML 1.1</th><th scope="col">YAML 1.2 Core</th></tr></thead>
+<tbody id="rows"></tbody>
+</table>
+</section>
+</main>
+<footer>Supports single-line scalars. Collections, explicit tags, and multiline syntax are unsupported. All processing stays in this page.</footer>
+<script>
+"use strict";
+
+const escapes = new Map([
+  ["0", "\0"], ["a", "\x07"], ["b", "\b"], ["t", "\t"], ["\t", "\t"],
+  ["n", "\n"], ["v", "\v"], ["f", "\f"], ["r", "\r"], ["e", "\x1b"],
+  [" ", " "], ['"', '"'], ["/", "/"], ["\\", "\\"], ["N", "\u0085"],
+  ["_", "\u00a0"], ["L", "\u2028"], ["P", "\u2029"]
+]);
+const escapeLengths = {x: 2, u: 4, U: 8};
+const result = (type, value) => ({type, value});
+const string = value => result("String", JSON.stringify(value));
+const unsupported = () => result("Unsupported", "—");
+
+function quotedScalar(source) {
+  const quote = source[0];
+  let value = "";
+  for (let index = 1; index < source.length; index++) {
+    const character = source[index];
+    if (character === quote) {
+      if (quote === "'" && source[index + 1] === "'") {
+        value += quote;
+        index++;
+        continue;
+      }
+      return /^(?:[ \t]+(?:#.*)?)?$/.test(source.slice(index + 1))
+        ? string(value) : unsupported();
+    }
+    if (quote !== '"' || character !== "\\") {
+      value += character;
+      continue;
+    }
+    const escape = source[++index];
+    if (escapes.has(escape)) {
+      value += escapes.get(escape);
+      continue;
+    }
+    const length = escapeLengths[escape];
+    if (!length) return unsupported();
+    const digits = source.slice(index + 1, index + 1 + length);
+    if (digits.length !== length || !/^[0-9a-f]+$/i.test(digits)) return unsupported();
+    const point = Number.parseInt(digits, 16);
+    if (point > 0x10ffff || (point >= 0xd800 && point <= 0xdfff)) return unsupported();
+    value += String.fromCodePoint(point);
+    index += length;
+  }
+  return unsupported();
+}
+
+function integer(source, legacy) {
+  const digits = source.replace(/^[+-]/, "");
+  const sign = source.startsWith("-") ? -1n : 1n;
+  const clean = digits.replaceAll("_", "");
+  if (legacy && /^[1-9][0-9_]*(?::[0-5]?[0-9])+$/.test(digits)) {
+    return sign * clean.split(":").reduce((value, part) => value * 60n + BigInt(part), 0n);
+  }
+  if (legacy && /^0[0-7_]+$/.test(digits)) return sign * BigInt("0o" + clean);
+  if (legacy && /^0b[01_]+$/.test(digits) && clean.length > 2) return sign * BigInt(clean);
+  if (legacy && /^0x[0-9a-fA-F_]+$/.test(digits) && clean.length > 2) return sign * BigInt(clean);
+  if (!legacy && /^0(?:o[0-7]+|x[0-9a-fA-F]+)$/.test(source)) return BigInt(source);
+  if ((legacy ? /^(?:0|[1-9][0-9_]*)$/ : /^[0-9]+$/).test(digits)) return sign * BigInt(clean);
+  return null;
+}
+
+function resolve(source, legacy) {
+  if (/^(?:~|null|Null|NULL)$/.test(source)) return result("Null", "null");
+  if (/^(?:true|True|TRUE)$/.test(source) || (legacy && /^(?:y|Y|yes|Yes|YES|on|On|ON)$/.test(source))) {
+    return result("Boolean", "true");
+  }
+  if (/^(?:false|False|FALSE)$/.test(source) || (legacy && /^(?:n|N|no|No|NO|off|Off|OFF)$/.test(source))) {
+    return result("Boolean", "false");
+  }
+  const number = integer(source, legacy);
+  if (number !== null) return result("Integer", number.toString());
+  if (/^[+-]?\.(?:inf|Inf|INF)$/.test(source)) return result("Float", source.startsWith("-") ? "-Infinity" : "Infinity");
+  if (/^\.(?:nan|NaN|NAN)$/.test(source)) return result("Float", "NaN");
+  const decimal = legacy
+    ? /^[+-]?(?:[0-9][0-9_]*\.[0-9_]*|\.[0-9][0-9_]*)(?:[eE][+-][0-9]+)?$/
+    : /^[+-]?(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)(?:[eE][+-]?[0-9]+)?$/;
+  if (decimal.test(source)) return float(Number(source.replaceAll("_", "")));
+  if (legacy && /^[+-]?[0-9][0-9_]*(?::[0-5]?[0-9])+\.[0-9_]*$/.test(source)) {
+    const value = source.replace(/^[+-]/, "").replaceAll("_", "").split(":")
+      .reduce((total, part) => total * 60 + Number(part), 0);
+    return float(source.startsWith("-") ? -value : value);
+  }
+  if (legacy && /^(?:\d{4}-\d{2}-\d{2}|\d{4}-\d{1,2}-\d{1,2}(?:[Tt]|[ \t]+)\d{1,2}:\d{2}:\d{2}(?:\.\d*)?(?:[ \t]*(?:Z|[+-]\d{1,2}(?::\d{2})?))?)$/.test(source)) {
+    return result("Timestamp", source);
+  }
+  return string(source);
+}
+
+function float(value) {
+  return result("Float", Object.is(value, -0) ? "-0" : String(value));
+}
+
+function compare(source) {
+  if (/^['"]/.test(source)) {
+    const parsed = quotedScalar(source);
+    return [parsed, parsed];
+  }
+  const plain = source.replace(/[ \t]+#.*$/, "").replace(/[ \t]+$/, "");
+  if (/^[\[\]{}!,&*|>%@`]/.test(plain) || /^(?:[-?:](?=[ \t]|$)|(?:---|\.\.\.)(?=[ \t]|$))/.test(plain) || /:(?=[ \t]|$)/.test(plain) || plain === "=") {
+    return [unsupported(), unsupported()];
+  }
+  return [resolve(plain, true), resolve(plain, false)];
+}
+
+const input = document.querySelector("#scalars");
+const examples = input.defaultValue;
+const rows = document.querySelector("#rows");
+const count = document.querySelector("#count");
+
+function update() {
+  const fragment = document.createDocumentFragment();
+  let total = 0;
+  for (const line of input.value.split(/\r\n?|\n/)) {
+    const source = line.replace(/^[ \t]+|[ \t]+$/g, "");
+    if (!source || source.startsWith("#")) continue;
+    const [legacy, core] = compare(source);
+    const row = document.createElement("tr");
+    if (legacy.type !== core.type || legacy.value !== core.value) row.className = "difference";
+    if (legacy.type === "Unsupported") row.className = "unsupported";
+    const original = row.insertCell();
+    const code = document.createElement("code");
+    code.textContent = source;
+    original.append(code);
+    for (const entry of [legacy, core]) {
+      const cell = row.insertCell();
+      const type = document.createElement("span");
+      const value = document.createElement("code");
+      type.className = "type";
+      type.textContent = entry.type;
+      value.textContent = entry.value;
+      cell.append(type, value);
+    }
+    fragment.append(row);
+    total++;
+  }
+  if (!total) {
+    const row = document.createElement("tr");
+    const cell = row.insertCell();
+    cell.colSpan = 3;
+    cell.textContent = "Enter a scalar to see its parsed values.";
+    fragment.append(row);
+  }
+  rows.replaceChildren(fragment);
+  count.textContent = total + (total === 1 ? " entry" : " entries");
+}
+
+input.addEventListener("input", update);
+document.querySelector("#examples").addEventListener("click", () => { input.value = examples; update(); input.focus(); });
+document.querySelector("#clear").addEventListener("click", () => { input.value = ""; update(); input.focus(); });
+update();
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/json-size-breakdown/"><span class="ghub-tag">Tools</span><span>JSON 体积占用分析器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/sql-like-tester/"><span class="ghub-tag">Tools</span><span>SQL LIKE 通配符测试器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/multipart-size-calculator/"><span class="ghub-tag">Tools</span><span>HTTP 表单上传体积计算器</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>
