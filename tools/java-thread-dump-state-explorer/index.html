@@ -1,0 +1,280 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Java jstack 线程状态与死锁演练器</title>
+<meta name="description" content="离线演练 Java jstack 线程转储，切换正常等待、锁竞争和死锁，检查锁持有者与等待者，并调整加锁顺序观察等待关系是否成环。">
+<style>
+:root{color-scheme:light;--bg:#f2f3ed;--paper:#fff;--ink:#182522;--dim:#52635b;--line:#d8dfd7;--green:#176446;--mint:#e0f0e7;--night:#142824;--amber:#805408;--red:#a03630;--mono:ui-monospace,SFMono-Regular,Consolas,monospace}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 system-ui,sans-serif}button,select{font:inherit;color:inherit}button{cursor:pointer}button:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid #43856c;outline-offset:3px}button,select{border:1px solid var(--line);border-radius:8px;background:var(--paper)}code,pre,.mono{font-family:var(--mono)}p,h1,h2,h3{margin:0}header{background:var(--night);color:#f5faf5;border-bottom:4px solid #75c79e}.wrap{width:min(1160px, calc(100% - 48px));margin:auto}.hero{padding:28px 0 48px}.brand{display:flex;align-items:center;gap:10px;font:600 13px var(--mono);color:#bce4ce;letter-spacing:.1em}.mark{font:700 16px var(--mono);padding:6px 8px;border:1px solid #66867a;border-radius:7px}.hero h1{margin:22px 0 8px;font-size:clamp(27px,5vw,48px);line-height:1.18;letter-spacing:-.035em}.hero p{color:#c4d7ce;font-size:16px}
+main{padding:24px 0 44px}.scenarios{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:18px}.scenario{text-align:left;padding:12px 16px;display:grid;grid-template-columns:auto 1fr;gap:3px 10px;align-items:center}.scenario b{font-size:15px}.scenario small{grid-column:2;color:var(--dim)}.scenario[aria-pressed=true]{border-color:#34775c;background:var(--mint)}.dot{width:9px;height:9px;border-radius:50%;background:#4b9871}.dot.amber{background:#c18a28}.dot.red{background:#c85548}
+.dashboard{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:16px;align-items:start}.column{display:grid;gap:16px;min-width:0}.panel{background:var(--paper);border:1px solid var(--line);border-radius:14px;overflow:hidden}.section{padding:18px 20px}.top{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}h2{font-size:19px;letter-spacing:-.02em}h3{font-size:14px}.sub,.hint,.empty{color:var(--dim);font-size:13px}.filters,.locks{display:flex;flex-wrap:wrap;gap:6px;margin-top:13px}.chip{padding:4px 8px;font:600 11px/1.8 var(--mono)}.chip[aria-pressed=true]{background:var(--night);color:#fff;border-color:var(--night)}
+.thread{padding:12px 20px;border-top:1px solid var(--line);display:grid;gap:5px;border-left:4px solid transparent}.thread.owner,.thread.waiter{background:#f1f8f3;border-left-color:#378362}.thread.waiter{background:#fff7e9;border-left-color:#bf8626}.thread-name{font:700 13px var(--mono);overflow-wrap:anywhere}.state,.status{border-radius:5px;padding:3px 7px;font:700 11px/1.5 var(--mono);background:#edf0ef;color:#43554e}.state.RUNNABLE,.status.clear{background:var(--mint);color:var(--green)}.state.BLOCKED{background:#faeed9;color:var(--amber)}.status.cycle{background:#fbe8e4;color:var(--red)}.detail{color:var(--dim);font-size:12px}.lock{padding:1px 5px;color:var(--green);font:700 11px/1.6 var(--mono)}.lock[aria-pressed=true]{background:#d4ecdc;border-color:#43856c}.graph{display:grid;gap:7px;margin-top:12px}.edge{display:flex;align-items:center;gap:6px;flex-wrap:wrap;background:#f4f6f3;border:1px solid #e4e9e3;border-radius:8px;padding:8px;font-size:12px}.edge.selected{border-color:#43856c;background:#eff8f2}.edge.loop{color:var(--red)}.edge .arrow{font-size:17px;line-height:1}.orders{display:grid;gap:8px;margin:10px 0}.orders label{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px;font:600 12px var(--mono)}select{padding:5px 8px}.reset{padding:4px 8px;font-size:12px}.divider{margin:14px 0;border:0;border-top:1px solid var(--line)}
+.terminal{background:var(--night);color:#e7f2eb;border-color:var(--night)}.terminal .top{padding:12px 20px;border-bottom:1px solid #40544b}.terminal h2{font:600 14px var(--mono)}.terminal .sub{color:#b5cbbf}pre{margin:0;padding:14px 20px;font-size:12px;line-height:1.65;white-space:pre-wrap;overflow-wrap:anywhere;max-height:258px;overflow:auto}.dump-thread+.dump-thread{margin-top:12px}.dump-thread.owner{color:#a2e3ba}.dump-thread.waiter{color:#ffda96}.reference{margin-top:16px}.reference summary{cursor:pointer;font-weight:700}.reference dl{display:grid;grid-template-columns:minmax(0,max-content) 1fr;gap:6px 12px;margin:12px 0 0;font-size:13px}.reference dd{margin:0;color:var(--dim)}.reference dt{overflow-wrap:anywhere}.empty{padding:12px 20px;border-top:1px solid var(--line)}
+@media(max-width:770px){.dashboard{grid-template-columns:1fr}.hero{padding:22px 0 32px}}@media(max-width:450px){.wrap{width:calc(100% - 24px)}.scenario{padding:8px;gap:4px 5px}.scenario small{grid-column:1/-1;font-size:11px}.scenario b{font-size:13px}.section,.thread{padding-left:12px;padding-right:12px}.reference dl{grid-template-columns:1fr;gap:3px}.reference dd{margin-bottom:6px}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/java-thread-dump-state-explorer/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="Java jstack 线程状态与死锁演练器">
+<meta property="og:description" content="离线演练 Java jstack 线程转储，切换正常等待、锁竞争和死锁，检查锁持有者与等待者，并调整加锁顺序观察等待关系是否成环。">
+<meta property="og:url" content="https://yyh12366.github.io/tools/java-thread-dump-state-explorer/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="Java jstack 线程状态与死锁演练器">
+<meta name="twitter:description" content="离线演练 Java jstack 线程转储，切换正常等待、锁竞争和死锁，检查锁持有者与等待者，并调整加锁顺序观察等待关系是否成环。">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<header><div class="wrap hero">
+<div class="brand"><span class="mark" aria-hidden="true">&gt;_</span> JVM / JSTACK</div>
+<h1>Java jstack 线程状态与死锁演练器</h1>
+<p>从线程转储追踪锁的归属，调整加锁顺序，看看等待关系会不会成环。</p>
+</div></header>
+<main class="wrap">
+<nav class="scenarios" aria-label="合成场景">
+<button class="scenario" data-scene="normal" aria-pressed="true"><span class="dot" aria-hidden="true"></span><b>正常等待</b><small>等待通知或定时唤醒</small></button>
+<button class="scenario" data-scene="contention" aria-pressed="false"><span class="dot amber" aria-hidden="true"></span><b>锁竞争</b><small>线程排队获取监视器</small></button>
+<button class="scenario" data-scene="deadlock" aria-pressed="false"><span class="dot red" aria-hidden="true"></span><b>死锁</b><small>线程相互等待对方释放锁</small></button>
+</nav>
+<div class="dashboard">
+<div class="column">
+<section class="panel" aria-labelledby="threads-label">
+<div class="section"><div class="top"><h2 id="threads-label">线程列表</h2><span class="sub" id="count" role="status"></span></div>
+<div class="filters" id="filters" role="group" aria-label="按线程状态筛选"></div></div>
+<div id="threads"></div>
+</section>
+<section class="panel terminal" aria-labelledby="dump-label">
+<div class="top"><h2 id="dump-label">jstack 摘录</h2><span class="sub">合成快照</span></div>
+<pre id="dump"><code id="dump-code"></code></pre>
+</section>
+</div>
+<div class="column">
+<section class="panel section" aria-labelledby="graph-label">
+<div class="top"><h2 id="graph-label">等待关系图</h2><span id="status" class="status" role="status"></span></div>
+<p class="sub">箭头从等待线程指向锁持有者。</p>
+<div class="graph" id="graph"></div>
+<div class="locks" id="locks" role="group" aria-label="高亮锁"></div>
+<p class="hint" id="highlight" role="status"></p>
+</section>
+<section class="panel section" aria-labelledby="order-label">
+<div class="top"><h2 id="order-label">加锁顺序</h2><button type="button" class="reset" id="reset">恢复场景默认</button></div>
+<div class="orders">
+<label for="alpha">worker-alpha <select id="alpha"><option value="A">L-01 → L-02</option><option value="B">L-02 → L-01</option></select></label>
+<label for="beta">worker-beta <select id="beta"><option value="A">L-01 → L-02</option><option value="B">L-02 → L-01</option></select></label>
+</div>
+<p class="hint" id="schedule"></p>
+</section>
+</div>
+</div>
+<details class="panel section reference" open>
+<summary>jstack 状态行速查</summary>
+<dl>
+<dt><code>RUNNABLE</code></dt><dd>在 JVM 中可运行，可能正在执行、等待 CPU 或处于某些本地调用中。</dd>
+<dt><code>BLOCKED</code></dt><dd>等待进入或重新进入 <code>synchronized</code> 监视器。<code>- waiting to lock</code> 标识要获取的锁，<code>- locked</code> 是监视器的加锁标记。</dd>
+<dt><code>WAITING</code></dt><dd>无限期等待其他线程的动作，例如无超时的 <code>Object.wait()</code> 或 <code>LockSupport.park()</code>。</dd>
+<dt><code>TIMED_WAITING</code></dt><dd>带时限的等待，例如 <code>Thread.sleep()</code> 或带超时的 <code>Object.wait()</code>。</dd>
+</dl>
+</details>
+<noscript><p>交互演练需要启用 JavaScript。</p></noscript>
+</main>
+<script>
+'use strict';
+const lockInfo = {
+  A: { id: 'L-01', monitor: '<0x0000000000000001>' },
+  B: { id: 'L-02', monitor: '<0x0000000000000002>' }
+};
+const states = ['全部', 'RUNNABLE', 'BLOCKED', 'WAITING', 'TIMED_WAITING'];
+const names = ['worker-alpha', 'worker-beta'];
+const opposite = { A: 'B', B: 'A' };
+const byId = id => document.getElementById(id);
+let scene = 'normal';
+let filter = '全部';
+let selected = '';
+
+function simulate(sceneName, firstLocks) {
+  const workers = names.map((name, index) => ({
+    name, first: firstLocks[index], held: [], waiting: '', state: 'WAITING'
+  }));
+  const owners = new Map();
+  if (sceneName !== 'normal') {
+    function acquire(worker, lock) {
+      if (owners.has(lock)) {
+        worker.waiting = lock;
+        worker.state = 'BLOCKED';
+      } else {
+        owners.set(lock, worker.name);
+        worker.held.push(lock);
+        worker.state = 'RUNNABLE';
+      }
+    }
+    workers.forEach(worker => acquire(worker, worker.first));
+    workers.forEach(worker => {
+      if (!worker.waiting) acquire(worker, opposite[worker.first]);
+    });
+  }
+  const edges = workers.filter(worker => worker.waiting).map(worker => ({
+    from: worker.name, to: owners.get(worker.waiting), lock: worker.waiting
+  }));
+  const next = new Map(edges.map(edge => [edge.from, edge.to]));
+  const cyclic = new Set();
+  for (const start of next.keys()) {
+    const path = [];
+    let current = start;
+    while (next.has(current) && !path.includes(current)) {
+      path.push(current);
+      current = next.get(current);
+    }
+    if (path.includes(current)) path.slice(path.indexOf(current)).forEach(name => cyclic.add(name));
+  }
+  return {
+    workers: [...workers, { name: 'timer-pulse', held: [], waiting: '', state: 'TIMED_WAITING' },
+      { name: 'sampler', held: [], waiting: '', state: 'RUNNABLE' }],
+    edges, cyclic
+  };
+}
+
+function escapeText(value) {
+  return value.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
+}
+
+function lockButton(key) {
+  return '<button type="button" class="lock" data-lock="' + key +
+    '" aria-pressed="' + (key === selected) + '">' + lockInfo[key].id + '</button>';
+}
+
+function relation(worker) {
+  if (!selected) return '';
+  if (worker.waiting === selected) return 'waiter';
+  return worker.held.includes(selected) ? 'owner' : '';
+}
+
+function dumpText(worker) {
+  const suffix = { BLOCKED: ' (on object monitor)', WAITING: ' (parking)', TIMED_WAITING: ' (sleeping)' };
+  const lines = ['"' + worker.name + '"', '   java.lang.Thread.State: ' + worker.state + (suffix[worker.state] || '')];
+  if (worker.state === 'WAITING') lines.push('        at java.util.concurrent.locks.LockSupport.park(LockSupport.java)');
+  else if (worker.state === 'TIMED_WAITING') lines.push('        at java.lang.Thread.sleep(Thread.java)');
+  else lines.push('        at demo.SyntheticTask.run(SyntheticTask.java)');
+  if (worker.waiting) lines.push('        - waiting to lock ' + lockInfo[worker.waiting].monitor + ' (a java.lang.Object)');
+  worker.held.forEach(key => lines.push('        - locked ' + lockInfo[key].monitor + ' (a java.lang.Object)'));
+  return lines.join('\n');
+}
+
+function render() {
+  const { workers, edges, cyclic } = simulate(scene, [byId('alpha').value, byId('beta').value]);
+  const visible = workers.filter(worker => filter === '全部' || worker.state === filter);
+  byId('count').textContent = visible.length + ' / ' + workers.length + ' 个线程';
+  document.querySelectorAll('[data-scene]').forEach(button =>
+    button.setAttribute('aria-pressed', String(button.dataset.scene === scene)));
+  document.querySelectorAll('[data-filter]').forEach(button =>
+    button.setAttribute('aria-pressed', String(button.dataset.filter === filter)));
+  byId('status').className = 'status ' + (cyclic.size ? 'cycle' : 'clear');
+  byId('status').textContent = cyclic.size ? '检测到死锁环' : '无等待环';
+  byId('schedule').textContent = scene === 'normal'
+    ? '两个工作线程依次获取并释放自己的两把锁，随后 park 等待。当前快照没有锁持有者。'
+    : '两个工作线程各尝试第一把锁，再由获取成功的线程尝试第二把，期间保留已持有的锁。';
+  byId('graph').innerHTML = edges.length ? edges.map(edge =>
+    '<div class="edge ' + (edge.lock === selected ? 'selected ' : '') +
+    (cyclic.has(edge.from) ? 'loop' : '') + '"><code>' + edge.from +
+    '</code><span class="arrow">→</span>' + lockButton(edge.lock) +
+    '<span class="arrow">→</span><code>' + edge.to + '</code></div>'
+  ).join('') : '<p class="sub">当前没有线程等待获取监视器锁。</p>';
+  byId('locks').innerHTML = Object.keys(lockInfo).map(lockButton).join('');
+  byId('highlight').textContent = selected
+    ? lockInfo[selected].id + ' ' + lockInfo[selected].monitor + ' · 持有者：' +
+      (workers.find(worker => worker.held.includes(selected))?.name || '无') +
+      ' · 等待者：' + (workers.filter(worker => worker.waiting === selected).map(worker => worker.name).join('、') || '无')
+    : '点击锁编号可高亮持有者与等待者。';
+  byId('threads').innerHTML = visible.length ? visible.map(worker => {
+    const role = relation(worker);
+    const details = [];
+    if (worker.held.length) details.push('持有 ' + worker.held.map(lockButton).join(' '));
+    if (worker.waiting) details.push('等待 ' + lockButton(worker.waiting));
+    if (!details.length) details.push({
+      WAITING: 'park 等待唤醒', TIMED_WAITING: '定时休眠', RUNNABLE: '正在采样'
+    }[worker.state]);
+    return '<article class="thread ' + role + '"><div class="top"><h3 class="thread-name">' +
+      worker.name + '</h3><span class="state ' + worker.state + '">' + worker.state +
+      '</span></div><div class="detail">' + details.join(' · ') + '</div></article>';
+  }).join('') : '<p class="empty">当前场景没有此状态的线程。</p>';
+  byId('dump-code').innerHTML = visible.length ? visible.map(worker =>
+    '<span title="' + worker.name + '" class="dump-thread ' + relation(worker) + '">' +
+    escapeText(dumpText(worker)) + '</span>'
+  ).join('\n\n') : '当前筛选没有匹配的线程。';
+}
+
+function resetOrders() {
+  byId('alpha').value = 'A';
+  byId('beta').value = scene === 'deadlock' ? 'B' : 'A';
+}
+byId('filters').innerHTML = states.map(state =>
+  '<button type="button" class="chip" data-filter="' + state + '">' + state + '</button>'
+).join('');
+document.addEventListener('click', event => {
+  const button = event.target.closest('button');
+  if (!button) return;
+  const { scene: nextScene, filter: nextFilter, lock } = button.dataset;
+  let lockGroup;
+  let lockIndex;
+  if (nextScene) {
+    scene = nextScene;
+    filter = '全部';
+    selected = '';
+    resetOrders();
+  } else if (nextFilter) {
+    filter = nextFilter;
+  } else if (lock) {
+    lockGroup = button.closest('#threads, #graph, #locks');
+    lockIndex = Array.from(lockGroup.querySelectorAll('[data-lock="' + lock + '"]')).indexOf(button);
+    selected = selected === lock ? '' : lock;
+  } else if (button.id === 'reset') {
+    resetOrders();
+  } else return;
+  render();
+  if (lockGroup) lockGroup.querySelectorAll('[data-lock="' + lock + '"]')[lockIndex]?.focus();
+});
+byId('alpha').addEventListener('change', render);
+byId('beta').addEventListener('change', render);
+resetOrders();
+render();
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/utc-timezone-converter/"><span class="ghub-tag">Tools</span><span>UTC 与时区会议时间转换器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/docker-run-compose/"><span class="ghub-tag">Tools</span><span>Docker Run 转 Compose 配置工具</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/kubernetes-hpa-calculator/"><span class="ghub-tag">Tools</span><span>Kubernetes HPA 副本数计算器</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>
