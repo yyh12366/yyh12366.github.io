@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>短链接后缀长度与容量计算器</title>
+<meta name="description" content="比较两套短链接后缀配置，实时计算组合总数、可用容量和占用比例，并按目标新增链接数反算最短后缀。支持排除易混字符，离线可用。">
+<style>
+:root{font-family:system-ui,-apple-system,sans-serif;color:#241d36;background:#f8f7fc;line-height:1.55;--muted:#655d75;--accent:#5a37bf;--line:#e6e0ef}
+*{box-sizing:border-box}body{margin:0}main, .top-inner{width:min(1080px,calc(100% - 40px));margin:auto}
+header{background:white;border-bottom:1px solid var(--line)}.top-inner{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:65px;font-size:.85rem}.brand{display:flex;align-items:center;gap:10px;font-weight:750}.mark{display:grid;place-items:center;width:30px;height:30px;border-radius:9px;background:#5634b4;color:white;font-family:monospace}.local{color:#51436a}.local::before{content:"";display:inline-block;width:7px;height:7px;background:#548964;border-radius:50%;margin-right:7px}
+.hero{position:relative;overflow:hidden;isolation:isolate;margin:30px 0 23px;padding:32px 36px;border:1px solid #e6ddfb;border-radius:24px;background:linear-gradient(115deg,#f0e8ff,#f9f6ff 72%)}.hero::after{content:"";position:absolute;z-index:-1;inset:0 0 0 65%;background:radial-gradient(circle,#ae95e3 1px,transparent 2px) 0 0/15px 15px;mask-image:linear-gradient(90deg,transparent,#0008)}
+h1,h2,p{margin:0}h1{font-size:clamp(1.65rem,4vw,2.55rem);line-height:1.2;letter-spacing:-.035em}.hero p{margin-top:12px;color:var(--muted)}
+.target{display:grid;grid-template-columns:minmax(0,1fr) minmax(150px,240px);gap:10px 22px;align-items:center;padding:15px 20px;margin-bottom:18px;background:#fff;border:1px solid var(--line);border-radius:16px}.target label{font-weight:750}.target p,.hint{color:var(--muted);font-size:.8rem}.target input{grid-column:2;grid-row:1/3}
+.compare{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}.card{min-width:0;background:white;border:1px solid var(--line);border-radius:18px;overflow:hidden;box-shadow:0 6px 22px #30205008;--tint:#f0eaff;--ink:#5634b4}.card:nth-child(2){--tint:#e8f5f2;--ink:#226655}.card-head{display:flex;align-items:center;gap:10px;padding:15px 19px;border-bottom:1px solid var(--line)}.letter{display:grid;place-items:center;width:30px;height:30px;border-radius:9px;color:var(--ink);background:var(--tint);font-weight:800}h2{font-size:1rem}
+.fields{padding:16px 19px;display:grid;gap:11px}.row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.field{display:grid;gap:5px;font-size:.83rem;font-weight:650}.check{display:flex;align-items:center;gap:8px;font-size:.85rem;cursor:pointer}.check input{accent-color:var(--accent);width:16px;height:16px;margin:0}
+input:not([type=checkbox]),select{font:inherit;color:inherit;background:#fbfaff;border:1px solid #ddd5e9;border-radius:8px;padding:8px 10px;min-width:0;width:100%}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}[aria-invalid=true]{border-color:#ac2949!important}.hint{overflow-wrap:anywhere}.error{color:#9d2440;font-size:.82rem}
+.results{margin:0 19px 17px;padding:13px;border:1px solid var(--line);border-radius:13px;background:#fbfaff}.metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:0}dt{font-size:.8rem;color:var(--muted)}dd{margin:1px 0 0;font-size:clamp(.95rem,2.4vw,1.4rem);font-weight:800;line-height:1.25;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}.available{color:var(--ink)}.usage{display:flex;justify-content:space-between;gap:8px;margin:12px 0 5px;font-size:.8rem;color:var(--muted)}.usage strong{color:#241d36;overflow-wrap:anywhere;text-align:right;min-width:0}.track{height:7px;background:#eae5f2;border-radius:8px;overflow:hidden}.fill{height:100%;background:var(--ink);width:0}
+.minimum{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 19px;background:var(--tint);color:var(--ink);font-weight:670;font-size:.86rem}.minimum output{font-size:1.05rem;text-align:right}footer{padding:19px 0 24px;color:var(--muted);font-size:.78rem}
+@media(max-width:650px){main,.top-inner{width:calc(100% - 24px)}.hero{padding:24px 18px;margin-top:16px}.compare{grid-template-columns:1fr}.target{grid-template-columns:1fr;gap:5px}.target input{grid-column:auto;grid-row:auto}.top-inner{min-height:52px}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/short-link-slug-capacity/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="短链接后缀长度与容量计算器">
+<meta property="og:description" content="比较两套短链接后缀配置，实时计算组合总数、可用容量和占用比例，并按目标新增链接数反算最短后缀。支持排除易混字符，离线可用。">
+<meta property="og:url" content="https://yyh12366.github.io/tools/short-link-slug-capacity/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="短链接后缀长度与容量计算器">
+<meta name="twitter:description" content="比较两套短链接后缀配置，实时计算组合总数、可用容量和占用比例，并按目标新增链接数反算最短后缀。支持排除易混字符，离线可用。">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<header><div class="top-inner"><div class="brand"><span class="mark" aria-hidden="true">#</span>短链接工具</div><span class="local">离线计算</span></div></header>
+<main>
+<section class="hero" aria-labelledby="title">
+<h1 id="title">短链接后缀长度与容量计算器</h1>
+<p>对比两套字符配置，查看剩余容量，并按新增需求反算最短后缀。</p>
+</section>
+<div class="target">
+<label for="target">目标新增链接数</label>
+<p id="target-hint">两套方案共用此目标；反算时会计入各自的已占用和预留数量。</p>
+<input id="target" inputmode="numeric" maxlength="300" value="1000000" aria-describedby="target-hint target-error">
+<p class="error" id="target-error" role="status" hidden>请输入不超过 300 位的非负整数。</p>
+</div>
+<section class="compare" aria-label="两套配置比较"></section>
+<noscript><p>请启用 JavaScript 以使用计算器。</p></noscript>
+<footer>组合总数 = 字符数<sup>后缀长度</sup>（字符可重复，允许前导零）。可用容量扣除已占用和预留，最低为 0。占用比例仅计入已占用数量。输入仅在当前页面临时使用。</footer>
+</main>
+<template id="configuration">
+<section class="card">
+<div class="card-head"><span class="letter" aria-hidden="true"></span><h2></h2></div>
+<div class="fields">
+<label class="field">字符集
+<select data-field="alphabet">
+<option value="digits">纯数字 · 0–9</option>
+<option value="letters">小写字母 · a–z</option>
+<option value="mixed">字母数字 · a–z、0–9</option>
+</select></label>
+<label class="check"><input type="checkbox" data-field="exclude">排除易混字符（0、1、i、l、o）</label>
+<p class="hint" data-result="characters"></p>
+<div class="row">
+<label class="field">后缀长度<input data-field="length" inputmode="numeric" maxlength="3"></label>
+<label class="field">已占用数量<input data-field="used" inputmode="numeric" maxlength="300"></label>
+<label class="field">预留数量<input data-field="reserved" inputmode="numeric" maxlength="300"></label>
+</div>
+<p class="error" data-result="error" role="status" hidden></p>
+</div>
+<div class="results">
+<dl class="metrics">
+<div><dt>组合总数</dt><dd data-result="total"></dd></div>
+<div><dt>可用容量</dt><dd class="available" data-result="available"></dd></div>
+</dl>
+<div class="usage"><span>占用比例</span><strong data-result="ratio"></strong></div>
+<div class="track" aria-hidden="true"><div class="fill"></div></div>
+</div>
+<div class="minimum"><span>满足目标的最短后缀</span><output data-result="shortest" aria-live="polite"></output></div>
+</section>
+</template>
+<script>
+"use strict";
+const alphabets = {
+  digits: "0123456789",
+  letters: "abcdefghijklmnopqrstuvwxyz",
+  mixed: "abcdefghijklmnopqrstuvwxyz0123456789"
+};
+const target = document.querySelector("#target");
+const targetError = document.querySelector("#target-error");
+const template = document.querySelector("#configuration");
+
+function readInteger(input, withinRange = () => true) {
+  const value = /^\d+$/.test(input.value) ? BigInt(input.value) : null;
+  const valid = value !== null && withinRange(value);
+  input.setAttribute("aria-invalid", String(!valid));
+  return valid ? value : null;
+}
+
+function minimumLength(base, needed) {
+  let length = 1;
+  let capacity = base;
+  while (capacity < needed) {
+    capacity *= base;
+    length += 1;
+  }
+  return length;
+}
+
+function formatRatio(used, total) {
+  const rounded = (used * 10000n + total / 2n) / total;
+  if (used > 0n && rounded === 0n) return "< 0.01%";
+  return `${(rounded / 100n).toLocaleString("zh-CN")}.${String(rounded % 100n).padStart(2, "0")}%`;
+}
+
+const renderers = [
+  { name: "A", alphabet: "digits", exclude: false, length: "6", used: "120000", reserved: "20000" },
+  { name: "B", alphabet: "mixed", exclude: true, length: "4", used: "120000", reserved: "20000" }
+].map(config => {
+  const card = template.content.firstElementChild.cloneNode(true);
+  const field = Object.fromEntries([...card.querySelectorAll("[data-field]")].map(el => [el.dataset.field, el]));
+  const result = Object.fromEntries([...card.querySelectorAll("[data-result]")].map(el => [el.dataset.result, el]));
+  card.querySelector(".letter").textContent = config.name;
+  card.querySelector("h2").textContent = `方案 ${config.name}`;
+  result.error.id = `error-${config.name}`;
+  for (const key of ["alphabet", "length", "used", "reserved"]) field[key].value = config[key];
+  for (const key of ["length", "used", "reserved"]) field[key].setAttribute("aria-describedby", result.error.id);
+  field.exclude.checked = config.exclude;
+  document.querySelector(".compare").append(card);
+
+  return goal => {
+    const alphabet = alphabets[field.alphabet.value];
+    const characters = field.exclude.checked ? alphabet.replace(/[01ilo]/g, "") : alphabet;
+    const base = BigInt(characters.length);
+    result.characters.textContent = `${base} 个字符 · ${characters}`;
+    const length = readInteger(field.length, n => n >= 1n && n <= 999n);
+    const used = readInteger(field.used);
+    const reserved = readInteger(field.reserved);
+    const total = length === null ? null : base ** length;
+    const committed = used === null || reserved === null ? null : used + reserved;
+    const available = total === null || committed === null ? null : total > committed ? total - committed : 0n;
+    const error = length === null ? "后缀长度须为 1–999 的整数。"
+      : committed === null ? "已占用和预留数量须为非负整数。"
+      : committed > total ? "已占用与预留之和超过当前组合总数。" : "";
+    result.error.textContent = error;
+    result.error.hidden = !error;
+    result.total.textContent = total?.toLocaleString("zh-CN") ?? "—";
+    result.available.textContent = available?.toLocaleString("zh-CN") ?? "—";
+    result.ratio.textContent = total !== null && used !== null ? formatRatio(used, total) : "—";
+    const fill = total !== null && used !== null ? Number((used > total ? total : used) * 10000n / total) / 100 : 0;
+    card.querySelector(".fill").style.width = `${fill}%`;
+    result.shortest.textContent = goal === null || committed === null
+      ? "—" : `${minimumLength(base, goal + committed)} 位`;
+  };
+});
+
+function update() {
+  const goal = readInteger(target);
+  targetError.hidden = goal !== null;
+  for (const render of renderers) render(goal);
+}
+document.querySelector("main").addEventListener("input", update);
+update();
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/css-fluid-type-scale/"><span class="ghub-tag">Tools</span><span>CSS 流式字号比例生成器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/unix-mode-umask/"><span class="ghub-tag">Tools</span><span>Umask 新建文件权限计算器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/sql-pagination-offset/"><span class="ghub-tag">Tools</span><span>SQL 分页页码与偏移量计算器</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>

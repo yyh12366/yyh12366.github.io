@@ -1,0 +1,328 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="离线核对 Git 统一 Diff 的新旧行号。使用合成示例或填写数字区块，双向查询对应行号，识别增删和缺少上下文的区间。">
+<title>Git Diff 行号对照器 · 离线开发工具</title>
+<style>
+:root{color-scheme:light;--paper:#f5f5ee;--white:#fffefa;--ink:#202820;--muted:#586456;--line:#d6dacf;--lime:#d0f576;--green:#294d32;--mono:ui-monospace,SFMono-Regular,Consolas,monospace}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font-family:system-ui,sans-serif;font-size:14px}button,input{font:inherit;color:inherit}button{cursor:pointer}button:focus-visible,input:focus-visible{outline:2px solid #326540;outline-offset:3px}button:disabled{opacity:.5;cursor:default}.wrap{width:min(1240px,calc(100% - 80px));margin:auto}.top{border-bottom:1px solid var(--line)}.top .wrap{display:flex;justify-content:space-between;align-items:center;height:67px}.brand,.offline{display:flex;align-items:center;gap:10px;font-weight:650}.mark{display:grid;place-items:center;background:var(--ink);color:var(--lime);width:32px;height:32px;border-radius:8px;font:700 17px var(--mono)}.offline{font-size:12px;color:var(--green)}.offline:before{content:"";width:7px;height:7px;border-radius:50%;background:#598b44}
+.hero{padding:53px 0 35px}.eyebrow{font:700 12px var(--mono);letter-spacing:.15em;color:var(--green);display:flex;align-items:center;gap:10px}.eyebrow:before{content:"";width:24px;height:2px;background:#69924e}h1{font-size:clamp(32px,5vw,65px);line-height:1.13;letter-spacing:-.055em;margin:12px 0 14px;font-weight:800}.hero p{color:var(--muted);font-size:15px;margin:0;line-height:1.75}
+.work{display:grid;grid-template-columns:minmax(315px, .83fr) minmax(0,1.55fr);gap:20px;align-items:start}.panel{background:var(--white);border:1px solid var(--line);border-radius:15px;overflow:hidden}.panel-head{padding:19px 20px;display:flex;align-items:center;justify-content:space-between;gap:12px;border-bottom:1px solid var(--line)}h2{font-size:17px;margin:0}.sub,.hint{color:var(--muted);font-size:12px;line-height:1.6;margin:4px 0 0}.btn{border:1px solid var(--line);border-radius:7px;background:var(--white);padding:8px 11px;font-size:12px;font-weight:700;white-space:nowrap}.btn:hover{border-color:#679051}.edit{padding:15px}.block{border:1px solid var(--line);border-radius:9px;padding:13px;margin-bottom:11px}.block-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:11px}.block-head strong{font:700 13px var(--mono)}.remove{border:0;background:none;color:var(--muted);font-size:12px;padding:4px}.remove:hover{color:#9a322a}.fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.fields label{display:grid;gap:4px;font-size:12px;color:var(--muted)}input{width:100%;min-width:0;border:1px solid var(--line);background:#fafbf6;border-radius:6px;padding:7px 9px;font-family:var(--mono)}input[aria-invalid=true]{border-color:#bc504a}.declared{border-bottom:1px solid var(--line);padding-bottom:10px}.add{width:100%;border-style:dashed;color:var(--green);padding:10px}.error{color:#9b342d;margin:9px 0 0;font-size:12px;line-height:1.6}.error:empty{display:none}
+.query{background:#242e25;color:#f9fbf4;padding:19px 20px}.query h2{margin-bottom:12px}.query form{display:flex;gap:9px;align-items:center;flex-wrap:wrap}.switch{display:flex;padding:3px;background:#364437;border-radius:8px}.switch button{border:0;background:transparent;color:#e3eade;border-radius:5px;padding:7px 9px;font-size:12px;white-space:nowrap}.switch button[aria-pressed=true]{background:#f2f5e8;color:#233020;font-weight:750}.query input{width:clamp(90px,13vw,150px);background:#303e32;color:#fff;border-color:#627160}.query input::placeholder{color:#c5d0bd}.go{background:var(--lime);color:#202820;border-color:var(--lime)}.result{margin:10px 0 0;color:#d9e7cf;font-size:13px;min-height:20px}.result strong{color:var(--lime)}
+.preview-head{flex-wrap:wrap}.legend{display:flex;gap:9px;flex-wrap:wrap;font-size:11px;color:var(--muted)}.legend span{display:flex;align-items:center;gap:4px}.dot{height:8px;width:8px;border-radius:2px;background:#dbe0d6}.dot.plus{background:#acdaaa}.dot.minus{background:#edbbb4}.dot.gap{background:#e8d4a4}
+.table-wrap{max-height:540px;overflow:auto}table{width:100%;border-collapse:separate;border-spacing:0;table-layout:fixed;font-size:12px}th,td{text-align:left;padding:6px 12px;border-bottom:1px solid #e7eae0;overflow-wrap:anywhere}th{position:sticky;top:0;background:#eff1e8;z-index:1;color:var(--muted);font-weight:650}th:nth-child(-n+2){width:19%}td:nth-child(-n+2){font-family:var(--mono);font-variant-numeric:tabular-nums;color:#546252;border-right:1px solid #e2e7db}tr.plus{background:#e9f6e5;color:#285536}tr.minus{background:#faeae6;color:#883e36}tr.gap{background:#faf3df;color:#755a26}tr.hunk td{background:#eef0e9;color:#38533d;font:700 12px var(--mono);padding:8px 12px}tr.selected td{box-shadow:inset 0 2px #477345,inset 0 -2px #477345;font-weight:750}.preview-foot{padding:11px 15px;color:var(--muted);font-size:12px;line-height:1.55}footer{margin:24px 0 35px;color:var(--muted);font-size:12px}
+@media(max-width:850px){.wrap{width:calc(100% - 36px)}.work{grid-template-columns:1fr}.hero{padding:34px 0 24px}}
+@media(max-width:420px){.wrap{width:calc(100% - 24px)}.panel-head,.query{padding:14px}.query form{gap:6px}th,td{padding-inline:6px}th:nth-child(-n+2){width:23%}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/git-diff-line-mapper/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="Git Diff 行号对照器 · 离线开发工具">
+<meta property="og:description" content="离线核对 Git 统一 Diff 的新旧行号。使用合成示例或填写数字区块，双向查询对应行号，识别增删和缺少上下文的区间。">
+<meta property="og:url" content="https://yyh12366.github.io/tools/git-diff-line-mapper/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="Git Diff 行号对照器 · 离线开发工具">
+<meta name="twitter:description" content="离线核对 Git 统一 Diff 的新旧行号。使用合成示例或填写数字区块，双向查询对应行号，识别增删和缺少上下文的区间。">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<header class="top"><div class="wrap"><div class="brand"><span class="mark" aria-hidden="true">±</span>开发工具</div><span class="offline">本地运行</span></div></header>
+<main class="wrap">
+<section class="hero"><div class="eyebrow">UNIFIED DIFF</div><h1>Git Diff 行号对照器</h1><p>用数字描述补丁区块，双向查看新旧版本的行号对应关系。</p></section>
+<div class="work">
+<section class="panel" aria-labelledby="editor-title">
+<div class="panel-head"><div><h2 id="editor-title">补丁区块</h2><p class="sub">按补丁顺序填写，空范围沿用 Diff 的锚点。</p></div><button type="button" id="sample" class="btn">载入合成示例</button></div>
+<div class="edit"><div id="blocks"></div><button type="button" id="add" class="btn add">＋ 添加区块</button><p class="error" id="general-error" role="status"></p></div>
+</section>
+<section class="panel" aria-labelledby="preview-title">
+<div class="query"><h2>查找对应行号</h2><form id="lookup" novalidate><div class="switch" role="group" aria-label="查询版本"><button type="button" data-side="old" aria-pressed="true">旧 → 新</button><button type="button" data-side="new" aria-pressed="false">新 → 旧</button></div><input id="line" type="number" min="1" step="1" inputmode="numeric" aria-label="查询行号" placeholder="输入行号" autocomplete="off"><button type="submit" class="btn go">查找</button></form><p class="result" id="result" role="status"></p></div>
+<div class="panel-head preview-head"><div><h2 id="preview-title">逐行对照</h2><p class="sub" id="summary"></p></div><div class="legend" aria-label="行状态"><span><i class="dot"></i>上下文</span><span><i class="dot plus"></i>新增</span><span><i class="dot minus"></i>删除</span><span><i class="dot gap"></i>缺上下文</span></div></div>
+<div class="table-wrap" tabindex="0" role="region" aria-label="行号对照表"><table aria-label="行号对照"><thead><tr><th scope="col">旧行号</th><th scope="col">新行号</th><th scope="col">映射状态</th></tr></thead><tbody id="rows"></tbody></table></div>
+<div class="preview-foot">区块外的行缺少可核对的上下文。表中区间以范围显示，查询时可定位其中任意一行。</div>
+</section>
+</div>
+<footer>仅接收数字，所有计算均在当前页面完成。</footer>
+</main>
+<template id="block-template">
+<section class="block"><div class="block-head"><strong></strong><button class="remove" type="button">移除</button></div>
+<div class="fields declared">
+<label>旧起始行<input data-key="oldStart"></label><label>新起始行<input data-key="newStart"></label>
+<label>旧声明行数<input data-key="oldCount"></label><label>新声明行数<input data-key="newCount"></label>
+</div>
+<div class="fields" style="margin-top:10px">
+<label>前置上下文<input data-key="before"></label><label>删除行数<input data-key="removed"></label>
+<label>新增行数<input data-key="added"></label><label>后置上下文<input data-key="after"></label>
+</div><p class="error"></p></section>
+</template>
+<script>
+"use strict";
+const blocks = document.querySelector("#blocks");
+const rows = document.querySelector("#rows");
+const result = document.querySelector("#result");
+const lineInput = document.querySelector("#line");
+const addButton = document.querySelector("#add");
+const maxLine = 1000000000;
+const maxCount = 200;
+const maxBlocks = 30;
+let direction = "old";
+let mapping = [];
+let valid = false;
+let queried = false;
+let selected;
+const example = [
+  {oldStart: 1, newStart: 1, oldCount: 6, newCount: 7, before: 2, removed: 2, added: 3, after: 2},
+  {oldStart: 11, newStart: 12, oldCount: 5, newCount: 4, before: 1, removed: 2, added: 1, after: 2}
+];
+
+function addBlock(values, focus = false) {
+  const block = document.querySelector("#block-template").content.firstElementChild.cloneNode(true);
+  for (const input of block.querySelectorAll("input")) {
+    const isStart = input.dataset.key.endsWith("Start");
+    input.type = "number";
+    input.min = "0";
+    input.max = isStart ? maxLine : maxCount;
+    input.step = "1";
+    input.inputMode = "numeric";
+    input.autocomplete = "off";
+    input.value = values[input.dataset.key];
+  }
+  block.querySelector("button").onclick = () => {
+    const next = block.nextElementSibling || block.previousElementSibling;
+    block.remove();
+    update();
+    (next?.querySelector("button") || addButton).focus();
+  };
+  blocks.append(block);
+  if (focus) block.querySelector("input").focus();
+}
+
+function readBlock(block, previous) {
+  const values = {};
+  const errors = [];
+  for (const input of block.querySelectorAll("input")) {
+    const value = input.valueAsNumber;
+    const ok = Number.isInteger(value) && value >= 0 && value <= Number(input.max);
+    input.setAttribute("aria-invalid", String(!ok));
+    values[input.dataset.key] = value;
+    if (!ok) errors.push(`${input.labels[0].textContent.trim()}需在 0 至 ${input.max} 之间填整数`);
+  }
+  if (errors.length) return {errors};
+  const {oldStart, newStart, oldCount, newCount, before, after, removed, added} = values;
+  if (oldCount !== before + removed + after) errors.push("旧声明行数应等于前置上下文、删除和后置上下文之和");
+  if (newCount !== before + added + after) errors.push("新声明行数应等于前置上下文、新增和后置上下文之和");
+  if (!removed && !added) errors.push("每个区块至少需要一行新增或删除");
+  for (const [prefix, title, start, count] of [["old", "旧", oldStart, oldCount], ["new", "新", newStart, newCount]]) {
+    const first = count === 0 ? start + 1 : start;
+    const end = first + count;
+    values[prefix + "First"] = first;
+    values[prefix + "End"] = end;
+    if (first < 1 || end - 1 > maxLine) errors.push(`${title}范围超出有效行号`);
+    if (previous && first < previous[prefix + "End"]) errors.push(`${title}范围与前一区块重叠或顺序颠倒`);
+  }
+  return {values, errors};
+}
+
+function update() {
+  const hunks = [];
+  let hasErrors = false;
+  [...blocks.children].forEach((block, index) => {
+    const label = `区块 ${String(index + 1).padStart(2, "0")}`;
+    block.querySelector("strong").textContent = label;
+    block.querySelector("button").setAttribute("aria-label", `移除${label}`);
+    const {values, errors} = readBlock(block, hunks.at(-1));
+    block.querySelector(".error").textContent = errors.join("。");
+    hasErrors ||= errors.length > 0;
+    if (!errors.length) hunks.push(values);
+  });
+  valid = !hasErrors && hunks.length > 0;
+  addButton.disabled = blocks.children.length >= maxBlocks;
+  document.querySelector("#general-error").textContent = hasErrors ? "请修正区块填写错误。" : blocks.children.length ? "" : "请添加区块或载入合成示例。";
+  document.querySelector("#summary").textContent = valid ? `${hunks.length} 个区块 · ${hunks.reduce((total, h) => total + h.added, 0)} 行新增 · ${hunks.reduce((total, h) => total + h.removed, 0)} 行删除` : "等待有效区块";
+  mapping = valid ? buildMapping(hunks) : [];
+  render();
+  lookup();
+}
+
+function range(start, end) {
+  return start < end ? [start, end - 1] : null;
+}
+
+function buildMapping(hunks) {
+  const output = [];
+  let oldLine = 1;
+  let newLine = 1;
+  function gap(oldEnd, newEnd) {
+    const old = range(oldLine, oldEnd);
+    const newer = range(newLine, newEnd);
+    if (old || newer) output.push({kind: "gap", old, new: newer, label: "?　缺少上下文 · 无法映射"});
+  }
+  for (const hunk of hunks) {
+    gap(hunk.oldFirst, hunk.newFirst);
+    output.push({kind: "hunk", label: `@@ -${hunk.oldStart},${hunk.oldCount} +${hunk.newStart},${hunk.newCount} @@`});
+    oldLine = hunk.oldFirst;
+    newLine = hunk.newFirst;
+    for (const [count, kind, label] of [
+      [hunk.before, "context", "·　上下文"],
+      [hunk.removed, "minus", "−　已删除 · 无新行号"],
+      [hunk.added, "plus", "+　新增 · 无旧行号"],
+      [hunk.after, "context", "·　上下文"]
+    ]) {
+      for (let i = 0; i < count; i++) {
+        const old = kind === "plus" ? null : [oldLine, oldLine++];
+        const newer = kind === "minus" ? null : [newLine, newLine++];
+        output.push({kind, old, new: newer, label});
+      }
+    }
+  }
+  output.push({kind: "gap", old: [oldLine, Infinity], new: [newLine, Infinity], label: "?　区块之后 · 无法映射"});
+  return output;
+}
+
+function formatRange(value) {
+  if (!value) return "—";
+  const [start, end] = value;
+  if (end === Infinity) return `${start} 起`;
+  return start === end ? String(start) : `${start}–${end}`;
+}
+
+function render() {
+  selected = null;
+  const fragment = document.createDocumentFragment();
+  for (const item of mapping.length ? mapping : [{kind: "hunk", label: "暂无可显示的行号"}]) {
+    const row = document.createElement("tr");
+    row.className = item.kind;
+    item.row = row;
+    if (item.kind === "hunk") {
+      const cell = row.insertCell();
+      cell.colSpan = 3;
+      cell.textContent = item.label;
+    } else {
+      row.insertCell().textContent = formatRange(item.old);
+      row.insertCell().textContent = formatRange(item.new);
+      row.insertCell().textContent = item.label;
+    }
+    fragment.append(row);
+  }
+  rows.replaceChildren(fragment);
+}
+
+function lookup(reveal = false) {
+  selected?.classList.remove("selected");
+  selected = null;
+  if (!valid) {
+    result.textContent = "需要有效的补丁区块才能查询。";
+    return;
+  }
+  if (!queried) {
+    result.textContent = "选择查询方向并输入行号。";
+    return;
+  }
+  const number = lineInput.valueAsNumber;
+  if (!Number.isInteger(number) || number < 1 || number > maxLine) {
+    result.textContent = `请输入 1 至 ${maxLine} 之间的整数行号。`;
+    return;
+  }
+  const item = mapping.find(entry => {
+    const span = entry[direction];
+    return span && number >= span[0] && number <= span[1];
+  });
+  if (!item) {
+    result.textContent = "缺少上下文，无法映射。";
+    return;
+  }
+  const other = direction === "old" ? "new" : "old";
+  const source = direction === "old" ? "旧" : "新";
+  const target = other === "new" ? "新" : "旧";
+  const message = document.createElement("strong");
+  message.textContent = item.kind === "context" ? `${target}版第 ${item[other][0]} 行` : {
+    gap: "缺少上下文，无法映射",
+    minus: "该行已删除，无新行号",
+    plus: "该行是新增行，无旧行号"
+  }[item.kind];
+  result.replaceChildren(`${source}版第 ${number} 行 → `, message);
+  selected = item.row;
+  selected.classList.add("selected");
+  if (reveal) selected.scrollIntoView({block: "nearest"});
+}
+
+function loadExample() {
+  blocks.replaceChildren();
+  example.forEach(values => addBlock(values));
+  queried = false;
+  lineInput.value = "";
+  update();
+}
+
+blocks.addEventListener("input", update);
+document.querySelector("#sample").onclick = loadExample;
+addButton.onclick = () => {
+  const inputs = blocks.lastElementChild?.querySelectorAll("input");
+  const startAfter = (start, count) => {
+    const end = Number(start?.value) + Number(count?.value);
+    return end >= 1 && end < maxLine ? end + 1 : 1;
+  };
+  addBlock({oldStart: startAfter(inputs?.[0], inputs?.[2]), newStart: startAfter(inputs?.[1], inputs?.[3]), oldCount: 1, newCount: 1, before: 0, removed: 1, added: 1, after: 0}, true);
+  update();
+};
+document.querySelector("#lookup").addEventListener("submit", event => {
+  event.preventDefault();
+  queried = true;
+  lookup(true);
+});
+lineInput.addEventListener("input", () => {
+  queried = lineInput.value !== "" || lineInput.validity.badInput;
+  lookup();
+});
+for (const button of document.querySelectorAll("[data-side]")) {
+  button.onclick = () => {
+    direction = button.dataset.side;
+    for (const option of document.querySelectorAll("[data-side]")) {
+      option.setAttribute("aria-pressed", String(option === button));
+    }
+    lookup(true);
+  };
+}
+loadExample();
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/json-schema-form-previewer/"><span class="ghub-tag">Tools</span><span>JSON Schema 表单预览与必填校验工具</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/http-server-timing/"><span class="ghub-tag">Tools</span><span>HTTP Server-Timing 响应头解析器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/json-to-jsonl/"><span class="ghub-tag">Tools</span><span>JSON 与 JSONL 双向转换器</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>
