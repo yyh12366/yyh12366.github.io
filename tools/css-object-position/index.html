@@ -1,0 +1,263 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<meta name="description" content="Generate CSS object-fit and object-position values with a live image preview. Compare cover, contain, and fill, see cropping and empty space, and copy the CSS.">
+<title>CSS Object Fit and Position Generator — Preview Image Cropping</title>
+<style>
+:root{color-scheme:light;--paper:#f8f6f0;--card:#fffdf8;--ink:#252620;--muted:#626157;--line:#dedacf;--accent:#bf4427;--warm:#f2ede1;font-family:system-ui,sans-serif}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink)}button,input{font:inherit}button{cursor:pointer}button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.shell{max-width:1216px;margin:auto;padding:0 32px}.top{border-bottom:1px solid var(--line)}.top .shell{height:64px;display:flex;align-items:center;justify-content:space-between;gap:12px}.brand{display:flex;align-items:center;gap:10px;font-weight:750;letter-spacing:-.03em}.mark{display:grid;place-items:center;background:var(--ink);color:white;border-radius:8px;width:33px;height:33px;font:17px ui-monospace,monospace}.mono,.eyebrow,legend,.position-value,code,textarea,.metrics dt,.tag{font-family:ui-monospace,monospace}.eyebrow,.tag{font-size:11px;text-transform:uppercase;letter-spacing:.13em}.top .tag{color:var(--muted)}
+.hero{padding:38px 0 29px}.eyebrow{color:var(--accent);font-weight:750;margin:0 0 11px}h1{font-size:clamp(29px,5vw,54px);letter-spacing:-.058em;line-height:1.04;margin:0}p{line-height:1.55}.hero p:last-child{color:var(--muted);margin:13px 0 0}
+.workspace,.bottom{display:grid;grid-template-columns:minmax(270px,330px) minmax(0,1fr);gap:16px}.bottom{margin:16px 0 32px}.card{background:var(--card);border:1px solid var(--line);border-radius:15px;min-width:0}.pad{padding:19px}.heading{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px}h2{font-size:17px;letter-spacing:-.025em;margin:0}.soft{color:var(--muted)}button{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:7px;padding:6px 9px;font-size:12px;font-weight:650}button:hover{border-color:var(--accent)}fieldset{margin:0;padding:0;border:0;min-width:0}fieldset+fieldset{margin-top:19px}legend{padding:0;margin-bottom:8px;font-weight:700;font-size:11px;text-transform:uppercase;letter-spacing:.09em}.two,.three{display:grid;gap:6px}.two{grid-template-columns:repeat(2,minmax(0,1fr))}.three{grid-template-columns:repeat(3,minmax(0,1fr))}.dimension{font-size:12px;color:var(--muted);display:grid;gap:4px}.unit{display:flex;align-items:center;gap:4px;border:1px solid var(--line);border-radius:7px;padding:5px 7px;background:white}.unit input{min-width:0;width:100%;border:0;font-weight:700;background:transparent;color:var(--ink)}.presets{display:flex;gap:5px;margin-top:7px;flex-wrap:wrap}.fit{position:relative}.fit input{position:absolute;opacity:0}.fit span{display:block;border:1px solid var(--line);border-radius:7px;text-align:center;padding:7px 3px;font:12px ui-monospace,monospace;cursor:pointer}.fit input:checked+span{background:var(--ink);color:white;border-color:var(--ink)}.fit input:focus-visible+span{outline:2px solid var(--accent);outline-offset:2px}.slider{display:grid;grid-template-columns:1fr auto;gap:4px;font-size:12px;font-weight:650}.slider+.slider{margin-top:8px}.slider .position-value{color:var(--accent)}input[type=range]{grid-column:1/-1;width:100%;margin:0;accent-color:var(--accent)}.ticks{display:flex;justify-content:space-between;grid-column:1/-1;color:var(--muted);font-size:10px;font-weight:400}
+.preview{display:grid;grid-template-columns:minmax(0,1fr) 147px;gap:13px}.stage{height:320px;min-width:0;display:grid;place-items:center;border-radius:9px;background:radial-gradient(#b8b2a6 1px,transparent 1px) 0 0/12px 12px,#eeebe2;overflow:hidden}.box{position:relative;outline:2px solid var(--ink);background:repeating-conic-gradient(#e1dccc 0% 25%,#fffaf0 0% 50%) 0/16px 16px}.box img{width:100%;height:100%;display:block}.visible{position:absolute;border:1px dashed white;box-shadow:inset 0 0 0 1px #27241e80;pointer-events:none}.side{min-width:0}.side p{margin:0 0 7px;font-size:12px}.map{position:relative;aspect-ratio:3/2;overflow:hidden;border-radius:5px;background:#df9c79}.map img{display:block;width:100%;height:100%}.window{position:absolute;border:1px solid white;box-shadow:0 0 0 200px #231b20a8}.key{display:flex;gap:7px;align-items:center;color:var(--muted);font-size:11px;margin-top:9px}.swatch{width:12px;height:12px;flex:none;border:1px solid var(--ink)}.swatch.crop{background:#574654}.swatch.space{background:repeating-conic-gradient(#e1dccc 0% 25%,#fffaf0 0% 50%) 0/8px 8px}.swatch.image{border-style:dashed;background:#fae0be}.metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:14px 0 0;padding-top:11px;border-top:1px solid var(--line)}.metrics dt{font-size:10px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}.metrics dd{margin:4px 0 0;font-size:12px;font-weight:650;overflow-wrap:anywhere}.code{background:#282923;color:#fff9e8;width:100%;resize:none;border:0;border-radius:8px;padding:12px;font-size:12px;line-height:1.5;display:block}.note p{margin:8px 0 0;font-size:13px;color:var(--muted)}.note code{color:var(--ink)}#status:empty{display:none}#status{margin:7px 0 0;font-size:12px;color:var(--muted)}
+@media(max-width:790px){.preview{grid-template-columns:minmax(0,1fr) 106px}.shell{padding:0 18px}.stage{height:280px}}
+@media(max-width:670px){.workspace,.bottom{grid-template-columns:minmax(0,1fr)}.hero{padding:28px 0 22px}.top .shell{height:53px}.pad{padding:15px}}
+@media(max-width:365px){.preview{grid-template-columns:minmax(0,1fr)}.side{display:grid;grid-template-columns:1fr 1fr;gap:3px 8px}.side p,.map{grid-column:1;grid-row:auto}.stage{height:250px}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/css-object-position/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="CSS Object Fit and Position Generator — Preview Image Cropping">
+<meta property="og:description" content="Generate CSS object-fit and object-position values with a live image preview. Compare cover, contain, and fill, see cropping and empty space, and copy the CSS.">
+<meta property="og:url" content="https://yyh12366.github.io/tools/css-object-position/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="CSS Object Fit and Position Generator — Preview Image Cropping">
+<meta name="twitter:description" content="Generate CSS object-fit and object-position values with a live image preview. Compare cover, contain, and fill, see cropping and empty space, and copy the CSS.">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<header class="top"><div class="shell"><div class="brand"><span class="mark" aria-hidden="true">⌗</span> CSS Image Lab</div><span class="tag">Image sizing tool</span></div></header>
+<main class="shell">
+<section class="hero"><p class="eyebrow">Image layout</p><h1>CSS Object Fit &amp; Position Generator</h1><p>See exactly how an image fits its container, then copy the CSS.</p></section>
+<div class="workspace">
+<section class="card pad" aria-labelledby="controls"><div class="heading"><h2 id="controls">Controls</h2><button id="reset" type="button">Reset</button></div>
+<fieldset><legend>Container size</legend><div class="two">
+<label class="dimension" for="width">Width<span class="unit"><input id="width" type="number" min="1" max="2000" step="1" value="300"><span>px</span></span></label>
+<label class="dimension" for="height">Height<span class="unit"><input id="height" type="number" min="1" max="2000" step="1" value="400"><span>px</span></span></label>
+</div><div class="presets"><button type="button" data-width="300" data-height="400">Portrait</button><button type="button" data-width="360" data-height="360">Square</button><button type="button" data-width="480" data-height="320">Match image</button></div></fieldset>
+<fieldset><legend>Object fit</legend><div class="three"><label class="fit"><input type="radio" name="fit" value="cover" checked><span>cover</span></label><label class="fit"><input type="radio" name="fit" value="contain"><span>contain</span></label><label class="fit"><input type="radio" name="fit" value="fill"><span>fill</span></label></div></fieldset>
+<fieldset><legend>Object position</legend>
+<label class="slider" for="x">Horizontal <span id="x-value" class="position-value" aria-hidden="true">50%</span><input id="x" type="range" min="0" max="100" value="50"><span class="ticks" aria-hidden="true"><span>0%</span><span>50%</span><span>100%</span></span></label>
+<label class="slider" for="y">Vertical <span id="y-value" class="position-value" aria-hidden="true">50%</span><input id="y" type="range" min="0" max="100" value="50"><span class="ticks" aria-hidden="true"><span>0%</span><span>50%</span><span>100%</span></span></label>
+</fieldset>
+</section>
+<section class="card pad" aria-labelledby="live"><div class="heading"><h2 id="live">Live preview</h2><span id="size-label" class="tag soft"></span></div>
+<div class="preview"><div class="stage" id="stage"><div class="box" id="box"><img id="preview-image" width="600" height="400" alt="Landscape test image with numbered edge markers"><div class="visible" id="visible" aria-hidden="true"></div></div></div>
+<aside class="side" aria-label="Preview guide"><p><strong>Source image</strong><br><span class="soft">600 × 400 px</span></p><div class="map"><img id="map-image" width="600" height="400" alt="Source image with its visible portion outlined"><div class="window" id="window" aria-hidden="true"></div></div>
+<div class="key"><span class="swatch image"></span>Visible image</div><div class="key"><span class="swatch crop"></span>Cropped source</div><div class="key"><span class="swatch space"></span>Empty container</div></aside></div>
+<dl class="metrics"><div><dt>Rendered image</dt><dd id="rendered"></dd></div><div><dt>Visible area</dt><dd id="intersection"></dd></div><div><dt>Crop or empty space</dt><dd id="difference"></dd></div></dl></section>
+</div>
+<div class="bottom">
+<section class="card pad" aria-labelledby="generated"><div class="heading"><h2 id="generated">Generated CSS</h2><button id="copy" type="button">Copy CSS</button></div><textarea class="code" id="code" aria-label="Generated CSS" readonly rows="6" spellcheck="false"></textarea><p id="status" role="status"></p></section>
+<section class="card pad note" aria-labelledby="position-info"><h2 id="position-info">What the percentages align</h2><p>Each percentage aligns the same point on the rendered image and the container. At 0% their start edges align, at 50% their centers align, and at 100% their end edges align.</p><p>On each axis, <code>offset = (container − rendered image) × position / 100</code>. A negative offset shifts the image past the start edge. A positive offset leaves space there.</p></section>
+</div>
+</main>
+<script>
+'use strict';
+const get = id => document.getElementById(id);
+const sourceWidth = 600;
+const sourceHeight = 400;
+
+function makeChart() {
+  const canvas = document.createElement('canvas');
+  canvas.width = sourceWidth;
+  canvas.height = sourceHeight;
+  const ctx = canvas.getContext('2d');
+  const sky = ctx.createLinearGradient(0, 0, 0, 400);
+  sky.addColorStop(0, '#ee936f');
+  sky.addColorStop(0.73, '#f8cc91');
+  sky.addColorStop(1, '#ffe3b0');
+  ctx.fillStyle = sky;
+  ctx.fillRect(0, 0, 600, 400);
+  ctx.fillStyle = '#ffe6ad';
+  ctx.beginPath();
+  ctx.arc(365, 139, 51, 0, 2 * Math.PI);
+  ctx.fill();
+  function ridge(color, points) {
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.moveTo(0, 400);
+    points.forEach(([x, y]) => ctx.lineTo(x, y));
+    ctx.lineTo(600, 400);
+    ctx.fill();
+  }
+  ridge('#a95f65', [[0,230],[78,173],[145,227],[232,137],[284,196],[336,230],[442,176],[508,217],[600,165]]);
+  ridge('#734c66', [[0,267],[64,231],[104,251],[162,222],[236,281],[321,234],[385,253],[463,211],[534,251],[600,222]]);
+  ridge('#4c4059', [[0,308],[102,282],[194,309],[281,270],[360,289],[455,250],[536,279],[600,268]]);
+  ridge('#343249', [[0,348],[74,335],[184,352],[264,329],[337,350],[438,312],[523,330],[600,308]]);
+  ctx.strokeStyle = '#fff4d880';
+  ctx.lineWidth = 1;
+  for (const x of [150, 300, 450]) {
+    ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, 400); ctx.stroke();
+  }
+  for (const y of [100, 200, 300]) {
+    ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(600, y); ctx.stroke();
+  }
+  function marker(label, x, y) {
+    ctx.fillStyle = '#2d293c';
+    ctx.fillRect(x - 20, y - 10, 40, 20);
+    ctx.fillStyle = '#fff4d8';
+    ctx.font = 'bold 12px monospace';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(label, x, y);
+  }
+  for (const x of [0, 150, 300, 450, 600]) {
+    const label = (x / 6) + '%';
+    const center = Math.min(576, Math.max(24, x));
+    marker(label, center, 16);
+    marker(label, center, 384);
+  }
+  for (const y of [100, 200, 300]) {
+    marker((y / 4) + '%', 24, y);
+    marker((y / 4) + '%', 576, y);
+  }
+  ctx.strokeStyle = '#fff4d8';
+  ctx.strokeRect(3.5, 3.5, 593, 393);
+  return canvas.toDataURL();
+}
+const chart = makeChart();
+get('preview-image').src = chart;
+get('map-image').src = chart;
+
+const widthInput = get('width');
+const heightInput = get('height');
+const xInput = get('x');
+const yInput = get('y');
+const stage = get('stage');
+const box = get('box');
+const code = get('code');
+const format = new Intl.NumberFormat('en', {maximumFractionDigits: 2, useGrouping: false});
+const px = n => format.format(n);
+const dimension = (input, fallback) => input.value === '' ? fallback : Math.min(2000, Math.max(1, Math.round(input.valueAsNumber)));
+function place(element, left, top, width, height, unit) {
+  Object.assign(element.style, {left: left + unit, top: top + unit, width: width + unit, height: height + unit});
+}
+
+function update() {
+  const width = dimension(widthInput, 300);
+  const height = dimension(heightInput, 400);
+  const x = Number(xInput.value);
+  const y = Number(yInput.value);
+  const fit = document.querySelector('input[name="fit"]:checked').value;
+  const scaleX = width / sourceWidth;
+  const scaleY = height / sourceHeight;
+  const uniform = fit === 'cover' ? Math.max(scaleX, scaleY) : Math.min(scaleX, scaleY);
+  const renderedWidth = fit === 'fill' ? width : sourceWidth * uniform;
+  const renderedHeight = fit === 'fill' ? height : sourceHeight * uniform;
+  const gapX = width - renderedWidth;
+  const gapY = height - renderedHeight;
+  const offsetX = gapX * x / 100;
+  const offsetY = gapY * y / 100;
+  const left = Math.max(0, offsetX);
+  const top = Math.max(0, offsetY);
+  const visibleWidth = Math.min(width, renderedWidth);
+  const visibleHeight = Math.min(height, renderedHeight);
+  const zoom = Math.min(1, (stage.clientWidth - 24) / width, (stage.clientHeight - 24) / height);
+  Object.assign(box.style, {width: width * zoom + 'px', height: height * zoom + 'px'});
+  Object.assign(get('preview-image').style, {objectFit: fit, objectPosition: x + '% ' + y + '%'});
+  place(get('visible'), left * zoom, top * zoom, visibleWidth * zoom, visibleHeight * zoom, 'px');
+  place(get('window'), (left - offsetX) / renderedWidth * 100, (top - offsetY) / renderedHeight * 100,
+    visibleWidth / renderedWidth * 100, visibleHeight / renderedHeight * 100, '%');
+  get('size-label').textContent = width + ' × ' + height + ' px';
+  get('x-value').textContent = x + '%';
+  get('y-value').textContent = y + '%';
+  get('rendered').textContent = px(renderedWidth) + ' × ' + px(renderedHeight) + ' px';
+  get('intersection').textContent = px(visibleWidth) + ' × ' + px(visibleHeight) + ' px';
+  const horizontal = Math.abs(gapX) > 1e-7;
+  const vertical = Math.abs(gapY) > 1e-7;
+  if (horizontal || vertical) {
+    const start = horizontal ? 'L' : 'T';
+    const end = horizontal ? 'R' : 'B';
+    const offset = horizontal ? offsetX : offsetY;
+    const gap = horizontal ? gapX : gapY;
+    get('difference').textContent = (gap < 0 ? 'Crop ' : 'Empty ') +
+      start + ' ' + px(Math.abs(offset)) + ' / ' + end + ' ' + px(Math.abs(gap - offset)) + ' px';
+  } else {
+    get('difference').textContent = 'None';
+  }
+  const css = '.image {\n  width: ' + width + 'px;\n  height: ' + height + 'px;\n  object-fit: ' + fit + ';\n  object-position: ' + x + '% ' + y + '%;\n}';
+  if (code.value !== css) {
+    code.value = css;
+    get('status').textContent = '';
+  }
+}
+for (const input of [widthInput, heightInput, xInput, yInput]) {
+  input.addEventListener('input', update);
+}
+for (const [input, fallback] of [[widthInput, 300], [heightInput, 400]]) {
+  input.addEventListener('change', () => { input.value = dimension(input, fallback); update(); });
+}
+document.querySelectorAll('input[name="fit"]').forEach(input => input.addEventListener('change', update));
+document.querySelectorAll('[data-width]').forEach(button => button.addEventListener('click', () => {
+  widthInput.value = button.dataset.width;
+  heightInput.value = button.dataset.height;
+  update();
+}));
+get('reset').addEventListener('click', () => {
+  widthInput.value = 300;
+  heightInput.value = 400;
+  xInput.value = yInput.value = 50;
+  document.querySelector('input[value="cover"]').checked = true;
+  update();
+});
+get('copy').addEventListener('click', async () => {
+  const css = code.value;
+  try {
+    await navigator.clipboard.writeText(css);
+  } catch {
+    code.focus();
+    code.select();
+    let copied = false;
+    try { copied = document.execCommand('copy'); } catch {}
+    get('status').textContent = copied ? 'CSS copied.' : 'CSS selected. Use your device’s copy command.';
+    return;
+  }
+  if (css === code.value) get('status').textContent = 'CSS copied.';
+});
+new ResizeObserver(update).observe(stage);
+update();
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/cron-run-preview/"><span class="ghub-tag">Tools</span><span>Cron 表达式下次运行预览器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/shift-staffing-calculator/"><span class="ghub-tag">Tools</span><span>排班人力计算器：班次缺口与最低人数</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/touch-target-size-checker/"><span class="ghub-tag">Tools</span><span>网页触控热区检测器：按钮尺寸与间距</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>
