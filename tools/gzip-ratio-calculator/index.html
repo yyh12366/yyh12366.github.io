@@ -1,0 +1,287 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'none'; img-src data:">
+<link rel="icon" href="data:,">
+<title>Gzip Compression Ratio Calculator | Measure File &amp; Text Gzip Size</title>
+<meta name="description" content="Measure actual gzip compression for a file or UTF-8 text. Compare original and compressed bytes, compression ratio, and space saved. Works offline with a manual byte calculator.">
+<style>
+:root{font-family:system-ui,sans-serif;color:#172b27;background:#f3f6f3;line-height:1.5;--ink:#172b27;--muted:#52645c;--line:#dbe5dd;--paper:#fff;--green:#1d654c}
+*{box-sizing:border-box}
+body{margin:0}
+.wrap{width:min(1120px,calc(100% - 48px));margin:auto}
+header{background:#fafdFa;border-bottom:1px solid var(--line)}
+.top,footer .wrap{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+.top{min-height:65px}
+.brand,.local{display:inline-flex;align-items:center;gap:9px;font-weight:700}
+.brand-mark{display:grid;place-items:center;width:32px;height:32px;border-radius:9px;background:#174936;color:#d8ff98;font-size:20px}
+.local{font-size:.79rem;color:#285a44;background:#e9f4e8;border:1px solid #d8e9d8;padding:5px 10px;border-radius:30px}
+.local::before{content:"";width:7px;height:7px;background:#3e805a;border-radius:50%}
+main{padding:32px 0 40px}
+.hero{position:relative;overflow:hidden;isolation:isolate;background:#112d25;border-radius:22px;color:#fff;padding:37px 42px 40px}
+.hero h1{font-size:clamp(2.1rem,5vw,3.65rem);line-height:1.04;letter-spacing:-.052em;max-width:650px;margin:0 0 15px}
+.hero p{color:#c8ded0;max-width:490px;margin:0}
+.art{position:absolute;inset:0 0 0 auto;width:36%;z-index:-1;background:radial-gradient(ellipse at 72% 50%,#28523a,transparent 72%),radial-gradient(#76937a60 1px,transparent 1px);background-size:auto,16px 16px;mask-image:linear-gradient(to right,transparent,#000 32%)}
+.art i{position:absolute;right:13%;width:50%;height:18px;border:1px solid #a6cf8d85;border-radius:4px;transform:skewY(-13deg);background:#a7d98f22}
+.art i:nth-child(1){top:26%;width:61%}.art i:nth-child(2){top:40%;width:53%}.art i:nth-child(3){top:54%;width:38%}.art i:nth-child(4){top:68%;width:22%;background:#d8ff98}
+.workspace{display:grid;grid-template-columns:1.06fr 1fr;gap:18px;margin-top:18px}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:18px;padding:23px;min-width:0}
+h2{font-size:1.16rem;margin:0 0 4px;letter-spacing:-.025em}
+p{margin:0 0 14px}
+.sub,.hint,small{color:var(--muted);font-size:.86rem}
+.modes{display:flex;gap:4px;background:#edf3ef;padding:4px;margin:17px 0 19px;border-radius:10px}
+button,input,textarea{font:inherit}
+button{cursor:pointer}
+.modes button{flex:1;padding:7px 5px;color:var(--muted);background:transparent;border:1px solid transparent;border-radius:7px;font-size:.86rem;font-weight:650}
+.modes button[aria-pressed=true]{background:white;color:var(--ink);border-color:#dbe5dd;box-shadow:0 1px 3px #17332910}
+button:disabled{cursor:default;opacity:.55}
+label{display:block;font-weight:650;font-size:.86rem;margin-bottom:6px}
+textarea,input{width:100%;color:var(--ink);background:#fafcfb;border:1px solid #cfded3;border-radius:9px;padding:10px 12px}
+textarea{display:block;min-height:124px;resize:vertical}
+input[type=file]{min-height:124px;padding:14px;border-style:dashed;cursor:pointer}
+input[type=file]::file-selector-button{background:#e5f1e8;color:var(--ink);border:0;border-radius:6px;padding:7px 10px;margin-right:10px;font:inherit;cursor:pointer}
+.hint{margin:7px 0 14px}
+.primary{width:100%;border:0;border-radius:9px;background:#215f48;color:#fff;font-weight:700;padding:10px}
+.primary:hover:not(:disabled){background:#164b38}
+:focus-visible{outline:3px solid #388968;outline-offset:2px}
+.status{font-size:.85rem;color:#74412c;margin:9px 0 0}
+.status:empty{display:none}
+.metrics{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:17px 0}
+.metric{padding:12px;background:#f5f8f5;border:1px solid #e5ece5;border-radius:10px;min-width:0}
+.metric.accent{background:#eaf5e7;border-color:#dfeddc}
+.metric span{display:block;font-size:.78rem;color:var(--muted);font-weight:650}
+.metric output{display:block;font-size:clamp(1.15rem,2.5vw,1.55rem);font-weight:750;letter-spacing:-.035em;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.compare{border-top:1px solid var(--line);padding-top:12px}
+.bar{display:grid;grid-template-columns:96px 1fr;align-items:center;gap:8px;font-size:.79rem;color:var(--muted);margin:5px 0}
+.track{height:8px;background:#eef3ef;border-radius:20px;overflow:hidden}
+.fill{display:block;width:0;height:100%;border-radius:inherit;background:#76988a}
+.bar + .bar .fill{background:#377b56}
+.guide{margin-top:18px;padding-top:18px;padding-bottom:18px}
+.guide p{color:var(--muted);margin:5px 0 0;font-size:.88rem}
+footer{border-top:1px solid var(--line);padding:16px 0;color:var(--muted);font-size:.8rem}
+[hidden]{display:none!important}
+@media(max-width:720px){.workspace{grid-template-columns:1fr}.wrap{width:calc(100% - 28px)}main{padding-top:18px}.hero{padding:29px 23px}.hero p{max-width:88%}.art{opacity:.55;width:48%}.card{padding:17px}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/gzip-ratio-calculator/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="Gzip Compression Ratio Calculator | Measure File &amp; Text Gzip Size">
+<meta property="og:description" content="Measure actual gzip compression for a file or UTF-8 text. Compare original and compressed bytes, compression ratio, and space saved. Works offline with a man…">
+<meta property="og:url" content="https://yyh12366.github.io/tools/gzip-ratio-calculator/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="Gzip Compression Ratio Calculator | Measure File &amp; Text Gzip Size">
+<meta name="twitter:description" content="Measure actual gzip compression for a file or UTF-8 text. Compare original and compressed bytes, compression ratio, and space saved. Works offline with a man…">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<header><div class="wrap top"><div class="brand"><span class="brand-mark" aria-hidden="true">≋</span> Gzip Calculator</div><span class="local">Runs offline</span></div></header>
+<main class="wrap">
+<section class="hero">
+<div class="art" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+<h1>Gzip Compression<br>Ratio Calculator</h1>
+<p>Measure the actual gzip size of a file or text and see how many bytes you save. Everything runs in your browser.</p>
+</section>
+<div class="workspace">
+<section class="card" aria-labelledby="input-heading">
+<h2 id="input-heading">Compression input</h2>
+<p class="sub" id="support">Choose a file, enter text, or compare known sizes.</p>
+<div class="modes" role="group" aria-label="Input mode">
+<button type="button" data-mode="file" aria-pressed="true" aria-controls="file-panel">File</button>
+<button type="button" data-mode="text" aria-pressed="false" aria-controls="text-panel">Text</button>
+<button type="button" data-mode="manual" aria-pressed="false" aria-controls="manual-panel">Manual</button>
+</div>
+<form id="calculator">
+<div id="file-panel"><label for="file">Select a file</label><input id="file" type="file" required><p class="hint">The file is read locally and measured in bytes.</p></div>
+<div id="text-panel" hidden><label for="text">Text to compress</label><textarea id="text" placeholder="Type or paste text here"></textarea><p class="hint">Text is encoded as UTF-8 before compression.</p></div>
+<div id="manual-panel" hidden>
+<label for="original">Original bytes</label><input id="original" type="number" inputmode="numeric" min="0" max="9007199254740991" step="1" placeholder="e.g. 1000" required disabled>
+<label for="compressed" style="margin-top:8px">Compressed bytes</label><input id="compressed" type="number" inputmode="numeric" min="0" max="9007199254740991" step="1" placeholder="e.g. 250" required disabled>
+<p class="hint">Enter whole byte counts from an existing measurement.</p></div>
+<button class="primary" id="calculate" type="submit">Measure gzip size</button>
+<p class="status" id="status" role="status"></p>
+</form>
+<noscript><p>Enable JavaScript to use the calculator.</p></noscript>
+</section>
+<section class="card" aria-labelledby="results-heading">
+<h2 id="results-heading">Compression results</h2>
+<p class="sub" id="result-note" role="status" aria-atomic="true">Measure gzip size or enter two byte counts to begin.</p>
+<div class="metrics">
+<div class="metric"><span id="original-label">Original bytes</span><output id="original-result" aria-labelledby="original-label">—</output></div>
+<div class="metric"><span id="compressed-label">Compressed bytes</span><output id="compressed-result" aria-labelledby="compressed-label">—</output></div>
+<div class="metric accent"><span id="ratio-label">Compression ratio</span><output id="ratio-result" aria-labelledby="ratio-label">—</output></div>
+<div class="metric accent"><span id="savings-label">Space saved</span><output id="savings-result" aria-labelledby="savings-label">—</output></div>
+</div>
+<div class="compare" aria-hidden="true">
+<div class="bar"><span>Original</span><div class="track"><i id="original-bar" class="fill"></i></div></div>
+<div class="bar"><span>Compressed</span><div class="track"><i id="compressed-bar" class="fill"></i></div></div>
+</div>
+</section>
+</div>
+<section class="card guide">
+<h2>How to read the results</h2>
+<p>Compression ratio is original bytes divided by compressed bytes, shown as x:1. Space saved is the share of the original size removed, expressed as a percentage. A negative percentage means gzip made the input larger.</p>
+</section>
+</main>
+<footer><div class="wrap"><span>Gzip Calculator</span><span>Files, text, and results stay on this device.</span></div></footer>
+<script>
+'use strict';
+const byId = id => document.getElementById(id);
+const modes = [...document.querySelectorAll('[data-mode]')];
+const form = byId('calculator');
+const button = byId('calculate');
+const status = byId('status');
+const note = byId('result-note');
+const originalInput = byId('original');
+const compressedInput = byId('compressed');
+const bytes = new Intl.NumberFormat('en-US');
+const decimal = new Intl.NumberFormat('en-US', { maximumFractionDigits: 2 });
+let mode;
+let revision = 0;
+let canGzip = false;
+
+try {
+  if (typeof CompressionStream === 'function') {
+    new CompressionStream('gzip');
+    canGzip = true;
+  }
+} catch {
+  // Manual calculations also work when the constructor rejects gzip.
+}
+
+function render(original, compressed, message) {
+  const measured = original !== undefined;
+  const largest = Math.max(original, compressed) || 1;
+  byId('original-result').textContent = measured ? bytes.format(original) : '—';
+  byId('compressed-result').textContent = measured ? bytes.format(compressed) : '—';
+  byId('ratio-result').textContent = measured && compressed > 0 ? decimal.format(original / compressed) + ':1' : '—';
+  const savings = ((original - compressed) / original) * 100;
+  const displaySavings = Math.abs(savings) < 0.005 ? 0 : savings;
+  byId('savings-result').textContent = measured && original > 0 ? decimal.format(displaySavings) + '%' : '—';
+  byId('original-bar').style.width = measured ? original / largest * 100 + '%' : '0%';
+  byId('compressed-bar').style.width = measured ? compressed / largest * 100 + '%' : '0%';
+  note.textContent = message;
+}
+
+function selectMode(nextMode) {
+  if (nextMode === mode) return;
+  mode = nextMode;
+  revision++;
+  for (const control of modes) {
+    const active = control.dataset.mode === mode;
+    control.setAttribute('aria-pressed', String(active));
+    control.disabled = !canGzip && control.dataset.mode !== 'manual';
+    const panel = byId(control.dataset.mode + '-panel');
+    panel.hidden = !active;
+    for (const field of panel.querySelectorAll('input, textarea')) field.disabled = !active;
+  }
+  button.disabled = false;
+  button.textContent = mode === 'manual' ? 'Calculate ratio' : 'Measure gzip size';
+  status.textContent = '';
+  render(undefined, undefined, mode === 'manual' ? 'Enter original and compressed byte counts.' : 'Measure gzip size to see the results.');
+}
+
+async function gzipSize(blob) {
+  const reader = blob.stream().pipeThrough(new CompressionStream('gzip')).getReader();
+  let total = 0;
+  try {
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) return total;
+      total += value.byteLength;
+    }
+  } finally {
+    reader.releaseLock();
+  }
+}
+
+for (const control of modes) {
+  control.addEventListener('click', () => selectMode(control.dataset.mode));
+}
+if (!canGzip) {
+  byId('support').textContent = 'Gzip compression is unavailable in this browser. Enter byte counts to calculate the ratio and space saved.';
+}
+selectMode(canGzip ? 'file' : 'manual');
+
+form.addEventListener('input', () => {
+  revision++;
+  button.disabled = false;
+  status.textContent = '';
+  render(undefined, undefined, 'Ready when you are.');
+});
+
+form.addEventListener('submit', async event => {
+  event.preventDefault();
+  const job = ++revision;
+  status.textContent = '';
+  const manual = mode === 'manual';
+  let original;
+  let compressed;
+  try {
+    if (manual) {
+      original = originalInput.valueAsNumber;
+      compressed = compressedInput.valueAsNumber;
+    } else {
+      const blob = mode === 'file' ? byId('file').files[0] : new Blob([byId('text').value]);
+      if (!blob) return;
+      button.disabled = true;
+      status.textContent = 'Measuring gzip size…';
+      original = blob.size;
+      compressed = await gzipSize(blob);
+    }
+    if (job !== revision) return;
+    let message = manual ? 'Calculated from the byte counts you entered.' : 'Measured using gzip in this browser.';
+    if (compressed === 0) message += ' Ratio is undefined when compressed size is zero.';
+    if (original === 0) message += ' Space saved is undefined when original size is zero.';
+    if (original > 0 && compressed > original) message += ' The compressed result is larger.';
+    status.textContent = '';
+    render(original, compressed, message);
+  } catch {
+    if (job === revision) status.textContent = 'Gzip measurement failed. Try again or use Manual if you know both sizes.';
+  } finally {
+    if (job === revision) button.disabled = false;
+  }
+});
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/regex-match-tester/"><span class="ghub-tag">Tools</span><span>JavaScript 正则匹配与替换预览器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/sitemap-xml-checker/"><span class="ghub-tag">Tools</span><span>Sitemap XML 校验器：查重复链接与域名错误</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/project-critical-path-calculator/"><span class="ghub-tag">Tools</span><span>项目关键路径计算器：工期、浮动时间与延期影响</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>

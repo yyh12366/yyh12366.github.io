@@ -1,0 +1,358 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="theme-color" content="#f7f8f3">
+<title>HEX to RGB &amp; RGB to HSL Converter | Color Shift</title>
+<meta name="description" content="Convert HEX to RGB, RGB to HSL, or any of the three CSS color formats. Supports short HEX and alpha, with a checkerboard preview and copy-ready values. Works offline.">
+<style>
+:root{color-scheme:light;--paper:#f7f8f3;--ink:#202820;--muted:#4d5a50;--line:#dce3d8;--green:#dff3d5;--forest:#244a38;--white:#fff;--mono:ui-monospace,SFMono-Regular,Consolas,monospace}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
+.wrap{width:min(1080px,calc(100% - 64px));margin-inline:auto}
+header{border-bottom:1px solid var(--line)}
+header .wrap,footer .wrap{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:68px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:750;letter-spacing:-.035em}
+.mark{position:relative;width:30px;height:30px;border-radius:9px;background:var(--forest)}
+.mark::before,.mark::after{content:"";position:absolute;width:11px;height:11px;border-radius:3px;top:7px;left:7px;background:#bde8a8}
+.mark::after{top:12px;left:12px;background:#d8cbfb;opacity:.9}
+.offline{display:flex;align-items:center;gap:7px;color:var(--muted);font-size:.8rem}
+.offline::before{content:"";width:7px;height:7px;border-radius:50%;background:#50865c}
+.hero{padding:54px 0 30px}
+h1,h2,p{margin:0}
+h1{font-size:clamp(2.4rem,5.9vw,4.35rem);line-height:1.06;letter-spacing:-.075em;font-weight:750}
+.hero p{margin-top:15px;color:var(--muted);font-size:1rem}
+.workspace{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:20px}
+.card{background:var(--white);border:1px solid var(--line);border-radius:22px;padding:23px;box-shadow:0 8px 26px #25362208;min-width:0}
+h2{font-size:1.16rem;letter-spacing:-.035em}
+label,.subtle{font-size:.82rem;color:var(--muted)}
+label{display:block;font-weight:650;margin:15px 0 6px}
+.entry{display:flex;min-width:0;gap:8px}
+input,button{font:inherit}
+input{width:100%;min-width:0;border:1px solid #aab9aa;border-radius:10px;background:#f7faf5;padding:10px 12px;color:var(--ink);font-family:var(--mono)}
+button{cursor:pointer;border:1px solid transparent;border-radius:9px;font-weight:650}
+button:focus-visible,input:focus-visible{outline:2px solid #426f56;outline-offset:2px}
+.primary{background:var(--forest);color:white;padding:0 15px}
+.primary:hover{background:#326249}
+.examples{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:10px}
+.example,.copy{background:#f4f7f1;border-color:var(--line);color:#304735;padding:4px 8px;font-size:.75rem}
+.example{font-family:var(--mono);font-weight:500}
+.example:hover,.copy:hover:not(:disabled){background:var(--green)}
+.error{color:#a22831;font-size:.84rem;margin-top:8px}
+input[aria-invalid="true"]{border-color:#a22831}
+.results{margin-top:18px;border-top:1px solid var(--line)}
+.result{display:grid;grid-template-columns:35px minmax(0,1fr) auto;align-items:center;gap:8px;padding:9px 0;border-bottom:1px solid var(--line)}
+.result:last-child{border-bottom:0;padding-bottom:0}
+.format{font-size:.7rem;font-weight:750;color:var(--forest);letter-spacing:.04em}
+code{font-family:var(--mono);overflow-wrap:anywhere}
+.result code{font-size:.82rem}
+.copy{min-width:57px;min-height:32px}
+.copy:disabled{opacity:.5;cursor:default}
+.preview{display:flex;flex-direction:column;background:#eff3eb}
+.preview-head,.preview-meta{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.alpha{font: .75rem var(--mono);background:#fff;border:1px solid var(--line);border-radius:99px;padding:5px 9px}
+.checker{position:relative;flex:1;min-height:235px;margin-top:15px;border-radius:13px;overflow:hidden;border:1px solid #25362218;background:conic-gradient(#e2e5df 25%,#fff 0 50%,#e2e5df 0 75%,#fff 0) 0 0/24px 24px}
+.paint{position:absolute;inset:0}
+.preview-meta{margin-top:10px;color:var(--muted);font-size:.79rem}
+.guide{display:grid;grid-template-columns:1fr 1fr;gap:26px;margin:25px 0 32px;padding:0 2px}
+.guide p{margin-top:5px;color:var(--muted);font-size:.85rem}
+footer{border-top:1px solid var(--line);font-size:.78rem;color:var(--muted)}
+footer .wrap{min-height:55px}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+@media(max-width:740px){.wrap{width:calc(100% - 36px)}.hero{padding:36px 0 24px}.workspace{grid-template-columns:minmax(0,1fr);gap:14px}.checker{min-height:180px}.guide{gap:16px}}
+@media(max-width:430px){.card{padding:16px;border-radius:17px}.guide{grid-template-columns:1fr}.primary{padding:0 10px}.entry input{font-size:.88rem}.result code{font-size:.76rem}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/css-color-converter/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="HEX to RGB &amp; RGB to HSL Converter | Color Shift">
+<meta property="og:description" content="Convert HEX to RGB, RGB to HSL, or any of the three CSS color formats. Supports short HEX and alpha, with a checkerboard preview and copy-ready values. Works…">
+<meta property="og:url" content="https://yyh12366.github.io/tools/css-color-converter/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="HEX to RGB &amp; RGB to HSL Converter | Color Shift">
+<meta name="twitter:description" content="Convert HEX to RGB, RGB to HSL, or any of the three CSS color formats. Supports short HEX and alpha, with a checkerboard preview and copy-ready values. Works…">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<header><div class="wrap"><div class="brand"><span class="mark" aria-hidden="true"></span>Color Shift</div><span class="offline">Works offline</span></div></header>
+<main class="wrap">
+  <section class="hero">
+    <h1>CSS Color Converter</h1>
+    <p>Convert HEX to RGB, RGB to HSL, and back. Preview transparency and copy CSS values.</p>
+  </section>
+  <div class="workspace">
+    <section class="card" aria-labelledby="converter-title">
+      <h2 id="converter-title">Convert a color</h2>
+      <form id="converter">
+        <label for="color">CSS color value</label>
+        <div class="entry">
+          <input id="color" value="#8B6DE6CC" spellcheck="false" autocomplete="off" autocapitalize="off" aria-describedby="error">
+          <button class="primary" type="submit">Convert</button>
+        </div>
+        <p id="error" class="error" role="alert" hidden></p>
+      </form>
+      <div class="examples">
+        <span class="subtle">Try</span>
+        <button type="button" class="example">#BDF</button>
+        <button type="button" class="example">rgb(40 170 135 / 60%)</button>
+        <button type="button" class="example">hsl(-30 80% 60%)</button>
+      </div>
+      <div class="results" aria-label="Converted CSS values">
+        <div class="result"><span class="format">HEX</span><code id="hex"></code><button type="button" class="copy" data-copy="hex" aria-label="Copy HEX">Copy</button></div>
+        <div class="result"><span class="format">RGB</span><code id="rgb"></code><button type="button" class="copy" data-copy="rgb" aria-label="Copy RGB">Copy</button></div>
+        <div class="result"><span class="format">HSL</span><code id="hsl"></code><button type="button" class="copy" data-copy="hsl" aria-label="Copy HSL">Copy</button></div>
+      </div>
+      <span class="sr-only" id="status" role="status"></span>
+    </section>
+    <section class="card preview" aria-labelledby="preview-title">
+      <div class="preview-head"><h2 id="preview-title">Color preview</h2><span class="alpha" id="alpha"></span></div>
+      <div class="checker" aria-hidden="true"><div class="paint" id="paint"></div></div>
+      <div class="preview-meta"><code id="preview-value"></code><span>sRGB</span></div>
+    </section>
+  </div>
+  <div class="guide">
+    <section><h2>HEX to RGB</h2><p>Paste 3, 4, 6, or 8 hex digits. Short values expand automatically. Four- and eight-digit values include an alpha channel.</p></section>
+    <section><h2>RGB to HSL</h2><p>Paste numeric or percentage RGB channels. Comma syntax and space syntax both work, including alpha. HSL input also converts back to RGB and HEX.</p></section>
+  </div>
+</main>
+<footer><div class="wrap"><span>Color Shift</span><span>CSS color tools</span></div></footer>
+<script>
+"use strict";
+
+const numberPattern = "[+-]?(?:[0-9]+(?:\\.[0-9]+)?|\\.[0-9]+)(?:e[+-]?[0-9]+)?";
+const componentPattern = new RegExp("^(" + numberPattern + ")(%|deg|grad|rad|turn)?$", "i");
+
+function component(token) {
+  const match = componentPattern.exec(token);
+  if (!match) throw new Error("Use numbers with CSS units where applicable.");
+  const value = Number(match[1]);
+  if (!Number.isFinite(value)) throw new Error("Use finite numbers.");
+  return { value, unit: (match[2] || "").toLowerCase() };
+}
+
+function bounded(part, unit, max) {
+  if (part.unit !== unit || part.value < 0 || part.value > max) {
+    throw new Error("Check the channel units and ranges for this color.");
+  }
+  return part.value / max;
+}
+
+function splitChannels(body) {
+  if (body.includes(",")) {
+    const parts = body.split(",").map(part => part.trim());
+    if (parts.length === 3 || parts.length === 4) {
+      return { channels: parts.slice(0, 3), alpha: parts[3], legacy: true };
+    }
+  } else {
+    const groups = body.split("/").map(part => part.trim());
+    const channels = groups[0].split(/\s+/);
+    if (channels.length === 3 && groups.length <= 2) {
+      return { channels, alpha: groups[1], legacy: false };
+    }
+  }
+  throw new Error("Use three channels and an optional alpha value.");
+}
+
+function wrapHue(degrees) {
+  const remainder = degrees % 360;
+  return remainder < 0 ? remainder + 360 : remainder;
+}
+
+const turnSizes = { "": 360, deg: 360, grad: 400, rad: 2 * Math.PI, turn: 1 };
+
+function hslToRgb(hue, saturation, lightness) {
+  const amplitude = saturation * Math.min(lightness, 1 - lightness);
+  return [0, 8, 4].map(offset => {
+    const k = (offset + hue / 30) % 12;
+    return lightness - amplitude * Math.max(-1, Math.min(k - 3, 9 - k, 1));
+  });
+}
+
+function rgbToHsl([red, green, blue]) {
+  const max = Math.max(red, green, blue);
+  const min = Math.min(red, green, blue);
+  const delta = max - min;
+  const lightness = (max + min) / 2;
+  if (delta === 0) return [0, 0, lightness];
+  const sector = max === red ? (green - blue) / delta
+    : max === green ? 2 + (blue - red) / delta : 4 + (red - green) / delta;
+  const saturation = delta / (lightness <= 0.5 ? max + min : (1 - max) + (1 - min));
+  return [wrapHue(sector * 60), Math.min(1, saturation), lightness];
+}
+
+function parseColor(input) {
+  const value = input.trim();
+  if (/^#(?:[\da-f]{3,4}|[\da-f]{6}|[\da-f]{8})$/i.test(value)) {
+    const hex = value.slice(1);
+    const expanded = hex.length <= 4 ? hex.replace(/./g, digit => digit.repeat(2)) : hex;
+    const bytes = expanded.match(/../g).map(pair => parseInt(pair, 16) / 255);
+    return { rgb: bytes.slice(0, 3), alpha: bytes[3] ?? 1 };
+  }
+
+  const match = /^(rgb|rgba|hsl|hsla)\(([\s\S]*)\)$/i.exec(value);
+  if (!match) throw new Error("Enter a HEX, RGB, or HSL color, such as #BDF.");
+  const { channels, alpha, legacy } = splitChannels(match[2]);
+  const parts = channels.map(component);
+  const opacity = alpha === undefined ? { value: 1, unit: "" } : component(alpha);
+  const normalizedAlpha = opacity.unit === "%" ? bounded(opacity, "%", 100) : bounded(opacity, "", 1);
+
+  if (match[1].toLowerCase().startsWith("rgb")) {
+    if (legacy && parts.some(part => part.unit !== parts[0].unit)) {
+      throw new Error("Use matching RGB units with commas, or separate the channels with spaces.");
+    }
+    const rgb = parts.map(part => part.unit === "%" ? bounded(part, "%", 100) : bounded(part, "", 255));
+    return { rgb, alpha: normalizedAlpha };
+  }
+
+  const [hue, saturation, lightness] = parts;
+  const turn = turnSizes[hue.unit];
+  if (turn === undefined) throw new Error("Use a hue angle in degrees, gradians, radians, or turns.");
+  const degrees = wrapHue((hue.value % turn) / turn * 360);
+  return {
+    rgb: hslToRgb(degrees, bounded(saturation, "%", 100), bounded(lightness, "%", 100)),
+    alpha: normalizedAlpha
+  };
+}
+
+function formatColor({ rgb, alpha }) {
+  const round = value => Number(value.toFixed(8));
+  const hexByte = value => Math.round(value * 255).toString(16).padStart(2, "0").toUpperCase();
+  const [hue, saturation, lightness] = rgbToHsl(rgb);
+  const suffix = alpha === 1 ? "" : " / " + round(alpha * 100) + "%";
+  const channels = rgb.map(value => round(value * 255)).join(" ");
+  return {
+    hex: "#" + rgb.map(hexByte).join("") + (alpha === 1 ? "" : hexByte(alpha)),
+    rgb: "rgb(" + channels + suffix + ")",
+    hsl: "hsl(" + (round(hue) % 360) + " " + round(saturation * 100) + "% " + round(lightness * 100) + "%" + suffix + ")",
+    paint: "rgb(" + rgb.map(value => value * 255).join(" ") + " / " + alpha + ")",
+    alpha: round(alpha * 100) + "% alpha"
+  };
+}
+
+const get = id => document.getElementById(id);
+const input = get("color");
+const copyButtons = [...document.querySelectorAll("[data-copy]")];
+let revision = 0;
+
+function update(announce = false) {
+  revision++;
+  get("status").textContent = "";
+  let values;
+  let error = "";
+  try {
+    values = formatColor(parseColor(input.value));
+  } catch (failure) {
+    error = failure.message;
+  }
+  input.setAttribute("aria-invalid", String(!values));
+  get("error").textContent = error;
+  get("error").hidden = !error;
+  for (const button of copyButtons) {
+    get(button.dataset.copy).textContent = values?.[button.dataset.copy] ?? "—";
+    button.disabled = !values;
+    button.textContent = "Copy";
+  }
+  get("paint").style.backgroundColor = values?.paint ?? "";
+  get("alpha").textContent = values?.alpha ?? "—";
+  get("preview-value").textContent = values?.hex ?? "—";
+  if (announce && values) get("status").textContent = "Color converted.";
+}
+
+function fallbackCopy(value, button) {
+  const field = document.createElement("textarea");
+  field.value = value;
+  field.readOnly = true;
+  field.style.cssText = "position:fixed;top:0;left:0;opacity:0";
+  document.body.append(field);
+  field.select();
+  try {
+    return document.execCommand("copy");
+  } finally {
+    field.remove();
+    button.focus();
+  }
+}
+
+for (const button of copyButtons) {
+  button.addEventListener("click", async () => {
+    const currentRevision = revision;
+    const output = get(button.dataset.copy);
+    try {
+      try {
+        await navigator.clipboard.writeText(output.textContent);
+      } catch {
+        if (currentRevision !== revision) return;
+        if (!fallbackCopy(output.textContent, button)) throw new Error("Clipboard unavailable.");
+      }
+      if (currentRevision !== revision) return;
+      button.textContent = "Copied";
+      get("status").textContent = button.dataset.copy.toUpperCase() + " copied.";
+      setTimeout(() => {
+        if (currentRevision === revision) button.textContent = "Copy";
+      }, 1400);
+    } catch {
+      const range = document.createRange();
+      range.selectNodeContents(output);
+      const selection = window.getSelection();
+      selection.removeAllRanges();
+      selection.addRange(range);
+      button.textContent = "Selected";
+      get("status").textContent = "Value selected. Use your browser’s copy command.";
+    }
+  });
+}
+get("converter").addEventListener("submit", event => {
+  event.preventDefault();
+  update(true);
+});
+input.addEventListener("input", () => update());
+document.querySelectorAll(".example").forEach(button => {
+  button.addEventListener("click", () => {
+    input.value = button.textContent;
+    update(true);
+  });
+});
+update();
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/llm-kv-cache-calculator/"><span class="ghub-tag">Tools</span><span>本地大模型 KV 缓存显存计算器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/mcp-stdio-framing-checker/"><span class="ghub-tag">Tools</span><span>MCP stdio 输出格式检查器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/http-status-redirect-chain/"><span class="ghub-tag">Tools</span><span>HTTP 重定向链检查器</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>
