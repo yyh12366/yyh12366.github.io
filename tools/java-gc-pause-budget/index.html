@@ -1,0 +1,250 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Java GC 暂停占比与长停顿计算器</title>
+<meta name="description" content="离线计算 Java GC 暂停占比、合并后的暂停总时长和窗口内最长单次暂停。支持跨窗口裁切、重叠合并、长暂停标记和 JFR 字段摘录指南。">
+<style>
+:root{color-scheme:dark;--bg:#0b1220;--panel:#111d2d;--edge:#28384d;--text:#eef5ff;--muted:#a4b6ca;--cyan:#69ead7;--amber:#ffbb79;--mono:ui-monospace,Consolas,monospace}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 83% 0%,#163447 0,transparent 42%),var(--bg);color:var(--text);font:15px/1.6 system-ui,sans-serif}main,header>div{width:min(1200px,calc(100% - 48px));margin:auto}header{border-bottom:1px solid var(--edge)}header>div{min-height:70px;display:flex;align-items:center;justify-content:space-between;gap:12px}.brand{display:flex;align-items:center;gap:11px;font:700 15px var(--mono)}.logo{display:grid;place-items:center;width:34px;height:34px;border-radius:9px;background:var(--cyan);color:var(--bg);font-weight:900}.local{color:var(--cyan);font-size:13px}.hero{padding:42px 0 29px}.hero h1{font-size:clamp(28px,4.4vw,52px);letter-spacing:-.045em;line-height:1.15;margin:0 0 12px}.hero h1 span{color:var(--cyan)}p{margin:0;color:var(--muted)}.dashboard{display:grid;grid-template-columns:minmax(0, .87fr) minmax(0,1.35fr);gap:18px;align-items:start}.panel{background:var(--panel);border:1px solid var(--edge);border-radius:17px;padding:22px;min-width:0}h2{font-size:19px;line-height:1.35;margin:0 0 14px}.samples,.field-grid,.actions{display:flex;gap:8px;flex-wrap:wrap}.samples{margin-bottom:20px}.field-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:18px}label,.colhead{font-size:13px;color:var(--muted)}input,button{font:inherit;border:1px solid var(--edge);border-radius:8px}input{width:100%;min-width:0;background:#0c1625;color:var(--text);font-family:var(--mono);padding:8px;margin-top:4px}button{background:#18283a;color:var(--text);padding:7px 11px;cursor:pointer;font-size:13px}button:hover,button[aria-pressed=true]{border-color:var(--cyan);color:var(--cyan)}:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}.row{display:grid;grid-template-columns:3ch minmax(0,1fr) minmax(0,1fr) 32px;align-items:center;gap:8px;margin-bottom:5px}.row input{margin:0}.row button{padding:5px 0}.rownum{font:12px var(--mono);color:var(--muted)}.row.long .rownum{color:var(--amber);font-weight:bold}.actions{margin-top:14px}.primary{background:var(--cyan);color:var(--bg);border-color:var(--cyan);font-weight:700}.primary:hover{background:#a1f7eb;color:var(--bg)}.hint,.status{font-size:13px;margin-top:12px}.error{color:var(--amber)}.metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin-bottom:20px}.metric{padding:13px 10px;background:#0c1625;border:1px solid var(--edge);border-radius:10px}.metric span{display:block;font-size:12px;color:var(--muted)}.metric strong{display:block;font:700 clamp(17px,2.4vw,30px)/1.28 var(--mono);margin-top:5px;overflow-wrap:anywhere}.metric:first-child strong{color:var(--cyan)}.metric small{color:var(--muted)}.chart{border:1px solid var(--edge);border-radius:11px;background:#0c1625;padding:12px}.ticks{display:flex;justify-content:space-between;gap:5px;font:11px var(--mono);color:var(--muted);margin-bottom:9px}.lane{position:relative;height:24px;overflow:hidden;border-radius:4px;background:repeating-linear-gradient(to right,#28384d 0 1px,transparent 1px 25%),#162437}.lane+.lane{margin-top:5px}.bar{position:absolute;top:4px;bottom:4px;background:var(--cyan);min-width:1px;border-radius:2px}.bar.long{background:var(--amber)}.legend{display:flex;flex-wrap:wrap;gap:7px 16px;margin-top:12px;color:var(--muted);font-size:12px}.legend i{display:inline-block;width:8px;height:8px;border-radius:2px;background:var(--cyan);margin-right:6px}.legend .warn{background:var(--amber)}.events{margin:12px 0 0;padding-left:22px;color:var(--amber);font-size:13px;overflow-wrap:anywhere}.guide{margin:18px 0 28px}.guide ul{margin:0;padding-left:20px;color:var(--muted)}code{font-family:var(--mono);color:var(--cyan);overflow-wrap:anywhere}footer{color:var(--muted);font-size:12px;padding-bottom:25px}@media(max-width:780px){.dashboard{grid-template-columns:1fr}.hero{padding-top:30px}}@media(max-width:420px){main,header>div{width:calc(100% - 24px)}.panel{padding:13px}.metric{padding:9px 6px}.ticks{font-size:10px}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/java-gc-pause-budget/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="Java GC 暂停占比与长停顿计算器">
+<meta property="og:description" content="离线计算 Java GC 暂停占比、合并后的暂停总时长和窗口内最长单次暂停。支持跨窗口裁切、重叠合并、长暂停标记和 JFR 字段摘录指南。">
+<meta property="og:url" content="https://yyh12366.github.io/tools/java-gc-pause-budget/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="Java GC 暂停占比与长停顿计算器">
+<meta name="twitter:description" content="离线计算 Java GC 暂停占比、合并后的暂停总时长和窗口内最长单次暂停。支持跨窗口裁切、重叠合并、长暂停标记和 JFR 字段摘录指南。">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<header><div><div class="brand"><span class="logo" aria-hidden="true">GC</span> JVM / 暂停分析</div><span class="local">● 本地计算</span></div></header>
+<main>
+<section class="hero"><h1>Java GC <span>暂停计算器</span></h1><p>在同一观察窗口内，查看暂停占比、最长单次暂停和超阈值事件。</p></section>
+<div class="dashboard">
+<section class="panel" aria-labelledby="input-title">
+<h2 id="input-title">观察窗口与暂停事件</h2>
+<div class="samples"><button type="button" id="dense" aria-pressed="true">短暂停密集</button><button type="button" id="sparse" aria-pressed="false">单次长暂停</button></div>
+<form id="form">
+<div class="field-grid"><label>窗口长度（ms）<input id="window" type="number" step="any" required></label><label>长暂停阈值（ms）<input id="threshold" type="number" step="any" min="0" required></label></div>
+<div class="row colhead" aria-hidden="true"><span>#</span><span>起始偏移（ms）</span><span>持续时间（ms）</span></div>
+<div id="rows"></div>
+<div class="actions"><button type="submit" class="primary">计算暂停</button><button type="button" id="add">＋ 添加事件</button><button type="button" id="clear">清空事件</button></div>
+<p class="hint">窗口起点为 0。负偏移表示事件在窗口开始前发生。</p>
+<p id="feedback" class="status" role="status"></p>
+</form>
+</section>
+<section class="panel" aria-labelledby="result-title">
+<h2 id="result-title">窗口内暂停概览</h2>
+<div class="metrics">
+<div class="metric"><span>暂停占比</span><strong id="ratio">—</strong><small>%</small></div>
+<div class="metric"><span>暂停总时长</span><strong id="total">—</strong><small>ms</small></div>
+<div class="metric"><span>最长单次暂停</span><strong id="longest">—</strong><small>ms</small></div>
+</div>
+<div class="chart" role="img" id="chart" aria-label="暂停时间轴"><div id="ticks" class="ticks"></div><div id="lanes"></div></div>
+<div class="legend"><span><i></i>普通暂停</span><span><i class="warn"></i>原始时长超阈值</span><span>重叠事件分行显示</span></div>
+<p id="summary" class="status"></p>
+<ul id="flagged" class="events"></ul>
+<p class="hint">总时长按窗口内区间的并集计算。最长单次暂停取裁切后的单个事件，长暂停按原始时长严格大于阈值判断。</p>
+</section>
+</div>
+<section class="panel guide" aria-labelledby="jfr-title">
+<h2 id="jfr-title">从 JFR 摘取字段</h2>
+<ul>
+<li>在 JDK Mission Control 里筛选 <code>jdk.GCPhasePause</code>，读取 <code>startTime</code> 和 <code>duration</code>。选用顶层暂停事件。</li>
+<li>从每条开始时间减去观察窗口起点，得到起始偏移，再把偏移与持续时间统一换算成毫秒。窗口长度等于结束时间减起点。</li>
+<li>手动填写数值即可。记录中若缺少暂停事件，检查录制配置是否启用了该事件。</li>
+</ul>
+</section>
+<footer>静态工具 · 数据仅在当前页面处理 · 刷新后恢复模拟数据</footer>
+</main>
+<script>
+'use strict';
+const byId = id => document.getElementById(id);
+const samples = {
+  dense: [1000, 75, [[-12,24],[65,28],[87,32],[164,43],[305,39],[409,33],[566,41],[690,27],[710,36],[820,32],[978,35]]],
+  sparse: [1000, 75, [[40,13],[220,22],[435,326],[903,19]]]
+};
+function analyze(windowLength, threshold, events) {
+  const visible = events.map(({start, duration, index}) => ({
+    index, start: Math.max(0, start), end: Math.min(windowLength, start + duration),
+    duration, long: duration > threshold
+  })).filter(event => event.end > event.start).sort((a, b) => a.start - b.start);
+  const merged = [];
+  let longest = 0;
+  for (const event of visible) {
+    longest = Math.max(longest, event.end - event.start);
+    const last = merged.at(-1);
+    if (last && event.start <= last.end) last.end = Math.max(last.end, event.end);
+    else merged.push({start: event.start, end: event.end});
+  }
+  const total = Math.min(windowLength, merged.reduce((sum, interval) => sum + (interval.end - interval.start), 0));
+  return {visible, merged, total, longest, ratio: total / windowLength * 100};
+}
+function format(value) {
+  if (Math.abs(value) >= 1e8 || (value !== 0 && Math.abs(value) < 0.001)) return value.toExponential(2);
+  return Number(value.toFixed(3)).toString();
+}
+function addRow(start = '', duration = '') {
+  const row = document.createElement('div');
+  row.className = 'row';
+  row.innerHTML = '<span class="rownum"></span><input type="number" step="any" required><input type="number" step="any" min="0" required><button type="button">×</button>';
+  const [, offset, length, remove] = row.children;
+  offset.value = start;
+  length.value = duration;
+  remove.addEventListener('click', () => {
+    row.remove();
+    renumber();
+    edited();
+    byId('add').focus();
+  });
+  byId('rows').append(row);
+  renumber();
+  return offset;
+}
+function renumber() {
+  Array.from(byId('rows').children).forEach((row, i) => {
+    const [number, offset, length, remove] = row.children;
+    number.textContent = i + 1;
+    offset.setAttribute('aria-label', `事件 ${i+1} 起始偏移（ms）`);
+    length.setAttribute('aria-label', `事件 ${i+1} 持续时间（ms）`);
+    remove.setAttribute('aria-label', `删除事件 ${i+1}`);
+  });
+}
+function render(result, windowLength, count) {
+  for (const key of ['ratio', 'total', 'longest']) byId(key).textContent = format(result[key]);
+  const ticks = byId('ticks');
+  ticks.replaceChildren();
+  for (const fraction of [0, .25, .5, .75, 1]) {
+    const tick = document.createElement('span');
+    tick.textContent = format(windowLength * fraction) + (fraction === 1 ? ' ms' : '');
+    ticks.append(tick);
+  }
+  const lanes = byId('lanes');
+  lanes.replaceChildren();
+  const firstLane = document.createElement('div');
+  firstLane.className = 'lane';
+  lanes.append(firstLane);
+  const tracks = [{element: firstLane, end: 0}];
+  const flagged = byId('flagged');
+  flagged.replaceChildren();
+  let longCount = 0;
+  for (const event of result.visible) {
+    let track = tracks.find(candidate => candidate.end <= event.start);
+    if (!track) {
+      const element = document.createElement('div');
+      element.className = 'lane';
+      lanes.append(element);
+      track = {element, end: 0};
+      tracks.push(track);
+    }
+    track.end = event.end;
+    const bar = document.createElement('span');
+    bar.className = event.long ? 'bar long' : 'bar';
+    bar.style.left = (event.start / windowLength * 100) + '%';
+    bar.style.width = ((event.end - event.start) / windowLength * 100) + '%';
+    const label = `事件 ${event.index} · 窗口内 ${format(event.start)}–${format(event.end)} ms · 原始时长 ${format(event.duration)} ms`;
+    bar.title = label;
+    track.element.append(bar);
+    if (event.long) {
+      longCount++;
+      const item = document.createElement('li');
+      item.textContent = label;
+      flagged.append(item);
+    }
+  }
+  byId('summary').textContent = `窗口内 ${result.visible.length}/${count} 个事件 · ${result.merged.length} 段合并区间 · ${longCount} 个长暂停`;
+  byId('chart').setAttribute('aria-label', '暂停时间轴。' + byId('summary').textContent);
+}
+function calculate() {
+  const feedback = byId('feedback');
+  const rows = Array.from(byId('rows').children);
+  const windowLength = byId('window').valueAsNumber;
+  const threshold = byId('threshold').valueAsNumber;
+  const events = rows.map((row, i) => ({
+    start: row.children[1].valueAsNumber, duration: row.children[2].valueAsNumber, index: i + 1
+  }));
+  if (!(windowLength > 0)) {
+    feedback.textContent = '窗口长度必须大于 0。';
+    feedback.classList.add('error');
+    byId('window').focus();
+    return;
+  }
+  const result = analyze(windowLength, threshold, events);
+  const flags = new Set(result.visible.filter(event => event.long).map(event => event.index));
+  rows.forEach((row, i) => {
+    row.classList.toggle('long', flags.has(i + 1));
+    row.firstElementChild.textContent = flags.has(i + 1) ? (i + 1) + '*' : i + 1;
+  });
+  render(result, windowLength, rows.length);
+  feedback.classList.remove('error');
+  feedback.textContent = '已更新计算结果。';
+}
+function edited() {
+  for (const id of Object.keys(samples)) byId(id).setAttribute('aria-pressed', 'false');
+  byId('feedback').classList.remove('error');
+  byId('feedback').textContent = '输入已修改，请重新计算。';
+}
+function loadSample(id) {
+  const [windowLength, threshold, events] = samples[id];
+  for (const key of Object.keys(samples)) byId(key).setAttribute('aria-pressed', String(key === id));
+  byId('window').value = windowLength;
+  byId('threshold').value = threshold;
+  byId('rows').replaceChildren();
+  for (const [start, duration] of events) addRow(start, duration);
+  calculate();
+}
+for (const id of Object.keys(samples)) byId(id).addEventListener('click', () => loadSample(id));
+byId('form').addEventListener('submit', event => { event.preventDefault(); calculate(); });
+byId('form').addEventListener('input', edited);
+byId('add').addEventListener('click', () => { addRow().focus(); edited(); });
+byId('clear').addEventListener('click', () => {
+  byId('rows').replaceChildren();
+  edited();
+  if (byId('form').reportValidity()) calculate();
+});
+loadSample('dense');
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/llm-batch-padding/"><span class="ghub-tag">Tools</span><span>大模型批处理填充浪费计算器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/http-content-type-check/"><span class="ghub-tag">Tools</span><span>HTTP Content-Type 与文件类型检查器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/function-call-argument-checker/"><span class="ghub-tag">Tools</span><span>AI 工具调用参数校验器</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>
