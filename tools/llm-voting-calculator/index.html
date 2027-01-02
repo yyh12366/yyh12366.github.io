@@ -1,0 +1,246 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<link rel="icon" href="data:,">
+<title>Majority Vote Accuracy Calculator for LLMs | Binomial Probability</title>
+<meta name="description" content="Calculate LLM majority vote accuracy from single-run accuracy and an odd number of independent samples. Compare both outcomes and see the binomial distribution of correct votes.">
+<style>
+:root{font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#211837;background:#f8f7fc;--muted:#625972;--line:#e7e1ef;--accent:#5d32c5;--purple:#7246db;--soft:#f0eaff}
+*{box-sizing:border-box}body{margin:0}button,input{font:inherit}button{cursor:pointer}button:focus-visible,input:focus-visible{outline:3px solid #a382f5;outline-offset:3px}
+.wrap{width:min(1120px,calc(100% - 64px));margin:auto}.top{border-bottom:1px solid var(--line);background:#fff}.top .wrap{height:69px;display:flex;align-items:center;gap:12px;font-size:15px;font-weight:740}.logo{display:flex;align-items:flex-end;justify-content:center;gap:3px;width:32px;height:32px;padding:8px;border-radius:9px;background:var(--accent)}.logo i{width:4px;border-radius:2px;background:white}.logo i:nth-child(1){height:7px}.logo i:nth-child(2){height:15px}.logo i:nth-child(3){height:11px}
+.hero{padding:55px 0 34px}.eyebrow{text-transform:uppercase;letter-spacing:.15em;font-weight:760;font-size:11px;color:var(--accent)}h1{font-size:clamp(34px,5vw,59px);letter-spacing:-.065em;line-height:1.07;margin:12px 0 14px}.hero p{font-size:16px;line-height:1.65;color:var(--muted);margin:0;max-width:650px}
+.layout{display:grid;grid-template-columns:320px minmax(0,1fr);gap:22px;align-items:start}.card{background:#fff;border:1px solid var(--line);border-radius:20px;box-shadow:0 8px 25px #25104f08}.settings,.results{padding:25px}h2,h3{margin:0;letter-spacing:-.035em}h2{font-size:22px}h3{font-size:18px}.lead,.hint{color:var(--muted);line-height:1.5}.lead{margin:5px 0 24px;font-size:14px}.field{margin:0 0 20px}label{display:block;font-weight:700;font-size:14px;margin-bottom:8px}.input{display:flex;align-items:center;position:relative}.input span{position:absolute;right:15px;color:var(--muted);pointer-events:none}input{width:100%;height:49px;border:1px solid #dcd2eb;border-radius:10px;padding:0 13px;background:#fcfbfe;color:#211837;font-weight:650}#accuracy{padding-right:42px}.hint{display:block;margin:7px 0 0;font-size:12px}.primary,.example{width:100%;border-radius:10px;padding:12px;font-weight:720}.primary{background:var(--accent);color:#fff;border:1px solid transparent}.primary:hover{background:#4b27a5}.example{background:#fff;color:var(--accent);border:1px solid var(--line);margin-top:10px}.example:hover{background:var(--soft)}.error{margin:0 0 12px;color:#a22645;font-size:13px}.error:empty{display:none}[aria-invalid=true]{border-color:#a22645}
+.results .lead{margin-bottom:18px}.comparison{display:grid;grid-template-columns:1fr 1fr;gap:12px}.metric{border-radius:13px;padding:15px 17px;background:#f8f6fb;border:1px solid var(--line);min-width:0}.metric.major{background:var(--soft);border-color:#e4d7fc}.metric span{display:block;font-size:13px;font-weight:680;color:var(--muted)}.metric strong{display:block;font-size:clamp(24px,4vw,37px);line-height:1.2;letter-spacing:-.05em;margin-top:5px;font-variant-numeric:tabular-nums}.major strong{color:var(--accent)}.delta{margin:12px 0 21px;color:var(--accent);font-size:13px;font-weight:650;min-height:1.3em}
+.chart{border-top:1px solid var(--line);padding-top:18px}.chart-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}.legend{display:flex;gap:12px;color:var(--muted);font-size:11px}.legend span{display:flex;align-items:center;gap:5px}.swatch{width:9px;height:9px;border-radius:2px;background:#cfc0ef}.swatch.win{background:var(--purple)}.plot-scroll{overflow-x:auto;margin-top:11px}.plot{display:grid;grid-template-columns:42px minmax(0,1fr);padding-top:8px}.scale{height:150px;position:relative;font-size:10px;color:var(--muted);font-variant-numeric:tabular-nums}.scale span{position:absolute;right:7px;transform:translateY(-50%)}.bars{display:grid;grid-template-columns:repeat(var(--count),minmax(var(--bar-min),1fr));position:relative;isolation:isolate}.bars::before{content:"";position:absolute;z-index:-1;inset:0 0 auto;height:150px;background:repeating-linear-gradient(to bottom,var(--line) 0 1px,transparent 1px 37.5px);border-bottom:1px solid var(--line)}.column{text-align:center;min-width:0}.track{height:150px;display:flex;align-items:flex-end;justify-content:center}.bar{display:block;width:62%;max-width:78px;border-radius:5px 5px 0 0;background:#cfc0ef}.bar.win{background:var(--purple)}.vote{display:block;color:var(--muted);font-size:11px;padding:6px 0}.axis{text-align:center;color:var(--muted);font-size:11px;margin:6px 0 0}
+.note{margin:18px 0 0;background:#f8f6fb;border-radius:10px;padding:12px 14px;color:var(--muted);font-size:13px;line-height:1.55}.note strong{color:#352748}.footer{margin-top:29px;margin-bottom:30px;color:var(--muted);font-size:12px}
+@media(max-width:790px){.layout{grid-template-columns:1fr}.wrap{width:calc(100% - 36px)}.hero{padding-top:38px}.settings,.results{padding:20px}}@media(max-width:380px){.wrap{width:calc(100% - 24px)}.settings,.results{padding:15px}.metric{padding:12px 10px}}
+</style>
+
+<!-- growth-hub-seo:start -->
+<link rel="canonical" href="https://yyh12366.github.io/tools/llm-voting-calculator/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Free Micro-Tools &amp; Guides Hub">
+<meta property="og:title" content="Majority Vote Accuracy Calculator for LLMs | Binomial Probability">
+<meta property="og:description" content="Calculate LLM majority vote accuracy from single-run accuracy and an odd number of independent samples. Compare both outcomes and see the binomial distributi…">
+<meta property="og:url" content="https://yyh12366.github.io/tools/llm-voting-calculator/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="Majority Vote Accuracy Calculator for LLMs | Binomial Probability">
+<meta name="twitter:description" content="Calculate LLM majority vote accuracy from single-run accuracy and an odd number of independent samples. Compare both outcomes and see the binomial distributi…">
+<!-- growth-hub-seo:end -->
+</head>
+<body>
+<header class="top"><div class="wrap"><span class="logo" aria-hidden="true"><i></i><i></i><i></i></span>Voting Lab</div></header>
+<main class="wrap">
+<section class="hero" aria-labelledby="title">
+<div class="eyebrow">LLM evaluation tool</div>
+<h1 id="title">Majority Vote Accuracy Calculator</h1>
+<p>Estimate how often a majority of independent model responses will be correct, and see how that compares with a single response.</p>
+</section>
+<div class="layout">
+<section class="card settings" aria-labelledby="settings-title">
+<h2 id="settings-title">Inputs</h2>
+<p class="lead">Set the accuracy and number of votes.</p>
+<form id="calculator" novalidate>
+<div class="field">
+<label for="accuracy">Single-run accuracy</label>
+<div class="input"><input id="accuracy" type="number" min="0" max="100" step="any" value="60" required aria-describedby="accuracy-hint"><span aria-hidden="true">%</span></div>
+<small class="hint" id="accuracy-hint">Enter a percentage from 0 to 100.</small>
+</div>
+<div class="field">
+<label for="samples">Number of samples</label>
+<input id="samples" type="number" min="1" max="999" step="2" value="3" required aria-describedby="samples-hint">
+<small class="hint" id="samples-hint">Enter an odd whole number from 1 to 999.</small>
+</div>
+<p id="error" class="error" role="alert"></p>
+<button class="primary" type="submit">Calculate accuracy</button>
+<button class="example" id="example" type="button">Load 60% / 3 votes example</button>
+</form>
+</section>
+<section class="card results" aria-labelledby="results-title">
+<h2 id="results-title">Estimated accuracy</h2>
+<p class="lead" id="threshold">At least 2 of 3 votes must be correct.</p>
+<div aria-live="polite" aria-atomic="true">
+<div class="comparison">
+<div class="metric"><span>Single response</span><strong id="single">—</strong></div>
+<div class="metric major"><span>Majority vote</span><strong id="majority">—</strong></div>
+</div>
+<p class="delta" id="delta"></p>
+</div>
+<div class="chart" id="chart">
+<div class="chart-head">
+<h3>Distribution of correct votes</h3>
+<div class="legend"><span><i class="swatch" aria-hidden="true"></i>Below majority</span><span><i class="swatch win" aria-hidden="true"></i>Majority correct</span></div>
+</div>
+<div class="plot-scroll" id="plot-scroll" tabindex="0" role="region" aria-label="Correct vote probability chart">
+<div class="plot">
+<div class="scale" id="scale" aria-hidden="true"></div>
+<div class="bars" id="bars" role="list" aria-label="Probability by number of correct votes"></div>
+</div>
+</div>
+<p class="axis">Number of correct votes</p>
+</div>
+<p class="note"><strong>Independence assumption.</strong> Each sample is assumed to have the same chance of being correct. If sample outcomes are correlated, the estimate may be too high or too low.</p>
+</section>
+</div>
+<footer class="footer">Binomial probability model · Runs entirely offline</footer>
+</main>
+<script>
+"use strict";
+const get = (id) => document.getElementById(id);
+const accuracy = get("accuracy");
+const samples = get("samples");
+const error = get("error");
+const percent = new Intl.NumberFormat("en-US", { style: "percent", maximumFractionDigits: 4 });
+const points = new Intl.NumberFormat("en-US", { maximumFractionDigits: 4 });
+function probabilityText(value) {
+  if (value > 0 && value < 0.0000005) return "<0.0001%";
+  if (value < 1 && value > 0.9999995) return ">99.9999%";
+  return percent.format(value);
+}
+function distribution(n, p) {
+  const weights = new Float64Array(n + 1);
+  if (p === 0 || p === 1) {
+    weights[p === 0 ? 0 : n] = 1;
+    return weights;
+  }
+  // Start at a mode and step outward so the relative weights stay near or below one.
+  const mode = Math.floor((n + 1) * p);
+  const odds = p / (1 - p);
+  weights[mode] = 1;
+  for (let k = mode; k > 0; k--) {
+    weights[k - 1] = weights[k] * (k / (n - k + 1)) / odds;
+  }
+  for (let k = mode; k < n; k++) {
+    weights[k + 1] = weights[k] * ((n - k) / (k + 1)) * odds;
+  }
+  const total = weights.reduce((sum, weight) => sum + weight, 0);
+  return weights.map((weight) => weight / total);
+}
+function drawChart(weights, threshold) {
+  const bars = get("bars");
+  const scale = get("scale");
+  const peak = Math.max(...weights);
+  const ceiling = [0.1, 0.2, 0.4, 0.6, 0.8, 1].find((value) => peak <= value) ?? 1;
+  const ticks = document.createDocumentFragment();
+  for (let i = 0; i <= 4; i++) {
+    const tick = document.createElement("span");
+    tick.style.top = (i * 25) + "%";
+    tick.textContent = percent.format(ceiling * (1 - i / 4));
+    ticks.append(tick);
+  }
+  scale.replaceChildren(ticks);
+  const columns = document.createDocumentFragment();
+  weights.forEach((weight, k) => {
+    const column = document.createElement("div");
+    column.className = "column";
+    column.setAttribute("role", "listitem");
+    column.setAttribute("aria-label", k + " correct votes: " + probabilityText(weight));
+    column.title = column.getAttribute("aria-label");
+    const track = document.createElement("div");
+    track.className = "track";
+    const bar = document.createElement("span");
+    bar.className = k >= threshold ? "bar win" : "bar";
+    bar.style.height = (100 * weight / ceiling) + "%";
+    track.append(bar);
+    const label = document.createElement("span");
+    label.className = "vote";
+    label.textContent = k;
+    label.setAttribute("aria-hidden", "true");
+    column.append(track, label);
+    columns.append(column);
+  });
+  const minimum = weights.length > 12 ? 32 : 18;
+  bars.style.setProperty("--count", weights.length);
+  bars.style.setProperty("--bar-min", minimum + "px");
+  bars.style.minWidth = (weights.length * minimum) + "px";
+  bars.replaceChildren(columns);
+  get("plot-scroll").scrollLeft = 0;
+}
+function calculate(focusInvalid = false) {
+  const inputPercent = accuracy.valueAsNumber;
+  const p = inputPercent / 100;
+  const n = samples.valueAsNumber;
+  const validAccuracy = Number.isFinite(inputPercent) && inputPercent >= 0 && inputPercent <= 100;
+  const validSamples = Number.isInteger(n) && n >= 1 && n <= 999 && n % 2 === 1;
+  accuracy.setAttribute("aria-invalid", String(!validAccuracy));
+  samples.setAttribute("aria-invalid", String(!validSamples));
+  accuracy.setAttribute("aria-describedby", validAccuracy ? "accuracy-hint" : "accuracy-hint error");
+  samples.setAttribute("aria-describedby", validSamples ? "samples-hint" : "samples-hint error");
+  const messages = [];
+  if (!validAccuracy) messages.push("Enter an accuracy from 0% to 100%.");
+  if (!validSamples) messages.push("Enter an odd whole number of samples from 1 to 999.");
+  error.textContent = messages.join(" ");
+  const valid = validAccuracy && validSamples;
+  get("chart").hidden = !valid;
+  if (!valid) {
+    get("threshold").textContent = "Enter valid inputs to see your estimate.";
+    get("single").textContent = "—";
+    get("majority").textContent = "—";
+    get("delta").textContent = "";
+    if (focusInvalid) (validAccuracy ? samples : accuracy).focus();
+    return;
+  }
+  const threshold = (n + 1) / 2;
+  const weights = distribution(n, p);
+  const estimate = n === 1 || p === 0.5 ? p :
+    Math.min(1, weights.subarray(threshold).reduce((sum, weight) => sum + weight, 0));
+  const difference = (estimate - p) * 100;
+  get("threshold").textContent = "At least " + threshold + " of " + n + (n === 1 ? " vote must be correct." : " votes must be correct.");
+  get("single").textContent = probabilityText(p);
+  get("majority").textContent = probabilityText(estimate);
+  get("delta").textContent = Math.abs(difference) < 0.00005 ? "0 percentage points after rounding" :
+    (difference > 0 ? "+" : "−") + points.format(Math.abs(difference)) + " percentage points vs. a single response";
+  drawChart(weights, threshold);
+}
+get("calculator").addEventListener("submit", (event) => {
+  event.preventDefault();
+  calculate(true);
+});
+get("example").addEventListener("click", () => {
+  accuracy.value = "60";
+  samples.value = "3";
+  calculate();
+});
+calculate();
+</script>
+
+<!-- growth-hub-footer:start -->
+<style id="ghub-footer-style">
+#ghub-footer{box-sizing:border-box;clear:both;position:relative;z-index:20;margin:40px auto 0;padding:24px 20px 28px;border-top:1px solid rgba(148,163,184,.28);background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.55;text-align:left;}
+#ghub-footer *,#ghub-footer *::before,#ghub-footer *::after{box-sizing:border-box;}
+#ghub-footer .ghub-inner{max-width:1080px;margin:0 auto;display:grid;gap:16px;}
+#ghub-footer .ghub-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;}
+#ghub-footer .ghub-home{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#f8fafc;color:#0f172a !important;text-decoration:none !important;font-weight:600;font-size:13px;transition:opacity .15s ease;}
+#ghub-footer .ghub-home:hover{opacity:.88;}
+#ghub-footer .ghub-note{color:#94a3b8;font-size:12px;}
+#ghub-footer .ghub-block-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;margin:0 0 8px;}
+#ghub-footer .ghub-row{display:flex;flex-wrap:wrap;gap:8px;}
+#ghub-footer .ghub-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.22);color:#f1f5f9 !important;text-decoration:none !important;font-size:13px;}
+#ghub-footer .ghub-chip:hover{border-color:#38bdf8;background:rgba(56,189,248,.12);}
+#ghub-footer .ghub-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.18);color:#7dd3fc;}
+#ghub-footer .ghub-flagship{display:inline-flex;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.18);color:#cbd5e1 !important;text-decoration:none !important;font-size:12.5px;}
+#ghub-footer .ghub-flagship:hover{color:#ffffff !important;border-color:#94a3b8;}
+@media print{#ghub-footer{display:none !important;}}
+</style>
+<footer id="ghub-footer" aria-label="Site navigation and related tools">
+  <div class="ghub-inner">
+    <div class="ghub-top">
+      <a class="ghub-home" href="https://yyh12366.github.io/">← 返回免费微工具总站 · Free Micro-Tools Hub</a>
+      <span class="ghub-note">100% Static · Client-Side Only · Zero Login</span>
+    </div>
+    <div>
+      <div class="ghub-block-title">Related Pages · 站内相关推荐</div>
+      <div class="ghub-row"><a class="ghub-chip" href="https://yyh12366.github.io/tools/postgres-upsert-builder/"><span class="ghub-tag">Tools</span><span>PostgreSQL UPSERT 语句生成器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/usb-c-monitor-bandwidth/"><span class="ghub-tag">Tools</span><span>USB-C外接显示器带宽计算器</span></a><a class="ghub-chip" href="https://yyh12366.github.io/tools/ai-video-retry-budget/"><span class="ghub-tag">Tools</span><span>AI视频生成费用与重试预算计算器</span></a></div>
+    </div>
+    <div>
+      <div class="ghub-block-title">Flagship Public Projects · 旗舰公开项目</div>
+      <div class="ghub-row"><a class="ghub-flagship" href="https://yyh12366.github.io/devwrapped-2026/">DevWrapped 2026 ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/agent-map/">agent-map ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/ai-cost-bench/">AI Cost Bench ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/signal-radar/">SignalRadar ↗</a><a class="ghub-flagship" href="https://yyh12366.github.io/year-end-guide-2026/">2026 年底实用手册 ↗</a></div>
+    </div>
+  </div>
+</footer>
+<!-- growth-hub-footer:end -->
+</body>
+</html>
